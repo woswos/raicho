@@ -28,8 +28,9 @@ release workflows always finish.
 - `connector-test`: `make acceptance-connector`.
   PRs set `RAICHO_IDLE_SECONDS=120`, so they observe two idle minutes. Pushes to
   `main` observe the full ten.
-- `credentials-test`: `make acceptance-credentials`. It runs beside `connector-test`,
-  because both spend most of their time waiting for production heartbeat intervals.
+- `credentials-test`: `make acceptance-credentials`, then `make acceptance-browsing`.
+  It runs beside `connector-test`, because both spend most of their time waiting
+  for production heartbeat intervals.
   The [acceptance scope](connector-acceptance.md#scope) lists what each verifies.
 - `compatibility-test`: `make acceptance-mail`.
 - `coverage`: on PRs, `make check-patch-coverage` against the PR base. It
@@ -37,8 +38,9 @@ release workflows always finish.
   pushes to `main` it runs `make coverage` instead, which saves the coverage
   build's Cargo cache for later PRs.
 
-The acceptance jobs run `make acceptance-runtime`, `make acceptance-connector` and
-`make acceptance-credentials`, and `make acceptance-mail`, each under `setsid`.
+The acceptance jobs run `make acceptance-runtime`, `make acceptance-connector`,
+`make acceptance-credentials`, and `make acceptance-browsing`, and
+`make acceptance-mail`, each under `setsid`.
 There are no image publication or deployment jobs. Changelog
 releases are separate workflows described below. Runtime tests
 use no accounts and remove only their job-specific resources, as
