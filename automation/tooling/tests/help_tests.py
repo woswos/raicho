@@ -82,6 +82,22 @@ class HelpTests(unittest.TestCase):
         self.assertIn('address            http://localhost:${RAICHO_PORT}\n', guide)
         environment.write_text('RAICHO_PORT=9400\nRAICHO_PUBLIC_ORIGIN=http://localhost:$RAICHO_PORT\n')
         self.assertIn('address            http://localhost:9400\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
+        environment.write_text(
+            'RAICHO_TEST_FALLBACK=fallback.example.test\nRAICHO_PUBLIC_ORIGIN=https://${RAICHO_HOST:-${RAICHO_TEST_FALLBACK}}\n'
+        )
+        self.assertIn(
+            'address            https://fallback.example.test\n', make('help', DEPLOYMENT_ENV_FILE=str(environment))
+        )
+        guide = make('help', DEPLOYMENT_ENV_FILE=str(environment), RAICHO_HOST='mail.example.test')
+        self.assertIn('address            https://mail.example.test\n', guide)
+        environment.write_text('  RAICHO_PUBLIC_ORIGIN = https://spaced.example.test\n')
+        self.assertIn(
+            'address            https://spaced.example.test\n', make('help', DEPLOYMENT_ENV_FILE=str(environment))
+        )
+        environment.write_text('RAICHO_PUBLIC_ORIGIN=https://cost$$.example.test\n')
+        self.assertIn(
+            'address            https://cost$.example.test\n', make('help', DEPLOYMENT_ENV_FILE=str(environment))
+        )
         environment.write_text('RAICHO_PUBLIC_ORIGIN=http://${RAICHO_HOST:-localhost}:8300\n')
         self.assertIn('address            http://localhost:8300\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
         environment.write_text('RAICHO_PUBLIC_ORIGIN=${RAICHO_PUBLIC_ORIGIN}\n')
