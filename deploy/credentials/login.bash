@@ -58,9 +58,13 @@ RUNNING="$("${COMPOSE[@]}" ps --quiet --status running raicho)"
 trap 'interrupted 130' INT
 trap 'interrupted 143' TERM
 trap 'interrupted 129' HUP
-"${COMPOSE[@]}" stop raicho
 STATUS=0
-printf '%s\n' "${PASSWORD}" | "${COMPOSE[@]}" run --rm --no-deps -T login "${OPERATION}" || STATUS=${?}
+# A stop that fails may still have stopped Raicho, so it skips the command but not the restart.
+if "${COMPOSE[@]}" stop raicho; then
+    printf '%s\n' "${PASSWORD}" | "${COMPOSE[@]}" run --rm --no-deps -T login "${OPERATION}" || STATUS=${?}
+else
+    STATUS=${?}
+fi
 # Later signals are ignored, so the restart always gets its chance.
 trap '' INT TERM HUP
 restore

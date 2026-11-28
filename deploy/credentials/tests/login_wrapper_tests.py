@@ -1,4 +1,5 @@
 import fcntl
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -19,12 +20,20 @@ class LoginWrapperTests(unittest.TestCase):
         self.state.mkdir(mode=0o700)
 
     def run_wrapper(
-        self, operation, running='', standard_input=f'{PASSWORD}\n', login_status=0, terminate=False, up_status=0
+        self,
+        operation,
+        running='',
+        standard_input=f'{PASSWORD}\n',
+        login_status=0,
+        terminate=False,
+        up_status=0,
+        stop_status=0,
     ):
         self.docker = DockerMock(
             self.directory / 'commands',
             [
                 Response(('ps',), output=running),
+                Response(('stop',), status=stop_status),
                 Response(('run', 'login'), status=login_status, terminate_parent=terminate),
                 Response(('up',), status=up_status),
             ],
@@ -86,8 +95,8 @@ class LoginWrapperTests(unittest.TestCase):
         environment_log = self.directory / 'environment.log'
         (shim / 'docker').write_text(
             '#!/usr/bin/env bash\n'
-            f'printf "%s %s\\n" "${{PASSWORD-unset}}" "${{CONFIRMATION-unset}}" >>{environment_log}\n'
-            f'exec {self.docker.directory / "docker"} "$@"\n'
+            f'printf "%s %s\\n" "${{PASSWORD-unset}}" "${{CONFIRMATION-unset}}" >>{shlex.quote(str(environment_log))}\n'
+            f'exec {shlex.quote(str(self.docker.directory / "docker"))} "$@"\n'
         )
         (shim / 'docker').chmod(0o700)
         environment = self.docker.environment(
@@ -110,6 +119,13 @@ class LoginWrapperTests(unittest.TestCase):
         lines = environment_log.read_text().splitlines()
         self.assertTrue(lines)
         self.assertTrue(all(line == 'unset unset' for line in lines), lines)
+
+    def test_a_failed_stop_skips_the_command_and_restarts_a_running_server(self):
+        result, commands = self.run_wrapper('reset', running='container\n', stop_status=4)
+        self.assertEqual(result.returncode, 4, result.stderr)
+        self.assertFalse(any('-T login' in command for command in commands))
+        self.assertTrue(commands[-1].endswith('up -d --no-deps --wait --wait-timeout 120 raicho'))
+        self.assertIn('Raicho restarted.', result.stdout)
 
     def test_a_stopped_server_stays_stopped(self):
         result, commands = self.run_wrapper('revoke', standard_input='')

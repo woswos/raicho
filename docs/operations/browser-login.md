@@ -34,8 +34,9 @@ The wrapper selects the deployment as the
 [credential commands](connector-credentials.md#setup-and-commands) do, and holds
 the same state directory lock. Raicho holds SQLite's instance lock, so the wrapper
 stops it for the command. It restarts Raicho only when Raicho was running before,
-also after a failed or interrupted command. It exits with the command's status,
-or with 128 plus the signal number after an interrupt.
+also after a failed or interrupted command. If stopping Raicho fails, it skips
+the command and still restarts Raicho. It exits with the status of the stop or the
+command, or with 128 plus the signal number after an interrupt.
 The restart recreates Raicho from the current environment and the rebuilt image,
 so set `RAICHO_PORT` and `RAICHO_PUBLIC_ORIGIN` as for `make deploy-up`.
 
