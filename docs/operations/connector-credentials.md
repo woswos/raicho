@@ -43,9 +43,10 @@ Every command stops Raicho and Thunderbird. Successful `init`, `rotate`,
 their health checks, and require an authenticated heartbeat within 90 seconds.
 `status` and
 `revoke` leave them stopped. For a read-only check of a running deployment, use
-`make deploy-health` instead. Failures and interrupts also leave services stopped
-unless service recreation itself has already begun. Fix the reported failure
-before restarting.
+`make deploy-health` instead. Once the services stop, failures and interrupts
+leave them stopped unless service recreation itself has already begun. Fix the
+reported failure before restarting. A failure before that point, such as a failed
+image build, leaves a running deployment running.
 The helper holds a deployment operation lock for the entire sequence. SQLite's
 instance lock independently rejects provisioning while another process owns it.
 Before taking that lock, the helper and `make deploy-clean` check for overlapping
