@@ -17,6 +17,8 @@ select_deployment
 claim_state_directory
 COMPOSE=(docker compose -p "${PROJECT}" -f compose.yaml -f compose.login.yaml)
 
+# An inherited export would hand the password to every later Docker command.
+export -n PASSWORD CONFIRMATION
 PASSWORD=''
 if [[ ${OPERATION} == init || ${OPERATION} == reset ]]; then
     if [[ -t 0 ]]; then

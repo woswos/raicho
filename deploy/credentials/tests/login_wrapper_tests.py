@@ -79,6 +79,38 @@ class LoginWrapperTests(unittest.TestCase):
         self.assertTrue(commands[-1].endswith('up -d --no-deps --wait --wait-timeout 120 raicho'))
         self.assertIn('Raicho did not restart. Start it with make deploy-up.', result.stderr)
 
+    def test_an_exported_password_variable_never_reaches_docker(self):
+        self.docker = DockerMock(self.directory / 'commands', [Response(('ps',), output='container\n')])
+        shim = self.directory / 'shim'
+        shim.mkdir()
+        environment_log = self.directory / 'environment.log'
+        (shim / 'docker').write_text(
+            '#!/usr/bin/env bash\n'
+            f'printf "%s %s\\n" "${{PASSWORD-unset}}" "${{CONFIRMATION-unset}}" >>{environment_log}\n'
+            f'exec {self.docker.directory / "docker"} "$@"\n'
+        )
+        (shim / 'docker').chmod(0o700)
+        environment = self.docker.environment(
+            RAICHO_PROJECT='raicho-login-test',
+            RAICHO_STATE_DIRECTORY=str(self.state),
+            TMPDIR=str(self.directory),
+            PASSWORD='exported before the wrapper',
+            CONFIRMATION='exported before the wrapper',
+        )
+        environment['PATH'] = f'{shim}:{environment["PATH"]}'
+        result = subprocess.run(
+            ['bash', str(WRAPPER), 'reset'],
+            env=environment,
+            input=f'{PASSWORD}\n',
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = environment_log.read_text().splitlines()
+        self.assertTrue(lines)
+        self.assertTrue(all(line == 'unset unset' for line in lines), lines)
+
     def test_a_stopped_server_stays_stopped(self):
         result, commands = self.run_wrapper('revoke', standard_input='')
         self.assertEqual(result.returncode, 0, result.stderr)
