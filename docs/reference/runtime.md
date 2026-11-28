@@ -147,8 +147,9 @@ session cookie that sign-in sets, and answer `401` with
 `HEAD` must carry that exact `Origin`, and `Sec-Fetch-Site: same-origin` when it
 sends that header, or it fails with `forbidden_origin`.
 Each one except the logout `DELETE`, which has no body, must also send a JSON
-content type, or it fails with `invalid_request`. Request bodies are limited to 8 KiB,
-and a larger body or a path that is not UTF-8 also fails with `invalid_request`.
+content type, or it fails with `invalid_request`. Sign-in and preference writes read
+at most 8 KiB of body, and a larger body fails with `invalid_request`, as does a mail
+route path that is not UTF-8.
 [`protocol/schema/api.schema.json`](../../protocol/schema/api.schema.json) defines
 every document these routes return, and errors carry an enumerated code.
 
@@ -163,8 +164,9 @@ instead.
 Mail routes pass opaque handles to the backend. A summary page replaces the
 backend's cursor with a random 32-character lowercase hex cursor that only its own
 session can use once, and a session keeps at most 4 of them among 16 overall,
-each for 5 minutes. Logout closes that session's cursors, and a page request that
-fails closes the backend cursor it used. Mail in a response is never written to
+each for 5 minutes. Logout drops that session's cursors, and a page request that
+fails drops the cursor it used. Both ask the backend to close the backend cursors
+without waiting for it, so the close is best effort and may not happen. Mail in a response is never written to
 SQLite or logs. The [login runbook](../operations/browser-login.md) covers
 cookies, expiry, and HTTPS.
 

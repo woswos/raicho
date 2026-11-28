@@ -24,8 +24,8 @@ configuration. With provisioned credentials it connects outbound through a fixed
 Nginx gateway to a separate Rust WebSocket listener. The gateway is the only path
 between the two services; [network isolation](runtime.md#network-isolation)
 describes its networks. The browser displays authenticated connection status.
-One offline-provisioned password signs browsers in, and SQLite keeps only its hash,
-session token digests, and the theme preference. Session-protected routes list
+One offline-provisioned password signs browsers in. For browser login, SQLite keeps
+the password's hash instead of the password, session token digests, and the theme preference. Session-protected routes list
 accounts, mailboxes, and message summaries, and they reject state changes from any
 origin other than `RAICHO_PUBLIC_ORIGIN`. Until the Thunderbird adapter ships, the
 production mail backend answers every mail request with `unsupported` and sends

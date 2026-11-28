@@ -242,8 +242,8 @@ mail contract. It prefixes every handle and cursor with the session generation, 
 a handle from an earlier connection fails as stale before any frame is sent. The
 HTTP routes pass handles to the browser unchanged but keep backend cursors on the
 server, as the [runtime reference](runtime.md#http-and-configuration) describes.
-The production server switches to this backend in slice 5 and answers mail
-requests `unsupported` until then. The backend joins mailbox pages up to 1000 mailboxes per account and reports the
+The production server switches to this backend in slice 5. Until then its mail
+backend answers every request `unsupported`. The backend joins mailbox pages up to 1000 mailboxes per account and reports the
 rest as truncated. A mailbox page with a cursor must carry at least one mailbox.
 Otherwise the backend fails the listing, and it also fails a listing whose
 continuation fails. In both cases it requests a close of the list it was reading.

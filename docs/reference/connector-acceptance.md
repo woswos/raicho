@@ -40,8 +40,8 @@ establish a hosted GitHub Actions result.
 
 ## Limits
 
-- Production carries authentication and heartbeat only. Its mail routes answer
-  `unsupported`, and route tests run them against a mock backend instead of
+- Production carries authentication and heartbeat only. Its mail backend answers
+  every request `unsupported`, and route tests run the mail routes against a mock backend instead of
   these deployments. Mail reads through Thunderbird, mutations, and compose are
   planned in the
   [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md).
