@@ -24,10 +24,12 @@ impl Deployment {
         std::fs::create_dir(directory.path().join("data")).unwrap();
         std::fs::create_dir(directory.path().join("web")).unwrap();
         std::fs::write(directory.path().join("web/index.html"), "Raicho").unwrap();
+        // Both listeners stay open until both ports are read, so the kernel cannot hand out one port twice.
+        let listeners = [free_listener(), free_listener()];
         Self {
             directory,
-            bind: free_address(),
-            connector_bind: free_address(),
+            bind: address(&listeners[0]),
+            connector_bind: address(&listeners[1]),
         }
     }
 
@@ -48,12 +50,12 @@ impl Deployment {
     }
 }
 
-fn free_address() -> String {
-    TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap()
-        .to_string()
+fn free_listener() -> TcpListener {
+    TcpListener::bind("127.0.0.1:0").unwrap()
+}
+
+fn address(listener: &TcpListener) -> String {
+    listener.local_addr().unwrap().to_string()
 }
 
 struct Running(Child);
