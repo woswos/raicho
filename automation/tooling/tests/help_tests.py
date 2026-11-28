@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from automation.testing.docker_mock import DockerMock
-from automation.tooling.tests.deployment_tests import make
+from automation.tooling.tests.deployment_tests import make, run_make
 
 
 def make_list(name):
@@ -98,6 +98,10 @@ class HelpTests(unittest.TestCase):
         self.assertIn(
             'address            https://cost$.example.test\n', make('help', DEPLOYMENT_ENV_FILE=str(environment))
         )
+        environment.write_text('RAICHO_PUBLIC_ORIGIN=https://${RAICHO_HOST-localhost}${RAICHO_HOST:+x}\n')
+        result = run_make('help', DEPLOYMENT_ENV_FILE=str(environment))
+        self.assertIn('address            https://${RAICHO_HOST-localhost}${RAICHO_HOST:+x}\n', result.stdout)
+        self.assertEqual(result.stderr, '')
         environment.write_text('RAICHO_PUBLIC_ORIGIN=http://${RAICHO_HOST:-localhost}:8300\n')
         self.assertIn('address            http://localhost:8300\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
         environment.write_text('RAICHO_PUBLIC_ORIGIN=${RAICHO_PUBLIC_ORIGIN}\n')

@@ -68,6 +68,7 @@ interpolate() {
     local depth="${2}"
     local output=''
     local name_pattern='^[A-Za-z_][A-Za-z0-9_]*'
+    local reference_pattern='^([A-Za-z_][A-Za-z0-9_]*)(:-(.*))?$'
     while [[ -n ${text} ]]; do
         if [[ ${text} == '$$'* ]]; then
             output+='$'
@@ -93,10 +94,17 @@ interpolate() {
             fi
             local inner="${text:2:index-3}"
             text="${text:index}"
+            if [[ ! ${inner} =~ ${reference_pattern} ]]; then
+                # Other operators, such as ${NAME-default} or ${NAME:?error}, are shown as written.
+                output+="\${${inner}}"
+                continue
+            fi
+            local has_default="${BASH_REMATCH[2]}"
+            local default_text="${BASH_REMATCH[3]}"
             local resolved
-            resolved="$(setting "${inner%%:-*}" '' $((depth + 1)))"
-            if [[ -z ${resolved} && ${inner} == *:-* ]]; then
-                resolved="$(interpolate "${inner#*:-}" $((depth + 1)))"
+            resolved="$(setting "${BASH_REMATCH[1]}" '' $((depth + 1)))"
+            if [[ -z ${resolved} && -n ${has_default} ]]; then
+                resolved="$(interpolate "${default_text}" $((depth + 1)))"
             fi
             output+="${resolved}"
         elif [[ ${text} == '$'* && ${text:1} =~ ${name_pattern} ]]; then
