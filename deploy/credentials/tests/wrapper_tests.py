@@ -139,6 +139,15 @@ class ConnectorWrapperTests(unittest.TestCase):
         self.assertLess(start, verify)
         self.assertLess(verify, finish)
 
+    def test_an_interrupt_leaves_services_stopped_and_says_how_to_resume(self):
+        self.docker = DockerMock(self.directory / 'interrupt', [Response(('provisioner',), terminate_parent=True)])
+        result = self.run_wrapper('status')
+        commands = [' '.join(command) for command in self.docker.commands()]
+        self.assertEqual(result.returncode, 143, result.stderr)
+        self.assertIn('Run the command again to resume.', result.stderr)
+        self.assertTrue(any(command.endswith('stop raicho thunderbird') for command in commands))
+        self.assertFalse(any(' up ' in command or ' start ' in command for command in commands))
+
     def test_any_test_flag_adds_the_test_overlay(self):
         self.run_wrapper(project='raicho-credentials-overlay', compose_test='2')
         commands = [' '.join(command) for command in self.docker.commands()]

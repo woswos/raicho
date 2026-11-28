@@ -30,4 +30,8 @@ if [[ -n ${DEPLOYMENT_ENROLLED:-} ]]; then
 else
     row connector "${VALUE}" 'not enrolled'
 fi
-row address "${VALUE}" "http://127.0.0.1:${RAICHO_PORT:-8080}"
+row address "${VALUE}" "${RAICHO_PUBLIC_ORIGIN:-http://localhost:${RAICHO_PORT:-8080}}"
+# Compose also reads the .env file, which this guide does not parse.
+if [[ -f ${DEPLOYMENT_ENV_FILE:-} ]]; then
+    row '' "${RESET}" 'A .env file may change it. make deploy-up prints the origin in use.'
+fi

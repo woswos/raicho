@@ -25,8 +25,10 @@ sit inside another deployment's state directory. The helper writes a `project`
 file naming the project into it and refuses a directory that names another one.
 Keep that
 directory and the named database volume paired. Neither `make clean` nor
-`make mrproper` removes either of them, and `make deploy-clean` removes both. Set
-`RAICHO_PORT` when the selected deployment needs a different loopback port.
+`make mrproper` removes either of them, and `make deploy-clean` removes both. The
+commands that restart Raicho recreate it from the current environment, so set
+`RAICHO_PORT` and `RAICHO_PUBLIC_ORIGIN` as for `make deploy-up` when the
+deployment changes either one.
 
 ```bash
 make deploy-connector-rotate
@@ -41,8 +43,12 @@ Every command stops Raicho and Thunderbird. Successful `init`, `rotate`,
 their health checks, and require an authenticated heartbeat within 90 seconds.
 `status` and
 `revoke` leave them stopped. For a read-only check of a running deployment, use
-`make deploy-health` instead. Failures also leave services stopped unless service
-recreation itself has already begun. Fix the reported failure before restarting.
+`make deploy-health` instead. Once the services stop, failures and interrupts
+leave them stopped unless service recreation itself has already begun. Fix the
+reported failure before restarting. A failure before that point, such as a failed
+image build, leaves a running deployment running. A stop that fails partway can
+leave one service stopped and the other running, and running the command again
+resumes the operation.
 The helper holds a deployment operation lock for the entire sequence. SQLite's
 instance lock independently rejects provisioning while another process owns it.
 Before taking that lock, the helper and `make deploy-clean` check for overlapping
