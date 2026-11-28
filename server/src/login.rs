@@ -27,6 +27,9 @@ pub struct Login {
     // covers the throttle check and update, so concurrent attempts cannot all pass it.
     // The blocking task owns it, so a dropped request neither frees it early nor skips the throttle.
     hashing: Arc<Semaphore>,
+    // A test holds this lock to keep the hash running until it has dropped the attempt.
+    #[cfg(test)]
+    hash_gate: Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Default for Login {
@@ -34,6 +37,8 @@ impl Default for Login {
         Self {
             throttle: Arc::default(),
             hashing: Arc::new(Semaphore::new(1)),
+            #[cfg(test)]
+            hash_gate: Arc::default(),
         }
     }
 }
@@ -54,8 +59,12 @@ impl Login {
             return Err(LoginFailure::Throttled(wait));
         }
         let throttle = Arc::clone(&self.throttle);
+        #[cfg(test)]
+        let hash_gate = Arc::clone(&self.hash_gate);
         let verified = tokio::task::spawn_blocking(move || {
             let _permit = permit;
+            #[cfg(test)]
+            drop(hash_gate.blocking_lock());
             let verified = password::verify(&password, &stored);
             if verified {
                 throttle.succeed();
@@ -111,17 +120,15 @@ mod tests {
         database.set_login_password(&stored, now()).await.unwrap();
         let login = Login::default();
         for _ in 0..MAXIMUM_FAILURES {
+            let held = login.hash_gate.lock().await;
             {
                 let mut attempt = pin!(login.sign_in(&database, b"wrong password!".to_vec()));
-                // Stop at the poll that takes the permit, before the hash can finish and release it.
-                loop {
+                while login.hashing.available_permits() == 1 {
                     assert!(futures_util::poll!(attempt.as_mut()).is_pending());
-                    if login.hashing.available_permits() == 0 {
-                        break;
-                    }
                     tokio::task::yield_now().await;
                 }
             }
+            drop(held);
             drop(login.hashing.acquire().await.unwrap());
         }
         assert!(matches!(
