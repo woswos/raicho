@@ -75,27 +75,34 @@ impl Database {
 
     /// Reports whether a session is current, removing it when it expired and recording its use.
     pub async fn use_browser_session(&self, digest: &TokenDigest, now: i64) -> Result<bool> {
+        // The transaction holds the only connection, so no request renews or ends the session between
+        // this read and the delete or touch that follows it.
+        let mut transaction = self.pool().begin().await.map_err(storage_error)?;
         let session: Option<(i64, i64)> = sqlx::query_as(include_str!("../../queries/read_browser_session.sql"))
             .bind(digest.as_slice())
-            .fetch_optional(self.pool())
+            .fetch_optional(&mut *transaction)
             .await
             .map_err(storage_error)?;
         let Some((last_used_at, expires_at)) = session else {
             return Ok(false);
         };
-        if expires_at <= now || last_used_at + SESSION_IDLE_SECONDS <= now {
-            self.delete_browser_session(digest).await?;
-            return Ok(false);
-        }
-        if now - last_used_at >= SESSION_TOUCH_SECONDS {
+        let current = expires_at > now && last_used_at + SESSION_IDLE_SECONDS > now;
+        if !current {
+            sqlx::query(include_str!("../../queries/delete_browser_session.sql"))
+                .bind(digest.as_slice())
+                .execute(&mut *transaction)
+                .await
+                .map_err(storage_error)?;
+        } else if now - last_used_at >= SESSION_TOUCH_SECONDS {
             sqlx::query(include_str!("../../queries/touch_browser_session.sql"))
                 .bind(now)
                 .bind(digest.as_slice())
-                .execute(self.pool())
+                .execute(&mut *transaction)
                 .await
                 .map_err(storage_error)?;
         }
-        Ok(true)
+        transaction.commit().await.map_err(storage_error)?;
+        Ok(current)
     }
 
     pub async fn delete_browser_session(&self, digest: &TokenDigest) -> Result<()> {
