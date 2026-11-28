@@ -184,6 +184,7 @@ async fn head_requests_leave_pagination_untouched() {
     let path = format!("/api/mail/cursors/{cursor}");
     let head = browser.send(Method::HEAD, &path, Some(&session), None).await;
     assert_eq!(head.status, StatusCode::METHOD_NOT_ALLOWED);
+    assert_eq!(head.headers["allow"], "GET");
     let next = browser.get(&path, &session).await;
     assert_eq!(next.status, StatusCode::OK, "{}", next.body);
     assert_eq!(next.body["messages"].as_array().unwrap().len(), 1);

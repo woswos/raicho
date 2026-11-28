@@ -101,6 +101,9 @@ External Thunderbird mail directories require their own explicit mounts.
 | `/api/mail/cursors/{cursor}` | The next page of summaries |
 | `/` | Static diagnostics page |
 
+`HEAD` on the first summary page and cursor routes answers `405` with
+`Allow: GET`, because those `GET` requests issue or consume single-use cursors.
+
 `/api` and `/health` responses use `Cache-Control: no-store`. Page files use
 `no-cache`, so browsers revalidate them after an upgrade, because their names carry
 no version. Every response sends `Content-Security-Policy: default-src 'self';
