@@ -26,8 +26,9 @@ file naming the project into it and refuses a directory that names another one.
 Keep that
 directory and the named database volume paired. Neither `make clean` nor
 `make mrproper` removes either of them, and `make deploy-clean` removes both. The
-commands recreate Raicho from the current environment, so set `RAICHO_PORT` and
-`RAICHO_PUBLIC_ORIGIN` as for `make deploy-up` when the deployment changes either one.
+commands that restart Raicho recreate it from the current environment, so set
+`RAICHO_PORT` and `RAICHO_PUBLIC_ORIGIN` as for `make deploy-up` when the
+deployment changes either one.
 
 ```bash
 make deploy-connector-rotate

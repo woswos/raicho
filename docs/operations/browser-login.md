@@ -60,8 +60,8 @@ with `make deploy-login-reset` on the host.
 `RAICHO_PUBLIC_ORIGIN` is the exact address that browsers use, such as
 `https://mail.example.org`. Compose defaults it to
 `http://localhost:${RAICHO_PORT}`. A login, logout, or preference change from any
-other origin fails with `forbidden_origin`, so open the deployment by that address,
-not by `127.0.0.1`. Plain `http` origins are accepted only for `localhost`,
+other origin fails with `forbidden_origin`, so open the deployment by exactly that
+address. `http://localhost:8080` and `http://127.0.0.1:8080` are different origins. Plain `http` origins are accepted only for `localhost`,
 `127.0.0.1`, and `[::1]`, and startup fails for any other.
 
 Raicho itself serves plain HTTP on host loopback. For use from another computer,
