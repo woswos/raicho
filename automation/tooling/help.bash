@@ -30,19 +30,24 @@ if [[ -n ${DEPLOYMENT_ENROLLED:-} ]]; then
 else
     row connector "${VALUE}" 'not enrolled'
 fi
-# Compose prefers the shell over the .env file, then its own default.
+# Compose prefers the shell over the .env file, and its default also replaces an empty value.
 setting() {
     local name="${1}"
-    local value
+    local value=''
+    local double_quoted='^"([^"]*)"'
+    local single_quoted="^'([^']*)'"
     if [[ -n ${!name:-} ]]; then
         value="${!name}"
-    elif [[ -f ${DEPLOYMENT_ENV_FILE:-} ]] && grep -q "^${name}=" "${DEPLOYMENT_ENV_FILE}"; then
-        value="$(sed -n "s/^${name}=//p" "${DEPLOYMENT_ENV_FILE}" | tail -n 1)"
-        value="${value#[\"\']}"
-        value="${value%[\"\']}"
-    else
-        value="${2}"
+    elif [[ -f ${DEPLOYMENT_ENV_FILE:-} ]]; then
+        value="$(sed -n -E "s/^(export[[:space:]]+)?${name}=//p" "${DEPLOYMENT_ENV_FILE}" | tail -n 1)"
+        if [[ ${value} =~ ${double_quoted} || ${value} =~ ${single_quoted} ]]; then
+            value="${BASH_REMATCH[1]}"
+        else
+            # An unquoted value ends at whitespace that starts a comment.
+            value="${value%%[[:space:]]#*}"
+            value="${value%"${value##*[![:space:]]}"}"
+        fi
     fi
-    printf '%s' "${value}"
+    printf '%s' "${value:-${2}}"
 }
 row address "${VALUE}" "$(setting RAICHO_PUBLIC_ORIGIN "http://localhost:$(setting RAICHO_PORT 8080)")"
