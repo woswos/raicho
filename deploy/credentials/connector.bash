@@ -41,7 +41,7 @@ database() {
 # shellcheck disable=SC2329 # The traps below call it.
 interrupted() {
     trap - INT TERM HUP
-    echo 'Interrupted. Raicho and Thunderbird remain stopped. Run the command again to resume.' >&2
+    echo 'Interrupted. Raicho and Thunderbird may be stopped. Run the command again to resume.' >&2
     exit "${1}"
 }
 trap 'interrupted 130' INT

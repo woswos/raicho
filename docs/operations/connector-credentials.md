@@ -46,7 +46,9 @@ their health checks, and require an authenticated heartbeat within 90 seconds.
 `make deploy-health` instead. Once the services stop, failures and interrupts
 leave them stopped unless service recreation itself has already begun. Fix the
 reported failure before restarting. A failure before that point, such as a failed
-image build, leaves a running deployment running.
+image build, leaves a running deployment running. A stop that fails partway can
+leave one service stopped and the other running, and running the command again
+resumes the operation.
 The helper holds a deployment operation lock for the entire sequence. SQLite's
 instance lock independently rejects provisioning while another process owns it.
 Before taking that lock, the helper and `make deploy-clean` check for overlapping
