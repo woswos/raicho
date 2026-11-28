@@ -14,7 +14,7 @@ DEPLOYMENT_COMPOSE := docker compose --progress $(PROGRESS) -p $(QUOTED_PROJECT)
 DEPLOYMENT = $(if $(ENROLLED),RAICHO_CREDENTIAL_DIRECTORY=$(QUOTED_CREDENTIALS) )$(strip $(STEP))
 DEPLOYED_COMPOSE = $(strip $(DEPLOYMENT_COMPOSE) $(if $(ENROLLED),-f $(REPOSITORY_ROOT)compose.credentials.yaml))
 # Compose resolves the origin from the shell, a .env file, or its default, so ask the running server.
-APPLICATION_ADDRESS := printf 'Raicho: %s\n' "$$($(DEPLOYMENT_COMPOSE) exec -T raicho printenv RAICHO_PUBLIC_ORIGIN)"
+APPLICATION_ADDRESS := ORIGIN="$$($(DEPLOYMENT_COMPOSE) exec -T raicho printenv RAICHO_PUBLIC_ORIGIN)" && printf 'Raicho: %s\n' "$${ORIGIN}"
 # The help guide cannot ask Docker, so it only notes the .env file that Compose loads from the repository root.
 DEPLOYMENT_ENV_FILE ?= $(REPOSITORY_ROOT).env
 

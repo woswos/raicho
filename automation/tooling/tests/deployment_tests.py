@@ -78,6 +78,14 @@ class DeploymentTests(unittest.TestCase):
             [command[-5:] for command in docker.commands()],
         )
 
+    def test_a_failed_origin_lookup_fails_the_start(self):
+        docker = DockerMock(self.state / 'docker', [Response(('printenv', 'RAICHO_PUBLIC_ORIGIN'), status=1)])
+        for target in ('deploy-up', 'deploy-admin'):
+            with self.subTest(target=target):
+                result = run_make(target, RAICHO_STATE_DIRECTORY=str(self.state), PATH=docker.environment()['PATH'])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn('Raicho:', result.stdout)
+
     def test_an_enrolled_deployment_always_mounts_its_token(self):
         credentials = self.state / 'credentials'
         credentials.mkdir()

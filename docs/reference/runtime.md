@@ -143,7 +143,7 @@ IP address host in another form than the canonical one browsers send, or an
 public. `POST /api/session` signs in without a cookie, and logout succeeds without
 a current session. The other session, preference, and mail routes require the
 session cookie that sign-in sets, and answer `401` with
-`{"error":"unauthenticated"}` without it. Every request other than `GET` or
+`{"error":"unauthenticated"}` without it. Every `/api` request other than `GET` or
 `HEAD` must carry that exact `Origin`, and `Sec-Fetch-Site: same-origin` when it
 sends that header, or it fails with `forbidden_origin`.
 Each one except the logout `DELETE`, which has no body, must also send a JSON
