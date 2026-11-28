@@ -66,7 +66,10 @@ fn valid_host(host: &str) -> bool {
     }
     // Browsers parse a host ending in a numeric label as IPv4 and send its dotted decimal form.
     let last_label = host.rsplit('.').next().unwrap_or_default();
-    if last_label.bytes().all(|byte| byte.is_ascii_digit()) || last_label.starts_with("0x") {
+    let hexadecimal = last_label
+        .strip_prefix("0x")
+        .is_some_and(|digits| digits.bytes().all(|byte| byte.is_ascii_hexdigit()));
+    if hexadecimal || last_label.bytes().all(|byte| byte.is_ascii_digit()) {
         return host
             .parse::<Ipv4Addr>()
             .is_ok_and(|address| address.to_string() == host);
@@ -144,6 +147,7 @@ mod tests {
             ("https://[2001:db8::1:0:0:1]", true),
             ("https://[1:0:0:2::3]", true),
             ("https://[::]", true),
+            ("https://0xray:8443", true),
         ] {
             let origin = PublicOrigin::parse(value).unwrap();
             assert_eq!(origin.as_str(), value.to_ascii_lowercase());
@@ -177,6 +181,8 @@ mod tests {
             "https://",
             "https://127.000.000.001",
             "https://0x7f.0.0.1",
+            "https://mail.0x1f",
+            "https://mail.0x",
             "https://2130706433",
             "http://127.1:8080",
             "https://mail.example.123",
