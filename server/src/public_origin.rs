@@ -15,18 +15,19 @@ impl PublicOrigin {
     pub fn parse(value: &str) -> Result<Self> {
         let invalid = || Error::message("RAICHO_PUBLIC_ORIGIN must be an http or https origin without a path");
         let value = value.to_ascii_lowercase();
-        let (secure, authority) = if let Some(authority) = value.strip_prefix("https://") {
-            (true, authority)
-        } else if let Some(authority) = value.strip_prefix("http://") {
-            (false, authority)
+        let (scheme, secure, default_port) = if value.starts_with("https://") {
+            ("https://", true, "443")
+        } else if value.starts_with("http://") {
+            ("http://", false, "80")
         } else {
             return Err(invalid());
         };
+        let authority = &value[scheme.len()..];
         let (host, port) = match authority.rsplit_once(':') {
             Some((host, port)) if !port.contains(']') => (host, Some(port)),
             _ => (authority, None),
         };
-        if !valid_host(host) || port.is_some_and(|port| !valid_port(port, secure)) {
+        if !valid_host(host) || port.is_some_and(|port| !valid_port(port)) {
             return Err(invalid());
         }
         if !secure && !LOOPBACK_HOSTS.contains(&host) {
@@ -34,10 +35,12 @@ impl PublicOrigin {
                 "RAICHO_PUBLIC_ORIGIN must use https unless its host is loopback",
             ));
         }
-        Ok(Self {
-            serialized: value,
-            secure,
-        })
+        // Browsers omit a scheme's default port from Origin, so the stored origin omits it too.
+        let serialized = match port {
+            Some(port) if port != default_port => format!("{scheme}{host}:{port}"),
+            _ => format!("{scheme}{host}"),
+        };
+        Ok(Self { serialized, secure })
     }
 
     pub fn as_str(&self) -> &str {
@@ -119,13 +122,8 @@ fn browser_form(address: Ipv6Addr) -> String {
     )
 }
 
-// Browsers omit a scheme's default port from Origin, so a configured default port would never match.
-fn valid_port(port: &str, secure: bool) -> bool {
-    !port.starts_with('0')
-        && port.bytes().all(|byte| byte.is_ascii_digit())
-        && port
-            .parse::<u16>()
-            .is_ok_and(|port| port != if secure { 443 } else { 80 })
+fn valid_port(port: &str) -> bool {
+    !port.starts_with('0') && port.bytes().all(|byte| byte.is_ascii_digit()) && port.parse::<u16>().is_ok()
 }
 
 #[cfg(test)]
@@ -153,6 +151,13 @@ mod tests {
             assert_eq!(origin.as_str(), value.to_ascii_lowercase());
             assert_eq!(origin.is_secure(), secure);
         }
+        for (value, serialized) in [
+            ("http://localhost:80", "http://localhost"),
+            ("https://mail.example.org:443", "https://mail.example.org"),
+            ("https://[::1]:443", "https://[::1]"),
+        ] {
+            assert_eq!(PublicOrigin::parse(value).unwrap().as_str(), serialized);
+        }
         assert_eq!(
             PublicOrigin::parse("https://mail.example.org").unwrap().cookie_name(),
             "__Host-raicho_session"
@@ -169,8 +174,6 @@ mod tests {
             "http://mail.example.org",
             "http://192.168.1.2:8080",
             "https://mail.example.org/",
-            "https://mail.example.org:443",
-            "http://localhost:80",
             "https://mail.example.org:0",
             "https://mail.example.org:65536",
             "https://-mail.example.org",
