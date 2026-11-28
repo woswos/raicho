@@ -36,7 +36,9 @@ the same state directory lock. Raicho holds SQLite's instance lock, so the wrapp
 stops it for the command. It restarts Raicho only when Raicho was running before,
 also after a failed or interrupted command. If stopping Raicho fails, it skips
 the command and still restarts Raicho. It exits with the status of the stop or the
-command, or with 128 plus the signal number after an interrupt.
+command, or with 128 plus the signal number after an interrupt. If the restart
+itself fails, it says to start Raicho with `make deploy-up` and exits with 1, or
+with the signal status after an interrupt.
 The restart recreates Raicho from the current environment and the rebuilt image,
 so set `RAICHO_PORT` and `RAICHO_PUBLIC_ORIGIN` as for `make deploy-up`.
 

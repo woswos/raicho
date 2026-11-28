@@ -127,6 +127,12 @@ class LoginWrapperTests(unittest.TestCase):
         self.assertTrue(commands[-1].endswith('up -d --no-deps --wait --wait-timeout 120 raicho'))
         self.assertIn('Raicho restarted.', result.stdout)
 
+    def test_a_failed_restart_says_how_to_start_raicho(self):
+        result, commands = self.run_wrapper('reset', running='container\n', up_status=1)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertTrue(commands[-1].endswith('up -d --no-deps --wait --wait-timeout 120 raicho'))
+        self.assertIn('Raicho did not restart. Start it with make deploy-up.', result.stderr)
+
     def test_a_stopped_server_stays_stopped(self):
         result, commands = self.run_wrapper('revoke', standard_input='')
         self.assertEqual(result.returncode, 0, result.stderr)

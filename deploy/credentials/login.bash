@@ -67,5 +67,8 @@ else
 fi
 # Later signals are ignored, so the restart always gets its chance.
 trap '' INT TERM HUP
-restore
+if ! restore; then
+    echo 'Raicho did not restart. Start it with make deploy-up.' >&2
+    exit 1
+fi
 exit "${STATUS}"
