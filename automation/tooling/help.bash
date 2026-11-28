@@ -31,21 +31,42 @@ else
     row connector "${VALUE}" 'not enrolled'
 fi
 # Compose prefers the shell over the .env file, and its default also replaces an empty value.
+# It expands ${NAME} and ${NAME:-default} in unquoted and double-quoted values, never in single quotes.
 setting() {
     local name="${1}"
+    local depth="${3:-0}"
     local value=''
+    local literal=''
     local double_quoted='^"([^"]*)"'
     local single_quoted="^'([^']*)'"
+    local reference='\$\{([A-Za-z_][A-Za-z0-9_]*)(:-([^}]*))?\}'
+    # The depth limit stops a value that refers to itself, which Compose would leave empty.
+    if [[ ${depth} -ge 8 ]]; then
+        printf '%s' "${2}"
+        return
+    fi
     if [[ -n ${!name:-} ]]; then
         value="${!name}"
     elif [[ -f ${DEPLOYMENT_ENV_FILE:-} ]]; then
         value="$(sed -n -E "s/^(export[[:space:]]+)?${name}=//p" "${DEPLOYMENT_ENV_FILE}" | tail -n 1)"
-        if [[ ${value} =~ ${double_quoted} || ${value} =~ ${single_quoted} ]]; then
+        if [[ ${value} =~ ${single_quoted} ]]; then
+            value="${BASH_REMATCH[1]}"
+            literal=1
+        elif [[ ${value} =~ ${double_quoted} ]]; then
             value="${BASH_REMATCH[1]}"
         else
             # An unquoted value ends at whitespace that starts a comment.
             value="${value%%[[:space:]]#*}"
             value="${value%"${value##*[![:space:]]}"}"
+        fi
+        if [[ -z ${literal} ]]; then
+            local expanded=''
+            while [[ ${value} =~ ${reference} ]]; do
+                local match="${BASH_REMATCH[0]}"
+                expanded+="${value%%"${match}"*}$(setting "${BASH_REMATCH[1]}" "${BASH_REMATCH[3]}" $((depth + 1)))"
+                value="${value#*"${match}"}"
+            done
+            value="${expanded}${value}"
         fi
     fi
     printf '%s' "${value:-${2}}"

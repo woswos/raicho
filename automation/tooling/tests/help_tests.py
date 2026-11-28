@@ -73,6 +73,17 @@ class HelpTests(unittest.TestCase):
         environment.write_text("RAICHO_PUBLIC_ORIGIN='https://quoted.example.test' # primary\n")
         guide = make('help', DEPLOYMENT_ENV_FILE=str(environment))
         self.assertIn('address            https://quoted.example.test\n', guide)
+        environment.write_text('RAICHO_PORT=9000\nRAICHO_PUBLIC_ORIGIN="http://localhost:${RAICHO_PORT}"\n')
+        self.assertIn('address            http://localhost:9000\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
+        guide = make('help', DEPLOYMENT_ENV_FILE=str(environment), RAICHO_PORT='9200')
+        self.assertIn('address            http://localhost:9200\n', guide)
+        environment.write_text("RAICHO_PUBLIC_ORIGIN='http://localhost:${RAICHO_PORT}'\n")
+        guide = make('help', DEPLOYMENT_ENV_FILE=str(environment))
+        self.assertIn('address            http://localhost:${RAICHO_PORT}\n', guide)
+        environment.write_text('RAICHO_PUBLIC_ORIGIN=http://${RAICHO_HOST:-localhost}:8300\n')
+        self.assertIn('address            http://localhost:8300\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
+        environment.write_text('RAICHO_PUBLIC_ORIGIN=${RAICHO_PUBLIC_ORIGIN}\n')
+        self.assertIn('address            http://localhost:8080\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
 
     def test_the_container_guide_omits_the_deployment_settings(self):
         guide = make('help', RAICHO_TOOLING_CONTAINER='1')
