@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from automation.testing.docker_mock import DockerMock
-from automation.tooling.tests.deployment_tests import make, run_make
+from automation.tooling.tests.deployment_tests import make
 
 
 def make_list(name):
@@ -56,56 +56,17 @@ class HelpTests(unittest.TestCase):
         (self.state / 'credentials').mkdir()
         self.assertIn('connector          enrolled', make('help', RAICHO_STATE_DIRECTORY=str(self.state)))
 
-    def test_the_address_follows_the_shell_then_the_env_file(self):
+    def test_the_address_follows_the_shell_and_notes_an_env_file(self):
+        note = 'A .env file may change it. make deploy-up prints the origin in use.'
+        self.assertIn('address            http://localhost:8080\n', make('help'))
+        self.assertNotIn(note, make('help'))
+        guide = make('help', RAICHO_PUBLIC_ORIGIN='https://shell.example.test')
+        self.assertIn('address            https://shell.example.test\n', guide)
         environment = self.state / '.env'
-        environment.write_text('RAICHO_PORT=9000\n')
-        self.assertIn('http://localhost:9000', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
-        environment.write_text('RAICHO_PORT=9000\nRAICHO_PUBLIC_ORIGIN="https://mail.example.test"\n')
-        self.assertIn('https://mail.example.test', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
-        guide = make('help', DEPLOYMENT_ENV_FILE=str(environment), RAICHO_PUBLIC_ORIGIN='https://shell.example.test')
-        self.assertIn('https://shell.example.test', guide)
-        self.assertIn('http://localhost:8080', make('help'))
-        environment.write_text('export RAICHO_PORT=9100\nRAICHO_PUBLIC_ORIGIN=\n')
-        self.assertIn('address            http://localhost:9100\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
-        environment.write_text('RAICHO_PUBLIC_ORIGIN=https://mail.example.test # primary\n')
+        environment.write_text('RAICHO_PUBLIC_ORIGIN=https://file.example.test\n')
         guide = make('help', DEPLOYMENT_ENV_FILE=str(environment))
-        self.assertIn('address            https://mail.example.test\n', guide)
-        environment.write_text("RAICHO_PUBLIC_ORIGIN='https://quoted.example.test' # primary\n")
-        guide = make('help', DEPLOYMENT_ENV_FILE=str(environment))
-        self.assertIn('address            https://quoted.example.test\n', guide)
-        environment.write_text('RAICHO_PORT=9000\nRAICHO_PUBLIC_ORIGIN="http://localhost:${RAICHO_PORT}"\n')
-        self.assertIn('address            http://localhost:9000\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
-        guide = make('help', DEPLOYMENT_ENV_FILE=str(environment), RAICHO_PORT='9200')
-        self.assertIn('address            http://localhost:9200\n', guide)
-        environment.write_text("RAICHO_PUBLIC_ORIGIN='http://localhost:${RAICHO_PORT}'\n")
-        guide = make('help', DEPLOYMENT_ENV_FILE=str(environment))
-        self.assertIn('address            http://localhost:${RAICHO_PORT}\n', guide)
-        environment.write_text('RAICHO_PORT=9400\nRAICHO_PUBLIC_ORIGIN=http://localhost:$RAICHO_PORT\n')
-        self.assertIn('address            http://localhost:9400\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
-        environment.write_text(
-            'RAICHO_TEST_FALLBACK=fallback.example.test\nRAICHO_PUBLIC_ORIGIN=https://${RAICHO_HOST:-${RAICHO_TEST_FALLBACK}}\n'
-        )
-        self.assertIn(
-            'address            https://fallback.example.test\n', make('help', DEPLOYMENT_ENV_FILE=str(environment))
-        )
-        guide = make('help', DEPLOYMENT_ENV_FILE=str(environment), RAICHO_HOST='mail.example.test')
-        self.assertIn('address            https://mail.example.test\n', guide)
-        environment.write_text('  RAICHO_PUBLIC_ORIGIN = https://spaced.example.test\n')
-        self.assertIn(
-            'address            https://spaced.example.test\n', make('help', DEPLOYMENT_ENV_FILE=str(environment))
-        )
-        environment.write_text('RAICHO_PUBLIC_ORIGIN=https://cost$$.example.test\n')
-        self.assertIn(
-            'address            https://cost$.example.test\n', make('help', DEPLOYMENT_ENV_FILE=str(environment))
-        )
-        environment.write_text('RAICHO_PUBLIC_ORIGIN=https://${RAICHO_HOST-localhost}${RAICHO_HOST:+x}\n')
-        result = run_make('help', DEPLOYMENT_ENV_FILE=str(environment))
-        self.assertIn('address            https://${RAICHO_HOST-localhost}${RAICHO_HOST:+x}\n', result.stdout)
-        self.assertEqual(result.stderr, '')
-        environment.write_text('RAICHO_PUBLIC_ORIGIN=http://${RAICHO_HOST:-localhost}:8300\n')
-        self.assertIn('address            http://localhost:8300\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
-        environment.write_text('RAICHO_PUBLIC_ORIGIN=${RAICHO_PUBLIC_ORIGIN}\n')
-        self.assertIn('address            http://localhost:8080\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
+        self.assertIn('address            http://localhost:8080\n', guide)
+        self.assertIn(note, guide)
 
     def test_the_container_guide_omits_the_deployment_settings(self):
         guide = make('help', RAICHO_TOOLING_CONTAINER='1')

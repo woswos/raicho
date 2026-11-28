@@ -15,7 +15,7 @@ DEPLOYMENT = $(if $(ENROLLED),RAICHO_CREDENTIAL_DIRECTORY=$(QUOTED_CREDENTIALS) 
 DEPLOYED_COMPOSE = $(strip $(DEPLOYMENT_COMPOSE) $(if $(ENROLLED),-f $(REPOSITORY_ROOT)compose.credentials.yaml))
 # Compose resolves the origin from the shell, a .env file, or its default, so ask the running server.
 APPLICATION_ADDRESS := printf 'Raicho: %s\n' "$$($(DEPLOYMENT_COMPOSE) exec -T raicho printenv RAICHO_PUBLIC_ORIGIN)"
-# The help guide cannot ask Docker, so it reads the .env file that Compose loads from the repository root.
+# The help guide cannot ask Docker, so it only notes the .env file that Compose loads from the repository root.
 DEPLOYMENT_ENV_FILE ?= $(REPOSITORY_ROOT).env
 
 deploy-up: images
