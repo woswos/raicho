@@ -18,12 +18,15 @@ class LoginWrapperTests(unittest.TestCase):
         self.state = self.directory / 'state'
         self.state.mkdir(mode=0o700)
 
-    def run_wrapper(self, operation, running='', standard_input=f'{PASSWORD}\n', login_status=0, terminate=False):
+    def run_wrapper(
+        self, operation, running='', standard_input=f'{PASSWORD}\n', login_status=0, terminate=False, up_status=0
+    ):
         self.docker = DockerMock(
             self.directory / 'commands',
             [
                 Response(('ps',), output=running),
                 Response(('run', 'login'), status=login_status, terminate_parent=terminate),
+                Response(('up',), status=up_status),
             ],
         )
         result = subprocess.run(
@@ -69,6 +72,12 @@ class LoginWrapperTests(unittest.TestCase):
         self.assertTrue(commands[-1].endswith('up -d --no-deps --wait --wait-timeout 120 raicho'))
         self.assertEqual(sum('run --rm --no-deps -T login' in command for command in commands), 1)
         self.assertIn('Raicho restarted.', result.stdout)
+
+    def test_an_interrupt_keeps_its_status_when_the_restart_fails(self):
+        result, commands = self.run_wrapper('reset', running='container\n', terminate=True, up_status=1)
+        self.assertEqual(result.returncode, 143, result.stderr)
+        self.assertTrue(commands[-1].endswith('up -d --no-deps --wait --wait-timeout 120 raicho'))
+        self.assertIn('Raicho did not restart. Start it with make deploy-up.', result.stderr)
 
     def test_a_stopped_server_stays_stopped(self):
         result, commands = self.run_wrapper('revoke', standard_input='')

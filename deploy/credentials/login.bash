@@ -34,7 +34,8 @@ fi
 
 restore() {
     if [[ -n ${RUNNING} ]]; then
-        "${COMPOSE[@]}" up -d --no-deps --wait --wait-timeout 120 raicho
+        # A bare return inside a trap handler would report the status from before the trap.
+        "${COMPOSE[@]}" up -d --no-deps --wait --wait-timeout 120 raicho || return 1
         echo 'Raicho restarted.'
     else
         echo 'Raicho remains stopped.'
@@ -44,9 +45,9 @@ restore() {
 # Bash runs a trap once the foreground command ends, so the one-off command finishes or stops first.
 # shellcheck disable=SC2329 # The traps below call it.
 interrupted() {
-    trap - INT TERM HUP
+    trap '' INT TERM HUP
     echo 'Interrupted.' >&2
-    restore
+    restore || echo 'Raicho did not restart. Start it with make deploy-up.' >&2
     exit "${1}"
 }
 
@@ -58,6 +59,7 @@ trap 'interrupted 129' HUP
 "${COMPOSE[@]}" stop raicho
 STATUS=0
 printf '%s\n' "${PASSWORD}" | "${COMPOSE[@]}" run --rm --no-deps -T login "${OPERATION}" || STATUS=${?}
-trap - INT TERM HUP
+# Later signals are ignored, so the restart always gets its chance.
+trap '' INT TERM HUP
 restore
 exit "${STATUS}"
