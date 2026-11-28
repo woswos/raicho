@@ -192,13 +192,12 @@ async fn execute_login(operation: LoginOperation, password: Option<Vec<u8>>, dat
 fn read_password() -> Result<Vec<u8>> {
     let mut password = Vec::new();
     std::io::stdin()
-        .take(MAXIMUM_PASSWORD_BYTES as u64 + 3)
+        .take(MAXIMUM_PASSWORD_BYTES as u64 + 2)
         .read_to_end(&mut password)
         .map_err(|error| Error::new("Cannot read the password from standard input", error))?;
-    for ending in *b"\n\r" {
-        if password.last() == Some(&ending) {
-            password.pop();
-        }
+    // Sign-in compares exact bytes, so only the line feed that ends the input is dropped.
+    if password.last() == Some(&b'\n') {
+        password.pop();
     }
     login::validate_password(&password)?;
     Ok(password)

@@ -55,7 +55,7 @@ async fn login_commands_set_reset_and_revoke_from_standard_input() {
         "login: configured, 1 sessions\n"
     );
 
-    let reset = login_command(directory.path(), "reset", b"second long password\r\n");
+    let reset = login_command(directory.path(), "reset", b"second long password\n");
     assert_eq!(stdout(&reset), "login: reset, every browser session revoked\n");
     let database = Database::open(directory.path()).await.unwrap();
     assert_eq!(database.browser_session_count().await.unwrap(), 0);
@@ -71,6 +71,25 @@ async fn login_commands_set_reset_and_revoke_from_standard_input() {
     assert_eq!(
         stdout(&login_command(directory.path(), "status", b"")),
         "login: configured, 0 sessions\n"
+    );
+}
+
+#[tokio::test]
+async fn a_password_keeps_every_character_except_the_final_line_feed() {
+    let directory = tempdir().unwrap();
+    let initialized = login_command(directory.path(), "init", b" fictional long password \r\n");
+    assert!(initialized.status.success(), "{initialized:?}");
+    let database = Database::open(directory.path()).await.unwrap();
+    let login = login::Login::default();
+    assert!(
+        login
+            .sign_in(&database, b" fictional long password \r".to_vec())
+            .await
+            .is_ok()
+    );
+    assert_eq!(
+        login.sign_in(&database, b" fictional long password ".to_vec()).await,
+        Err(login::LoginFailure::InvalidPassword)
     );
 }
 

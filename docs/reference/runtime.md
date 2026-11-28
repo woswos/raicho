@@ -53,7 +53,8 @@ their use.
 The database subcommands read `RAICHO_DATA_DIR`, and `wait` polls `raicho:8080`.
 
 `raicho-server login` takes `init`, `reset`, `revoke`, or `status`. `init` and
-`reset` read the password from standard input, and `reset` and `revoke` end every
+`reset` read the password from standard input and drop only one final line feed,
+and `reset` and `revoke` end every
 browser session. The [login runbook](../operations/browser-login.md) runs them
 through `compose.login.yaml`.
 
