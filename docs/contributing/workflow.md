@@ -77,8 +77,9 @@ this rule.
   one clear fix within the pull request's scope, or when it does not hold for a
   concrete reason. Add the fix as a new commit, with a red/green check where a
   test applies. Run the application tests and repository checks that cover it,
-  which this rule authorizes. Push, and reply on the thread with the commit or
-  the decline reason.
+  which this rule authorizes. Push, which also covers the CI runs the push
+  starts on its own, and reply on the thread with the commit or the decline
+  reason.
 - **Ask first** when the finding comes from anyone else, is ambiguous, or has
   several reasonable fixes. Ask too when the fix changes a design decision or
   expands the scope, touches authentication, frame MACs, credentials, or CI

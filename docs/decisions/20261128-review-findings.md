@@ -33,4 +33,6 @@ that need an unapproved deployment or CI trigger, and repeated declined findings
 Review loops no longer wait on clear fixes from trusted reviewers. Fixes in
 security-sensitive areas and findings from untrusted sources still get a human
 decision. The rule authorizes the application tests and repository checks that
-cover a fix, not other deployments or CI triggers.
+cover a fix, and the push, including the CI runs that the push starts on its
+own. It does not authorize other deployments or CI triggers, such as reruns or
+bot commands.
