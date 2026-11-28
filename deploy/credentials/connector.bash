@@ -37,6 +37,17 @@ database() {
     "${COMPOSE[@]}" run --rm --no-deps -T provisioner connector "${@}"
 }
 
+# An interrupt stops the operation like a failure, and running the command again resumes it.
+# shellcheck disable=SC2329 # The traps below call it.
+interrupted() {
+    trap - INT TERM HUP
+    echo 'Interrupted. Raicho and Thunderbird remain stopped. Run the command again to resume.' >&2
+    exit "${1}"
+}
+trap 'interrupted 130' INT
+trap 'interrupted 143' TERM
+trap 'interrupted 129' HUP
+
 "${COMPOSE[@]}" stop raicho thunderbird
 if [[ ${OPERATION} == reactivate ]]; then
     STATUS="$(database status)"
@@ -84,6 +95,7 @@ case "${OPERATION}" in
         ;;
 esac
 database verify --token-file /credentials/connector.token
+trap - INT TERM HUP
 "${COMPOSE[@]}" up -d --no-deps --force-recreate --wait --wait-timeout 120 raicho gateway thunderbird
 "${COMPOSE[@]}" exec -T thunderbird test -r /run/secrets/raicho_connector_token
 "${COMPOSE[@]}" run --rm --no-deps -T credential-check
