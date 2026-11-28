@@ -40,10 +40,10 @@ establish a hosted GitHub Actions result.
 
 ## Limits
 
-- Production carries authentication and heartbeat only. Its mail backend answers
-  every request `unsupported`, and route tests run the mail routes against a mock backend instead of
-  these deployments. Mail reads through Thunderbird, mutations, and compose are
-  planned in the
+- These deployments exercise authentication and heartbeat, not mail requests.
+  Route tests run the mail routes against a mock backend, and extension tests run
+  the Thunderbird adapter against a fake Thunderbird API. A browsing deployment,
+  mutations, and compose are planned in the
   [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md).
 - The [mail compatibility matrix](mail-api-compatibility.md#running-the-experiment)
   records the manual send-consent, native draft-editing, and fault evidence, and

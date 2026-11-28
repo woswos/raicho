@@ -27,9 +27,8 @@ describes its networks. The browser displays authenticated connection status.
 One offline-provisioned password signs browsers in. For browser login, SQLite keeps
 the password's hash instead of the password, session token digests, and the theme preference. Session-protected routes list
 accounts, mailboxes, and message summaries, and they reject state changes from any
-origin other than `RAICHO_PUBLIC_ORIGIN`. Until the Thunderbird adapter ships, the
-production mail backend answers every mail request with `unsupported` and sends
-no mail request frames.
+origin other than `RAICHO_PUBLIC_ORIGIN`. The server sends those requests to the
+extension, which answers them through Thunderbird's read-only mail APIs.
 The browser mailbox view remains planned.
 
 A separate test-only extension and disposable GreenMail deployment exercise
@@ -130,10 +129,10 @@ selects MV2 packaging, managed configuration, a fixed internal gateway, and a
 versioned authenticated protocol. The mail compatibility
 fixture and control contract have separate implementations.
 Credential persistence, offline provisioning, production control transport, gateway,
-and connection diagnostics are implemented. So are browser login and the
-session-protected mail routes, tested against a mock backend. Until the
-Thunderbird adapter, the production mail backend answers every request
-`unsupported`. Dedicated CI jobs
+and connection diagnostics are implemented. So are browser login, the
+session-protected mail routes, and the Thunderbird adapter that answers them.
+Route tests use a mock backend, and adapter tests use a fake Thunderbird API.
+Dedicated CI jobs
 run the source and unattended acceptance commands described in the
 [acceptance record](connector-acceptance.md). The static showcase remains a design reference.
 
