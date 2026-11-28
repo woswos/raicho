@@ -32,15 +32,32 @@ if [[ ${OPERATION} == init || ${OPERATION} == reset ]]; then
     fi
 fi
 
+restore() {
+    if [[ -n ${RUNNING} ]]; then
+        "${COMPOSE[@]}" up -d --no-deps --wait --wait-timeout 120 raicho
+        echo 'Raicho restarted.'
+    else
+        echo 'Raicho remains stopped.'
+    fi
+}
+
+# Bash runs a trap once the foreground command ends, so the one-off command finishes or stops first.
+# shellcheck disable=SC2329 # The traps below call it.
+interrupted() {
+    trap - INT TERM HUP
+    echo 'Interrupted.' >&2
+    restore
+    exit "${1}"
+}
+
 # The server holds SQLite's instance lock, so it stops for the command and restarts if it was running.
 RUNNING="$("${COMPOSE[@]}" ps --quiet --status running raicho)"
+trap 'interrupted 130' INT
+trap 'interrupted 143' TERM
+trap 'interrupted 129' HUP
 "${COMPOSE[@]}" stop raicho
 STATUS=0
 printf '%s\n' "${PASSWORD}" | "${COMPOSE[@]}" run --rm --no-deps -T login "${OPERATION}" || STATUS=${?}
-if [[ -n ${RUNNING} ]]; then
-    "${COMPOSE[@]}" up -d --no-deps --wait --wait-timeout 120 raicho
-    echo 'Raicho restarted.'
-else
-    echo 'Raicho remains stopped.'
-fi
+trap - INT TERM HUP
+restore
 exit "${STATUS}"
