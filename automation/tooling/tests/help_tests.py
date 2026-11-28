@@ -80,6 +80,8 @@ class HelpTests(unittest.TestCase):
         environment.write_text("RAICHO_PUBLIC_ORIGIN='http://localhost:${RAICHO_PORT}'\n")
         guide = make('help', DEPLOYMENT_ENV_FILE=str(environment))
         self.assertIn('address            http://localhost:${RAICHO_PORT}\n', guide)
+        environment.write_text('RAICHO_PORT=9400\nRAICHO_PUBLIC_ORIGIN=http://localhost:$RAICHO_PORT\n')
+        self.assertIn('address            http://localhost:9400\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
         environment.write_text('RAICHO_PUBLIC_ORIGIN=http://${RAICHO_HOST:-localhost}:8300\n')
         self.assertIn('address            http://localhost:8300\n', make('help', DEPLOYMENT_ENV_FILE=str(environment)))
         environment.write_text('RAICHO_PUBLIC_ORIGIN=${RAICHO_PUBLIC_ORIGIN}\n')

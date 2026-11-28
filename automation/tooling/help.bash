@@ -31,7 +31,7 @@ else
     row connector "${VALUE}" 'not enrolled'
 fi
 # Compose prefers the shell over the .env file, and its default also replaces an empty value.
-# It expands ${NAME} and ${NAME:-default} in unquoted and double-quoted values, never in single quotes.
+# It expands $NAME, ${NAME}, and ${NAME:-default} in unquoted and double-quoted values, never in single quotes.
 setting() {
     local name="${1}"
     local depth="${3:-0}"
@@ -39,7 +39,8 @@ setting() {
     local literal=''
     local double_quoted='^"([^"]*)"'
     local single_quoted="^'([^']*)'"
-    local reference='\$\{([A-Za-z_][A-Za-z0-9_]*)(:-([^}]*))?\}'
+    # shellcheck disable=SC2016 # The pattern matches a literal dollar sign.
+    local reference='\$\{([A-Za-z_][A-Za-z0-9_]*)(:-([^}]*))?\}|\$([A-Za-z_][A-Za-z0-9_]*)'
     # The depth limit stops a value that refers to itself, which Compose would leave empty.
     if [[ ${depth} -ge 8 ]]; then
         printf '%s' "${2}"
@@ -63,7 +64,8 @@ setting() {
             local expanded=''
             while [[ ${value} =~ ${reference} ]]; do
                 local match="${BASH_REMATCH[0]}"
-                expanded+="${value%%"${match}"*}$(setting "${BASH_REMATCH[1]}" "${BASH_REMATCH[3]}" $((depth + 1)))"
+                local referenced="${BASH_REMATCH[1]:-${BASH_REMATCH[4]}}"
+                expanded+="${value%%"${match}"*}$(setting "${referenced}" "${BASH_REMATCH[3]}" $((depth + 1)))"
                 value="${value#*"${match}"}"
             done
             value="${expanded}${value}"
