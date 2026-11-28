@@ -165,3 +165,27 @@ async fn paths_that_are_not_utf_8_are_invalid_requests() {
     }
     browser.finish().await;
 }
+
+#[tokio::test]
+async fn head_requests_leave_pagination_untouched() {
+    let browser = Browser::new().await;
+    let session = browser.sign_in().await;
+    let first = browser
+        .send(
+            Method::HEAD,
+            "/api/mail/mailboxes/mock.inbox/messages",
+            Some(&session),
+            None,
+        )
+        .await;
+    assert_eq!(first.status, StatusCode::METHOD_NOT_ALLOWED);
+    let page = browser.get("/api/mail/mailboxes/mock.inbox/messages", &session).await;
+    let cursor = page.body["cursor"].as_str().unwrap().to_owned();
+    let path = format!("/api/mail/cursors/{cursor}");
+    let head = browser.send(Method::HEAD, &path, Some(&session), None).await;
+    assert_eq!(head.status, StatusCode::METHOD_NOT_ALLOWED);
+    let next = browser.get(&path, &session).await;
+    assert_eq!(next.status, StatusCode::OK, "{}", next.body);
+    assert_eq!(next.body["messages"].as_array().unwrap().len(), 1);
+    browser.finish().await;
+}

@@ -126,9 +126,12 @@ pub fn router<Backend: MailBackend>(
         )
         .route(
             "/mail/mailboxes/{mailbox}/messages",
-            get(mail_routes::messages::<Backend>),
+            get(mail_routes::messages::<Backend>).head(method_not_allowed),
         )
-        .route("/mail/cursors/{cursor}", get(mail_routes::next_page::<Backend>))
+        .route(
+            "/mail/cursors/{cursor}",
+            get(mail_routes::next_page::<Backend>).head(method_not_allowed),
+        )
         .fallback(not_found)
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -205,4 +208,9 @@ async fn status<Backend: MailBackend>(State(state): State<ApplicationState<Backe
 
 async fn not_found() -> StatusCode {
     StatusCode::NOT_FOUND
+}
+
+// HEAD would run the GET handler, which issues or consumes a single-use cursor and then drops the page.
+async fn method_not_allowed() -> StatusCode {
+    StatusCode::METHOD_NOT_ALLOWED
 }
