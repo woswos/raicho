@@ -20,20 +20,32 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
   const [reconnected, setReconnected] = useState(false);
   // Responses for an earlier selection must not replace the current one.
   const selection = useRef(0);
+  // Only account loads advance this, so a mailbox selection never invalidates them.
+  const accountsLoad = useRef(0);
+  const mounted = useRef(true);
   const wasConnected = useRef(connected);
 
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
+
   function failed(failure: Failure) {
-    if (failureState(failure) === 'unauthenticated') onSignedOut();
+    // A request that outlived this view must not end a session that started later.
+    if (mounted.current && failureState(failure) === 'unauthenticated') onSignedOut();
     return { status: 'failed', failure } as const;
   }
 
-  async function loadMailboxes(account: Account): Promise<Mailbox | undefined> {
+  async function loadMailboxes(account: Account, generation: number): Promise<Mailbox | undefined> {
     setMailboxes((current) => ({ ...current, [account.id]: { status: 'loading' } }));
     const result = await apiRequest<MailboxesDocument>(apiPath('/api/mail/accounts', account.id, '/mailboxes'));
     const load: Load<MailboxesDocument> =
       result.ok && result.document
         ? { status: 'ready', value: result.document }
         : failed(result.ok ? { kind: 'invalid' } : result.failure);
+    if (generation !== accountsLoad.current) return undefined;
     setMailboxes((current) => ({ ...current, [account.id]: load }));
     return load.status === 'ready'
       ? (load.value.mailboxes.find((mailbox) => mailbox.role === 'inbox') ?? load.value.mailboxes[0])
@@ -72,18 +84,20 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
   }
 
   async function loadAccounts() {
+    const generation = ++accountsLoad.current;
     const request = ++selection.current;
     setAccounts({ status: 'loading' });
     setMailboxes({});
     setMessages(undefined);
     const result = await apiRequest<AccountsDocument>('/api/mail/accounts');
+    if (generation !== accountsLoad.current) return;
     if (!result.ok || !result.document) {
       setAccounts(failed(result.ok ? { kind: 'invalid' } : result.failure));
       return;
     }
     const loaded = result.document.accounts;
     setAccounts({ status: 'ready', value: loaded });
-    const first = await Promise.all(loaded.map(loadMailboxes));
+    const first = await Promise.all(loaded.map((account) => loadMailboxes(account, generation)));
     const inbox = first.find((mailbox) => mailbox !== undefined);
     if (inbox && request === selection.current) void select(inbox);
   }
