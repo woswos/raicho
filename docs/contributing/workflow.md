@@ -202,6 +202,9 @@ plan at `done/` by the same dated filename.
 
 Use `execute-doc-housekeeping` for documentation work within an approved change
 or to reconcile existing drift. Do not run it as a periodic prose pass.
+Commit conventions live in
+[Git and pull requests](git-and-pull-requests.md). The rationale for this workflow
+is in the [shared workflow decision](../decisions/20261005-adopt-shared-workflow.md).
 
 ### Compaction
 
@@ -218,6 +221,3 @@ needs approval.
   Headings stay, so links into the plan keep working.
 - **Open pull requests.** A record or plan that an open pull request names in
   its `Design:` or `Decision:` line is not removed or renamed.
-Commit conventions live in
-[Git and pull requests](git-and-pull-requests.md). The rationale for this workflow
-is in the [shared workflow decision](../decisions/20261005-adopt-shared-workflow.md).
