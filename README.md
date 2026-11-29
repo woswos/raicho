@@ -22,8 +22,9 @@ machine and open your mail in a browser wherever you work.
 
 > **In development.** The containerized foundation runs a Rust/SQLite diagnostics
 > server, a TypeScript status page, and our own Thunderbird image. The browser
-> mail client and login are not implemented yet. The packaged extension supports
-> an authenticated control connection and connection diagnostics.
+> mail client is not implemented yet. Browser login protects read-only mail
+> routes, and the packaged extension answers them with accounts, folders, and
+> message summaries over an authenticated control connection.
 
 ## Why Raicho
 
