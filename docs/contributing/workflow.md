@@ -21,6 +21,11 @@ that plan. This includes review fixes that expand the approved scope.
 [Review findings](#review-findings) covers fixes within it. Ask again before
 materially expanding an approved stage.
 
+A new request that arrives mid-task is a queue, not an interrupt. Acknowledge it
+in one line, finish the task in flight to a committed or verified state, then
+start the new one. Switch at once only when the message says to stop or pause,
+or reports that the work in flight is broken or heading the wrong way.
+
 Use plan mode for strategic discussion when available. Do not modify repository
 files in plan mode. For non-trivial work, use `write-plan-doc` to capture the goal,
 approach, open questions, and ordered stages. Resolve blocking questions before
@@ -63,6 +68,23 @@ named by an approved stage are part of that authorization. Any other application
 test or deployment needs its own authorization. The separate
 [plain-commit rule](git-and-pull-requests.md#commits) takes precedence when the
 request is only to commit.
+
+- **CI triggers.** Never rerun CI jobs, start workflows, or post bot commands
+  such as `@coderabbitai full review` without explicit approval of that exact
+  command. A past approval does not carry over to the next run. A push of
+  approved commits is not a separate trigger. Invoking a skill whose documented
+  steps push, request bot reviews, or mark a pull request ready approves those
+  steps for that run.
+- **Data integrity.** Never weaken a validation to make a test pass. A failed
+  validation means the data or the code that produced it is wrong. Fix that, or
+  ask the owner of the data.
+- **Measure the change.** When checking behavior live, assert the direction and
+  shape of the change, such as growth per step or the content of a result, not
+  only that a value changed. A subagent report that promises an improvement
+  without numbers means nothing was measured. Measure it yourself.
+- **Right checkout.** Before trusting a green local result, confirm that the
+  build used this checkout. Worktrees share the tooling cache and image names,
+  so a build can compile another checkout of the repository.
 
 ## Review findings
 

@@ -91,6 +91,17 @@ The [compatibility matrix](mail-api-compatibility.md#running-the-experiment) lis
 the mail checks that stay manual. See [acceptance evidence](connector-acceptance.md)
 for scope and limits.
 
+## Failure triage
+
+- **Compare signatures.** Compare a failure's test names and messages with
+  recent runs on `main`, not its failure count. Different images or rerun modes
+  make counts incomparable. A test that also fails on `main` is an existing
+  flake, not a regression from the branch.
+- **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
+- **Main-only workflows.** The [release workflows](#releases) never run on pull
+  requests, so a green pull request proves nothing about a change to them.
+  Reproduce their validation locally before merging.
+
 ## Acceptance cleanup
 
 A cancelled or timed-out job signals only the entry shell of the running step,
