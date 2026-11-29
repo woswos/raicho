@@ -79,11 +79,16 @@ def collect(number):
     }
 
 
+def started(check):
+    # A queued rerun has no start time yet and replaces every run before it.
+    return check.get('startedAt') or '~'
+
+
 def latest_checks(rollup):
     latest = {}
     for check in rollup:
         key = (check.get('__typename'), check.get('workflowName'), check.get('name') or check.get('context'))
-        if key not in latest or (check.get('startedAt') or '') > (latest[key].get('startedAt') or ''):
+        if key not in latest or started(check) > started(latest[key]):
             latest[key] = check
     return list(latest.values())
 

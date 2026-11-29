@@ -136,6 +136,29 @@ class SummarizeTests(unittest.TestCase):
         self.assertIn('checks: 1 passed, 0 failed, 0 pending, 0 skipped', report)
         self.assertNotIn('failed   pr-guards', report)
 
+    def test_a_queued_rerun_replaces_the_completed_run_before_it(self):
+        data = collected()
+        data['pull']['statusCheckRollup'] = [
+            {
+                '__typename': 'CheckRun',
+                'name': 'lint',
+                'workflowName': 'Repository checks',
+                'status': 'COMPLETED',
+                'conclusion': 'FAILURE',
+                'startedAt': '2026-11-29T14:18:57Z',
+            },
+            {
+                '__typename': 'CheckRun',
+                'name': 'lint',
+                'workflowName': 'Repository checks',
+                'status': 'QUEUED',
+                'conclusion': '',
+                'startedAt': None,
+            },
+        ]
+        report = '\n'.join(summarize(data))
+        self.assertIn('checks: 0 passed, 0 failed, 1 pending, 0 skipped', report)
+
     def test_missing_reviewers_and_stale_kilo(self):
         data = collected()
         data['reviews'] = []
