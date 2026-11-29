@@ -100,7 +100,7 @@ External Thunderbird mail directories require their own explicit mounts.
 | `/api/mail/accounts/{account}/mailboxes` | One account's mailboxes |
 | `/api/mail/mailboxes/{mailbox}/messages` | The first page of a mailbox's message summaries |
 | `/api/mail/cursors/{cursor}` | The next page of summaries |
-| `/` | Static diagnostics page |
+| `/` | Static browser client |
 
 `HEAD` on the first summary page and cursor routes answers `405` with
 `Allow: GET`, because those `GET` requests issue or consume single-use cursors.
@@ -115,8 +115,18 @@ return 404, including `/connector/v1` on this listener. Stopping Thunderbird doe
 not make Raicho unready. Backend status is `unconfigured`, `disconnected`,
 `connected`, `revoked`, or `unavailable`. Diagnostics include the current session
 generation, accepted heartbeat count, and a fixed error code, never a token or
-raw socket error. The browser retains only the status and allowlisted error code
-and explains that mail is not yet available.
+raw socket error. The browser client polls status every 15 seconds while visible
+and shows the connection beside every view.
+
+The client is a Preact page bundled into `main.js`. It signs in, applies the theme
+preference, lists each account's mailboxes with special folders first, and shows
+summaries newest first with a button for older pages. Loading, empty, error, stale,
+and disconnected states each have their own message. A stale mailbox or cursor
+offers a reload instead of reusing the old handle, and a reconnect reloads the
+mailboxes. Mail lives only in the page's memory, and signing out discards it.
+Sign-out finishes only when the server confirms it. Otherwise the view stays
+signed in and explains the failure. The
+client uses no browser storage or service worker, which ESLint enforces.
 
 [`protocol/schema/status.schema.json`](../../protocol/schema/status.schema.json)
 is the response contract, including the 503 body that reports `unavailable` when
@@ -127,8 +137,9 @@ When the database is unavailable, the page still shows the connector state. See
 the [status contract decision](../decisions/20261026-protocol-contracts.md#status-api).
 
 `version` is the declared product version. `commit` is `RAICHO_COMMIT` when the
-image was built with that argument, and `unknown` otherwise. The diagnostics
-page shows the version alone when the commit is unknown. See
+image was built with that argument, and `unknown` otherwise. The browser client's
+footer shows the version alone when the commit is unknown, beside the SQLite
+version or a notice that the database is unavailable. See
 [versioning](versioning.md).
 
 `RAICHO_BIND` defaults to `0.0.0.0:8080` inside the container,
@@ -178,8 +189,8 @@ default 5900, for native viewers. This administrative interface has no applicati
 authentication or VNC password. Keep it local, close it by recreating Thunderbird
 without the override, and use the Raicho page for diagnostics. The
 [native VNC decision](../decisions/20261102-native-vnc-administration.md) records
-the second port. Remote deployment and the browser sign-in page are planned
-in the [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md).
+the second port. Remote deployment is planned in the
+[foundation plan](../planning/active/20261017-thunderbird-first-foundation.md).
 
 ## Extension installation
 
