@@ -25,6 +25,17 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
 - Merge preparation, branch review, and many working rules the stack relied on
   lived only in the maintainer's personal agent configuration, where other
   contributors could not see or review them.
+- The review loop stalled. Open questions blocked sessions for 6 hours 46
+  minutes. Fixes to tests, messages, and documentation in authentication and
+  connector pull requests asked first because of the files they touched. The
+  five-round cap asked three times and the answer was always to continue.
+  Each of the 88 pushes started CI, dismissed approvals, and spent reviewer
+  allowance.
+- Every pull request rewrote the same dense paragraphs of the architecture
+  reference, and stack rebuilds hit conflicts there and in other shared
+  documents.
+- Workers assembled pull request status from the same `gh` queries by hand
+  about 344 times.
 
 ## Decision
 
@@ -48,6 +59,23 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
 - The repository documents now state the working rules the stack relied on:
   queued requests, CI trigger approval, validation and failure triage, pull
   request voice and attribution, prose and naming, and local process safety.
+- [Review findings](../contributing/workflow.md#review-findings) ask first when
+  a fix changes what the system accepts, stores, authenticates, or authorizes,
+  how credentials or keys are created, stored, or checked, or how CI or a guard
+  behaves. Editing a file in those areas without such a change needs no
+  question. This amends the
+  [review findings decision](20261128-review-findings.md).
+- A finding that needs the user is parked while the round goes on, and parked
+  questions are asked together at its end. Each round ends in one push. After
+  an approval, only a failing check or a correctness or security defect
+  justifies a push.
+- `prepare-branch-merge` stops to ask when a round's findings do not shrink,
+  when the same code needs a third fix, or when a reviewer repeats a declined
+  finding, instead of after five rounds.
+- `make pr-status PR=N` prints a pull request's merge readiness from read-only
+  `gh` queries on the host.
+- The architecture reference keeps its current state and status as
+  per-component bullets, so separate pull requests edit separate lines.
 
 ## Consequences
 
@@ -59,3 +87,8 @@ of a Cargo error. Existing branches keep their names. Raicho work no longer
 depends on personal agent configuration for these skills and rules. Personal
 copies may still serve other repositories, and the repository copies are
 canonical for Raicho.
+
+The review loop asks fewer and better grouped questions and pushes less often.
+Real security, credential, and CI behavior changes still get a human decision.
+A loop that stops converging asks sooner than five rounds, and one that
+converges runs past five.

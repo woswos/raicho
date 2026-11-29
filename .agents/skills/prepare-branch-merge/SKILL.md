@@ -225,8 +225,8 @@ echo "${KILO:-no Kilo review}"
 Kilo often finishes while CI runs, so this wait can end at once. When no Kilo
 summary covers the head after 30 minutes, Kilo did not start on its own. Ask
 the user to start a Kilo review of the pull request from Kilo's dashboard, and
-run the wait again after they confirm. Each Kilo review spends Kilo credits, so
-push each round's fixes only once.
+run the wait again after they confirm. Each Kilo review spends Kilo credits,
+which is one more reason for the single push per round below.
 
 ### Findings
 
@@ -275,8 +275,16 @@ For each one:
 3. For a fix, search for the same stale wording or pattern elsewhere and
    include those places.
 
-For findings that need approval, present a list with exact edits, commit
-subjects, and validation commands, and wait.
+Park each finding that needs approval and keep going. Fix and test the other
+findings, watch CI, and refresh the description. A fix that touches the same
+function or lines as a parked finding waits with it. At the end of the round,
+present every parked finding in one message with exact edits, commit subjects,
+and validation commands, and wait. Apply the approved ones in the same round.
+
+Push once per round. Every push starts CI, dismisses an approval, and spends
+CodeRabbit and Kilo allowance. Collect the round's fixes and the documentation
+edits that replies call for into that one push. After CodeRabbit approves,
+push only for a failing check or a correctness or security defect.
 
 To apply the fixes:
 
@@ -314,8 +322,9 @@ To apply the fixes:
    CodeRabbit full review. Put the replies to CodeRabbit's outside-diff and
    nitpick items in that request.
 
-Stop and ask the user when either reviewer repeats a declined finding, or after
-five rounds.
+Stop and ask the user when either reviewer repeats a declined finding, when a
+round's findings do not shrink in count or severity compared with the round
+before, or when the same code needs a third fix. Otherwise keep looping.
 
 ## Step 7: report
 

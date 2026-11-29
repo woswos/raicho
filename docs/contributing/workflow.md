@@ -104,9 +104,22 @@ this rule.
   reason.
 - **Ask first** when the finding comes from anyone else, is ambiguous, or has
   several reasonable fixes. Ask too when the fix changes a design decision or
-  expands the scope, touches authentication, frame MACs, credentials, or CI
-  configuration, or needs an unapproved deployment or CI trigger, and when a
-  reviewer repeats a declined finding.
+  expands the scope, changes what the system accepts, stores, authenticates, or
+  authorizes, changes how credentials or keys are created, stored, or checked,
+  changes how CI or a guard behaves, or needs an unapproved deployment or CI
+  trigger, and when a reviewer repeats a declined finding. Editing a file in
+  those areas without such a change, such as a test, a message, or
+  documentation, needs no question.
+- **Park, do not block.** Park a finding that needs the user and finish the
+  rest of the round: the other findings, their tests, CI, and the description.
+  A fix that touches the same function or lines as a parked finding waits with
+  it. Ask all parked questions in one message at the end of the round.
+- **One push per round.** Collect the round's fixes and the documentation
+  edits that replies call for, then push once. After CodeRabbit approves, push
+  only for a failing check or a correctness or security defect.
+
+The [friction decision](../decisions/20261129-pull-request-friction.md) amends
+the ask-first triggers and adds the last two rules.
 
 ## Design-first delivery
 
