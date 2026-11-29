@@ -16,11 +16,12 @@ REPOSITORY = 'repos/{owner}/{repo}'
 CODERABBIT = 'coderabbitai[bot]'
 KILO = 'kilo-code-bot[bot]'
 FIELDS = 'number,state,isDraft,headRefName,headRefOid,baseRefName,mergeStateStatus,reviewDecision,statusCheckRollup'
-THREADS_QUERY = """query($owner: String!, $name: String!, $number: Int!) {
+THREADS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
-      reviewThreads(first: 100) {
+      reviewThreads(first: 100, after: $endCursor) {
         nodes { isResolved path line comments(first: 1) { nodes { author { login } url } } }
+        pageInfo { hasNextPage endCursor }
       }
     }
   }
@@ -48,9 +49,11 @@ def all_pages(endpoint):
 def collect(number):
     pull = gh('pr', 'view', number, '--json', FIELDS)
     head = pull['headRefOid']
-    threads = gh(
+    thread_pages = gh(
         'api',
         'graphql',
+        '--paginate',
+        '--slurp',
         '-f',
         f'query={THREADS_QUERY}',
         '-F',
@@ -65,7 +68,11 @@ def collect(number):
     return {
         'pull': pull,
         'comparison': gh('api', f'{REPOSITORY}/compare/{pull["baseRefName"]}...{head}'),
-        'threads': threads['data']['repository']['pullRequest']['reviewThreads']['nodes'],
+        'threads': [
+            thread
+            for page in thread_pages
+            for thread in page['data']['repository']['pullRequest']['reviewThreads']['nodes']
+        ],
         'reviews': all_pages(f'{REPOSITORY}/pulls/{number}/reviews'),
         'comments': all_pages(f'{REPOSITORY}/issues/{number}/comments'),
         'pushed_at': next((event['timestamp'] for event in activity if event.get('after') == head), None),

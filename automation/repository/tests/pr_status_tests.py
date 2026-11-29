@@ -169,7 +169,10 @@ class CommandLineTests(unittest.TestCase):
             {'after': OLD_HEAD, 'timestamp': '2026-11-29T09:00:00Z'},
             {'after': HEAD, 'timestamp': data['pushed_at']},
         ]
-        threads = {'data': {'repository': {'pullRequest': {'reviewThreads': {'nodes': data['threads']}}}}}
+        threads = [
+            {'data': {'repository': {'pullRequest': {'reviewThreads': {'nodes': [thread]}}}}}
+            for thread in data['threads']
+        ]
         gh = DockerMock(
             self.state,
             (
@@ -189,7 +192,11 @@ class CommandLineTests(unittest.TestCase):
         result = self.run_status(gh, '33')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', result.stdout)
+        self.assertIn('threads: 1 unresolved of 2', result.stdout)
         commands = gh.commands()
+        graphql = next(command for command in commands if 'graphql' in command)
+        self.assertIn('--paginate', graphql)
+        self.assertIn('endCursor', ' '.join(graphql))
         self.assertEqual(len(commands), 6)
         for command in commands:
             self.assertNotIn('--method', command)
