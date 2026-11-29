@@ -10,8 +10,10 @@ implementation status.
 
 ## Naming and structure
 
-Use descriptive English words and properly segmented identifiers. Avoid
-single-letter names unless an established language convention requires one.
+Use descriptive English words and properly segmented identifiers. Never use
+single-letter names. The rule covers loop counters, error values, and
+temporaries, for example `index` not `i` and `error` not `e`. A bare `_` for a value that is
+never read is not a name.
 Use `referenceURI` in existing JavaScript lower-camel identifiers, `ReferenceURI`
 for exported PascalCase names, and `reference_uri` in Python. Prefer full words
 over unexplained abbreviations, while retaining standard protocol acronyms.
@@ -103,8 +105,23 @@ created by migrations and are outside the rule. See the
 
 Default to no comments. Explain only a non-obvious reason, not the code itself,
 architecture narration, or roadmap state. Guard headers explain why the check
-exists. Do not use em dashes or semicolons in prose. Syntax inside code and
-commands is exempt from the prose rule.
+exists.
+
+Prose in documentation, skills, commit messages, and pull requests follows these
+rules. Syntax inside code and commands is exempt.
+
+- **Punctuation.** No em dashes or semicolons. Use periods, commas, or
+  parentheses instead.
+- **No participial tails.** Never attach a comma plus verb-ing clause, as in
+  "The guard failed, blocking the merge." Use a separate sentence, a relative
+  clause, or a prepositional phrase. This rule also covers comments and
+  messages in code.
+- **Bullets.** Prefer short bullets under bold labels over dense paragraphs.
+- **Sentence case.** Capitalize only the first word and proper nouns in
+  headings, titles, and sentences.
+- **Abbreviations.** Spell them out in prose, such as repository rather than
+  repo. Keep established technical and product names, such as HTTP, CI, and
+  GitHub.
 
 ## Current language idioms
 
@@ -144,6 +161,9 @@ Select a UI framework only with the stage that requires it.
 ## Error messages
 
 Use concise sentences describing the failed operation and useful context.
-Follow existing error-format conventions within a subsystem. Never include
+Follow existing error-format conventions within a subsystem. In log and error
+format strings, put the error value last: the description, then the context
+fields, then the error, as in
+`warn!("failed to accept connection, retrying in {delay:?}: {error}")`. Never include
 account secrets or private message content. General error-handling principles
 live in [coding principles](coding-principles.md#errors).
