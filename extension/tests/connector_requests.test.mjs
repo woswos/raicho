@@ -3,7 +3,7 @@ import { webcrypto } from 'node:crypto';
 import { test } from 'node:test';
 import { setTimeout } from 'node:timers/promises';
 import { TextDecoder } from 'node:util';
-import { connectorFixture, generation, ping } from './connector_fixture.mjs';
+import { connectorFixture, generation, ping, until } from './connector_fixture.mjs';
 
 const request = (requestId, operation = { name: 'list_accounts' }) => ({
   type: 'request',
@@ -25,11 +25,8 @@ async function settled() {
   await setTimeout(100);
 }
 
-// Sealing uses WebCrypto on the thread pool, so a busy machine can need many event loop turns.
 async function opened(socket, index) {
-  const deadline = Date.now() + 5000;
-  while (socket.sent.length <= index && Date.now() < deadline) await setTimeout(1);
-  assert.ok(socket.sent.length > index, `frame ${String(index)} was never sent`);
+  await until(() => socket.sent.length > index, `frame ${String(index)} was never sent`);
   return socket.server.open(JSON.stringify(socket.sent[index]), 'client_control', generation);
 }
 
@@ -117,6 +114,41 @@ test('a cancel that reaches a queued reply drops it and closes its cursor', asyn
   }
   assert.equal(socket.sent.length, 2);
   assert.deepEqual(fixture.requests[2].operation, { name: 'close_list', cursor: 'B'.repeat(22) });
+  fixture.stop();
+});
+
+test('a cancel behind a ping reaches a reply queued before the pong', async () => {
+  const { fixture, socket } = await connected();
+  await socket.receiveSealed(request(10));
+  await socket.receiveSealed(request(11, { name: 'list_messages', mailbox: 'A'.repeat(22) }));
+  const sign = webcrypto.subtle.sign;
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  webcrypto.subtle.sign = async (algorithm, key, data) => {
+    if (new TextDecoder().decode(data).includes('"request_id":10')) await held;
+    return sign.call(webcrypto.subtle, algorithm, key, data);
+  };
+  try {
+    fixture.requests[0].resolve({ kind: 'closed' });
+    fixture.requests[1].resolve({ kind: 'messages', messages: [], cursor: 'C'.repeat(22) });
+    const handled = (async () => {
+      await socket.receiveSealed(ping);
+      await socket.receiveSealed({ type: 'cancel', protocol_version: 2, generation, request_id: 11 });
+    })();
+    // Before the fix the cancel waited for the pong, which waited for the held reply.
+    await Promise.race([handled, setTimeout(1000)]);
+    release();
+    await handled;
+    assert.equal((await opened(socket, 1)).request_id, 10);
+    assert.equal((await opened(socket, 2)).type, 'pong');
+    await settled();
+  } finally {
+    webcrypto.subtle.sign = sign;
+  }
+  assert.equal(socket.sent.length, 3);
+  assert.deepEqual(fixture.requests[2].operation, { name: 'close_list', cursor: 'C'.repeat(22) });
   fixture.stop();
 });
 

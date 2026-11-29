@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { challenge, connectorFixture, generation, ping } from './connector_fixture.mjs';
+import { challenge, connectorFixture, generation, ping, until } from './connector_fixture.mjs';
 
 test('uses bounded exponential retry for connection and handshake timeouts', () => {
   const fixture = connectorFixture();
@@ -59,7 +59,7 @@ test('drops a silent peer and ignores every captured stale socket callback', asy
   assert.equal(second.sent.length, 1);
   assert.equal(second.readyState, 1);
   await second.receiveSealed(ping);
-  assert.equal(second.sent.length, 2);
+  await until(() => second.sent.length === 2, 'the pong was never sent');
   fixture.stop();
 });
 
@@ -98,7 +98,7 @@ test('closes congested senders and handles connection and send failures', async 
   await socket.handshake();
   socket.bufferedAmount = 65537;
   await socket.receiveSealed(ping);
-  assert.equal(socket.readyState, 3);
+  await until(() => socket.readyState === 3, 'the congested socket stayed open');
   fixture.dependencies.connect = () => {
     throw new Error('Private endpoint');
   };

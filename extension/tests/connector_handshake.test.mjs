@@ -9,6 +9,7 @@ import {
   ping,
   provenWelcome,
   serverChannel,
+  until,
   welcome,
 } from './connector_fixture.mjs';
 
@@ -45,8 +46,8 @@ test('answers the challenge with a proof, never the token, and accepts a proven 
   const server = await serverChannel(authenticate);
   await socket.receive(await server.seal(ping));
   await socket.receive(await server.seal({ ...ping, sequence: 2 }));
+  await until(() => socket.sent.length === 3, 'both pongs were never sent');
   const pongs = socket.sent.slice(1);
-  assert.equal(pongs.length, 2);
   for (const [index, pong] of pongs.entries()) {
     assert.deepEqual(await server.open(JSON.stringify(pong), 'client_control', generation), {
       ...ping,

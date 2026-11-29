@@ -166,7 +166,8 @@ export function startConnectorTransport(
           retry();
           return;
         }
-        if (received.control !== undefined) await transmit(received.control);
+        // Awaiting the pong would hold later frames, such as a cancel, behind queued replies.
+        if (received.control !== undefined) void transmit(received.control);
       };
       let processing = Promise.resolve();
       current.onmessage = (event) => {
