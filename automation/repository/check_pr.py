@@ -5,6 +5,7 @@ from pathlib import Path
 
 from automation.paths import REPOSITORY_ROOT
 from automation.repository.check_changelog import check_pull_request_changelog
+from automation.repository.check_description_length import check_description_length
 from automation.repository.check_design_link import check_design_reference
 from automation.repository.pr_context import (
     changed_paths,
@@ -39,6 +40,7 @@ def evaluate_pr(root):
         path = check_design_reference(context, root)
         print(f'design-link check passed: {path}')
     check_pull_request_changelog(context, paths)
+    check_description_length(context)
 
 
 def main():

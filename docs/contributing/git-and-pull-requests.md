@@ -45,13 +45,19 @@ reach `main`, and say so in the pull request. Rebasing a branch onto its updated
 base is not such a rewrite.
 
 Lead descriptions with the concrete problem and resulting behavior. Explain the
-cause, fix, relevant validation, and limitations. Keep them concise and follow
+cause, fix, relevant validation, and limitations. Follow
 [prose conventions](../coding/coding-standards.md). Include the design or decision
 reference required by [workflow](workflow.md). Before requesting review of an
 implementation PR with a `Design:` line, run the
 [design check](workflow.md#design-first-delivery) and record its verdict.
 Review the description before publication. Body and label edits retrigger the
 relevant CI guards.
+
+- **Word budget.** Keep a description within about 300 words. HTML comments,
+  the Changelog section, and the Checklist section do not count. The
+  [PR guard](../reference/ci-cd.md#pr-context-guards) fails above 350 words.
+- **One verdict.** Validation keeps only the latest design-check verdict and
+  its open gaps. Replace the earlier verdict rather than appending one per push.
 
 A change an operator can notice also needs a changelog entry. Put it in the
 description's Changelog section, or under `## [Unreleased]` in `CHANGELOG.md`.

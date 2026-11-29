@@ -197,6 +197,11 @@ User-visible changes also need a changelog entry in the description or in
 [versioning](versioning.md). Without a comparison base the local guard skips
 that check and says so.
 
+The description may hold at most 350 words. HTML comments and the `## Changelog`
+and `## Checklist` sections do not count, nor do tokens without a letter or digit,
+such as bullet markers. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
+asks for about 300.
+
 ## Automated review
 
 CodeRabbit and Kilo review pull requests outside CI. `.coderabbit.yaml` turns on
