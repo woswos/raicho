@@ -25,12 +25,27 @@ def pull_request():
         'mergeStateStatus': 'BLOCKED',
         'reviewDecision': 'CHANGES_REQUESTED',
         'statusCheckRollup': [
-            {'__typename': 'CheckRun', 'name': 'lint', 'workflowName': 'Repository checks',
-             'status': 'COMPLETED', 'conclusion': 'SUCCESS'},
-            {'__typename': 'CheckRun', 'name': 'coverage', 'workflowName': 'Repository checks',
-             'status': 'COMPLETED', 'conclusion': 'FAILURE'},
-            {'__typename': 'CheckRun', 'name': 'pr-guards', 'workflowName': 'Pull request guards',
-             'status': 'IN_PROGRESS', 'conclusion': ''},
+            {
+                '__typename': 'CheckRun',
+                'name': 'lint',
+                'workflowName': 'Repository checks',
+                'status': 'COMPLETED',
+                'conclusion': 'SUCCESS',
+            },
+            {
+                '__typename': 'CheckRun',
+                'name': 'coverage',
+                'workflowName': 'Repository checks',
+                'status': 'COMPLETED',
+                'conclusion': 'FAILURE',
+            },
+            {
+                '__typename': 'CheckRun',
+                'name': 'pr-guards',
+                'workflowName': 'Pull request guards',
+                'status': 'IN_PROGRESS',
+                'conclusion': '',
+            },
             {'__typename': 'StatusContext', 'context': 'CodeRabbit', 'state': 'SUCCESS'},
         ],
     }
@@ -41,20 +56,39 @@ def collected():
         'pull': pull_request(),
         'comparison': {'ahead_by': 14, 'behind_by': 2},
         'threads': [
-            {'isResolved': True, 'path': 'a.md', 'line': 1,
-             'comments': {'nodes': [{'author': {'login': 'kilo-code-bot'}, 'url': 'https://example.test/1'}]}},
-            {'isResolved': False, 'path': 'docs/reference/ci-cd.md', 'line': 42,
-             'comments': {'nodes': [{'author': {'login': 'coderabbitai'}, 'url': 'https://example.test/2'}]}},
+            {
+                'isResolved': True,
+                'path': 'a.md',
+                'line': 1,
+                'comments': {'nodes': [{'author': {'login': 'kilo-code-bot'}, 'url': 'https://example.test/1'}]},
+            },
+            {
+                'isResolved': False,
+                'path': 'docs/reference/ci-cd.md',
+                'line': 42,
+                'comments': {'nodes': [{'author': {'login': 'coderabbitai'}, 'url': 'https://example.test/2'}]},
+            },
         ],
         'reviews': [
-            {'user': {'login': 'coderabbitai[bot]'}, 'state': 'CHANGES_REQUESTED', 'commit_id': OLD_HEAD,
-             'submitted_at': '2026-11-29T10:00:00Z'},
-            {'user': {'login': 'coderabbitai[bot]'}, 'state': 'COMMENTED', 'commit_id': HEAD,
-             'submitted_at': '2026-11-29T12:00:00Z'},
+            {
+                'user': {'login': 'coderabbitai[bot]'},
+                'state': 'CHANGES_REQUESTED',
+                'commit_id': OLD_HEAD,
+                'submitted_at': '2026-11-29T10:00:00Z',
+            },
+            {
+                'user': {'login': 'coderabbitai[bot]'},
+                'state': 'COMMENTED',
+                'commit_id': HEAD,
+                'submitted_at': '2026-11-29T12:00:00Z',
+            },
         ],
         'comments': [
-            {'user': {'login': 'kilo-code-bot[bot]'}, 'updated_at': '2026-11-29T13:00:00Z',
-             'body': '<!-- kilo-review -->\n**Status:** No Issues Found | **Recommendation:** Merge\n'},
+            {
+                'user': {'login': 'kilo-code-bot[bot]'},
+                'updated_at': '2026-11-29T13:00:00Z',
+                'body': '<!-- kilo-review -->\n**Status:** No Issues Found | **Recommendation:** Merge\n',
+            },
         ],
         'pushed_at': '2026-11-29T12:30:00Z',
     }
@@ -81,10 +115,22 @@ class SummarizeTests(unittest.TestCase):
     def test_a_newer_run_of_the_same_job_replaces_the_cancelled_one(self):
         data = collected()
         data['pull']['statusCheckRollup'] = [
-            {'__typename': 'CheckRun', 'name': 'pr-guards', 'workflowName': 'Pull request guards',
-             'status': 'COMPLETED', 'conclusion': 'SUCCESS', 'startedAt': '2026-11-29T14:18:57Z'},
-            {'__typename': 'CheckRun', 'name': 'pr-guards', 'workflowName': 'Pull request guards',
-             'status': 'COMPLETED', 'conclusion': 'CANCELLED', 'startedAt': '2026-11-29T14:18:54Z'},
+            {
+                '__typename': 'CheckRun',
+                'name': 'pr-guards',
+                'workflowName': 'Pull request guards',
+                'status': 'COMPLETED',
+                'conclusion': 'SUCCESS',
+                'startedAt': '2026-11-29T14:18:57Z',
+            },
+            {
+                '__typename': 'CheckRun',
+                'name': 'pr-guards',
+                'workflowName': 'Pull request guards',
+                'status': 'COMPLETED',
+                'conclusion': 'CANCELLED',
+                'startedAt': '2026-11-29T14:18:54Z',
+            },
         ]
         report = '\n'.join(summarize(data))
         self.assertIn('checks: 1 passed, 0 failed, 0 pending, 0 skipped', report)
@@ -119,8 +165,10 @@ class CommandLineTests(unittest.TestCase):
 
     def test_queries_gh_read_only_and_prints_the_report(self):
         data = collected()
-        activity = [{'after': OLD_HEAD, 'timestamp': '2026-11-29T09:00:00Z'},
-                    {'after': HEAD, 'timestamp': data['pushed_at']}]
+        activity = [
+            {'after': OLD_HEAD, 'timestamp': '2026-11-29T09:00:00Z'},
+            {'after': HEAD, 'timestamp': data['pushed_at']},
+        ]
         threads = {'data': {'repository': {'pullRequest': {'reviewThreads': {'nodes': data['threads']}}}}}
         gh = DockerMock(
             self.state,
@@ -130,8 +178,10 @@ class CommandLineTests(unittest.TestCase):
                 Response(('graphql',), output=json.dumps(threads)),
                 Response((f'{REPOSITORY}/pulls/33/reviews',), output=json.dumps([data['reviews']])),
                 Response((f'{REPOSITORY}/issues/33/comments',), output=json.dumps([data['comments']])),
-                Response((f'{REPOSITORY}/activity?ref=refs/heads/mergeFrictionFixes20261129&per_page=100',),
-                         output=json.dumps(activity)),
+                Response(
+                    (f'{REPOSITORY}/activity?ref=refs/heads/mergeFrictionFixes20261129&per_page=100',),
+                    output=json.dumps(activity),
+                ),
             ),
             status=1,
             name='gh',

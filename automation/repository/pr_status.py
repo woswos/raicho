@@ -49,8 +49,16 @@ def collect(number):
     pull = gh('pr', 'view', number, '--json', FIELDS)
     head = pull['headRefOid']
     threads = gh(
-        'api', 'graphql', '-f', f'query={THREADS_QUERY}',
-        '-F', 'owner={owner}', '-F', 'name={repo}', '-F', f'number={number}',
+        'api',
+        'graphql',
+        '-f',
+        f'query={THREADS_QUERY}',
+        '-F',
+        'owner={owner}',
+        '-F',
+        'name={repo}',
+        '-F',
+        f'number={number}',
     )
     branch = quote(pull['headRefName'], safe='')
     activity = gh('api', f'{REPOSITORY}/activity?ref=refs/heads/{branch}&per_page=100')
@@ -92,7 +100,9 @@ def check_result(check):
 
 
 def coderabbit_line(reviews, head):
-    verdicts = [review for review in reviews if review['user']['login'] == CODERABBIT and review['state'] != 'COMMENTED']
+    verdicts = [
+        review for review in reviews if review['user']['login'] == CODERABBIT and review['state'] != 'COMMENTED'
+    ]
     if not verdicts:
         return 'CodeRabbit: no verdict'
     latest = max(verdicts, key=lambda review: review['submitted_at'])
@@ -102,7 +112,8 @@ def coderabbit_line(reviews, head):
 
 def kilo_line(comments, pushed_at):
     summaries = [
-        comment for comment in comments
+        comment
+        for comment in comments
         if comment['user']['login'] == KILO and comment['body'].startswith('<!-- kilo-review -->')
     ]
     if not summaries:
@@ -122,7 +133,9 @@ def summarize(data):
     head = pull['headRefOid']
     draft = ', draft' if pull['isDraft'] else ''
     results = [check_result(check) for check in latest_checks(pull.get('statusCheckRollup') or [])]
-    counts = {kind: sum(1 for result, _ in results if result == kind) for kind in ('passed', 'failed', 'pending', 'skipped')}
+    counts = {
+        kind: sum(1 for result, _ in results if result == kind) for kind in ('passed', 'failed', 'pending', 'skipped')
+    }
     unresolved = [thread for thread in data['threads'] if not thread['isResolved']]
     lines = [
         f'pull request #{pull["number"]}: {pull["state"].lower()}{draft}, head {head[:7]} on {pull["headRefName"]}',
