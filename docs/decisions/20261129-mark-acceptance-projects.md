@@ -45,8 +45,9 @@ Find every resource with `--filter label=com.docker.compose.project=<project>` o
 `docker container ls --all`, `docker volume ls`, and `docker network ls`, and
 remove the containers first. Runs from before the label decision may also have left
 unlabelled fixture containers and volumes. Their volumes and networks start with
-`<project>_`, so `--filter name=<project>_` lists them. Check with
-`docker inspect` which containers mount them before removing anything. A new
+`<project>_`, so `--filter name=<project>_` lists them. Before removing anything,
+check with `docker inspect` which containers mount those volumes or attach to those
+networks, and remove only containers that belong to the acceptance run. A new
 acceptance runner must call `record_project` before creating Docker resources and
 `unmark_project` after a successful teardown, or `make clean` either misses its
 leftovers or finds a marker with nothing else left.
