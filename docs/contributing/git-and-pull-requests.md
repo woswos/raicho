@@ -36,8 +36,9 @@ labels from slash commands in descriptions.
 
 Create both design and implementation PRs as drafts. Convert a PR with
 `gh pr ready` only after the repository maintainer has reviewed it and explicitly
-approved making it ready. Passing CI or an automated review does not authorize
-that transition.
+approved making it ready. Invoking `prepare-branch-merge` on a pull request is
+that approval. Passing CI or an automated review does not authorize that
+transition.
 
 Add review fixes to a pushed branch as new commits on top, with one push per
 review round. [Review findings](workflow.md#review-findings) says when a fix
@@ -70,7 +71,8 @@ relevant CI guards.
 
 - **Word budget.** Keep a description within about 300 words. HTML comments,
   the Changelog section, and the Checklist section do not count. The
-  [PR guard](../reference/ci-cd.md#pr-context-guards) fails above 350 words.
+  [pull request guard](../reference/ci-cd.md#pr-context-guards) fails above
+  350 words.
 - **One verdict.** Validation keeps only the latest design-check verdict and
   its open gaps. Replace the earlier verdict rather than appending one per push.
 

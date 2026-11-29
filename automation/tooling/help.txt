@@ -18,7 +18,8 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       format-check-sql.
   make typecheck      The TypeScript compiler with no emitted output.
   make check-protocol Compare the committed protocol bindings with fresh output.
-  make lint-pr        PR metadata, design or decision, and changelog policy.
+  make lint-pr        PR metadata, design or decision, changelog policy, and
+                      the description word limit.
                       Locally it reads PR_BASE_SHA, PR_HEAD_SHA,
                       PR_DESCRIPTION, and PR_LABELS.
   make audit          Look up known advisories for Cargo.lock,

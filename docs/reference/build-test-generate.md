@@ -70,7 +70,7 @@ xterm terminal.
 | `shell` | Open Bash in the read-only `check` tooling container, on the host |
 | `clean` | Remove ignored build output, interrupted acceptance runs, and the tooling cache, on the host |
 | `mrproper` | `clean`, plus every Raicho container, network, and image, keeping deployment data, on the host |
-| `lint-pr` | PR metadata, design/decision policy, and changelog guard |
+| `lint-pr` | PR metadata, design/decision policy, changelog, and description word limit guard |
 | `pr-status` | Print the merge readiness of pull request `PR=`, on the host with `gh` and `python3` |
 
 Component targets run one piece of those. The build and test pieces are
