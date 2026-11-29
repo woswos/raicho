@@ -107,6 +107,8 @@ with `if: always()`. For each entry it kills the recorded process group only
 while its leader or runner still runs in that group with its recorded start
 time, then removes the containers, volumes, and networks with the project's
 Compose label, the images named after the project, and the state directory.
+Once the containers, volumes, networks, and images are gone, it removes the
+project's acceptance marker.
 Containers, volumes, and networks that runners create outside Compose carry the
 same label. The step refuses entries outside the disposable project and state
 directory patterns and fails when anything remains. Locally, `make clean`

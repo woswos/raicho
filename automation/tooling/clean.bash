@@ -8,7 +8,6 @@ cd "${REPOSITORY_ROOT}"
 # shellcheck source=automation/tooling/project_removal.bash
 source "${SCRIPT_DIRECTORY}/project_removal.bash"
 
-ACCEPTANCE_LABEL=raicho.acceptance
 DISPOSABLE_IMAGE='^raicho-[a-z]+-[0-9]+-[0-9]+[:-]'
 CACHE_VOLUME=raicho-tools_cache
 TEMPORARY_DIRECTORY="${TMPDIR:-/tmp}"
@@ -30,11 +29,12 @@ remove_ignored_output() {
 # Acceptance runners mark each project, so a user deployment with the same name shape is never removed.
 remove_disposable_projects() {
     local LISTED PROJECTS PROJECT
-    LISTED="$(list volume --filter "label=${ACCEPTANCE_LABEL}" --format "{{.Label \"${PROJECT_LABEL}\"}}")" \
+    LISTED="$(list volume --filter "label=${ACCEPTANCE_LABEL}" --format "{{.Label \"${ACCEPTANCE_LABEL}\"}}")" \
         || return 1
     mapfile -t PROJECTS < <(grep -v '^$' <<<"${LISTED}" | sort -u)
     for PROJECT in "${PROJECTS[@]}"; do
-        remove_project "${PROJECT}" container volume network
+        remove_project "${PROJECT}" container volume network || return 1
+        remove_marker "${PROJECT}" || return 1
     done
 }
 

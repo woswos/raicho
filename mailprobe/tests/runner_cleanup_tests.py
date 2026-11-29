@@ -23,8 +23,7 @@ class RunnerCleanupTests(unittest.TestCase):
         self.assertTrue(all(image.startswith('raicho-mail-') for image in images))
         self.assertEqual({image.rsplit(':', 1)[1] for image in images}, {'thunderbird', 'tools'})
         project = images[0].rsplit(':', 1)[0]
-        self.assertTrue(commands[0].startswith(f'volume create --label com.docker.compose.project={project} '))
-        self.assertTrue(commands[0].endswith(f' --label raicho.acceptance=true {project}_acceptance'))
+        self.assertEqual(commands[0], f'volume create --label raicho.acceptance={project} {project}_acceptance')
         self.assertLess(teardown_index, commands.index(f'volume rm {project}_acceptance'))
 
     def interrupt_runner(self):

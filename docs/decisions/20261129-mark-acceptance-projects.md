@@ -17,13 +17,15 @@ shape.
 ## Decision
 
 `record_project` marks every acceptance project before it creates anything else.
-The marker is a volume named `<project>_acceptance` with the project's Compose
-label and the `raicho.acceptance=true` label. Each runner removes the marker with
-`unmark_project` only after its own teardown succeeds. `make clean` lists volumes
-with the `raicho.acceptance` label and removes only those projects, by their
-Compose label. It no longer matches project names. The CI cleanup step keeps the
-name pattern as its refusal rule for record entries, and it removes the marker with
-the rest of each recorded project.
+The marker is a volume named `<project>_acceptance` with the label
+`raicho.acceptance=<project>` and no Compose label, so removing a project's
+resources by their Compose label never removes it. Each runner removes the marker
+with `unmark_project` only after its own teardown succeeds. `make clean` lists
+volumes with the `raicho.acceptance` label and removes those projects by their
+Compose label. It removes a project's marker only after every container, volume,
+and network of that project is gone. It no longer matches project names. The CI
+cleanup step keeps the name pattern as its refusal rule for record entries, and it
+removes the marker last, only when the rest of the project is gone.
 
 This amends the [label decision](20261102-label-acceptance-containers.md), which
 had `make clean` find projects by name.
@@ -32,7 +34,8 @@ had `make clean` find projects by name.
 
 User deployments never carry the label, so `make clean` cannot remove them,
 whatever their names. A runner interrupted before its teardown, or whose teardown
-failed, leaves the marker, and `make clean` then removes that project. A new
+failed, leaves the marker, and `make clean` then removes that project. A `make clean`
+that fails partway also keeps the marker, so the next run finds the project again. A new
 acceptance runner must call `record_project` before creating Docker resources and
 `unmark_project` after a successful teardown, or `make clean` either misses its
 leftovers or finds a marker with nothing else left.

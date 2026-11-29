@@ -25,8 +25,8 @@ record_project() {
             >>"${RAICHO_ACCEPTANCE_RECORD}"
     fi
     # make clean removes only marked projects, because a user deployment can share their name shape.
-    docker volume create --label "com.docker.compose.project=${1}" --label "${ACCEPTANCE_LABEL}=true" \
-        "${1}_acceptance" >/dev/null
+    # The marker has no Compose label, so removing the project's resources leaves it until the last step.
+    docker volume create --label "${ACCEPTANCE_LABEL}=${1}" "${1}_acceptance" >/dev/null
 }
 
 # Runners call this only after their own teardown succeeds, so make clean still finds what a failed one left.

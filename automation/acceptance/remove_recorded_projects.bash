@@ -69,6 +69,9 @@ remove_recorded_project() {
         remove_project "${PROJECT}" "${KIND}" || RESULT=1
     done
     remove_project_images "${PROJECT}" || RESULT=1
+    if ((RESULT == 0)); then
+        remove_marker "${PROJECT}" || RESULT=1
+    fi
     remove_state_directory "${STATE_DIRECTORY}" || RESULT=1
     return "${RESULT}"
 }

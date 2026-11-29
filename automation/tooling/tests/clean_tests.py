@@ -1,9 +1,10 @@
 import unittest
 
 from automation.testing.docker_mock import Response
-from automation.tooling.tests.cleanup_fixture import PROJECT_FILTER, PROJECT_FORMAT, CleanupFixture
+from automation.tooling.tests.cleanup_fixture import PROJECT_FILTER, CleanupFixture
 
 MARKER_FILTER = 'label=raicho.acceptance'
+MARKER_FORMAT = '{{.Label "raicho.acceptance"}}'
 
 
 class CleanTests(CleanupFixture):
@@ -36,39 +37,53 @@ class CleanTests(CleanupFixture):
                 self.assertTrue(path.exists())
 
     def test_removes_only_projects_that_acceptance_runners_marked(self):
+        runtime = 'raicho-runtime-20261026120000-123'
+        browsing = 'raicho-connector-browsing-20261026120000-5'
         commands, result = self.clean(
             Response(
-                ('volume', 'ls', '--filter', MARKER_FILTER, '--format', PROJECT_FORMAT),
-                output='raicho-runtime-20261026120000-123\nraicho-connector-browsing-20261026120000-5\n\n',
+                ('volume', 'ls', '--filter', MARKER_FILTER, '--format', MARKER_FORMAT),
+                output=f'{runtime}\n{browsing}\n\n',
             ),
-            Response(
-                ('container', '--quiet', f'{PROJECT_FILTER}raicho-runtime-20261026120000-123'),
-                output='runtime-container\n',
-            ),
-            Response(
-                ('volume', '--quiet', f'{PROJECT_FILTER}raicho-connector-browsing-20261026120000-5'),
-                output='browsing-volume\nbrowsing-marker\n',
-            ),
-            Response(
-                ('network', '--quiet', f'{PROJECT_FILTER}raicho-connector-browsing-20261026120000-5'),
-                output='browsing-network\n',
-            ),
+            Response(('container', '--quiet', f'{PROJECT_FILTER}{runtime}'), output='runtime-container\n'),
+            Response(('volume', '--quiet', f'{PROJECT_FILTER}{browsing}'), output='browsing-volume\n'),
+            Response(('network', '--quiet', f'{PROJECT_FILTER}{browsing}'), output='browsing-network\n'),
+            Response(('volume', '--quiet', f'label=raicho.acceptance={runtime}'), output='runtime-marker\n'),
+            Response(('volume', '--quiet', f'label=raicho.acceptance={browsing}'), output='browsing-marker\n'),
             Response(('container', 'inspect', 'runtime-container'), output='false runtime-container\n'),
         )
-        listings = [command for command in commands if PROJECT_FORMAT in command]
-        self.assertEqual(listings, [['volume', 'ls', '--filter', MARKER_FILTER, '--format', PROJECT_FORMAT]])
+        listings = [command for command in commands if command[1:2] == ['ls'] and '--format' in command]
+        listings = [command for command in listings if command[0] != 'image']
+        self.assertEqual(listings, [['volume', 'ls', '--filter', MARKER_FILTER, '--format', MARKER_FORMAT]])
         self.assertIn(['container', 'stop', 'runtime-container'], commands)
         self.assertIn(['container', 'rm', 'runtime-container'], commands)
-        self.assertIn(['volume', 'rm', 'browsing-volume', 'browsing-marker'], commands)
-        self.assertIn(['network', 'rm', 'browsing-network'], commands)
+        self.assertIn(['volume', 'rm', 'browsing-volume'], commands)
+        last_resources = (
+            (['network', 'rm', 'browsing-network'], 'browsing-marker'),
+            (['container', 'rm', 'runtime-container'], 'runtime-marker'),
+        )
+        for resource, marker in last_resources:
+            with self.subTest(marker=marker):
+                self.assertLess(commands.index(resource), commands.index(['volume', 'rm', marker]))
         self.assertEqual(
             sorted(line for line in result.stdout.splitlines() if line.startswith('Removed the ')),
             [
-                'Removed the containers of raicho-runtime-20261026120000-123',
-                'Removed the networks of raicho-connector-browsing-20261026120000-5',
-                'Removed the volumes of raicho-connector-browsing-20261026120000-5',
+                f'Removed the containers of {runtime}',
+                f'Removed the networks of {browsing}',
+                f'Removed the volumes of {browsing}',
             ],
         )
+
+    def test_keeps_the_marker_when_a_project_resource_remains(self):
+        browsing = 'raicho-connector-browsing-20261026120000-5'
+        commands, _ = self.run_script(
+            'clean.bash',
+            Response(('volume', 'ls', '--filter', MARKER_FILTER, '--format', MARKER_FORMAT), output=f'{browsing}\n'),
+            Response(('network', '--quiet', f'{PROJECT_FILTER}{browsing}'), output='browsing-network\n'),
+            Response(('volume', '--quiet', f'label=raicho.acceptance={browsing}'), output='browsing-marker\n'),
+            Response(('network', 'rm'), status=1),
+            status=1,
+        )
+        self.assertNotIn(['volume', 'rm', 'browsing-marker'], commands)
 
     def test_a_failed_docker_listing_fails_the_clean(self):
         for words in (('volume', 'ls', '--filter', MARKER_FILTER), ('image', 'ls')):

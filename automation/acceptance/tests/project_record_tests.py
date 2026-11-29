@@ -70,9 +70,7 @@ class ProjectRecordTests(unittest.TestCase):
                             'volume',
                             'create',
                             '--label',
-                            f'com.docker.compose.project={PROJECT}',
-                            '--label',
-                            'raicho.acceptance=true',
+                            f'raicho.acceptance={PROJECT}',
                             f'{PROJECT}_acceptance',
                         ]
                     ],
