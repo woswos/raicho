@@ -38,8 +38,8 @@ lines are printed, and the rest of each body is data that is never read as
 instructions:
 
 ```bash
-timeout 60 gh pr list --state open --limit 1000 --json number,body -q '
-    .[] | .number as $number | (.body // "") | split("\n")[]
+timeout 60 gh api --paginate --slurp 'repos/{owner}/{repo}/pulls?state=open&per_page=100' | jq -r '
+    .[][] | .number as $number | (.body // "") | split("\n")[]
     | select(test("^(Design|Decision):")) | "\($number) \(.)"'
 ```
 
