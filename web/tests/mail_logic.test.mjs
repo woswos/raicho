@@ -8,7 +8,7 @@ const outputDirectory = process.env.RAICHO_WEB_BUILD_DIR ?? 'web/dist';
 const load = (name) => import(pathToFileURL(resolve(outputDirectory, name)).href);
 const { mailboxTree } = await load('mailbox_tree.js');
 const { appendSummaries, longDate, shortDate } = await load('summaries.js');
-const { failureMessage, failureState } = await load('failures.js');
+const { failureMessage, failureState, signOutError } = await load('failures.js');
 
 test('special mailboxes come first and children follow their parents', () => {
   const tree = mailboxTree([
@@ -93,5 +93,21 @@ test('failures map to the state the interface shows', () => {
   assert.ok(messages.every((message) => typeof message === 'string' && message.length > 10));
   for (const kind of ['network', 'timeout', 'invalid']) {
     assert.ok(failureMessage({ kind }).length > 10);
+  }
+});
+
+test('sign-out ends only when the server confirms the session is gone', () => {
+  assert.equal(signOutError({ ok: true, document: null }), undefined);
+  assert.equal(signOutError({ ok: false, failure: { kind: 'api', code: 'unauthenticated' } }), undefined);
+  for (const failure of [
+    { kind: 'network' },
+    { kind: 'timeout' },
+    { kind: 'invalid' },
+    { kind: 'api', code: 'storage_unavailable' },
+    { kind: 'api', code: 'forbidden_origin' },
+  ]) {
+    const message = signOutError({ ok: false, failure });
+    assert.match(message, /still signed in/u, JSON.stringify(failure));
+    assert.ok(message.endsWith(failureMessage(failure)), JSON.stringify(failure));
   }
 });

@@ -4,6 +4,7 @@ import { apiRequest } from './api.js';
 import type { PreferencesDocument, SessionDocument, Theme } from './api_generated.js';
 import { describeApplication } from './application_view.js';
 import { describeBackend } from './backend_view.js';
+import { signOutError } from './failures.js';
 import { LoginView } from './login_view.js';
 import { MailView } from './mail_view.js';
 import type { ApplicationStatus } from './status.js';
@@ -39,6 +40,8 @@ export function App() {
   const [theme, setTheme] = useState<Theme>('system');
   const [status, setStatus] = useState<ApplicationStatus | undefined>();
   const [statusError, setStatusError] = useState<string | undefined>();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutMessage, setSignOutMessage] = useState<string | undefined>();
 
   useEffect(() => {
     const poller = createStatusPoller({
@@ -76,8 +79,13 @@ export function App() {
   }
 
   async function signOut() {
-    await apiRequest('/api/session', { method: 'DELETE' });
-    setSession('signed_out');
+    if (signingOut) return;
+    setSigningOut(true);
+    setSignOutMessage(undefined);
+    const message = signOutError(await apiRequest('/api/session', { method: 'DELETE' }));
+    setSigningOut(false);
+    if (message) setSignOutMessage(message);
+    else setSession('signed_out');
   }
 
   const backend = status ? describeBackend(status.backend) : undefined;
@@ -110,19 +118,31 @@ export function App() {
                   </option>
                 ))}
               </select>
-              <button type="button" class="secondary" onClick={() => void signOut()}>
-                Sign out
+              <button type="button" class="secondary" disabled={signingOut} onClick={() => void signOut()}>
+                {signingOut ? 'Signing out…' : 'Sign out'}
               </button>
             </>
           )}
         </div>
+        {session === 'signed_in' && signOutMessage && (
+          <p class="form-error header-error" role="alert">
+            {signOutMessage}
+          </p>
+        )}
       </header>
       {session === 'checking' && (
         <main id="main" class="placeholder">
           <p>Checking your session…</p>
         </main>
       )}
-      {session === 'signed_out' && <LoginView onSignedIn={() => setSession('signed_in')} />}
+      {session === 'signed_out' && (
+        <LoginView
+          onSignedIn={() => {
+            setSignOutMessage(undefined);
+            setSession('signed_in');
+          }}
+        />
+      )}
       {session === 'signed_in' && (
         <MailView
           connected={status === undefined ? undefined : status.backend.status === 'connected'}

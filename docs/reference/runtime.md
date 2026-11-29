@@ -123,7 +123,9 @@ preference, lists each account's mailboxes with special folders first, and shows
 summaries newest first with a button for older pages. Loading, empty, error, stale,
 and disconnected states each have their own message. A stale mailbox or cursor
 offers a reload instead of reusing the old handle, and a reconnect reloads the
-mailboxes. Mail lives only in the page's memory, and signing out discards it. The
+mailboxes. Mail lives only in the page's memory, and signing out discards it.
+Sign-out finishes only when the server confirms it. Otherwise the view stays
+signed in and explains the failure. The
 client uses no browser storage or service worker, which ESLint enforces.
 
 [`protocol/schema/status.schema.json`](../../protocol/schema/status.schema.json)
