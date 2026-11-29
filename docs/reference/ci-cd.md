@@ -39,7 +39,7 @@ release workflows always finish.
   build's Cargo cache for later PRs.
 
 The acceptance jobs run `make acceptance-runtime`, `make acceptance-connector`,
-`make acceptance-credentials`, and `make acceptance-browsing`, and
+`make acceptance-credentials`, `make acceptance-browsing`, and
 `make acceptance-mail`, each under `setsid`.
 There are no image publication or deployment jobs. Changelog
 releases are separate workflows described below. Runtime tests
