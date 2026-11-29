@@ -9,7 +9,9 @@ defines why these are the durable project record.
 - One file per decision, using the acceptance date and filename convention in
   [documentation organisation](../contributing/documentation-organisation.md#naming).
 - Copy [template.md](template.md) to start a record.
-- Accepted records are immutable except for their status. To change a decision,
+- Accepted records are immutable except for their status, links, and
+  [compaction](../contributing/workflow.md#compaction), which replaces an
+  amendment chain with one consolidated record. To change a decision,
   write a new ADR and mark the old one `superseded by YYYYMMDD-slug`. When the
   new ADR replaces only part of the old one, mark the old one
   `accepted, amended by YYYYMMDD-slug` instead.

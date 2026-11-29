@@ -1,0 +1,125 @@
+---
+name: compact-docs
+description: 'Measure decision records and plans, propose compaction, and on approval replace each amendment chain with one consolidated record, remove the records it replaces, collapse finished plan stages in place, and repair every link. Trigger when the user says "compact docs", "/compact-docs", "compact the decisions", "compact the plans", or asks to shrink or consolidate decision records or plans.'
+---
+
+# compact-docs
+
+Keep `docs/decisions/` and `docs/planning/` short enough to read. The rules
+live in [compaction](../../../docs/contributing/workflow.md#compaction). This
+skill measures, proposes, and only after approval edits.
+
+- `execute-doc-housekeeping` reconciles documents with the code. This skill
+  changes no behavior description outside decisions and plans, except links.
+- `review-branch` checks the records one branch touches. This skill looks at
+  every record and plan, and uses the same duplicate and bloat criteria.
+
+## Step 1: measure
+
+```bash
+for file in docs/decisions/2*.md; do
+    printf '%5d %s %s\n' "$(wc -w < "$file")" "$(basename "$file")" "$(grep -m1 '^- Status:' "$file" | cut -c11-)"
+done | sort -rn
+for file in docs/planning/active/*.md docs/planning/done/*.md; do
+    printf '%5d %s\n' "$(wc -w < "$file")" "$file"
+done | sort -rn
+```
+
+From the Status lines, build the amendment chains: a record, the records that
+amend or supersede it, and theirs in turn. For each chain and each plan, count
+its words and its inbound references:
+
+```bash
+git grep -n -F "<filename>" -- ':!<path of that file>'
+```
+
+List the open pull requests that name a record or plan:
+
+```bash
+timeout 60 gh pr list --state open --limit 100 --json number,body \
+    -q '.[] | "\(.number) \(.body)"' | grep -E '^[0-9]+ |^(Design|Decision):'
+```
+
+## Step 2: propose
+
+Present one message with a numbered table and wait for approval of each row.
+
+- **Chains.** Records, total words, the expected size of one consolidated
+  record, and the inbound links to rewrite. Flag a record that also amends
+  something outside the chain. Keep it unless every decision it holds moves
+  into a consolidated record.
+- **Single records.** Duplicates and bloat by the
+  [review-branch](../review-branch/SKILL.md#step-4-decision-records) criteria,
+  with a proposed shorter text.
+- **Plans.** Finished stages, their words, and the words after collapsing.
+- **Blocked.** Anything an open pull request names in its `Design:` or
+  `Decision:` line. Leave it until that pull request merges.
+
+## Step 3: consolidate a chain
+
+1. Copy the [template](../../../docs/decisions/template.md) to
+   `docs/decisions/<today>-<slug>.md`, with the chain root's slug. Status is
+   `accepted`, the Date is today, and the Deciders are the people who approved
+   the consolidation.
+2. Write the current decision: the root as every amendment changed it. Drop
+   what a later record replaced. Name the removed records by filename in
+   Context, as plain text, because their files will be gone.
+3. Give the new record a heading for every anchor that inbound links use,
+   such as `## Listener` for `20261026-thunderbird-connector.md#listener`.
+4. Remove the replaced records with `git rm`.
+5. Point every inbound link at the new record and its matching anchor. In the
+   Status lines of records outside the chain, replace a removed name with the
+   new one.
+6. Run the checks in Step 5 and commit the chain on its own:
+   `docs(decisions): consolidate <topic>`.
+
+## Step 4: collapse plan stages
+
+In `active/` and `done/`, replace the body of each finished stage, `- [x]`,
+with one outcome line under its stage line:
+
+```markdown
+- [x] Stage 1: Boot the containerized foundation.
+  Outcome: shipped in #12 (`a1b2c3d`), evidence in the connector acceptance record.
+```
+
+Keep every heading, every unfinished stage, open questions, and the sections
+that inbound anchors use. Commit each plan on its own:
+`docs(planning): collapse finished stages of <plan>`.
+
+## Step 5: verify
+
+- **No dangling names.** `git grep -n -F "<removed filename>"` prints nothing
+  for each removed record.
+- **Links and anchors.** Every relative Markdown link resolves to a file, and
+  every anchor to a heading:
+
+  ```bash
+  python3 -I - <<'EOF'
+  import re, subprocess
+  from pathlib import Path
+  def slug(heading):
+      return re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
+  failures = 0
+  for name in subprocess.check_output(['git', 'ls-files', '*.md'], text=True).split():
+      source = Path(name)
+      for target, anchor in re.findall(r'\]\((?!https?:|mailto:|#)([^)#\s]+)(?:#([^)\s]+))?\)', source.read_text()):
+          path = (source.parent / target).resolve()
+          if not path.exists():
+              print(f'{name}: missing {target}')
+              failures += 1
+          elif anchor and path.suffix == '.md':
+              anchors = {slug(line.lstrip('#')) for line in path.read_text().splitlines() if line.startswith('#')}
+              if anchor not in anchors:
+                  print(f'{name}: missing anchor {target}#{anchor}')
+                  failures += 1
+  raise SystemExit(1 if failures else 0)
+  EOF
+  ```
+
+- **Repository checks.** `make lint-repo` and `make lint-spelling`.
+- **Size.** Rerun Step 1 and report the words before and after.
+
+The pull request changes only Markdown, so the guard needs no `Design:` or
+`Decision:` line. Open it as a draft under
+[Git and pull requests](../../../docs/contributing/git-and-pull-requests.md).

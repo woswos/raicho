@@ -190,7 +190,8 @@ assets, use the plan's explicit validation instead of artificial tests.
 Every plan starts in `active/`. Never add a plan directly to `done/`. When review
 of an unmerged implementation changes the design of a plan that is already in
 `done/`, add a dated follow-up note to that plan, and record the change in a new
-decision record rather than rewriting the original stages.
+decision record rather than rewriting the original stages. Compaction is the one
+exception: [compact-docs](#compaction) may shorten finished stages in place.
 
 After the last stage, move the plan from `active/` to `done/` with `git mv` in the
 final implementation commit. Keep the PR's `Design:` line pointing at the path
@@ -201,6 +202,22 @@ plan at `done/` by the same dated filename.
 
 Use `execute-doc-housekeeping` for documentation work within an approved change
 or to reconcile existing drift. Do not run it as a periodic prose pass.
+
+### Compaction
+
+Decision records and plans grow with every change, so they are compacted over
+time with `compact-docs`. Every compaction is proposed with measurements and
+needs approval.
+
+- **Decision records.** An amendment chain, a record and the records that
+  amend it, becomes one consolidated record of the current decision. The
+  consolidated records are removed, and every link to them moves to the new
+  record. Git history keeps the originals.
+- **Plans.** In `active/` and `done/`, each finished stage collapses in place
+  to a one-line outcome with links to its pull request, commit, or record.
+  Headings stay, so links into the plan keep working.
+- **Open pull requests.** A record or plan that an open pull request names in
+  its `Design:` or `Decision:` line is not removed or renamed.
 Commit conventions live in
 [Git and pull requests](git-and-pull-requests.md). The rationale for this workflow
 is in the [shared workflow decision](../decisions/20261005-adopt-shared-workflow.md).

@@ -135,6 +135,7 @@ each touched record and the titles and Decision sections of the other records.
 - **Contradiction.** A touched record conflicts with an accepted one and
   neither carries a superseded or amended marker.
 
-Accepted records get only status-line proposals. Content edits target the
+Accepted records get only status-line proposals, or a pointer to
+`compact-docs` when a chain has grown. Content edits target the
 branch's own new or proposed records. Append the findings to the Step 3 table
 with the same numbering and wait for approval before editing.
