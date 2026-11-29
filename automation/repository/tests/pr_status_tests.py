@@ -151,6 +151,43 @@ class SummarizeTests(unittest.TestCase):
         report = '\n'.join(summarize(data))
         self.assertIn('checks: 0 passed, 0 failed, 1 pending, 0 skipped', report)
 
+    def test_a_run_cancelled_while_queued_does_not_hide_a_later_success(self):
+        data = collected()
+        data['pull']['statusCheckRollup'] = [
+            {
+                '__typename': 'CheckRun',
+                'name': 'lint',
+                'workflowName': 'Repository checks',
+                'status': 'COMPLETED',
+                'conclusion': 'CANCELLED',
+                'startedAt': '0001-01-01T00:00:00Z',
+                'completedAt': '2026-11-29T14:00:00Z',
+            },
+            {
+                '__typename': 'CheckRun',
+                'name': 'lint',
+                'workflowName': 'Repository checks',
+                'status': 'COMPLETED',
+                'conclusion': 'SUCCESS',
+                'startedAt': '2026-11-29T14:05:00Z',
+            },
+        ]
+        report = '\n'.join(summarize(data))
+        self.assertIn('checks: 1 passed, 0 failed, 0 pending, 0 skipped', report)
+
+    def test_deleted_accounts_and_empty_bodies_do_not_match_a_reviewer(self):
+        data = collected()
+        data['reviews'].append(
+            {'user': None, 'state': 'APPROVED', 'commit_id': HEAD, 'submitted_at': '2026-11-29T15:00:00Z'}
+        )
+        data['comments'].append({'user': None, 'updated_at': '2026-11-29T15:00:00Z', 'body': None})
+        data['comments'].append(
+            {'user': {'login': 'kilo-code-bot[bot]'}, 'updated_at': '2026-11-29T15:00:00Z', 'body': None}
+        )
+        report = '\n'.join(summarize(data))
+        self.assertIn('CodeRabbit: CHANGES_REQUESTED on c67d507, not the head', report)
+        self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', report)
+
     def test_missing_reviewers_and_stale_kilo(self):
         data = collected()
         data['reviews'] = []

@@ -12,7 +12,8 @@ never merges, never enables auto-merge, and never force-pushes without a lease.
 The maintainer invoking this skill authorizes, for that pull request only, the
 steps it documents: the leased push of a rebase, `review-branch` runs in fresh
 contexts, pushes of approved and validated fixes, description edits, thread
-replies, `gh pr ready`, and the `@coderabbitai full review` requests. Anything
+replies and resolutions, `gh pr ready`, and the `@coderabbitai full review`
+requests. Anything
 else follows the [CI trigger rule](../../../docs/contributing/workflow.md#implement-and-verify).
 
 Rules for every step:
@@ -172,19 +173,23 @@ ones.
 ## Step 6: mark ready
 
 ```bash
-READY_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-timeout 60 gh pr ready "$PR"   # only for a draft
+READY_AT=
+if [ "$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft)" = true ]; then
+    READY_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    timeout 60 gh pr ready "$PR"
+fi
 ```
 
-Marking a draft ready starts the full CI set on the same head. In Step 7, wait
-only for runs on `HEAD_SHA` whose `createdAt` is after `READY_AT`, with
-`createdAt` added to the `gh run list` fields, so the earlier draft runs do not
-count.
+Marking a draft ready starts the full CI set on the same head. When `READY_AT`
+is set, Step 7 waits only for runs on `HEAD_SHA` whose `createdAt` is at or
+after `READY_AT`, with `createdAt` added to the `gh run list` fields, so the
+earlier draft runs do not count. A pull request that was already ready starts
+no new runs, so its existing runs on `HEAD_SHA` count.
 
 ## Step 7: external review loop
 
-Wait for CI on the head as Step 3 describes, after `READY_AT` in the first
-round. Each round reviews the current head with two reviewers. The skill
+Wait for CI on the head as Step 3 describes, from `READY_AT` on in the first
+round when Step 6 set it. Each round reviews the current head with two reviewers. The skill
 requests CodeRabbit, and Kilo reviews every push on its own. Run both waits below in the
 background at the same time. A round ends when both have reported on the
 current head.
@@ -199,9 +204,11 @@ says. Replace the verdict in Validation.
 
 ### CodeRabbit
 
-Request a full review once CI has passed on the current head:
+Request a full review once CI has passed on the current head. Stop and return
+to Step 3 if the head moved since CI passed:
 
 ```bash
+[ "$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)" = "$HEAD_SHA" ] || echo moved
 SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 timeout 60 gh pr comment "$PR" --body '@coderabbitai full review'
 ```
@@ -298,9 +305,11 @@ Both reviewers look at the whole pull request, so they can repeat findings that
 a later commit already fixed or that a resolved thread already answered.
 Compare each finding with the earlier threads, and drop the ones already fixed.
 
-Leave the loop when CodeRabbit's verdict is `APPROVED`, Kilo's status for the
-current head reads `No Issues Found`, no thread is unresolved, and nothing new
-is actionable. With no CodeRabbit verdict after the wait, report and ask
+Leave the loop when CodeRabbit's verdict is `APPROVED`, no thread is
+unresolved, and nothing new is actionable. Kilo's status for the current head
+reads `No Issues Found`, or each issue it lists was declined, or was deferred
+after CodeRabbit's approval because it is not a failing check or a correctness
+or security defect. With no CodeRabbit verdict after the wait, report and ask
 whether to keep waiting.
 
 CodeRabbit's last `CHANGES_REQUESTED` review blocks the pull request until
@@ -381,7 +390,10 @@ Both loops apply a round's fixes the same way:
 3. Write each reply to `../reply.md`, next to the clone, then post it on the
    inline thread from either reviewer with
    `timeout 60 gh api repos/$REPO/pulls/$PR/comments/<id>/replies -F body=@../reply.md`.
-   Name the fixing commit, or give the decline reason.
+   Name the fixing commit, or give the decline reason. Resolve the thread once
+   its fix is pushed. Resolve a declined thread once the reviewer accepts the
+   reason, and a declined Kilo thread right away, because Kilo never replies:
+   `timeout 60 gh api graphql -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }' -f id=<thread id>`.
 4. Refresh the description when the commits or validation changed (Step 5).
 5. Return to Step 3 for CI on the new head, then to the loop the fixes came
    from. In Step 7, Kilo reviews the new head on its own, and the next round

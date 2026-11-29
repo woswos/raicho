@@ -14,8 +14,12 @@ def counted_words(description):
     visible = re.sub(r'<!--.*?(?:-->|\Z)', ' ', description, flags=re.DOTALL)
     count = 0
     excluded = False
+    fence = None
     for line in visible.splitlines():
-        heading = re.fullmatch(r'##?[ \t]+(.*?)[ \t#]*', line.strip())
+        marker = re.match(r'[ \t]{0,3}(`{3,}|~{3,})', line)
+        if marker and (fence is None or marker[1].startswith(fence)):
+            fence = None if fence else marker[1]
+        heading = None if fence or marker else re.fullmatch(r'##?[ \t]+(.*?)[ \t#]*', line.strip())
         if heading:
             excluded = heading[1].strip().lower() in EXCLUDED_SECTIONS
         if not excluded:

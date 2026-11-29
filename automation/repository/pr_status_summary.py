@@ -8,10 +8,21 @@ PASSED = {'SUCCESS', 'NEUTRAL'}
 SKIPPED = {'SKIPPED'}
 
 
+def valid_time(value):
+    return value if value and not value.startswith('0001-') else ''
+
+
 def started(check):
-    # gh reports a queued rerun's start time as null or the zero time, and that rerun is the newest.
-    value = check.get('startedAt') or ''
-    return '~' if not value or value.startswith('0001-') else value
+    # gh reports a queued run's start time as null or the zero time. One still queued is the newest,
+    # and one cancelled while queued ranks by when it completed.
+    value = valid_time(check.get('startedAt'))
+    if value:
+        return value
+    return valid_time(check.get('completedAt')) if check.get('status') == 'COMPLETED' else '~'
+
+
+def login(record):
+    return (record.get('user') or {}).get('login')
 
 
 def latest_checks(rollup):
@@ -42,9 +53,7 @@ def check_result(check):
 
 
 def coderabbit_line(reviews, head):
-    verdicts = [
-        review for review in reviews if review['user']['login'] == CODERABBIT and review['state'] != 'COMMENTED'
-    ]
+    verdicts = [review for review in reviews if login(review) == CODERABBIT and review['state'] != 'COMMENTED']
     if not verdicts:
         return 'CodeRabbit: no verdict'
     latest = max(verdicts, key=lambda review: review['submitted_at'])
@@ -56,7 +65,7 @@ def kilo_line(comments, pushed_at):
     summaries = [
         comment
         for comment in comments
-        if comment['user']['login'] == KILO and comment['body'].startswith('<!-- kilo-review -->')
+        if login(comment) == KILO and (comment.get('body') or '').startswith('<!-- kilo-review -->')
     ]
     if not summaries:
         return 'Kilo: no summary'

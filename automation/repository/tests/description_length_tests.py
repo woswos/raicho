@@ -33,6 +33,13 @@ class CountedWordsTests(unittest.TestCase):
         description = f'## Changelog\n\n### Fixed\n\n- {words(400)}\n\n# Validation\n\n{words(3)}\n'
         self.assertEqual(counted_words(description), 4)
 
+    def test_headings_inside_code_fences_do_not_change_sections(self):
+        description = (
+            f'## Changelog\n\n```bash\n# diagnostic\n{words(400)}\n```\n\n'
+            f'## Validation\n\n~~~\n# Checklist\n~~~\n\n{words(3)}\n'
+        )
+        self.assertEqual(counted_words(description), 5)
+
 
 class DescriptionLengthTests(unittest.TestCase):
     def test_accepts_the_maximum(self):
