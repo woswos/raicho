@@ -114,6 +114,34 @@ container's own `/tmp` and disappears with it. The service does not mount the Do
 application services, so Make inside the container never launches nested
 containers.
 
+### Cargo cache permission errors
+
+- **Symptom.** A target stops with `FAIL: Cargo cache directory /cache/cargo is
+  not writable by UID ...`, or Cargo reports a permission error on a file under
+  `/cache/cargo/registry/cache/`.
+- **Cause.** The Compose project name is fixed at `raicho-tools`, so the main
+  checkout and every worktree share the one `raicho-tools_cache` volume. Make runs
+  the tools as the caller's UID and GID. After a run under another UID, the cache
+  belongs to that UID and later callers cannot add downloads or build output.
+- **Check.** Print the owners without changing anything:
+
+  ```bash
+  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache:ro --entrypoint stat raicho-tools:local -c '%u:%g %n' /cache/cargo /cache/target
+  ```
+
+- **Workaround.** Set `RAICHO_CACHE_DIRECTORY` to a private folder, for example
+  `RAICHO_CACHE_DIRECTORY=/tmp/raicho-cache make lint`. The first run compiles
+  from cold.
+- **Repair.** Give the cache back to the caller and keep it warm:
+
+  ```bash
+  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target
+  ```
+
+  Removing the volume with `docker volume rm raicho-tools_cache` also works, and
+  the next build fills it from cold. `make clean` removes it too, along with the
+  other output it lists below.
+
 ## Checks and formatting
 
 ```bash
