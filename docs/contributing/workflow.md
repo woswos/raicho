@@ -123,6 +123,28 @@ this rule.
 The [friction decision](../decisions/20261129-pull-request-friction.md) amends
 the ask-first triggers and adds the last two rules.
 
+## Process improvements
+
+Agents look for repeated friction while they work and propose fixes to the
+process itself. The [friction decision](../decisions/20261129-pull-request-friction.md)
+records this rule.
+
+- **Trigger.** The same obstacle, workaround, question, or user correction
+  seen twice in one session, or once when an earlier session's notes or a
+  `process` issue already record it.
+- **Form.** The evidence with counts, the suspected cause, the proposed change,
+  and where it would live: a document, skill, guard, or configuration.
+- **Timing.** Park a proposal like a question that needs the user, and raise it
+  at the next natural break, such as the end of a review round or a task. It
+  never blocks the work.
+- **Approval.** Propose only. Process documents, skills, guards, and
+  configuration change only after approval, under the usual plan rules.
+- **Tracking.** List open proposals under "Process notes" in the final report.
+  On the user's yes, open a GitHub issue labelled `process`, and create that
+  label the first time. Search those issues with
+  `gh issue list --label process --state all` before proposing, so repeated
+  evidence across sessions adds to one issue.
+
 ## Design-first delivery
 
 Non-trivial changes use two pull requests:

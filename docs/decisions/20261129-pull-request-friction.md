@@ -36,6 +36,10 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   documents.
 - Workers assembled pull request status from the same `gh` queries by hand
   about 344 times.
+- All of this friction surfaced only afterwards, from transcripts. No session
+  proposed a fix, although the same problems recurred in every one.
+- Decision records and plans only grow. Three amendment chains hold 3,170
+  words, and two plans hold 8,439.
 
 ## Decision
 
@@ -76,6 +80,15 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   `gh` queries on the host.
 - The architecture reference keeps its current state and status as
   per-component bullets, so separate pull requests edit separate lines.
+- Agents propose [process improvements](../contributing/workflow.md#process-improvements)
+  when friction repeats, at a natural break and never blocking work. Approved
+  proposals are tracked as GitHub issues labelled `process`.
+- `compact-docs` [compacts](../contributing/workflow.md#compaction) records and
+  plans on approval. An amendment chain becomes one consolidated record and
+  the records it replaces are removed, with every link moved. Finished plan
+  stages in `active/` and `done/` collapse in place to one-line outcomes. This
+  relaxes the immutability rule in the [decision guide](README.md) and the
+  follow-up-note rule for `done/` plans.
 
 ## Consequences
 
@@ -92,3 +105,7 @@ The review loop asks fewer and better grouped questions and pushes less often.
 Real security, credential, and CI behavior changes still get a human decision.
 A loop that stops converging asks sooner than five rounds, and one that
 converges runs past five.
+
+Recurring friction reaches the maintainer while it happens, with evidence,
+rather than in a later review. Records and plans stay short enough to read,
+at the cost of their original wording, which only Git history keeps.

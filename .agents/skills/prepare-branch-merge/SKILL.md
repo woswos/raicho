@@ -341,3 +341,11 @@ make pr-status PR="$PR"
 Report from its output the CodeRabbit verdict, Kilo's status line for the head, each CI job's
 result, the latest design-check verdict, the merge state, and anything left
 open. Do not merge.
+
+End with "Process notes": friction that repeated during this run, such as the
+same workaround, wait, question, or correction, with counts, the suspected
+cause, and a proposed change, as
+[process improvements](../../../docs/contributing/workflow.md#process-improvements)
+describes. Check `gh issue list --label process --state all` first and point at
+a matching issue rather than repeat it. Raise each proposal at the end of a
+round, not mid-round, and open an issue only on the user's yes.
