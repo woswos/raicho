@@ -107,10 +107,20 @@ export function startConnectorTransport(
         });
         return outgoing;
       };
-      const cancelled = new Set<number>();
+      // Each running request maps to whether the server cancelled it.
+      const running = new Map<number, boolean>();
       const run = async (requestId: number, operation: Operation) => {
+        running.set(requestId, false);
         const result = await adapter.execute(operation);
-        if (cancelled.delete(requestId) || !active()) return;
+        const cancelled = running.get(requestId) === true;
+        running.delete(requestId);
+        if (cancelled || !active()) {
+          // The server never sees this cursor, so it would hold a list slot until it idles out.
+          if ('cursor' in result && result.cursor !== undefined) {
+            void adapter.execute({ name: 'close_list', cursor: result.cursor });
+          }
+          return;
+        }
         await transmit(session.reply(requestId, result));
       };
       const handle = async (data: unknown) => {
@@ -136,7 +146,7 @@ export function startConnectorTransport(
         if (received.action === 'welcome') adapter.reset();
         if (received.requestId !== undefined) {
           if (received.operation !== undefined) void run(received.requestId, received.operation);
-          else cancelled.add(received.requestId);
+          else if (running.has(received.requestId)) running.set(received.requestId, true);
         }
         try {
           if (received.reply !== undefined) send(received.reply);

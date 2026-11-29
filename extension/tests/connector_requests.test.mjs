@@ -74,6 +74,29 @@ test('a cancelled request sends no reply and a new session resets the adapter', 
   fixture.stop();
 });
 
+test('a cancelled list closes the cursor that no reply carries', async () => {
+  const { fixture, socket } = await connected();
+  await socket.receiveSealed(request(5, { name: 'list_messages', mailbox: 'A'.repeat(22) }));
+  await socket.receiveSealed({ type: 'cancel', protocol_version: 2, generation, request_id: 5 });
+  fixture.requests[0].resolve({ kind: 'messages', messages: [], cursor: 'B'.repeat(22) });
+  await settled();
+  assert.deepEqual(fixture.requests[1].operation, { name: 'close_list', cursor: 'B'.repeat(22) });
+  assert.equal(socket.sent.length, 1);
+  fixture.stop();
+});
+
+test('a cancel for a finished request is not remembered', async () => {
+  const { fixture, socket } = await connected();
+  await socket.receiveSealed(request(6));
+  fixture.requests[0].resolve({ kind: 'closed' });
+  assert.equal((await opened(socket, 1)).request_id, 6);
+  await socket.receiveSealed({ type: 'cancel', protocol_version: 2, generation, request_id: 6 });
+  await socket.receiveSealed(request(6));
+  fixture.requests[1].resolve({ kind: 'closed' });
+  assert.equal((await opened(socket, 2)).request_id, 6);
+  fixture.stop();
+});
+
 test('a reply for a closed connection is dropped', async () => {
   const { fixture, socket } = await connected();
   await socket.receiveSealed(request(4));
