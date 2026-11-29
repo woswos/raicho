@@ -1,16 +1,16 @@
 REPOSITORY_ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
-QUALITY_TARGETS := lint-bash lint-python lint-javascript lint-typescript lint-rust lint-sql lint-spelling \
-    format format-bash format-python format-javascript format-rust format-sql \
+QUALITY_TARGETS := lint-bash lint-python lint-javascript lint-typescript lint-rust lint-sql lint-markdown \
+    lint-spelling format format-bash format-python format-javascript format-rust format-sql format-markdown \
     format-check format-check-bash format-check-python format-check-javascript format-check-rust \
-    format-check-sql format-spelling typecheck
+    format-check-sql format-check-markdown format-spelling typecheck
 APPLICATION_TARGETS := build-server build-web build-extension test-server test-web test-extension test-mailprobe \
     benchmark
 PROTOCOL_TARGETS := generate-protocol check-protocol test-protocol
 CONTAINER_TARGETS := test lint generate lint-repo lint-pr test-python test-tooling coverage \
     check-patch-coverage audit $(QUALITY_TARGETS) $(APPLICATION_TARGETS) $(PROTOCOL_TARGETS)
-WRITING_TARGETS := format format-bash format-python format-javascript format-rust format-sql format-spelling \
-    generate generate-protocol
+WRITING_TARGETS := format format-bash format-python format-javascript format-rust format-sql format-markdown \
+    format-spelling generate generate-protocol
 DEPLOYMENT_TARGETS := deploy-up deploy-admin deploy-restart deploy-down deploy-ps deploy-health \
     deploy-logs deploy-shell deploy-vnc deploy-clean \
     $(addprefix deploy-connector-,init rotate verify status revoke reactivate) \

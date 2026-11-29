@@ -7,7 +7,7 @@ unexport TEST
 QUALITY := $(PYTHON) -m automation.quality.runner --root "$(QUALITY_ROOT)"
 
 test: test-python test-tooling test-server test-web test-extension test-mailprobe test-protocol
-lint: lint-repo lint-bash lint-python lint-javascript lint-typescript lint-rust lint-sql lint-spelling \
+lint: lint-repo lint-bash lint-python lint-javascript lint-typescript lint-rust lint-sql lint-markdown lint-spelling \
     format-check typecheck check-protocol
 generate: generate-protocol
 

@@ -11,11 +11,11 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       type checks, and protocol generation drift.
   make lint-<part>    One part of lint: lint-repo, lint-bash, lint-python,
                       lint-javascript, lint-typescript, lint-rust, lint-sql,
-                      or lint-spelling.
+                      lint-markdown, or lint-spelling.
   make format-check   Formatting without edits. One language at a time:
                       format-check-bash, format-check-python,
-                      format-check-javascript, format-check-rust, or
-                      format-check-sql.
+                      format-check-javascript, format-check-rust,
+                      format-check-sql, or format-check-markdown.
   make typecheck      The TypeScript compiler with no emitted output.
   make check-protocol Compare the committed protocol bindings with fresh output.
   make lint-pr        PR metadata, design or decision, changelog policy, and
@@ -29,7 +29,7 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
 # Fix
   make format         Rewrite files in the formatting scope. One language at
                       a time: format-bash, format-python, format-javascript,
-                      format-rust, or format-sql.
+                      format-rust, format-sql, or format-markdown.
   make format-spelling
                       Apply the typos corrections, for separate review.
   make generate       Regenerate the committed protocol outputs, as
