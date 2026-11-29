@@ -16,6 +16,8 @@ STATE = Path('/state')
 MESSAGES = 120
 CANARY = 'raicho-browsing-canary'
 DEADLINE_SECONDS = 150
+# 120 summaries fill three pages, so more pages mean the backend never ended the mailbox.
+MAXIMUM_PAGES = 20
 
 
 def wait_until(attempt, failure, timeout=DEADLINE_SECONDS):
@@ -93,6 +95,7 @@ def all_summaries(browser, mailbox):
     assert status == 200, page
     pages = [page]
     while 'cursor' in pages[-1]:
+        assert len(pages) < MAXIMUM_PAGES, f'The mailbox did not end within {MAXIMUM_PAGES} pages'
         status, page, _ = browser.get(f'/api/mail/cursors/{pages[-1]["cursor"]}')
         assert status == 200, page
         pages.append(page)
