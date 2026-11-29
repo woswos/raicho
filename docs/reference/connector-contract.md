@@ -257,12 +257,15 @@ and a new session clears it. Folder rename, move, and delete events invalidate
 handles for that folder and its descendants, an account deletion invalidates the
 account's handles, and message move and delete events invalidate those messages.
 A stale or unknown handle returns `stale_handle` and never names another object.
+A mailbox listing that a folder event overtakes while Thunderbird answers returns
+`failed`.
 A Thunderbird failure for a handle that still resolves returns `failed`.
 
 A page holds at most 50 summaries or 200 mailboxes and stays under a byte budget
 4 KiB below the frame limit, so long Unicode text never breaks a frame. Text loses
 control characters and unpaired surrogates and is cut to the schema's code point
-limits. Dates are UTC with second precision. A messages cursor keeps
+limits. Dates are UTC with second precision, and a date outside the years 0000 to
+9999 becomes the epoch. A messages cursor keeps
 Thunderbird's list and the summaries not yet sent. At most
 `maximum_open_lists` cursors exist, the oldest closes first, and one idle for
 `list_idle_timeout_ms` closes at the next heartbeat or request and aborts its

@@ -37,8 +37,11 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
   // invalidates message listings.
   let resets = 0;
   let overflows = 0;
+  // A folder event invalidates a folder listing that was waiting for Thunderbird.
+  let folderChanges = 0;
 
   function forgetFolder(folder: { id: string }) {
+    folderChanges += 1;
     handles.forgetFolder(folder.id);
     lists.forgetFolder(folder.id);
   }
@@ -110,6 +113,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     const account = handles.resolve(accountHandle, 'account');
     if (!account) return failure('stale_handle');
     const accountId = String(account.key);
+    const started = folderChanges;
     const folders = await api.folders.query({
       accountId,
       isRoot: false,
@@ -118,6 +122,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
       isVirtual: false,
     });
     if (!handles.resolve(accountHandle, 'account')) return failure('stale_handle');
+    if (started !== folderChanges) return failure('failed');
     folders.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
     const byPath = new Map(folders.map((folder) => [folder.path, folder.id]));
     const pending: Mailbox[] = folders.map((folder) => {

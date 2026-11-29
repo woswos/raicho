@@ -20,9 +20,13 @@ export function mailText(value: unknown, maximum: number): string {
     .join('');
 }
 
+// The schema's date pattern holds the four-digit years 0000 to 9999.
+const EARLIEST_TIME = -62167219200000;
+const LATEST_TIME = 253402300800000;
+
 export function mailDate(value: unknown): string {
   const time = value instanceof Date ? value.getTime() : Number.NaN;
-  const date = new Date(Number.isFinite(time) && time >= 0 && time < 253402300800000 ? time : 0);
+  const date = new Date(Number.isFinite(time) && time >= EARLIEST_TIME && time < LATEST_TIME ? time : 0);
   return date.toISOString().replace(/\.\d{3}Z$/u, 'Z');
 }
 

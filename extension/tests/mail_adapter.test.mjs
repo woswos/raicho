@@ -339,6 +339,34 @@ test('a deletion reported while Thunderbird answers leaves the page being built'
   assert.ok(!second.messages.some((message) => message.subject === 'Fictional 76'));
 });
 
+test('a folder event while Thunderbird lists folders fails that listing', async () => {
+  const api = thunderbird({ folders: [folder('INBOX', ['inbox']), folder('Archives', ['archives'])] });
+  const adapter = createMailAdapter(api);
+  const { accounts } = await adapter.execute({ name: 'list_accounts' });
+  const release = gate(api.folders, 'query');
+  const waiting = adapter.execute({ name: 'list_mailboxes', account: accounts[0].id });
+  await api.folders.onRenamed.fire(folder('Archives'), folder('Old'));
+  release();
+  assert.deepEqual(await waiting, { kind: 'error', code: 'failed' });
+  assert.equal((await adapter.execute({ name: 'list_mailboxes', account: accounts[0].id })).mailboxes.length, 2);
+});
+
+test('dates keep every four-digit year', async () => {
+  const api = thunderbird({
+    folders: [folder('INBOX', ['inbox'])],
+    messages: [
+      header(1, { date: new Date('1969-12-31T23:59:59Z') }),
+      header(2, { date: new Date(Date.UTC(10000, 0, 1)) }),
+    ],
+  });
+  const { adapter, mailbox } = await openMailbox(api);
+  const page = await execute(adapter, { name: 'list_messages', mailbox });
+  assert.deepEqual(
+    page.messages.map((message) => message.date),
+    ['1969-12-31T23:59:59Z', '1970-01-01T00:00:00Z'],
+  );
+});
+
 test('deleted messages disappear from later pages', async () => {
   const api = thunderbird({
     folders: [folder('INBOX', ['inbox'])],
