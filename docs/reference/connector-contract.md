@@ -268,8 +268,8 @@ limits. Dates are UTC with second precision, and a date outside the years 0000 t
 9999 becomes the epoch. A messages cursor keeps
 Thunderbird's list and the summaries not yet sent. At most
 `maximum_open_lists` cursors exist, the oldest closes first, and one idle for
-`list_idle_timeout_ms` closes at the next heartbeat or request and aborts its
-Thunderbird list. The adapter also aborts the destination list of a message move,
+`list_idle_timeout_ms` closes at the next heartbeat, or when a list is opened or
+continued, and aborts its Thunderbird list. The adapter also aborts the destination list of a message move,
 which it never reads, and a list whose continuation fails. A list skips messages that moved or were deleted after
 Thunderbird captured it. Thunderbird can report one move or deletion in several
 pages, and each page takes effect when it arrives. When more than 20000 messages
