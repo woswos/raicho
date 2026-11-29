@@ -1,9 +1,11 @@
 import json
+import os
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest import mock
 
-from automation.acceptance.browsing.client import ORIGIN, Browser, session_cookie
+from automation.acceptance.browsing.client import DEFAULT_ORIGIN, Browser, session_cookie
 
 TOKEN = 'a' * 64
 
@@ -47,11 +49,20 @@ class BrowserClientTests(unittest.TestCase):
         status, document, _ = browser.get('/api/mail/accounts')
         self.assertEqual((status, document), (401, {'error': 'unauthenticated'}))
         (_, _, login, body), (_, _, follow_up, _) = Recorder.requests
-        self.assertEqual(login['Origin'], ORIGIN)
+        self.assertEqual(login['Origin'], DEFAULT_ORIGIN)
         self.assertEqual(login['Sec-Fetch-Site'], 'same-origin')
         self.assertEqual(json.loads(body), {'password': 'fictional password'})
         self.assertNotIn('Origin', follow_up)
         self.assertEqual(follow_up['Cookie'], f'raicho_session={TOKEN}')
+
+    def test_requests_name_the_configured_public_origin_and_its_cookie(self):
+        with mock.patch.dict(os.environ, {'RAICHO_PUBLIC_ORIGIN': 'https://mail.raicho.test'}):
+            browser = Browser(self.base)
+        self.assertEqual(browser.request('POST', '/api/session', {'password': 'fictional'})[0], 200)
+        ((_, _, login, _),) = Recorder.requests
+        self.assertEqual(login['Origin'], 'https://mail.raicho.test')
+        secure = f'__Host-raicho_session={TOKEN}; Path=/; HttpOnly; SameSite=Strict; Secure'
+        self.assertEqual(session_cookie([secure], browser.cookie_name), TOKEN)
 
     def test_unprotected_or_missing_cookies_fail(self):
         for values in (
@@ -61,7 +72,7 @@ class BrowserClientTests(unittest.TestCase):
             ['raicho_session=short; HttpOnly; SameSite=Strict'],
         ):
             with self.subTest(values=values), self.assertRaises(AssertionError):
-                session_cookie(values)
+                session_cookie(values, 'raicho_session')
 
 
 if __name__ == '__main__':

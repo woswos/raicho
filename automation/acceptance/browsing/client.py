@@ -1,11 +1,10 @@
 import json
+import os
 import urllib.error
 import urllib.request
 
 RAICHO_URL = 'http://raicho:8080'
-# The deployment's default RAICHO_PUBLIC_ORIGIN, which every mutation must name.
-ORIGIN = 'http://localhost:8080'
-COOKIE = 'raicho_session'
+DEFAULT_ORIGIN = 'http://localhost:8080'
 
 
 class Browser:
@@ -14,13 +13,16 @@ class Browser:
     def __init__(self, base=RAICHO_URL, cookie=None):
         self.base = base
         self.cookie = cookie
+        # The browsing overlay passes the server's RAICHO_PUBLIC_ORIGIN, which every mutation must name.
+        self.origin = os.environ.get('RAICHO_PUBLIC_ORIGIN', DEFAULT_ORIGIN)
+        self.cookie_name = '__Host-raicho_session' if self.origin.startswith('https://') else 'raicho_session'
 
     def request(self, method, path, body=None):
         headers = {'Accept': 'application/json'}
         if method not in ('GET', 'HEAD'):
-            headers |= {'Origin': ORIGIN, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json'}
+            headers |= {'Origin': self.origin, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json'}
         if self.cookie:
-            headers['Cookie'] = f'{COOKIE}={self.cookie}'
+            headers['Cookie'] = f'{self.cookie_name}={self.cookie}'
         data = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(f'{self.base}{path}', data=data, headers=headers, method=method)
         try:
@@ -35,7 +37,7 @@ class Browser:
     def sign_in(self, password):
         status, document, headers = self.request('POST', '/api/session', {'password': password})
         assert status == 200, f'Login failed with {status}: {document}'
-        self.cookie = session_cookie(headers.get_all('Set-Cookie') or [])
+        self.cookie = session_cookie(headers.get_all('Set-Cookie') or [], self.cookie_name)
         return self.cookie
 
 
@@ -44,10 +46,10 @@ def read(response):
     return json.loads(body) if body else None
 
 
-def session_cookie(values):
+def session_cookie(values, cookie_name):
     for value in values:
         name, _, rest = value.partition('=')
-        if name == COOKIE:
+        if name == cookie_name:
             token = rest.split(';', 1)[0]
             assert len(token) == 64, 'The session cookie has an unexpected format'
             assert 'HttpOnly' in value and 'SameSite=Strict' in value, 'The session cookie is not protected'

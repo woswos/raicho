@@ -40,6 +40,9 @@ services:
     user: '10001:10001'
     working_dir: /workspace
     entrypoint: [python3, -B, -m, automation.acceptance.browsing.checks]
+    environment:
+      # The same expression as the raicho service, so mutations name the server's public origin.
+      RAICHO_PUBLIC_ORIGIN: ${RAICHO_PUBLIC_ORIGIN:-http://localhost:${RAICHO_PORT:-8080}}
     volumes:
       - .:/workspace:ro
       - raicho-data:/fixture/raicho:ro
