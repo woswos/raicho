@@ -270,13 +270,15 @@ Thunderbird list. A list skips messages that moved or were deleted after
 Thunderbird captured it. Thunderbird can report one move or deletion in several
 pages, and each page takes effect when it arrives. When more than 20000 messages
 move or are deleted while lists are open, the open message lists end with
-`stale_cursor`. A folder event ends the folder's lists with `stale_cursor`, also
+`stale_cursor`, and a first page still waiting for Thunderbird answers
+`stale_handle`. A folder event ends the folder's lists with `stale_cursor`, also
 while Thunderbird is still producing a page, and aborts the list it was reading.
 Thunderbird's own
 [synchronization](mail-api-compatibility.md#synchronization-and-folder-discovery)
 decides which messages and folders a list can contain. A request cancelled before
-its reply is sealed sends no reply, and neither does one whose connection ends
-first. Either closes any cursor its result opened.
+sealing of its reply starts sends no reply, and neither does one whose connection
+ends first. Either closes any cursor its result opened. A reset during
+`accounts.list` answers `failed` instead of issuing handles for the new session.
 
 ## Versioning
 
