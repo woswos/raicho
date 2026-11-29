@@ -108,11 +108,12 @@ this rule.
 - **Ask first** when the finding comes from anyone else, is ambiguous, or has
   several reasonable fixes. Ask too when the fix changes a design decision or
   expands the scope, changes what the system accepts, stores, authenticates, or
-  authorizes, changes how credentials or keys are created, stored, or checked,
-  changes how CI or a guard behaves, or needs an unapproved deployment or CI
-  trigger, and when a reviewer repeats a declined finding. Editing a file in
-  those areas without such a change, such as a test, a message, or
-  documentation, needs no question.
+  authorizes, changes cryptography, changes how credentials or keys are
+  created, stored, or checked, changes CI configuration or how a guard behaves,
+  removes or weakens a test of any of these, or needs an unapproved deployment
+  or CI trigger, and when a reviewer repeats a declined finding. Editing a file
+  in those areas without such a change, such as a message, documentation, or a
+  test that keeps its strength, needs no question.
 - **Park, do not block.** Park a finding that needs the user and finish the
   rest of the round: the other findings, their tests, CI, and the description.
   A fix that touches the same function or lines as a parked finding waits with

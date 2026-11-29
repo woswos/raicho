@@ -43,8 +43,9 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
 
 ## Decision
 
-- CodeRabbit no longer edits descriptions. `.coderabbit.yaml` turns off
-  `reviews.high_level_summary` and puts the summary in the walkthrough comment.
+- CodeRabbit no longer edits descriptions. `.coderabbit.yaml` keeps
+  `reviews.high_level_summary` and moves the summary into the walkthrough
+  comment.
 - A description stays within about 300 words, not counting HTML comments and
   the Changelog and Checklist sections. The pull request guard fails above 350 words. Validation
   keeps only the latest design-check verdict.
@@ -65,8 +66,9 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   request voice and attribution, prose and naming, and local process safety.
 - [Review findings](../contributing/workflow.md#review-findings) ask first when
   a fix changes what the system accepts, stores, authenticates, or authorizes,
-  how credentials or keys are created, stored, or checked, or how CI or a guard
-  behaves. Editing a file in those areas without such a change needs no
+  cryptography, how credentials or keys are created, stored, or checked, CI
+  configuration or how a guard behaves, or removes or weakens a test of any of
+  these. Editing a file in those areas without such a change needs no
   question. This amends the
   [review findings decision](20261128-review-findings.md).
 - A finding that needs the user is parked while the round goes on, and parked
@@ -77,7 +79,8 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   when the same code needs a third fix, or when a reviewer repeats a declined
   finding, instead of after five rounds.
 - Before any external review, `prepare-branch-merge` loops `review-branch` in a
-  fresh context, once CI passes, until a run reports nothing above nit. Its
+  fresh context, once CI passes, until a run reports nothing above nit that
+  is not declined for a concrete reason. Its
   findings count as a trusted reviewer's under the review findings rule.
 - `make pr-status PR=N` prints a pull request's merge readiness from read-only
   `gh` queries on the host.

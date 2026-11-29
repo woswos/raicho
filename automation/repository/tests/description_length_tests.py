@@ -29,6 +29,10 @@ class CountedWordsTests(unittest.TestCase):
         )
         self.assertEqual(counted_words(description), 9)
 
+    def test_a_level_one_heading_ends_an_excluded_section(self):
+        description = f'## Changelog\n\n### Fixed\n\n- {words(400)}\n\n# Validation\n\n{words(3)}\n'
+        self.assertEqual(counted_words(description), 4)
+
 
 class DescriptionLengthTests(unittest.TestCase):
     def test_accepts_the_maximum(self):

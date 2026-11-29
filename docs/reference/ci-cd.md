@@ -210,7 +210,8 @@ User-visible changes also need a changelog entry in the description or in
 that check and says so.
 
 The description may hold at most 350 words. HTML comments and the `## Changelog`
-and `## Checklist` sections do not count, nor do tokens without a letter or digit,
+and `## Checklist` sections do not count, up to the next level-one or level-two
+heading, nor do tokens without a letter or digit,
 such as bullet markers. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
 asks for about 300.
 
@@ -229,9 +230,9 @@ CodeRabbit runs a newer Ruff than the `required-version` pin in `pyproject.toml`
 allows, so it fails without results. The `lint` job runs Ruff at the pinned
 version. Its other checks keep their defaults.
 
-CodeRabbit never edits the description. `reviews.high_level_summary` is off and
-`reviews.high_level_summary_in_walkthrough` puts the summary in the walkthrough
-comment instead. A description edit fires the guard's `edited` trigger, and GitHub
+CodeRabbit never edits the description. `reviews.high_level_summary` stays on,
+and `reviews.high_level_summary_in_walkthrough` puts the summary in the
+walkthrough comment instead. A description edit fires the guard's `edited` trigger, and GitHub
 ends every guard run that CodeRabbit triggers in `startup_failure` before any job
 starts, while the same workflow at the same head passes for the author. A
 `@coderabbitai summary` placeholder in the body would still bring the summary

@@ -15,7 +15,7 @@ def counted_words(description):
     count = 0
     excluded = False
     for line in visible.splitlines():
-        heading = re.fullmatch(r'##[ \t]+(.*?)[ \t#]*', line.strip())
+        heading = re.fullmatch(r'##?[ \t]+(.*?)[ \t#]*', line.strip())
         if heading:
             excluded = heading[1].strip().lower() in EXCLUDED_SECTIONS
         if not excluded:
