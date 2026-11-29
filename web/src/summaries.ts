@@ -22,5 +22,6 @@ export function shortDate(value: string, now: Date, locale?: string): string {
 
 export function longDate(value: string, locale?: string): string {
   const date = new Date(value);
-  return date.getTime() === 0 ? '' : date.toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' });
+  if (Number.isNaN(date.getTime()) || date.getTime() === 0) return '';
+  return date.toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' });
 }

@@ -60,6 +60,7 @@ test('dates show the time today, the day this year, and the year otherwise', () 
   assert.equal(shortDate('1970-01-01T00:00:00Z', now, 'en-GB'), '');
   assert.equal(longDate('1970-01-01T00:00:00Z', 'en-GB'), '');
   assert.match(longDate('2026-11-03T08:00:00Z', 'en-GB'), /2026/u);
+  assert.equal(longDate('2025-13-01T00:00:00Z', 'en-GB'), '');
 });
 
 test('failures map to the state the interface shows', () => {
