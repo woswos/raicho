@@ -50,6 +50,10 @@ test('later pages add only new summaries', () => {
     appendSummaries([summary('a'), summary('b')], [summary('b'), summary('c')]).map((item) => item.id),
     ['a', 'b', 'c'],
   );
+  assert.deepEqual(
+    appendSummaries([summary('a')], [summary('c'), summary('c'), summary('d')]).map((item) => item.id),
+    ['a', 'c', 'd'],
+  );
 });
 
 test('dates show the time today, the day this year, and the year otherwise', () => {

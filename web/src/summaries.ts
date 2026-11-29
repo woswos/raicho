@@ -3,7 +3,14 @@ import type { MessageSummary } from './api_generated.js';
 /** Adds a page after the summaries already shown, without repeating a message. */
 export function appendSummaries(existing: MessageSummary[], page: MessageSummary[]): MessageSummary[] {
   const seen = new Set(existing.map((summary) => summary.id));
-  return [...existing, ...page.filter((summary) => !seen.has(summary.id))];
+  return [
+    ...existing,
+    ...page.filter((summary) => {
+      if (seen.has(summary.id)) return false;
+      seen.add(summary.id);
+      return true;
+    }),
+  ];
 }
 
 /** A short date: the time for today, the day for this year, and the full date otherwise. */
