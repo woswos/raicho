@@ -310,6 +310,8 @@ Collect the findings:
   `kilo-code-bot[bot]` and `updated_at > PUSHED`.
 - **Threads and decision.** A fresh `make pr-status` snapshot, taken after
   both reviewers have reported, so threads opened during the round count.
+  When its head differs from `HEAD_SHA`, the verdicts describe an older head.
+  Return to Step 3 for the new head instead of deciding.
 
 Both reviewers look at the whole pull request, so they can repeat findings that
 a later commit already fixed or that a resolved thread already answered.
