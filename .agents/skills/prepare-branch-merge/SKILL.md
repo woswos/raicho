@@ -174,11 +174,16 @@ ones.
 
 ```bash
 READY_AT=
-if [ "$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft)" = true ]; then
+if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
+    echo "draft lookup failed"
+elif [ "$DRAFT" = true ]; then
     READY_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     timeout 60 gh pr ready "$PR"
 fi
 ```
+
+Stop and report on `draft lookup failed`, because an empty `READY_AT` would let
+Step 7 accept the draft runs.
 
 Marking a draft ready starts the full CI set on the same head. When `READY_AT`
 is set, Step 7 waits only for runs on `HEAD_SHA` whose `createdAt` is at or
@@ -303,7 +308,8 @@ Collect the findings:
   its status line and the issues it lists.
 - **Kilo inline comments.** The same pull request comments, filtered to
   `kilo-code-bot[bot]` and `updated_at > PUSHED`.
-- **Threads and decision.** The `make pr-status` snapshot from Step 3.
+- **Threads and decision.** A fresh `make pr-status` snapshot, taken after
+  both reviewers have reported, so threads opened during the round count.
 
 Both reviewers look at the whole pull request, so they can repeat findings that
 a later commit already fixed or that a resolved thread already answered.

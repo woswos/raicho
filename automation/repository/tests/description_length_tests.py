@@ -40,6 +40,14 @@ class CountedWordsTests(unittest.TestCase):
         )
         self.assertEqual(counted_words(description), 5)
 
+    def test_a_backtick_line_with_backticks_after_the_marker_is_not_a_fence(self):
+        description = f'## Changelog\n\n```example```\n\n## Validation\n\n{words(3)}\n'
+        self.assertEqual(counted_words(description), 4)
+
+    def test_a_fence_closes_only_on_a_bare_marker_at_least_as_long(self):
+        description = f'## Changelog\n\n````bash\n```\n````bash\n# diagnostic\n{words(400)}\n````\n'
+        self.assertEqual(counted_words(description), 0)
+
 
 class DescriptionLengthTests(unittest.TestCase):
     def test_accepts_the_maximum(self):

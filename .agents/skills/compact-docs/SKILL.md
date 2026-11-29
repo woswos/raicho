@@ -63,10 +63,9 @@ Present one message with a numbered table and wait for approval of each row.
 ## Step 3: consolidate a chain
 
 1. Copy the [template](../../../docs/decisions/template.md) to
-   `docs/decisions/<today>-<slug>.md`, with the chain root's slug. When that
-   path already exists, because the root is from today, add `-consolidated`
-   to the slug. Status is
-   `accepted`, and the Date is today. Deciders keeps the deciders of the
+   `docs/decisions/<today>-<slug>.md`. The slug is the first of the chain
+   root's slug, `<slug>-consolidated`, `<slug>-consolidated-2`, and so on
+   whose path does not exist yet. Status is `accepted`, and the Date is today. Deciders keeps the deciders of the
    replaced records, and Context names who approved the consolidation.
 2. Write the current decision: the root as every amendment changed it. Drop
    what a later record replaced. Name the removed records by filename in
@@ -110,6 +109,14 @@ that inbound anchors use. Commit each plan on its own:
   from pathlib import Path
   def slug(heading):
       return re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
+  def anchors(path):
+      seen, found = {}, set()
+      for line in path.read_text().splitlines():
+          if line.startswith('#'):
+              base = slug(line.lstrip('#'))
+              found.add(f'{base}-{seen[base]}' if base in seen else base)
+              seen[base] = seen.get(base, 0) + 1
+      return found
   failures = 0
   listed = ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '*.md']
   for name in subprocess.check_output(listed, text=True).split():
@@ -117,16 +124,19 @@ that inbound anchors use. Commit each plan on its own:
       if not source.exists():
           continue
       text = source.read_text()
-      inline = re.findall(r'\]\((?!https?:|mailto:)([^)#\s]*)(?:#([^)\s]+))?\)', text)
-      defined = re.findall(r'(?m)^ {0,3}\[[^\]]+\]:[ \t]*<?(?!https?:|mailto:)([^>#\s]*)(?:#([^>\s]+))?', text)
-      for target, anchor in inline + defined:
+      inline = re.findall(r'\]\(([^)\s]*)\)', text)
+      defined = re.findall(r'(?m)^ {0,3}\[[^\]]+\]:[ \t]*(\S+)', text)
+      for destination in inline + defined:
+          destination = destination.removeprefix('<').removesuffix('>')
+          if re.match(r'[a-z][a-z0-9+.-]*:', destination, re.IGNORECASE):
+              continue
+          target, _, anchor = destination.partition('#')
           path = (source.parent / target).resolve() if target else source.resolve()
           if not path.exists():
               print(f'{name}: missing {target}')
               failures += 1
           elif anchor and path.suffix == '.md':
-              anchors = {slug(line.lstrip('#')) for line in path.read_text().splitlines() if line.startswith('#')}
-              if anchor not in anchors:
+              if anchor not in anchors(path):
                   print(f'{name}: missing anchor {target}#{anchor}')
                   failures += 1
   raise SystemExit(1 if failures else 0)

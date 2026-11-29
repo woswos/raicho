@@ -8,6 +8,14 @@ import re
 
 MAXIMUM_WORDS = 350
 EXCLUDED_SECTIONS = {'changelog', 'checklist'}
+# CommonMark: a backtick fence's info string has no backticks, and a closing fence has nothing after its marker.
+OPENING_FENCE = re.compile(r' {0,3}(`{3,}(?=[^`]*$)|~{3,})')
+CLOSING_FENCE = re.compile(r' {0,3}(`{3,}|~{3,})[ \t]*')
+
+
+def closes(line, fence):
+    marker = CLOSING_FENCE.fullmatch(line)
+    return bool(marker) and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
 
 
 def counted_words(description):
@@ -16,10 +24,14 @@ def counted_words(description):
     excluded = False
     fence = None
     for line in visible.splitlines():
-        marker = re.match(r'[ \t]{0,3}(`{3,}|~{3,})', line)
-        if marker and (fence is None or marker[1].startswith(fence)):
-            fence = None if fence else marker[1]
-        heading = None if fence or marker else re.fullmatch(r'##?[ \t]+(.*?)[ \t#]*', line.strip())
+        heading = None
+        if fence:
+            if closes(line, fence):
+                fence = None
+        elif opening := OPENING_FENCE.match(line):
+            fence = opening[1]
+        else:
+            heading = re.fullmatch(r'##?[ \t]+(.*?)[ \t#]*', line.strip())
         if heading:
             excluded = heading[1].strip().lower() in EXCLUDED_SECTIONS
         if not excluded:
