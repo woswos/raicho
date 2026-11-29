@@ -212,6 +212,15 @@ CodeRabbit runs a newer Ruff than the `required-version` pin in `pyproject.toml`
 allows, so it fails without results. The `lint` job runs Ruff at the pinned
 version. Its other checks keep their defaults.
 
+CodeRabbit never edits the description. `reviews.high_level_summary` is off and
+`reviews.high_level_summary_in_walkthrough` puts the summary in the walkthrough
+comment instead. A description edit fires the guard's `edited` trigger, and GitHub
+ends every guard run that CodeRabbit triggers in `startup_failure` before any job
+starts, while the same workflow at the same head passes for the author. A
+`@coderabbitai summary` placeholder in the body would still bring the summary
+back, so the template leaves it out. The
+[friction decision](../decisions/20261129-pull-request-friction.md) records this.
+
 ## Labels
 
 | Label | Effect |
