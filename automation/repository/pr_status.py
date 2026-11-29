@@ -19,7 +19,7 @@ THREADS_QUERY = """query($owner: String!, $name: String!, $number: Int!, $endCur
   repository(owner: $owner, name: $name) {
     pullRequest(number: $number) {
       reviewThreads(first: 100, after: $endCursor) {
-        nodes { isResolved path line comments(first: 1) { nodes { author { login } url } } }
+        nodes { id isResolved path line comments(first: 1) { nodes { author { login } url } } }
         pageInfo { hasNextPage endCursor }
       }
     }

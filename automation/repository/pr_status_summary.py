@@ -12,7 +12,7 @@ def valid_time(value):
     return value if value and not value.startswith('0001-') else ''
 
 
-def started(check):
+def ranking_time(check):
     # gh reports a queued run's start time as null or the zero time. One still queued is the newest,
     # and one cancelled while queued ranks by when it completed.
     value = valid_time(check.get('startedAt'))
@@ -29,7 +29,7 @@ def latest_checks(rollup):
     latest = {}
     for check in rollup:
         key = (check.get('__typename'), check.get('workflowName'), check.get('name') or check.get('context'))
-        if key not in latest or started(check) >= started(latest[key]):
+        if key not in latest or ranking_time(check) >= ranking_time(latest[key]):
             latest[key] = check
     return list(latest.values())
 
@@ -100,7 +100,7 @@ def summarize(data):
         location = f'{thread["path"]}:{thread["line"]}' if thread.get('line') else thread['path']
         first = thread['comments']['nodes'][0] if thread['comments']['nodes'] else {}
         author = (first.get('author') or {}).get('login', 'unknown')
-        lines.append(f'  {location} {author} {first.get("url", "")}'.rstrip())
+        lines.append(f'  {location} {author} {first.get("url", "")} {thread.get("id", "")}'.rstrip())
     lines.append(coderabbit_line(data['reviews'], head))
     lines.append(kilo_line(data['comments'], data['pushed_at']))
     return lines

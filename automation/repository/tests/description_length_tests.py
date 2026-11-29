@@ -45,7 +45,7 @@ class CountedWordsTests(unittest.TestCase):
         self.assertEqual(counted_words(description), 4)
 
     def test_a_fence_closes_only_on_a_bare_marker_at_least_as_long(self):
-        description = f'## Changelog\n\n````bash\n```\n````bash\n# diagnostic\n{words(400)}\n````\n'
+        description = f'## Changelog\n\n````bash\n```\n# Validation\n````bash\n# diagnostic\n{words(400)}\n````\n'
         self.assertEqual(counted_words(description), 0)
 
 

@@ -1,6 +1,7 @@
-from automation.output import quiet
+from automation.output import verbose
 from automation.paths import REPOSITORY_ROOT
 from automation.quality.files import regular_file, require_tools, run
+from automation.quality.javascript import prettier
 
 
 def markdown(root, files, action):
@@ -8,21 +9,11 @@ def markdown(root, files, action):
     sources = [path for path in files if path.suffix == '.md']
     if not sources:
         return
-    if action == 'lint':
-        configuration = regular_file(REPOSITORY_ROOT / '.markdownlint-cli2.jsonc', 'markdownlint configuration')
-        # A leading colon makes markdownlint-cli2 read each argument as a literal path, not a glob.
-        run(['markdownlint-cli2', '--config', configuration, *(f':{path}' for path in sources)], root)
+    if action != 'lint':
+        prettier(root, sources, action)
         return
-    run(
-        [
-            'prettier',
-            '--write' if action == 'format' else '--check',
-            *quiet('--log-level', 'warn'),
-            '--config',
-            REPOSITORY_ROOT / '.prettierrc.json',
-            '--ignore-path',
-            REPOSITORY_ROOT / '.prettierignore',
-            *sources,
-        ],
-        root,
-    )
+    configuration = regular_file(REPOSITORY_ROOT / '.markdownlint-cli2.jsonc', 'markdownlint configuration')
+    # A leading colon makes markdownlint-cli2 read each argument as a literal path, not a glob.
+    arguments = ['markdownlint-cli2', '--config', configuration, *(f':{path}' for path in sources)]
+    # markdownlint-cli2 has no quiet flag. Its banner and progress go to stdout, and findings go to stderr.
+    run(arguments, root, capture=not verbose())

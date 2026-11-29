@@ -12,7 +12,7 @@ never merges, never enables auto-merge, and never force-pushes without a lease.
 The maintainer invoking this skill authorizes, for that pull request only, the
 steps it documents: the leased push of a rebase, `review-branch` runs in fresh
 contexts, pushes of approved and validated fixes, description edits, thread
-replies and resolutions, `gh pr ready`, and the `@coderabbitai full review`
+replies, resolving CodeRabbit and Kilo threads, `gh pr ready`, and the `@coderabbitai full review`
 requests. Anything
 else follows the [CI trigger rule](../../../docs/contributing/workflow.md#implement-and-verify).
 
@@ -176,6 +176,7 @@ ones.
 READY_AT=
 if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
     echo "draft lookup failed"
+    exit 1
 elif [ "$DRAFT" = true ]; then
     READY_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     timeout 60 gh pr ready "$PR"
@@ -214,8 +215,9 @@ to Step 3 if the head moved since CI passed:
 
 ```bash
 LIVE_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
-if [ "$LIVE_SHA" != "$HEAD_SHA" ]; then
+if [ -z "$LIVE_SHA" ] || [ "$LIVE_SHA" != "$HEAD_SHA" ]; then
     echo "moved: ${LIVE_SHA:-unknown}"
+    exit 1
 else
     SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     timeout 60 gh pr comment "$PR" --body '@coderabbitai full review'
@@ -364,7 +366,8 @@ make pr-status PR="$PR"
 Report from its output the CodeRabbit verdict, Kilo's status line for the
 head, each CI job's result, and the merge state. Add the latest design-check
 verdict from Validation, the nits and declines from the last `review-branch`
-table, and anything left open. Do not merge.
+table, every CodeRabbit and Kilo finding that was declined or deferred with its
+reason, and anything left open. Do not merge.
 
 End with "Process notes", as
 [process improvements](../../../docs/contributing/workflow.md#process-improvements)
@@ -404,7 +407,9 @@ Both loops apply a round's fixes the same way:
    `timeout 60 gh api repos/$REPO/pulls/$PR/comments/<id>/replies -F body=@../reply.md`.
    Name the fixing commit, or give the decline reason. Resolve the thread once
    its fix is pushed. Resolve a declined thread once the reviewer accepts the
-   reason, and a declined Kilo thread right away, because Kilo never replies:
+   reason, and a declined Kilo thread right away, because Kilo never replies.
+   Leave threads from people to them. The thread ID is the `PRRT_` value that
+   `make pr-status` prints after each unresolved thread:
    `timeout 60 gh api graphql -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }' -f id=<thread id>`.
 4. Refresh the description when the commits or validation changed (Step 5).
 5. Return to Step 3 for CI on the new head, then to the loop the fixes came

@@ -55,6 +55,7 @@ def collected():
                 'comments': {'nodes': [{'author': {'login': 'kilo-code-bot'}, 'url': 'https://example.test/1'}]},
             },
             {
+                'id': 'PRRT_example',
                 'isResolved': False,
                 'path': 'docs/reference/ci-cd.md',
                 'line': 42,
@@ -98,7 +99,7 @@ class SummarizeTests(unittest.TestCase):
             '  failed   coverage (Repository checks)',
             '  pending  pr-guards (Pull request guards)',
             'threads: 1 unresolved of 2',
-            '  docs/reference/ci-cd.md:42 coderabbitai https://example.test/2',
+            '  docs/reference/ci-cd.md:42 coderabbitai https://example.test/2 PRRT_example',
             'CodeRabbit: CHANGES_REQUESTED on c67d507, not the head',
             'Kilo: No Issues Found | Recommendation: Merge, covers the head',
         ):

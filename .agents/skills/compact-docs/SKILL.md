@@ -120,13 +120,13 @@ that inbound anchors use. Commit each plan on its own:
           elif marker := re.match(r' {0,3}(`{3,}(?=[^`]*$)|~{3,})', line):
               fence = marker[1]
           else:
-              kept.append(re.sub(r'(`+).+?\1', '', line))
+              kept.append(line)
       return kept
   def anchors(path):
       seen, found = {}, set()
       for line in prose(path.read_text()):
           if line.startswith('#'):
-              base = slug(line.lstrip('#'))
+              base = slug(line.lstrip('#').replace('`', ''))
               found.add(f'{base}-{seen[base]}' if base in seen else base)
               seen[base] = seen.get(base, 0) + 1
       return found
@@ -136,9 +136,9 @@ that inbound anchors use. Commit each plan on its own:
       source = Path(name)
       if not source.exists():
           continue
-      text = '\n'.join(prose(source.read_text()))
+      text = re.sub(r'(`+).+?\1', '', '\n'.join(prose(source.read_text())))
       inline = re.findall(r'\]\(([^)\s]*)\)', text)
-      defined = re.findall(r'(?m)^ {0,3}\[[^\]]+\]:[ \t]*(\S+)', text)
+      defined = re.findall(r'(?m)^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*(\S+)', text)
       for destination in inline + defined:
           destination = destination.removeprefix('<').removesuffix('>')
           if re.match(r'[a-z][a-z0-9+.-]*:', destination, re.IGNORECASE):

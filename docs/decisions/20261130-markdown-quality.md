@@ -34,5 +34,4 @@ This amends the Markdown boundary of the
 
 Markdown defects fail `make lint` locally and in CI instead of reaching review.
 Tables are aligned, and list continuation lines take Prettier's indentation,
-which changed 19 files without changing how any of them renders. Hand-written
-Markdown parsing in repository tools still has to follow CommonMark on its own.
+which changed 19 files without changing how any of them renders.

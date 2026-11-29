@@ -37,17 +37,20 @@ def javascript(root, files, action, typed=False):
             if path.suffix in JAVASCRIPT_SUFFIXES | TYPESCRIPT_SUFFIXES or path.suffix in CONFIGURATION_SUFFIXES
         ]
         if sources:
-            mode = '--write' if action == 'format' else '--check'
-            run(
-                [
-                    'prettier',
-                    mode,
-                    *quiet('--log-level', 'warn'),
-                    '--config',
-                    REPOSITORY_ROOT / '.prettierrc.json',
-                    '--ignore-path',
-                    REPOSITORY_ROOT / '.prettierignore',
-                    *sources,
-                ],
-                root,
-            )
+            prettier(root, sources, action)
+
+
+def prettier(root, sources, action):
+    run(
+        [
+            'prettier',
+            '--write' if action == 'format' else '--check',
+            *quiet('--log-level', 'warn'),
+            '--config',
+            REPOSITORY_ROOT / '.prettierrc.json',
+            '--ignore-path',
+            REPOSITORY_ROOT / '.prettierignore',
+            *sources,
+        ],
+        root,
+    )
