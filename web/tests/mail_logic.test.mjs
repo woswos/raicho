@@ -100,14 +100,17 @@ test('sign-out ends only when the server confirms the session is gone', () => {
   assert.equal(signOutError({ ok: true, document: null }), undefined);
   assert.equal(signOutError({ ok: false, failure: { kind: 'api', code: 'unauthenticated' } }), undefined);
   for (const failure of [
-    { kind: 'network' },
-    { kind: 'timeout' },
-    { kind: 'invalid' },
     { kind: 'api', code: 'storage_unavailable' },
     { kind: 'api', code: 'forbidden_origin' },
   ]) {
     const message = signOutError({ ok: false, failure });
     assert.match(message, /still signed in/u, JSON.stringify(failure));
     assert.ok(message.endsWith(failureMessage(failure)), JSON.stringify(failure));
+  }
+  // A lost response may follow a deletion that succeeded, so these do not claim the session survived.
+  for (const failure of [{ kind: 'network' }, { kind: 'timeout' }, { kind: 'invalid' }]) {
+    const message = signOutError({ ok: false, failure });
+    assert.doesNotMatch(message, /still signed in/u, JSON.stringify(failure));
+    assert.match(message, /could not confirm sign-out/u, JSON.stringify(failure));
   }
 });

@@ -56,5 +56,7 @@ export function failureMessage(failure: Failure): string {
 /** Why sign-out did not end the session, or nothing when the server no longer holds it. */
 export function signOutError(result: Outcome<unknown>): string | undefined {
   if (result.ok || failureState(result.failure) === 'unauthenticated') return undefined;
+  // Without a server answer the deletion may still have happened.
+  if (result.failure.kind !== 'api') return `Raicho could not confirm sign-out. ${failureMessage(result.failure)}`;
   return `Sign-out did not finish, so this browser is still signed in. ${failureMessage(result.failure)}`;
 }
