@@ -185,11 +185,11 @@ test('a cancel for a finished request is not remembered', async () => {
 
 test('a reply for a closed connection is dropped', async () => {
   const { fixture, socket } = await connected();
-  await socket.receiveSealed(request(4));
+  await socket.receiveSealed(request(4, { name: 'list_messages', mailbox: 'A'.repeat(22) }));
   socket.close();
-  fixture.requests[0].resolve({ kind: 'closed' });
-  // No authenticated frame can follow the close, so this waits out several WebCrypto operations.
-  await setTimeout(100);
+  fixture.requests[0].resolve({ kind: 'messages', messages: [], cursor: 'E'.repeat(22) });
+  // The queue closes a dropped reply's cursor where it would have sealed it.
+  await closed(fixture, 1, 'E'.repeat(22));
   assert.equal(socket.sent.length, 1);
   fixture.stop();
 });
