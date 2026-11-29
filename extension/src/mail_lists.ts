@@ -62,6 +62,9 @@ export function createListRegistry(api: MailApi, now: () => number = Date.now) {
       return entry.state;
     },
     close,
+    has(token: string): boolean {
+      return entries.has(token);
+    },
     forgetFolder(prefix: string) {
       closeWhere((state) => state.kind === 'messages' && folderWithin(state.folder, prefix));
     },

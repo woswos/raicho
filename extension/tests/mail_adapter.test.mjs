@@ -247,6 +247,106 @@ test('moved messages disappear from later pages and folder changes make handles 
   assert.ok(api.aborted.length > 0);
 });
 
+test('folder moves and deletions make the folder and its descendants stale', async () => {
+  const api = thunderbird({
+    folders: [folder('Archives', ['archives']), folder('INBOX', ['inbox']), folder('INBOX/Projects')],
+    messages: Array.from({ length: 250 }, (_, index) => header(index + 1)),
+  });
+  const adapter = createMailAdapter(api);
+  const { accounts } = await adapter.execute({ name: 'list_accounts' });
+  const { mailboxes } = await adapter.execute({ name: 'list_mailboxes', account: accounts[0].id });
+  const handle = (name) => mailboxes.find((mailbox) => mailbox.name === name).id;
+  const projects = await adapter.execute({ name: 'list_messages', mailbox: handle('Projects') });
+
+  await api.folders.onMoved.fire(folder('INBOX'), folder('Archives/INBOX'));
+  for (const name of ['INBOX', 'Projects']) {
+    assert.deepEqual(await adapter.execute({ name: 'list_messages', mailbox: handle(name) }), {
+      kind: 'error',
+      code: 'stale_handle',
+    });
+  }
+  assert.deepEqual(await adapter.execute({ name: 'continue_list', cursor: projects.cursor }), {
+    kind: 'error',
+    code: 'stale_cursor',
+  });
+  assert.equal((await adapter.execute({ name: 'list_messages', mailbox: handle('Archives') })).kind, 'messages');
+
+  await api.folders.onDeleted.fire(folder('Archives'));
+  assert.deepEqual(await adapter.execute({ name: 'list_messages', mailbox: handle('Archives') }), {
+    kind: 'error',
+    code: 'stale_handle',
+  });
+});
+
+function gate(api, method) {
+  const original = api.messages[method];
+  let release;
+  const opened = new Promise((resolve) => {
+    release = resolve;
+  });
+  // Thunderbird has produced the page, but the adapter sees it only after the release.
+  api.messages[method] = async (...values) => {
+    const result = await original(...values);
+    await opened;
+    return result;
+  };
+  return () => release();
+}
+
+test('a folder deleted while Thunderbird answers ends the list and aborts its next page', async () => {
+  const api = thunderbird({
+    folders: [folder('INBOX', ['inbox'])],
+    messages: Array.from({ length: 250 }, (_, index) => header(index + 1)),
+  });
+  const { adapter, mailbox } = await openMailbox(api);
+  const first = await adapter.execute({ name: 'list_messages', mailbox });
+  await adapter.execute({ name: 'continue_list', cursor: first.cursor });
+  const release = gate(api, 'continueList');
+  const waiting = adapter.execute({ name: 'continue_list', cursor: first.cursor });
+  await api.folders.onDeleted.fire(folder('INBOX'));
+  release();
+  assert.deepEqual(await waiting, { kind: 'error', code: 'stale_cursor' });
+  assert.ok(api.aborted.includes('list-2'));
+
+  const { adapter: other, mailbox: deleted } = await openMailbox(api);
+  const releaseList = gate(api, 'list');
+  const listing = other.execute({ name: 'list_messages', mailbox: deleted });
+  await api.folders.onDeleted.fire(folder('INBOX'));
+  releaseList();
+  assert.deepEqual(await listing, { kind: 'error', code: 'stale_handle' });
+  assert.ok(api.aborted.includes('list-3'));
+});
+
+test('deleted messages disappear from later pages', async () => {
+  const api = thunderbird({
+    folders: [folder('INBOX', ['inbox'])],
+    messages: Array.from({ length: 250 }, (_, index) => header(index + 1)),
+  });
+  const { adapter, mailbox } = await openMailbox(api);
+  const first = await adapter.execute({ name: 'list_messages', mailbox });
+  await api.messages.onDeleted.fire({ id: null, messages: [header(51)] });
+  const second = await adapter.execute({ name: 'continue_list', cursor: first.cursor });
+  assert.equal(second.messages[0].subject, 'Fictional 52');
+});
+
+test('opening more lists than the limit closes the oldest', async () => {
+  const api = thunderbird({
+    folders: [folder('INBOX', ['inbox'])],
+    messages: Array.from({ length: 250 }, (_, index) => header(index + 1)),
+  });
+  const { adapter, mailbox } = await openMailbox(api);
+  const cursors = [];
+  for (let index = 0; index <= LIMITS.maximum_open_lists; index += 1) {
+    cursors.push((await adapter.execute({ name: 'list_messages', mailbox })).cursor);
+  }
+  assert.deepEqual(await adapter.execute({ name: 'continue_list', cursor: cursors[0] }), {
+    kind: 'error',
+    code: 'stale_cursor',
+  });
+  assert.deepEqual(api.aborted, ['list-1']);
+  assert.equal((await adapter.execute({ name: 'continue_list', cursor: cursors.at(-1) })).kind, 'messages');
+});
+
 test('closing, idle expiry, and account deletion end lists and handles', async () => {
   let now = 0;
   const api = thunderbird({

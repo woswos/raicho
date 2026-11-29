@@ -92,6 +92,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
       isTag: false,
       isVirtual: false,
     });
+    if (!handles.resolve(accountHandle, 'account')) return failure('stale_handle');
     folders.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
     const byPath = new Map(folders.map((folder) => [folder.path, folder.id]));
     const pending: Mailbox[] = folders.map((folder) => {
@@ -142,12 +143,23 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     };
   }
 
-  async function messagePage(state: Extract<ListState, { kind: 'messages' }>, cursor?: string): Promise<Outcome> {
+  function abandon(list: string | null, code: MailError): Outcome {
+    if (list !== null) void api.messages.abortList(list).catch(() => undefined);
+    return failure(code);
+  }
+
+  async function messagePage(
+    state: Extract<ListState, { kind: 'messages' }>,
+    live: () => boolean,
+    cursor?: string,
+  ): Promise<Outcome> {
     const page: MessageSummary[] = [];
     let used = 0;
     while (page.length < PAGE_MESSAGES) {
       if (state.pending.length === 0 && state.thunderbird !== null) {
         const next = await api.messages.continueList(state.thunderbird);
+        // A folder event, eviction, close, or reset can end the list while Thunderbird answers.
+        if (!live()) return abandon(next.id, cursor === undefined ? 'stale_handle' : 'stale_cursor');
         state.thunderbird = next.id;
         state.pending.push(...next.messages);
       }
@@ -176,13 +188,16 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     } catch {
       return failure('stale_handle');
     }
-    return messagePage({ kind: 'messages', folder, pending: [...list.messages], thunderbird: list.id });
+    const live = () => handles.resolve(mailboxHandle, 'mailbox') !== undefined;
+    if (!live()) return abandon(list.id, 'stale_handle');
+    return messagePage({ kind: 'messages', folder, pending: [...list.messages], thunderbird: list.id }, live);
   }
 
   async function next(cursor: string): Promise<Outcome> {
     const state = lists.take(cursor);
     if (!state) return failure('stale_cursor');
-    return state.kind === 'mailboxes' ? mailboxPage(state, cursor) : messagePage(state, cursor);
+    if (state.kind === 'mailboxes') return mailboxPage(state, cursor);
+    return messagePage(state, () => lists.has(cursor), cursor);
   }
 
   return {
