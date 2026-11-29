@@ -368,6 +368,11 @@ test('closing, idle expiry, and account deletion end lists and handles', async (
   });
   assert.equal(api.aborted.length, 2);
 
+  await adapter.execute({ name: 'list_messages', mailbox: mailboxes[0].id });
+  now += LIMITS.list_idle_timeout_ms;
+  adapter.expire();
+  assert.equal(api.aborted.length, 3);
+
   await api.accounts.onDeleted.fire('account1');
   assert.deepEqual(await adapter.execute({ name: 'list_mailboxes', account: accounts[0].id }), {
     kind: 'error',

@@ -62,6 +62,7 @@ export function createListRegistry(api: MailApi, now: () => number = Date.now) {
       return entry.state;
     },
     close,
+    expire,
     has(token: string): boolean {
       return entries.has(token);
     },

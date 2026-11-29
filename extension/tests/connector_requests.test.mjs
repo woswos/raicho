@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
 import { test } from 'node:test';
-import { setImmediate, setTimeout } from 'node:timers/promises';
+import { setTimeout } from 'node:timers/promises';
+import { TextDecoder } from 'node:util';
 import { connectorFixture, generation, ping } from './connector_fixture.mjs';
 
 const request = (requestId, operation = { name: 'list_accounts' }) => ({
@@ -18,8 +20,9 @@ async function connected() {
   return { fixture, socket };
 }
 
+// A frame that must not be sent has no event to await, so this waits out several WebCrypto operations.
 async function settled() {
-  for (let turn = 0; turn < 100; turn += 1) await setImmediate();
+  await setTimeout(100);
 }
 
 // Sealing uses WebCrypto on the thread pool, so a busy machine can need many event loop turns.
@@ -38,6 +41,7 @@ test('a request is answered with a sealed reply while heartbeat continues', asyn
   await socket.receiveSealed(ping);
   const pong = await opened(socket, 1);
   assert.equal(pong.type, 'pong');
+  assert.equal(fixture.expiries, 1);
   fixture.requests[0].resolve({ kind: 'accounts', accounts: [] });
   const reply = await opened(socket, 2);
   assert.deepEqual(reply, {
@@ -85,6 +89,41 @@ test('a cancelled list closes the cursor that no reply carries', async () => {
   assert.deepEqual(fixture.requests[1].operation, { name: 'close_list', cursor: 'B'.repeat(22) });
   assert.equal(socket.sent.length, 1);
   fixture.stop();
+});
+
+test('a cancel that reaches a queued reply drops it and closes its cursor', async () => {
+  const { fixture, socket } = await connected();
+  await socket.receiveSealed(request(8));
+  await socket.receiveSealed(request(9, { name: 'list_messages', mailbox: 'A'.repeat(22) }));
+  const sign = webcrypto.subtle.sign;
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  // Reply 8 stays in sealing, so reply 9 waits behind it in the send queue.
+  webcrypto.subtle.sign = async (algorithm, key, data) => {
+    if (new TextDecoder().decode(data).includes('"request_id":8')) await held;
+    return sign.call(webcrypto.subtle, algorithm, key, data);
+  };
+  try {
+    fixture.requests[0].resolve({ kind: 'closed' });
+    fixture.requests[1].resolve({ kind: 'messages', messages: [], cursor: 'B'.repeat(22) });
+    await socket.receiveSealed({ type: 'cancel', protocol_version: 2, generation, request_id: 9 });
+    release();
+    assert.equal((await opened(socket, 1)).request_id, 8);
+    await settled();
+  } finally {
+    webcrypto.subtle.sign = sign;
+  }
+  assert.equal(socket.sent.length, 2);
+  assert.deepEqual(fixture.requests[2].operation, { name: 'close_list', cursor: 'B'.repeat(22) });
+  fixture.stop();
+});
+
+test('stopping the transport resets the adapter', async () => {
+  const { fixture } = await connected();
+  fixture.stop();
+  assert.equal(fixture.resets, 2);
 });
 
 test('a cancel for a finished request is not remembered', async () => {

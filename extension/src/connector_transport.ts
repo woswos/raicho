@@ -25,7 +25,7 @@ const browserDependencies: Dependencies = {
 export function startConnectorTransport(
   configuration: Configuration,
   metadata: Metadata,
-  adapter: Pick<MailAdapter, 'execute' | 'reset'>,
+  adapter: Pick<MailAdapter, 'execute' | 'expire' | 'reset'>,
   dependencies: Dependencies = browserDependencies,
 ): () => void {
   let socket: WebSocket | undefined;
@@ -53,6 +53,8 @@ export function startConnectorTransport(
     stopped = true;
     clearTimer();
     detachSocket();
+    // No later session resets the adapter, so its Thunderbird lists close here.
+    adapter.reset();
   }
 
   function retry() {
@@ -93,9 +95,13 @@ export function startConnectorTransport(
       };
       // Frame MACs count frames in order, so sealing and sending share one queue.
       let outgoing = Promise.resolve();
-      const transmit = (message: object) => {
+      const transmit = (message: object, dropped = () => false, discard = () => {}) => {
         outgoing = outgoing.then(async () => {
-          if (!active()) return;
+          // A frame dropped before sealing consumes no MAC counter.
+          if (!active() || dropped()) {
+            discard();
+            return;
+          }
           try {
             send(await session.seal(message));
           } catch {
@@ -107,21 +113,19 @@ export function startConnectorTransport(
         });
         return outgoing;
       };
-      // Each running request maps to whether the server cancelled it.
+      // Each request whose reply is not yet sealed maps to whether the server cancelled it.
       const running = new Map<number, boolean>();
       const run = async (requestId: number, operation: Operation) => {
         running.set(requestId, false);
         const result = await adapter.execute(operation);
-        const cancelled = running.get(requestId) === true;
-        running.delete(requestId);
-        if (cancelled || !active()) {
-          // The server never sees this cursor, so it would hold a list slot until it idles out.
+        // The server never sees the cursor of a dropped reply, so it would hold a list slot.
+        const closeCursor = () => {
           if ('cursor' in result && result.cursor !== undefined) {
             void adapter.execute({ name: 'close_list', cursor: result.cursor });
           }
-          return;
-        }
-        await transmit(session.reply(requestId, result));
+        };
+        await transmit(session.reply(requestId, result), () => running.get(requestId) === true, closeCursor);
+        running.delete(requestId);
       };
       const handle = async (data: unknown) => {
         let received;
@@ -150,7 +154,10 @@ export function startConnectorTransport(
         }
         try {
           if (received.reply !== undefined) send(received.reply);
-          if (received.action === 'heartbeat') failures = 0;
+          if (received.action === 'heartbeat') {
+            failures = 0;
+            adapter.expire();
+          }
           deadline(
             received.action === 'authenticate' ? LIMITS.authentication_deadline_ms : LIMITS.heartbeat_timeout_ms,
           );

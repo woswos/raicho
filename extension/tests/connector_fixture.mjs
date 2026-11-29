@@ -76,11 +76,15 @@ export function connectorFixture() {
   };
   fixture.requests = [];
   fixture.resets = 0;
+  fixture.expiries = 0;
   fixture.adapter = {
     execute: (operation) =>
       new Promise((resolve) => {
         fixture.requests.push({ operation, resolve });
       }),
+    expire: () => {
+      fixture.expiries += 1;
+    },
     reset: () => {
       fixture.resets += 1;
     },

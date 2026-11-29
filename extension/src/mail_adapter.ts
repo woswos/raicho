@@ -220,6 +220,9 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
         return failure('failed');
       }
     },
+    expire() {
+      lists.expire();
+    },
     // Handles and cursors belong to one connector session.
     reset() {
       handles.clear();
