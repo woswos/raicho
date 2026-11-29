@@ -110,8 +110,9 @@ this rule.
   expands the scope, changes what the system accepts, stores, authenticates, or
   authorizes, changes cryptography, changes how credentials or keys are
   created, stored, or checked, changes CI configuration or how a guard behaves,
-  removes or weakens a test of any of these, or needs an unapproved deployment
-  or CI trigger, and when a reviewer repeats a declined finding. Editing a file
+  removes or weakens a test of any of these, grants agents a new action or
+  widens an approval rule in a skill or this workflow, or needs an unapproved
+  deployment or CI trigger, and when a reviewer repeats a declined finding. Editing a file
   in those areas without such a change, such as a message, documentation, or a
   test that keeps its strength, needs no question.
 - **Park, do not block.** Park a finding that needs the user and finish the

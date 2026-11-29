@@ -68,7 +68,8 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   a fix changes what the system accepts, stores, authenticates, or authorizes,
   cryptography, how credentials or keys are created, stored, or checked, CI
   configuration or how a guard behaves, or removes or weakens a test of any of
-  these. Editing a file in those areas without such a change needs no
+  these, or when it grants agents a new action or widens an approval rule.
+  Editing a file in those areas without such a change needs no
   question. This amends the
   [review findings decision](20261128-review-findings.md).
 - A finding that needs the user is parked while the round goes on, and parked
