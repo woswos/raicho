@@ -20,11 +20,11 @@ mail from other computers while Thunderbird keeps your accounts, messages,
 and filters. The goal is to run Raicho and Thunderbird together on your own
 machine and open your mail in a browser wherever you work.
 
-> **In development.** The containerized foundation runs a Rust/SQLite diagnostics
-> server, a TypeScript status page, and our own Thunderbird image. The browser
-> mail client is not implemented yet. Browser login protects read-only mail
-> routes, and the packaged extension answers them with accounts, folders, and
-> message summaries over an authenticated control connection.
+> **In development.** The containerized foundation runs a Rust/SQLite server,
+> a Preact browser client, and our own Thunderbird image. After browser login,
+> the client lists accounts, mailboxes, and message summaries, which the packaged
+> extension reads from Thunderbird over an authenticated control connection.
+> Reading message bodies and changing mail are not implemented yet.
 
 ## Why Raicho
 
