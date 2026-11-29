@@ -22,6 +22,9 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   the tooling.
 - The documented branch format, `YYYYMMDD-kebab-slug`, differed from the
   camelCase plus date names that every recent branch used.
+- Merge preparation, branch review, and many working rules the stack relied on
+  lived only in the maintainer's personal agent configuration, where other
+  contributors could not see or review them.
 
 ## Decision
 
@@ -37,6 +40,14 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   not writable by the caller.
 - Branches are named as a camelCase feature name followed by the creation date
   in `YYYYMMDD` form, for example `mergeFrictionFixes20261129`.
+- `prepare-branch-merge` and `review-branch` join the shared skills in
+  `.agents/skills/`, for GitHub only. The conventions reviewer prompt lives
+  inside `review-branch` rather than in a vendor-specific agent file. This
+  amends the six-skill wording of the
+  [adoption decision](20261005-adopt-shared-workflow.md).
+- The repository documents now state the working rules the stack relied on:
+  queued requests, CI trigger approval, validation and failure triage, pull
+  request voice and attribution, prose and naming, and local process safety.
 
 ## Consequences
 
@@ -44,4 +55,7 @@ Bot edits no longer start guard runs that fail at startup. A long description
 fails the guard until it is shortened, so the word budget is enforced rather
 than repeated in review. Fewer design checks run on commits that cannot change
 design adherence. A cache owned by another user fails with instructions instead
-of a Cargo error. Existing branches keep their names.
+of a Cargo error. Existing branches keep their names. Raicho work no longer
+depends on personal agent configuration for these skills and rules. Personal
+copies may still serve other repositories, and the repository copies are
+canonical for Raicho.

@@ -1,6 +1,6 @@
 # Adopt the shared development workflow
 
-- Status: accepted
+- Status: accepted, amended by `20261129-pull-request-friction`
 - Date: 2026-10-05
 - Deciders: Barkin Simsek
 
