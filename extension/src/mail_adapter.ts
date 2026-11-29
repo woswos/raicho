@@ -43,6 +43,20 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     lists.forgetFolder(folder.id);
   }
 
+  function abort(list: string) {
+    void api.messages.abortList(list).catch(() => undefined);
+  }
+
+  // Thunderbird keeps a list until its last page is read or it is aborted.
+  async function continueOrAbort(list: string): Promise<MessageList> {
+    try {
+      return await api.messages.continueList(list);
+    } catch (error) {
+      abort(list);
+      throw error;
+    }
+  }
+
   async function forgetMessages(list: MessageList) {
     let page: MessageList | undefined = list;
     while (page) {
@@ -56,7 +70,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
         removed.clear();
         overflows += 1;
       }
-      page = page.id ? await api.messages.continueList(page.id) : undefined;
+      page = page.id ? await continueOrAbort(page.id) : undefined;
     }
   }
 
@@ -67,7 +81,10 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     handles.forgetAccount(accountId);
     lists.forgetAccount(accountId);
   });
-  api.messages.onMoved.addListener((original) => void forgetMessages(original).catch(() => undefined));
+  api.messages.onMoved.addListener((original, moved) => {
+    if (moved.id) abort(moved.id);
+    void forgetMessages(original).catch(() => undefined);
+  });
   api.messages.onDeleted.addListener((messages) => void forgetMessages(messages).catch(() => undefined));
 
   async function accounts(): Promise<Outcome> {
@@ -152,7 +169,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
   }
 
   function abandon(list: string | null, code: MailError): Outcome {
-    if (list !== null) void api.messages.abortList(list).catch(() => undefined);
+    if (list !== null) abort(list);
     return failure(code);
   }
 
@@ -165,7 +182,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     let used = 0;
     while (page.length < PAGE_MESSAGES) {
       if (state.pending.length === 0 && state.thunderbird !== null) {
-        const next = await api.messages.continueList(state.thunderbird);
+        const next = await continueOrAbort(state.thunderbird);
         // A folder event, eviction, close, or reset can end the list while Thunderbird answers.
         if (!live()) return abandon(next.id, cursor === undefined ? 'stale_handle' : 'stale_cursor');
         // A removal reported during the wait also applies to summaries already on this page.

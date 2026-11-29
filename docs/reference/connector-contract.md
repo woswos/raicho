@@ -266,7 +266,8 @@ limits. Dates are UTC with second precision. A messages cursor keeps
 Thunderbird's list and the summaries not yet sent. At most
 `maximum_open_lists` cursors exist, the oldest closes first, and one idle for
 `list_idle_timeout_ms` closes at the next heartbeat or request and aborts its
-Thunderbird list. A list skips messages that moved or were deleted after
+Thunderbird list. The adapter also aborts the destination list of a message move,
+which it never reads, and a list whose continuation fails. A list skips messages that moved or were deleted after
 Thunderbird captured it. Thunderbird can report one move or deletion in several
 pages, and each page takes effect when it arrives. When more than 20000 messages
 move or are deleted while lists are open, the open message lists end with

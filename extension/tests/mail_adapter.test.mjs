@@ -234,7 +234,8 @@ test('moved messages disappear from later pages and folder changes make handles 
   });
   const { adapter, mailbox } = await openMailbox(api);
   const first = await adapter.execute({ name: 'list_messages', mailbox });
-  await api.messages.onMoved.fire({ id: null, messages: [header(51), header(52)] }, { id: null, messages: [] });
+  await api.messages.onMoved.fire({ id: null, messages: [header(51), header(52)] }, { id: 'moved-1', messages: [] });
+  assert.deepEqual(api.aborted, ['moved-1']);
   const second = await adapter.execute({ name: 'continue_list', cursor: first.cursor });
   assert.equal(second.messages[0].subject, 'Fictional 53');
 
@@ -446,6 +447,24 @@ test('closing, idle expiry, and account deletion end lists and handles', async (
     kind: 'error',
     code: 'stale_handle',
   });
+});
+
+test('a failed continuation aborts the Thunderbird list it held', async () => {
+  const api = thunderbird({
+    folders: [folder('INBOX', ['inbox'])],
+    messages: Array.from({ length: 250 }, (_, index) => header(index + 1)),
+  });
+  const { adapter, mailbox } = await openMailbox(api);
+  const first = await adapter.execute({ name: 'list_messages', mailbox });
+  await adapter.execute({ name: 'continue_list', cursor: first.cursor });
+  api.messages.continueList = async () => {
+    throw new Error('Private Thunderbird detail');
+  };
+  assert.deepEqual(await adapter.execute({ name: 'continue_list', cursor: first.cursor }), {
+    kind: 'error',
+    code: 'failed',
+  });
+  assert.ok(api.aborted.includes('list-1'));
 });
 
 test('Thunderbird failures become categorized errors', async () => {
