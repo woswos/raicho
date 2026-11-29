@@ -2,9 +2,7 @@
 
 The connector contract defines connection control and read-only mail requests.
 The production Rust listener and TypeScript extension use its generated bindings
-and boundary decoders for authentication, heartbeat, and request frames. Until
-the Thunderbird adapter of stage 3 slice 5, the production extension rejects
-request frames and the production server sends none. The
+and boundary decoders for authentication, heartbeat, and request frames. The
 [acceptance record](connector-acceptance.md) describes production validation and
 the [connector plan](../planning/done/20261018-foundation-stage-two-connector.md)
 records the approved design.
@@ -211,9 +209,9 @@ sends them in order while reads and deadlines continue. Each frame takes a queue
 slot before it is sealed, and a frame that finds the queue full ends the session as
 `disconnected` without consuming a MAC counter. When a session ends, the server sends
 the frames already sealed before its error frame, within the same five seconds, so
-the connector can authenticate the error frame's counter. The extension maintains no
-application send queue.
-The extension retries if its browser socket already has buffered data. Server
+the connector can authenticate the error frame's counter. The extension seals and sends
+its frames in one ordered queue, and it reconnects if its browser socket already
+buffers more than `maximum_control_bytes`. Server
 shutdown closes sessions before releasing database ownership.
 
 ## Requests
@@ -242,13 +240,52 @@ mail contract. It prefixes every handle and cursor with the session generation, 
 a handle from an earlier connection fails as stale before any frame is sent. The
 HTTP routes pass handles to the browser unchanged but keep backend cursors on the
 server, as the [runtime reference](runtime.md#http-and-configuration) describes.
-The production server switches to this backend in slice 5. Until then its mail
-backend answers every request `unsupported`. The backend joins mailbox pages up to 1000 mailboxes per account and reports the
-rest as truncated. A mailbox page with a cursor must carry at least one mailbox.
+The production server uses this backend. It joins mailbox pages up to 1000
+mailboxes per account and reports the rest as truncated. A mailbox page with a cursor must carry at least one mailbox.
 Otherwise the backend fails the listing, and it also fails a listing whose
 continuation fails. In both cases it requests a close of the list it was reading.
 That close is not retried, so a close that fails, for example as busy, leaves the
 list open until the connector's idle limit.
+
+## Thunderbird adapter
+
+`extension/src/mail_adapter.ts` answers each request with standard Manifest V2
+APIs: `accounts.list`, `folders.query` without root, unified, tag, or virtual
+folders, and `messages.list` sorted by date descending with `continueList` and
+`abortList`. A handle is a random token in a bounded in-memory registry of 20000,
+and a new session clears it. Folder rename, move, and delete events invalidate
+handles for that folder and its descendants, an account deletion invalidates the
+account's handles, and message move and delete events invalidate those messages.
+A stale or unknown handle returns `stale_handle` and never names another object.
+A mailbox listing that a folder event overtakes while Thunderbird answers returns
+`failed`.
+A Thunderbird failure for a handle that still resolves returns `failed`.
+
+A page holds at most 50 summaries or 200 mailboxes and stays under a byte budget
+4 KiB below the frame limit, so long Unicode text never breaks a frame. Text loses
+control characters and unpaired surrogates and is cut to the schema's code point
+limits. Dates are UTC with second precision, and a date outside the years 0000 to
+9999 becomes the epoch. A messages cursor keeps
+Thunderbird's list and the summaries not yet sent. At most
+`maximum_open_lists` cursors exist, the oldest closes first, and one idle for
+`list_idle_timeout_ms` closes at the next heartbeat, or when a list is opened or
+continued, and aborts its Thunderbird list. The adapter also aborts the destination list of a message move,
+which it never reads, and a list whose continuation fails. A list skips messages that moved or were deleted after
+Thunderbird captured it. Thunderbird can report one move or deletion in several
+pages, and each page takes effect when it arrives. When more than 20000 messages
+move or are deleted while lists are open, the open message lists end with
+`stale_cursor`, and a first page still waiting for Thunderbird answers
+`stale_handle`. A folder event ends the folder's message lists with `stale_cursor`,
+also while Thunderbird is still producing a page, and aborts the list it was
+reading. It also ends a mailbox cursor whose remaining pages name that folder or
+its parent. Mailbox handles are issued page by page.
+Thunderbird's own
+[synchronization](mail-api-compatibility.md#synchronization-and-folder-discovery)
+decides which messages and folders a list can contain. A request cancelled before
+sealing of its reply starts sends no reply, and neither does one whose connection
+ends first. Either closes any cursor its result opened, as does a reply that
+fails to seal or send. A reset or an account deletion during `accounts.list`
+answers `failed` instead of issuing handles.
 
 ## Versioning
 

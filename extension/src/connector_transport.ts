@@ -1,5 +1,7 @@
 import type { Configuration } from './configuration.js';
 import { connectorSession, type Metadata } from './connector_session.js';
+import type { MailAdapter } from './mail_adapter.js';
+import type { Operation } from '../../protocol/typescript/src/contract_generated.js';
 import { LIMITS } from '../../protocol/typescript/src/limits_generated.js';
 
 const INITIAL_RETRY_DELAY_MS = 1000;
@@ -23,6 +25,7 @@ const browserDependencies: Dependencies = {
 export function startConnectorTransport(
   configuration: Configuration,
   metadata: Metadata,
+  adapter: Pick<MailAdapter, 'execute' | 'expire' | 'reset'>,
   dependencies: Dependencies = browserDependencies,
 ): () => void {
   let socket: WebSocket | undefined;
@@ -50,6 +53,8 @@ export function startConnectorTransport(
     stopped = true;
     clearTimer();
     detachSocket();
+    // No later session resets the adapter, so its Thunderbird lists close here.
+    adapter.reset();
   }
 
   function retry() {
@@ -78,14 +83,50 @@ export function startConnectorTransport(
         }, delay);
       };
       const send = (message: string) => {
+        // A reply may still be buffered, but a socket holding more than one frame has stalled.
         if (
           current.readyState !== WebSocket.OPEN ||
-          current.bufferedAmount !== 0 ||
+          current.bufferedAmount > LIMITS.maximum_control_bytes ||
           message.length > LIMITS.maximum_control_bytes
         ) {
           throw new Error('Connector sender is unavailable.');
         }
         current.send(message);
+      };
+      // Frame MACs count frames in order, so sealing and sending share one queue.
+      let outgoing = Promise.resolve();
+      const transmit = (message: object, dropped = () => false, discard = () => {}) => {
+        outgoing = outgoing.then(async () => {
+          // A frame dropped before sealing consumes no MAC counter.
+          if (!active() || dropped()) {
+            discard();
+            return;
+          }
+          try {
+            send(await session.seal(message));
+          } catch {
+            discard();
+            if (active()) {
+              console.warn('Raicho connector could not reply to the server and will reconnect.');
+              retry();
+            }
+          }
+        });
+        return outgoing;
+      };
+      // Each request whose reply is not yet sealed maps to whether the server cancelled it.
+      const running = new Map<number, boolean>();
+      const run = async (requestId: number, operation: Operation) => {
+        running.set(requestId, false);
+        const result = await adapter.execute(operation);
+        // The server never sees the cursor of a dropped reply, so it would hold a list slot.
+        const closeCursor = () => {
+          if ('cursor' in result && result.cursor !== undefined) {
+            void adapter.execute({ name: 'close_list', cursor: result.cursor });
+          }
+        };
+        await transmit(session.reply(requestId, result), () => running.get(requestId) === true, closeCursor);
+        running.delete(requestId);
       };
       const handle = async (data: unknown) => {
         let received;
@@ -107,16 +148,27 @@ export function startConnectorTransport(
           retry();
           return;
         }
+        if (received.action === 'welcome') adapter.reset();
+        if (received.requestId !== undefined) {
+          if (received.operation !== undefined) void run(received.requestId, received.operation);
+          else if (running.has(received.requestId)) running.set(received.requestId, true);
+        }
         try {
           if (received.reply !== undefined) send(received.reply);
-          if (received.action === 'heartbeat') failures = 0;
+          if (received.action === 'heartbeat') {
+            failures = 0;
+            adapter.expire();
+          }
           deadline(
             received.action === 'authenticate' ? LIMITS.authentication_deadline_ms : LIMITS.heartbeat_timeout_ms,
           );
         } catch {
           console.warn('Raicho connector could not reply to the server and will reconnect.');
           retry();
+          return;
         }
+        // Awaiting the pong would hold later frames, such as a cancel, behind queued replies.
+        if (received.control !== undefined) void transmit(received.control);
       };
       let processing = Promise.resolve();
       current.onmessage = (event) => {

@@ -1,5 +1,7 @@
+import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import process from 'node:process';
+import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { probeFixture } from './probe_fixture.mjs';
 
@@ -19,6 +21,13 @@ export const metadata = {
   connectorVersion: '0.2.0',
 };
 export const generation = 'b'.repeat(32);
+
+// Sealing uses WebCrypto on the thread pool, so a busy machine can need many event loop turns.
+export async function until(condition, description) {
+  const deadline = Date.now() + 5000;
+  while (!condition() && Date.now() < deadline) await setTimeout(1);
+  assert.ok(condition(), description);
+}
 export const challenge = {
   type: 'challenge',
   protocol_version: 2,
@@ -74,6 +83,21 @@ export function connectorFixture() {
     socket.receiveSealed = async (message) => socket.receive(await socket.server.seal(message));
     return socket;
   };
-  fixture.stop = startConnectorTransport(configuration, metadata, fixture.dependencies);
+  fixture.requests = [];
+  fixture.resets = 0;
+  fixture.expiries = 0;
+  fixture.adapter = {
+    execute: (operation) =>
+      new Promise((resolve) => {
+        fixture.requests.push({ operation, resolve });
+      }),
+    expire: () => {
+      fixture.expiries += 1;
+    },
+    reset: () => {
+      fixture.resets += 1;
+    },
+  };
+  fixture.stop = startConnectorTransport(configuration, metadata, fixture.adapter, fixture.dependencies);
   return fixture;
 }

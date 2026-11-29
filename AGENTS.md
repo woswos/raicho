@@ -2,8 +2,9 @@
 
 Raicho is a browser interface for Thunderbird. Its containerized foundation
 provides Rust/SQLite diagnostics and a TypeScript page alongside Thunderbird.
-Its packaged extension connects through an authenticated control protocol and
-reports connection health. Mail commands and browser mail workflows are still planned.
+Its packaged extension connects through an authenticated control protocol,
+reports connection health, and answers read-only requests for accounts, folders,
+and message summaries. Mail changes and browser mail workflows are still planned.
 
 Read the documents below before working in this repository. The `@` lines are
 file references. If your agent does not expand them automatically, open each

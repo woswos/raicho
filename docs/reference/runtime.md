@@ -154,13 +154,9 @@ route path that is not UTF-8.
 [`protocol/schema/api.schema.json`](../../protocol/schema/api.schema.json) defines
 every document these routes return, and errors carry an enumerated code.
 
-Until the Thunderbird adapter of stage 3 slice 5, the production mail backend
-answers every mail request with `unsupported`. The accounts, mailboxes, and first
-summary page routes therefore answer `unsupported`, a cursor route answers
-`stale_cursor` because no cursor is ever issued, and a malformed handle still
-answers `invalid_request`. The production extension does not handle mail requests
-yet and would end its session on one. Route tests run against a mock backend
-instead.
+The production mail backend sends each mail request to the connected extension,
+as the [connector contract](connector-contract.md#requests) describes. Route tests
+run against a mock backend instead.
 
 Mail routes pass opaque handles to the backend. A summary page replaces the
 backend's cursor with a random 32-character lowercase hex cursor that only its own
@@ -216,9 +212,10 @@ authenticated `session_replaced`, which stops it until Thunderbird restarts, as 
 describes.
 
 The production MV2 extension shares the [declared product version](versioning.md)
-and uses only the `storage`
-permission. Its persistent background authenticates and answers heartbeat.
-No probe code enters the production XPI. The
+and uses the `storage`, `accountsRead`, and `messagesRead` permissions. Its
+persistent background authenticates, answers heartbeat, and lists accounts,
+mailboxes, and message summaries for read-only requests. It has no compose, send,
+move, or delete permission. No probe code enters the production XPI. The
 [production connector check](build-test-generate.md#production-connector) covers
 installation, managed policy, restart, and a same-profile upgrade.
 
