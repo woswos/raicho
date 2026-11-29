@@ -38,6 +38,8 @@ function Logo({ theme }: { theme: Theme }) {
 export function App() {
   const [session, setSession] = useState<Session>('checking');
   const [theme, setTheme] = useState<Theme>('system');
+  // Choices wait for the saved theme, so a failed save never rolls back to a guess.
+  const [themeLoaded, setThemeLoaded] = useState(false);
   const [status, setStatus] = useState<ApplicationStatus | undefined>();
   const [statusError, setStatusError] = useState<string | undefined>();
   const [signingOut, setSigningOut] = useState(false);
@@ -70,8 +72,10 @@ export function App() {
 
   useEffect(() => {
     if (session !== 'signed_in') return;
+    setThemeLoaded(false);
     const request = themeChange.current;
     void apiRequest<PreferencesDocument>('/api/preferences').then((result) => {
+      setThemeLoaded(true);
       if (request !== themeChange.current || !result.ok || !result.document) return;
       savedTheme.current = result.document.theme;
       setTheme(result.document.theme);
@@ -122,6 +126,7 @@ export function App() {
               <select
                 id="theme"
                 value={theme}
+                disabled={!themeLoaded}
                 onChange={(event) => void chooseTheme(event.currentTarget.value as Theme)}
               >
                 {THEMES.map((option) => (
