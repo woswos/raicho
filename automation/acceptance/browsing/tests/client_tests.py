@@ -65,6 +65,18 @@ class BrowserClientTests(unittest.TestCase):
         secure = f'__Host-raicho_session={TOKEN}; Path=/; HttpOnly; SameSite=Strict; Secure'
         self.assertEqual(session_cookie([secure], browser.cookie_name), TOKEN)
 
+    def test_the_origin_is_normalized_as_the_server_stores_it(self):
+        for configured, expected in (
+            ('HTTPS://Mail.Raicho.Test:443', 'https://mail.raicho.test'),
+            ('http://LOCALHOST:80', 'http://localhost'),
+            ('http://localhost:9090', 'http://localhost:9090'),
+            ('https://[::1]:8443', 'https://[::1]:8443'),
+        ):
+            with self.subTest(configured=configured), mock.patch.dict(os.environ, {'RAICHO_PUBLIC_ORIGIN': configured}):
+                self.assertEqual(Browser(self.base).origin, expected)
+        with mock.patch.dict(os.environ, {'RAICHO_PUBLIC_ORIGIN': 'HTTPS://mail.raicho.test'}):
+            self.assertEqual(Browser(self.base).cookie_name, '__Host-raicho_session')
+
     def test_unprotected_or_missing_cookies_fail(self):
         for values in (
             [],

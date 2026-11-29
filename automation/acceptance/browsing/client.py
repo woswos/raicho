@@ -14,7 +14,7 @@ class Browser:
         self.base = base
         self.cookie = cookie
         # The browsing overlay passes the server's RAICHO_PUBLIC_ORIGIN, which every mutation must name.
-        self.origin = os.environ.get('RAICHO_PUBLIC_ORIGIN', DEFAULT_ORIGIN)
+        self.origin = public_origin(os.environ.get('RAICHO_PUBLIC_ORIGIN', DEFAULT_ORIGIN))
         self.cookie_name = '__Host-raicho_session' if self.origin.startswith('https://') else 'raicho_session'
 
     def request(self, method, path, body=None):
@@ -39,6 +39,15 @@ class Browser:
         assert status == 200, f'Login failed with {status}: {document}'
         self.cookie = session_cookie(headers.get_all('Set-Cookie') or [], self.cookie_name)
         return self.cookie
+
+
+def public_origin(value):
+    """Spells the origin as the server stores it: lowercase, without the scheme's default port."""
+    origin = value.lower()
+    for scheme, port in (('https://', ':443'), ('http://', ':80')):
+        if origin.startswith(scheme) and origin.endswith(port):
+            return origin.removesuffix(port)
+    return origin
 
 
 def read(response):
