@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { test } from 'node:test';
+import { setImmediate } from 'node:timers';
 import { pathToFileURL } from 'node:url';
 
 const outputDirectory = process.env.RAICHO_WEB_BUILD_DIR ?? 'web/dist';
@@ -88,6 +89,24 @@ test('network failures and timeouts are reported without details', async (contex
   const failed = apiRequest('/api/mail/accounts');
   pending(new TypeError('Private network detail'));
   assert.deepEqual(await failed, { ok: false, failure: { kind: 'network' } });
+});
+
+test('a deadline that stops the body read is a timeout', async (context) => {
+  const { timers } = browser(context, (options) =>
+    Promise.resolve({
+      status: 200,
+      ok: true,
+      json: () =>
+        new Promise((_, reject) => {
+          options.signal.addEventListener('abort', () => reject(new Error('aborted')));
+        }),
+    }),
+  );
+  const timed = apiRequest('/api/mail/accounts');
+  await new Promise((settle) => setImmediate(settle));
+  const [timer] = timers.values();
+  timer.callback();
+  assert.deepEqual(await timed, { ok: false, failure: { kind: 'timeout' } });
 });
 
 test('a route encodes only its handle', () => {

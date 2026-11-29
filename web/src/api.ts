@@ -42,7 +42,7 @@ export async function apiRequest<Document extends ApiDocument>(
     try {
       document = await response.json();
     } catch {
-      return { ok: false, failure: { kind: 'invalid' } };
+      return { ok: false, failure: { kind: controller.signal.reason === 'timeout' ? 'timeout' : 'invalid' } };
     }
     if (!validateApi(document)) return { ok: false, failure: { kind: 'invalid' } };
     if ('error' in document) return { ok: false, failure: { kind: 'api', code: document.error } };
