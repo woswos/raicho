@@ -275,15 +275,17 @@ Thunderbird captured it. Thunderbird can report one move or deletion in several
 pages, and each page takes effect when it arrives. When more than 20000 messages
 move or are deleted while lists are open, the open message lists end with
 `stale_cursor`, and a first page still waiting for Thunderbird answers
-`stale_handle`. A folder event ends the folder's lists with `stale_cursor`, also
-while Thunderbird is still producing a page, and aborts the list it was reading.
+`stale_handle`. A folder event ends the folder's message lists with `stale_cursor`,
+also while Thunderbird is still producing a page, and aborts the list it was
+reading. It also ends a mailbox cursor whose remaining pages name that folder or
+its parent. Mailbox handles are issued page by page.
 Thunderbird's own
 [synchronization](mail-api-compatibility.md#synchronization-and-folder-discovery)
 decides which messages and folders a list can contain. A request cancelled before
 sealing of its reply starts sends no reply, and neither does one whose connection
 ends first. Either closes any cursor its result opened, as does a reply that
-fails to seal or send. A reset during
-`accounts.list` answers `failed` instead of issuing handles for the new session.
+fails to seal or send. A reset or an account deletion during `accounts.list`
+answers `failed` instead of issuing handles.
 
 ## Versioning
 

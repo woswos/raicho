@@ -9,7 +9,9 @@ function built(path) {
   return import(pathToFileURL(resolve(process.env.RAICHO_EXTENSION_BUILD_DIR, path)).href);
 }
 
-const { createMailAdapter, RESULT_BUDGET_BYTES, PAGE_MESSAGES } = await built('extension/src/mail_adapter.js');
+const { createMailAdapter, RESULT_BUDGET_BYTES, PAGE_MAILBOXES, PAGE_MESSAGES } = await built(
+  'extension/src/mail_adapter.js',
+);
 const { decodeFrame } = await built('protocol/typescript/src/decode_frame.js');
 const { LIMITS } = await built('protocol/typescript/src/limits_generated.js');
 
@@ -365,6 +367,45 @@ test('dates keep every four-digit year', async () => {
     page.messages.map((message) => message.date),
     ['1969-12-31T23:59:59Z', '1970-01-01T00:00:00Z'],
   );
+});
+
+test('an account deleted while Thunderbird lists accounts fails that listing', async () => {
+  const api = thunderbird();
+  const adapter = createMailAdapter(api);
+  const release = gate(api.accounts, 'list');
+  const waiting = adapter.execute({ name: 'list_accounts' });
+  await api.accounts.onDeleted.fire('account1');
+  release();
+  assert.deepEqual(await waiting, { kind: 'error', code: 'failed' });
+  assert.equal((await adapter.execute({ name: 'list_accounts' })).kind, 'accounts');
+});
+
+test('more folders than the handle registry holds keep the first page usable', async () => {
+  const folders = [folder('INBOX', ['inbox'])];
+  for (let index = 0; index < 20001; index += 1) folders.push(folder(`Many/${String(index).padStart(5, '0')}`));
+  const api = thunderbird({ folders, messages: [header(1)] });
+  const adapter = createMailAdapter(api);
+  const { accounts } = await adapter.execute({ name: 'list_accounts' });
+  const first = await adapter.execute({ name: 'list_mailboxes', account: accounts[0].id });
+  assert.equal(first.mailboxes.length, PAGE_MAILBOXES);
+  assert.equal((await adapter.execute({ name: 'list_messages', mailbox: first.mailboxes[0].id })).kind, 'messages');
+});
+
+test('a folder event ends mailbox cursors whose remaining pages name that folder', async () => {
+  const folders = [];
+  for (let index = 0; index < 201; index += 1) folders.push(folder(`F${String(index).padStart(3, '0')}`));
+  const api = thunderbird({ folders });
+  const adapter = createMailAdapter(api);
+  const { accounts } = await adapter.execute({ name: 'list_accounts' });
+  const kept = await adapter.execute({ name: 'list_mailboxes', account: accounts[0].id });
+  await api.folders.onDeleted.fire(folder('F000'));
+  assert.equal((await adapter.execute({ name: 'continue_list', cursor: kept.cursor })).mailboxes.length, 1);
+  const ended = await adapter.execute({ name: 'list_mailboxes', account: accounts[0].id });
+  await api.folders.onDeleted.fire(folder('F200'));
+  assert.deepEqual(await adapter.execute({ name: 'continue_list', cursor: ended.cursor }), {
+    kind: 'error',
+    code: 'stale_cursor',
+  });
 });
 
 test('deleted messages disappear from later pages', async () => {

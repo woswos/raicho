@@ -1,10 +1,18 @@
-import type { Mailbox } from '../../protocol/typescript/src/contract_generated.js';
+import type { MailboxRole } from '../../protocol/typescript/src/contract_generated.js';
 import { LIMITS } from '../../protocol/typescript/src/limits_generated.js';
 import type { MailApi, MessageHeader } from './mail_api.js';
 import { folderWithin, randomToken } from './mail_handles.js';
 
+// A mailbox not yet sent, named by Thunderbird folder IDs until its page issues handles.
+export interface PendingMailbox {
+  folder: string;
+  name: string;
+  parent?: string;
+  role?: MailboxRole;
+}
+
 export type ListState =
-  | { kind: 'mailboxes'; account: string; pending: Mailbox[] }
+  | { kind: 'mailboxes'; account: string; pending: PendingMailbox[] }
   | { kind: 'messages'; folder: string; pending: MessageHeader[]; thunderbird: string | null };
 
 interface Entry {
@@ -67,7 +75,15 @@ export function createListRegistry(api: MailApi, now: () => number = Date.now) {
       return entries.has(token);
     },
     forgetFolder(prefix: string) {
-      closeWhere((state) => state.kind === 'messages' && folderWithin(state.folder, prefix));
+      closeWhere((state) =>
+        state.kind === 'messages'
+          ? folderWithin(state.folder, prefix)
+          : state.pending.some(
+              (mailbox) =>
+                folderWithin(mailbox.folder, prefix) ||
+                (mailbox.parent !== undefined && folderWithin(mailbox.parent, prefix)),
+            ),
+      );
     },
     forgetAccount(accountId: string) {
       closeWhere((state) =>

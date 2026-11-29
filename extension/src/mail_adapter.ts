@@ -9,7 +9,7 @@ import type {
 import { LIMITS } from '../../protocol/typescript/src/limits_generated.js';
 import type { MailApi, MessageHeader, MessageList } from './mail_api.js';
 import { createHandleRegistry } from './mail_handles.js';
-import { createListRegistry, type ListState } from './mail_lists.js';
+import { createListRegistry, type ListState, type PendingMailbox } from './mail_lists.js';
 import { mailboxRole, mailDate, mailText } from './mail_text.js';
 
 // The envelope, request identifier, and MAC fit in the rest of the frame limit.
@@ -33,9 +33,9 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
   const lists = createListRegistry(api, now);
   // Messages that moved or were deleted after a list captured them must not reappear.
   const removed = new Set<number>();
-  // A reset invalidates every listing that was waiting for Thunderbird, and a removal overflow
-  // invalidates message listings.
-  let resets = 0;
+  // A reset invalidates every listing that was waiting for Thunderbird, an account deletion
+  // invalidates account listings, and a removal overflow invalidates message listings.
+  let accountChanges = 0;
   let overflows = 0;
   // A folder event invalidates a folder listing that was waiting for Thunderbird.
   let folderChanges = 0;
@@ -81,6 +81,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
   api.folders.onMoved.addListener(forgetFolder);
   api.folders.onDeleted.addListener(forgetFolder);
   api.accounts.onDeleted.addListener((accountId) => {
+    accountChanges += 1;
     handles.forgetAccount(accountId);
     lists.forgetAccount(accountId);
   });
@@ -91,9 +92,9 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
   api.messages.onDeleted.addListener((messages) => void forgetMessages(messages).catch(() => undefined));
 
   async function accounts(): Promise<Outcome> {
-    const started = resets;
+    const started = accountChanges;
     const listed = await api.accounts.list(false);
-    if (started !== resets) return failure('failed');
+    if (started !== accountChanges) return failure('failed');
     const result: Account[] = listed.map((account) => ({
       id: handles.issue({ kind: 'account', key: account.id }),
       name: mailText(account.name, 128) || 'Account',
@@ -125,26 +126,37 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     if (started !== folderChanges) return failure('failed');
     folders.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
     const byPath = new Map(folders.map((folder) => [folder.path, folder.id]));
-    const pending: Mailbox[] = folders.map((folder) => {
-      const parentPath = folder.path.slice(0, folder.path.lastIndexOf('/'));
-      const parent = byPath.get(parentPath);
+    const pending: PendingMailbox[] = folders.map((folder) => {
+      const parent = byPath.get(folder.path.slice(0, folder.path.lastIndexOf('/')));
       const role = mailboxRole(folder.specialUse);
       return {
-        id: handles.issue({ kind: 'mailbox', key: folder.id, folder: folder.id }),
+        folder: folder.id,
         name: mailText(folder.name, 255) || mailText(folder.path, 255) || 'Folder',
-        ...(parent === undefined ? {} : { parent: handles.issue({ kind: 'mailbox', key: parent, folder: parent }) }),
+        ...(parent === undefined ? {} : { parent }),
         ...(role === undefined ? {} : { role }),
       };
     });
     return mailboxPage({ kind: 'mailboxes', account: accountId, pending });
   }
 
+  function mailboxHandle(folder: string): string {
+    return handles.issue({ kind: 'mailbox', key: folder, folder });
+  }
+
+  // Handles are issued per page, so a large account cannot evict the ones a page returns.
   function mailboxPage(state: Extract<ListState, { kind: 'mailboxes' }>, cursor?: string): Outcome {
     const page: Mailbox[] = [];
     let used = 0;
     while (state.pending.length > 0 && page.length < PAGE_MAILBOXES) {
-      const next = state.pending[0];
-      if (next === undefined || (page.length > 0 && used + size(next) > RESULT_BUDGET_BYTES)) break;
+      const pending = state.pending[0];
+      if (pending === undefined) break;
+      const next: Mailbox = {
+        id: mailboxHandle(pending.folder),
+        name: pending.name,
+        ...(pending.parent === undefined ? {} : { parent: mailboxHandle(pending.parent) }),
+        ...(pending.role === undefined ? {} : { role: pending.role }),
+      };
+      if (page.length > 0 && used + size(next) > RESULT_BUDGET_BYTES) break;
       used += size(next);
       page.push(next);
       state.pending.shift();
@@ -259,7 +271,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     },
     // Handles and cursors belong to one connector session.
     reset() {
-      resets += 1;
+      accountChanges += 1;
       handles.clear();
       lists.clear();
     },
