@@ -56,6 +56,8 @@ class EntrypointCacheTests(unittest.TestCase):
         self.target.mkdir()
         result = self.run_entrypoint()
         self.assertNotIn('Cargo cache directory', result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), 'ran')
 
 
 if __name__ == '__main__':

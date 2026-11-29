@@ -3,7 +3,9 @@ set -euo pipefail
 
 for CACHE_DIRECTORY in "${CARGO_HOME}" "${CARGO_TARGET_DIR}"; do
     if [[ -e ${CACHE_DIRECTORY} && ! -w ${CACHE_DIRECTORY} ]]; then
-        echo "FAIL: Cargo cache directory ${CACHE_DIRECTORY} is not writable by UID $(id -u), it belongs to UID $(stat -c %u "${CACHE_DIRECTORY}"). See \"Cargo cache permission errors\" in docs/reference/build-test-generate.md." >&2
+        echo "FAIL: Cargo cache directory ${CACHE_DIRECTORY} is not writable by UID $(id -u)." >&2
+        echo "It belongs to UID $(stat -c %u "${CACHE_DIRECTORY}")." >&2
+        echo 'See "Cargo cache permission errors" in docs/reference/build-test-generate.md.' >&2
         exit 1
     fi
 done
