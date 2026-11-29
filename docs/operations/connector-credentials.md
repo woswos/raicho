@@ -59,8 +59,8 @@ can be run again.
 `compose.credentials.yaml` adds offline provisioning services and mounts
 the token read-only into Thunderbird. It configures the fixed internal gateway
 endpoint. Verification checks the SQLite keys, file permissions, UID 10001
-access, service health, and the live authenticated connection. The diagnostics
-page should report `Connected`. This confirms the control connection, not mail
+access, service health, and the live authenticated connection. The browser
+client's connection status should report `Connected`. This confirms the control connection, not mail
 availability. A failed connection check retains recovery files.
 
 The operational wrapper lives in `deploy/credentials/`. Token-file management
