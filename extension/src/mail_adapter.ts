@@ -33,6 +33,8 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
   const lists = createListRegistry(api, now);
   // Messages that moved or were deleted after a list captured them must not reappear.
   const removed = new Set<number>();
+  // A reset or a removal overflow invalidates work that was waiting for Thunderbird.
+  let epoch = 0;
 
   function forgetFolder(folder: { id: string }) {
     handles.forgetFolder(folder.id);
@@ -50,6 +52,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
       if (removed.size > REMEMBERED_REMOVALS) {
         lists.closeMessageLists();
         removed.clear();
+        epoch += 1;
       }
       page = page.id ? await api.messages.continueList(page.id) : undefined;
     }
@@ -66,7 +69,10 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
   api.messages.onDeleted.addListener((messages) => void forgetMessages(messages).catch(() => undefined));
 
   async function accounts(): Promise<Outcome> {
-    const result: Account[] = (await api.accounts.list(false)).map((account) => ({
+    const started = epoch;
+    const listed = await api.accounts.list(false);
+    if (started !== epoch) return failure('failed');
+    const result: Account[] = listed.map((account) => ({
       id: handles.issue({ kind: 'account', key: account.id }),
       name: mailText(account.name, 128) || 'Account',
       identities: account.identities
@@ -182,7 +188,8 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     const mailbox = handles.resolve(mailboxHandle, 'mailbox');
     if (!mailbox) return failure('stale_handle');
     const folder = String(mailbox.key);
-    const live = () => handles.resolve(mailboxHandle, 'mailbox') !== undefined;
+    const started = epoch;
+    const live = () => started === epoch && handles.resolve(mailboxHandle, 'mailbox') !== undefined;
     let list: MessageList;
     try {
       list = await api.messages.list(folder, { sortType: 'date', sortOrder: 'descending' });
@@ -225,6 +232,7 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     },
     // Handles and cursors belong to one connector session.
     reset() {
+      epoch += 1;
       handles.clear();
       lists.clear();
     },

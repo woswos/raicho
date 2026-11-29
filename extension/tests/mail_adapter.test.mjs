@@ -278,14 +278,14 @@ test('folder moves and deletions make the folder and its descendants stale', asy
   });
 });
 
-function gate(api, method) {
-  const original = api.messages[method];
+function gate(namespace, method) {
+  const original = namespace[method];
   let release;
   const opened = new Promise((resolve) => {
     release = resolve;
   });
   // Thunderbird has produced the page, but the adapter sees it only after the release.
-  api.messages[method] = async (...values) => {
+  namespace[method] = async (...values) => {
     const result = await original(...values);
     await opened;
     return result;
@@ -301,7 +301,7 @@ test('a folder deleted while Thunderbird answers ends the list and aborts its ne
   const { adapter, mailbox } = await openMailbox(api);
   const first = await adapter.execute({ name: 'list_messages', mailbox });
   await adapter.execute({ name: 'continue_list', cursor: first.cursor });
-  const release = gate(api, 'continueList');
+  const release = gate(api.messages, 'continueList');
   const waiting = adapter.execute({ name: 'continue_list', cursor: first.cursor });
   await api.folders.onDeleted.fire(folder('INBOX'));
   release();
@@ -309,7 +309,7 @@ test('a folder deleted while Thunderbird answers ends the list and aborts its ne
   assert.ok(api.aborted.includes('list-2'));
 
   const { adapter: other, mailbox: deleted } = await openMailbox(api);
-  const releaseList = gate(api, 'list');
+  const releaseList = gate(api.messages, 'list');
   const listing = other.execute({ name: 'list_messages', mailbox: deleted });
   await api.folders.onDeleted.fire(folder('INBOX'));
   releaseList();
@@ -345,6 +345,26 @@ test('more removals than the adapter remembers end the open message lists', asyn
     code: 'stale_cursor',
   });
   assert.equal((await adapter.execute({ name: 'list_messages', mailbox })).messages[0].subject, 'Fictional 1');
+
+  const release = gate(api.messages, 'list');
+  const waiting = adapter.execute({ name: 'list_messages', mailbox });
+  await api.messages.onDeleted.fire({
+    id: null,
+    messages: Array.from({ length: 20001 }, (_, index) => header(index + 30000)),
+  });
+  release();
+  assert.deepEqual(await waiting, { kind: 'error', code: 'stale_handle' });
+  assert.ok(api.aborted.includes('list-3'));
+});
+
+test('a reset while Thunderbird lists accounts issues no handles for the new session', async () => {
+  const api = thunderbird();
+  const adapter = createMailAdapter(api);
+  const release = gate(api.accounts, 'list');
+  const waiting = adapter.execute({ name: 'list_accounts' });
+  adapter.reset();
+  release();
+  assert.deepEqual(await waiting, { kind: 'error', code: 'failed' });
 });
 
 test('opening more lists than the limit closes the oldest', async () => {
