@@ -16,7 +16,8 @@ and fictional rejection canaries, without mail accounts. Browsing and the separa
 mail experiment use fictional GreenMail accounts on an internal network. No personal
 profile or provider credential is used. Each runner marks its project for
 `make clean`, then removes its owned containers, volumes, networks, temporary
-credentials, fixture image tags, and finally the marker. In CI a final
+credentials, and fixture image tags. It removes the marker only once its Docker
+teardown succeeds. In CI a final
 step removes them after a cancellation or timeout, as
 [acceptance cleanup](ci-cd.md#acceptance-cleanup) describes.
 

@@ -27,15 +27,19 @@ and network of that project is gone. It no longer matches project names. The CI
 cleanup step keeps the name pattern as its refusal rule for record entries, and it
 removes the marker last, only when the rest of the project is gone.
 
-This amends the [label decision](20261102-label-acceptance-containers.md), which
-had `make clean` find projects by name.
+This amends the [label decision](20261102-label-acceptance-containers.md), whose
+label-based discovery `make clean` applied to name-matched projects, and the
+[cancel cleanup decision](20261101-acceptance-cleanup-after-cancel.md). Local runs
+still record nothing, but they now create the marker.
 
 ## Consequences
 
 User deployments never carry the label, so `make clean` cannot remove them,
 whatever their names. A runner interrupted before its teardown, or whose teardown
 failed, leaves the marker, and `make clean` then removes that project. A `make clean`
-that fails partway also keeps the marker, so the next run finds the project again. A new
+that fails partway also keeps the marker, so the next run finds the project again.
+Projects left by runs before this change carry no marker, so `make clean` no longer
+finds them. Remove one with `docker compose -p <project> down --volumes`. A new
 acceptance runner must call `record_project` before creating Docker resources and
 `unmark_project` after a successful teardown, or `make clean` either misses its
 leftovers or finds a marker with nothing else left.
