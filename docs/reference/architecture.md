@@ -134,6 +134,8 @@ Credential persistence, offline provisioning, production control transport, gate
 and connection diagnostics are implemented. So are browser login, the
 session-protected mail routes, and the Thunderbird adapter that answers them.
 Route tests use a mock backend, and adapter tests use a fake Thunderbird API.
+Browsing acceptance runs the routes, connector, and adapter together against
+fictional GreenMail mail.
 Dedicated CI jobs
 run the source and unattended acceptance commands described in the
 [acceptance record](connector-acceptance.md). The static showcase remains a design reference.
