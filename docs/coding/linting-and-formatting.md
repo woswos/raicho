@@ -9,17 +9,20 @@ records the selected tools and their boundary.
 The [Compose and SQL decision](../decisions/20261018-compose-layout-and-sql-quality.md)
 extends that tooling to SQLite source, and the
 [spell-checking decision](../decisions/20261026-spell-checking.md) adds typos.
+The [Markdown decision](../decisions/20261130-markdown-quality.md) adds
+markdownlint-cli2 and Prettier for Markdown.
 
-| Language or check | Configuration |
-| --- | --- |
-| Repository guards | Python modules in `automation/repository/`, with package-local regression tests |
-| Bash | `bash -n`, ShellCheck with `.shellcheckrc` (braced variables required; SC2236, SC2015, and SC2155 excluded), shfmt with the options in `.shfmt` |
-| Python | Ruff lint and format with `pyproject.toml` |
-| JavaScript | ESLint recommended rules with `eslint.config.mjs`, Prettier with `.prettierrc.json` |
-| TypeScript | typescript-eslint typed rules, Prettier, and `tsc --noEmit` with project configuration |
-| Rust | Clippy for Cargo targets, rustfmt with edition 2024 from `rustfmt.toml` |
-| SQL | SQLFluff lint and format using the root `.sqlfluff` configuration |
-| Spelling | typos with `.typos.toml`, which lists accepted false positives |
+| Language or check | Configuration                                                                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository guards | Python modules in `automation/repository/`, with package-local regression tests                                                                 |
+| Bash              | `bash -n`, ShellCheck with `.shellcheckrc` (braced variables required; SC2236, SC2015, and SC2155 excluded), shfmt with the options in `.shfmt` |
+| Python            | Ruff lint and format with `pyproject.toml`                                                                                                      |
+| JavaScript        | ESLint recommended rules with `eslint.config.mjs`, Prettier with `.prettierrc.json`                                                             |
+| TypeScript        | typescript-eslint typed rules, Prettier, and `tsc --noEmit` with project configuration                                                          |
+| Rust              | Clippy for Cargo targets, rustfmt with edition 2024 from `rustfmt.toml`                                                                         |
+| SQL               | SQLFluff lint and format using the root `.sqlfluff` configuration                                                                               |
+| Spelling          | typos with `.typos.toml`, which lists accepted false positives                                                                                  |
+| Markdown          | markdownlint-cli2 with `.markdownlint-cli2.jsonc`, Prettier with `.prettierrc.json`                                                             |
 
 Every formatter uses 120-column lines: Ruff's `line-length`, Prettier's
 `printWidth`, rustfmt's `max_width`, and SQLFluff's `max_line_length`. The
@@ -81,12 +84,17 @@ through Git, so their test fixtures initialize a repository. They reject every
 symlink among those files without following it. Scope includes Bash (`.bash`,
 `.sh`, and shell shebangs), Python (`.py`, `.pyi`), JavaScript (`.js`, `.mjs`,
 `.cjs`), TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`), Rust (`.rs` and Cargo
-projects), and SQL (`.sql`).
+projects), SQL (`.sql`), and Markdown (`.md`).
 
 Prettier also covers every tracked JSON and YAML file, including package, manifest,
 and TypeScript configuration, every Compose file, the GitHub workflows, and the
 protocol schemas, limits, and fixtures.
-Do not broaden it to Markdown, HTML, CSS, SVG, exported previews, historical
+For Markdown it keeps the existing prose wrapping, the default `proseWrap`, and
+leaves code inside fences as written. markdownlint-cli2 applies every rule
+except line length (`MD013`) and the first-line heading (`MD041`), and it
+allows the HTML elements of the README's logo block. Both tools skip the font
+provenance in `assets/brand/fonts/`, which quotes its license verbatim.
+Do not broaden Prettier to HTML, CSS, SVG, exported previews, historical
 references, fonts, or vendor artifacts. Dependency directories, build output,
 and generated lockfile formatting are excluded. Preserve the approved artwork
 and showcase behavior when applying the source formatting baseline.
@@ -122,21 +130,21 @@ The [tooling Dockerfile](../../automation/tooling/Dockerfile) pins each source
 image by digest, and the typos release archive and OSV-Scanner binary by SHA-256. It installs Debian
 Bookworm support packages from the `20261018T000000Z` snapshot.
 
-| Tool | Version |
-| --- | --- |
-| Python | 3.13.16 |
-| Node.js | 24.22.0 |
-| npm | 11.19.1 |
+| Tool                              | Version          |
+| --------------------------------- | ---------------- |
+| Python                            | 3.13.16          |
+| Node.js                           | 24.22.0          |
+| npm                               | 11.19.1          |
 | Rust, Clippy, rustfmt, LLVM tools | 1.99.1 toolchain |
-| Ruff | 0.16.8 |
-| ShellCheck | 0.11.0 |
-| shfmt | 3.14.1 |
-| typos | 1.51.1 |
-| OSV-Scanner | 2.7.0 |
-| SQLFluff | 4.4.0 |
-| coverage.py | 7.16.2 |
-| diff-cover | 10.6.0 |
-| websockify (test fixtures) | 0.13.0 |
+| Ruff                              | 0.16.8           |
+| ShellCheck                        | 0.11.0           |
+| shfmt                             | 3.14.1           |
+| typos                             | 1.51.1           |
+| OSV-Scanner                       | 2.7.0            |
+| SQLFluff                          | 4.4.0            |
+| coverage.py                       | 7.16.2           |
+| diff-cover                        | 10.6.0           |
+| websockify (test fixtures)        | 0.13.0           |
 
 Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.
@@ -153,18 +161,19 @@ Debian package independently.
 JavaScript tools use exact versions in `package.json` and resolved dependencies
 in `package-lock.json`:
 
-| Package | Version |
-| --- | --- |
-| ESLint | 10.13.0 |
-| `@eslint/js` | 10.0.1 |
-| typescript-eslint | 8.71.2 |
-| Prettier | 3.9.10 |
-| eslint-config-prettier | 10.1.8 |
-| globals | 17.13.0 |
-| TypeScript | 6.0.3 |
-| Ajv | 8.20.0 |
-| json-schema-to-typescript | 16.0.0 |
-| esbuild | 0.28.2 |
+| Package                   | Version |
+| ------------------------- | ------- |
+| ESLint                    | 10.13.0 |
+| `@eslint/js`              | 10.0.1  |
+| typescript-eslint         | 8.71.2  |
+| Prettier                  | 3.9.10  |
+| eslint-config-prettier    | 10.1.8  |
+| globals                   | 17.13.0 |
+| TypeScript                | 6.0.3   |
+| Ajv                       | 8.20.0  |
+| json-schema-to-typescript | 16.0.0  |
+| esbuild                   | 0.28.2  |
+| markdownlint-cli2         | 0.24.1  |
 
 An `overrides` entry in `package.json` pins minimatch 11.0.3. ESLint,
 `@eslint/config-array`, and typescript-eslint still require minimatch 10, and

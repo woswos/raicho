@@ -42,44 +42,44 @@ status. Aggregate targets such as `test` print only their steps' lines.
 `automation/tooling/step.bash` writes these lines, colored when `TERM` names an
 xterm terminal.
 
-| Target | Behavior |
-| --- | --- |
-| `help` | Print every target from `automation/tooling/help.txt`, then on the host the selected deployment's project, state directory, enrollment, and address, colored on xterm terminals. The default goal |
-| `test` | Every source suite: Python, tooling fixtures, server, web, extension, mail probe, and protocol |
-| `lint` | Repository guards, language linters, spelling, formatting and type checks, and protocol generation drift |
-| `format` | Rewrite files in the documented formatting scope |
-| `generate` | Regenerate the committed protocol outputs |
-| `coverage` | Line coverage of the source suites |
-| `check-patch-coverage` | Fail when changed lines are below the coverage threshold |
-| `benchmark` | Rust benchmarks, each compared with its previous run |
-| `audit` | Check every lockfile against known security advisories, with network access |
-| `images` | Runtime images only |
-| `deploy-up` | Build the runtime images, then start or upgrade the deployment, on the host |
-| `deploy-admin` | `deploy-up` with the Thunderbird desktop, on the host |
-| `deploy-restart` | Restart the deployment's containers, or `SERVICE=`, without rebuilding or recreating them, on the host |
-| `deploy-down` | Stop the deployment and keep its volumes, on the host |
-| `deploy-ps` | List the deployment's running containers, on the host |
-| `deploy-health` | Summarize `/api/status` and the deployed commit against the checkout, on the host. It fails unless the connector is connected |
-| `deploy-logs` | Show the deployment's logs with timestamps, for one `SERVICE=` and with `FOLLOW=1` when set, on the host |
-| `deploy-shell` | Open `sh` inside the deployment's `SERVICE=`, on the host |
-| `deploy-vnc` | Open `vncviewer` on the desktop that `deploy-admin` publishes, on the host |
-| `deploy-clean` | After you confirm, delete the deployment with its volumes and state directory, then run `clean`, on the host |
-| `deploy-connector-<command>` | Build the runtime images, then run that [credential command](../operations/connector-credentials.md), on the host |
-| `deploy-login-<command>` | Build the runtime images, then run that [login command](../operations/browser-login.md), on the host |
-| `acceptance` | Every disposable deployment suite, on the host |
-| `shell` | Open Bash in the read-only `check` tooling container, on the host |
-| `clean` | Remove ignored build output, interrupted acceptance runs, and the tooling cache, on the host |
-| `mrproper` | `clean`, plus every Raicho container, network, and image, keeping deployment data, on the host |
-| `lint-pr` | PR metadata, design/decision policy, changelog, and description word limit guard |
-| `pr-status` | Print the merge readiness of pull request `PR=`, on the host with `gh` and `python3` |
+| Target                       | Behavior                                                                                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `help`                       | Print every target from `automation/tooling/help.txt`, then on the host the selected deployment's project, state directory, enrollment, and address, colored on xterm terminals. The default goal |
+| `test`                       | Every source suite: Python, tooling fixtures, server, web, extension, mail probe, and protocol                                                                                                    |
+| `lint`                       | Repository guards, language linters, spelling, formatting and type checks, and protocol generation drift                                                                                          |
+| `format`                     | Rewrite files in the documented formatting scope                                                                                                                                                  |
+| `generate`                   | Regenerate the committed protocol outputs                                                                                                                                                         |
+| `coverage`                   | Line coverage of the source suites                                                                                                                                                                |
+| `check-patch-coverage`       | Fail when changed lines are below the coverage threshold                                                                                                                                          |
+| `benchmark`                  | Rust benchmarks, each compared with its previous run                                                                                                                                              |
+| `audit`                      | Check every lockfile against known security advisories, with network access                                                                                                                       |
+| `images`                     | Runtime images only                                                                                                                                                                               |
+| `deploy-up`                  | Build the runtime images, then start or upgrade the deployment, on the host                                                                                                                       |
+| `deploy-admin`               | `deploy-up` with the Thunderbird desktop, on the host                                                                                                                                             |
+| `deploy-restart`             | Restart the deployment's containers, or `SERVICE=`, without rebuilding or recreating them, on the host                                                                                            |
+| `deploy-down`                | Stop the deployment and keep its volumes, on the host                                                                                                                                             |
+| `deploy-ps`                  | List the deployment's running containers, on the host                                                                                                                                             |
+| `deploy-health`              | Summarize `/api/status` and the deployed commit against the checkout, on the host. It fails unless the connector is connected                                                                     |
+| `deploy-logs`                | Show the deployment's logs with timestamps, for one `SERVICE=` and with `FOLLOW=1` when set, on the host                                                                                          |
+| `deploy-shell`               | Open `sh` inside the deployment's `SERVICE=`, on the host                                                                                                                                         |
+| `deploy-vnc`                 | Open `vncviewer` on the desktop that `deploy-admin` publishes, on the host                                                                                                                        |
+| `deploy-clean`               | After you confirm, delete the deployment with its volumes and state directory, then run `clean`, on the host                                                                                      |
+| `deploy-connector-<command>` | Build the runtime images, then run that [credential command](../operations/connector-credentials.md), on the host                                                                                 |
+| `deploy-login-<command>`     | Build the runtime images, then run that [login command](../operations/browser-login.md), on the host                                                                                              |
+| `acceptance`                 | Every disposable deployment suite, on the host                                                                                                                                                    |
+| `shell`                      | Open Bash in the read-only `check` tooling container, on the host                                                                                                                                 |
+| `clean`                      | Remove ignored build output, interrupted acceptance runs, and the tooling cache, on the host                                                                                                      |
+| `mrproper`                   | `clean`, plus every Raicho container, network, and image, keeping deployment data, on the host                                                                                                    |
+| `lint-pr`                    | PR metadata, design/decision policy, changelog, and description word limit guard                                                                                                                  |
+| `pr-status`                  | Print the merge readiness of pull request `PR=`, on the host with `gh` and `python3`                                                                                                              |
 
 Component targets run one piece of those. The build and test pieces are
 `build-server`, `build-web`, `build-extension`, `test-server`, `test-web`,
 `test-extension`, `test-mailprobe`, `test-protocol`, `test-python`, and
 `test-tooling`. The lint pieces are `lint-repo`, `lint-bash`, `lint-python`,
-`lint-javascript`, `lint-typescript`, `lint-rust`, `lint-sql`, and `lint-spelling`.
-`format` and `format-check` each have `-bash`, `-python`, `-javascript`, `-rust`,
-and `-sql` variants, alongside `format-spelling` and `typecheck`. Protocol
+`lint-javascript`, `lint-typescript`, `lint-rust`, `lint-sql`, `lint-markdown`,
+and `lint-spelling`. `format` and `format-check` each have `-bash`, `-python`,
+`-javascript`, `-rust`, `-sql`, and `-markdown` variants, alongside `format-spelling` and `typecheck`. Protocol
 bindings use `generate-protocol` and `check-protocol`.
 The `-javascript` formatting variants also cover TypeScript, JSON, and YAML. The acceptance
 suites run one at a time as `acceptance-runtime`, `acceptance-connector`,
@@ -118,7 +118,7 @@ containers.
 ### Cargo cache permission errors
 
 - **Symptom.** A target stops with `FAIL: Cargo cache directory /cache/cargo is
-  not writable by UID ...`, or Cargo reports a permission error on a file under
+not writable by UID ...`, or Cargo reports a permission error on a file under
   `/cache/cargo/registry/cache/`.
 - **Cause.** The Compose project name is fixed at `raicho-tools`, so the main
   checkout and every worktree share the one `raicho-tools_cache` volume. Make runs
@@ -154,10 +154,14 @@ make format
 database naming. `format-check` checks the selected source and configuration
 formatting without edits, and `typecheck` runs the TypeScript compiler with no
 emitted output. `test-tooling` runs disposable passing and failing Rust,
-TypeScript, and SQL fixtures that exercise the runners. `lint-sql` checks owned
+TypeScript, SQL, and Markdown fixtures that exercise the runners. `lint-sql` checks owned
 SQLite source for syntax and configured lint rules, `format-check-sql` compares
 each SQL source with its formatted output, and `format-sql` rewrites the sources
 using formatting rules only.
+
+`lint-markdown` runs markdownlint-cli2 over every discovered `.md` file, and
+`format-check-markdown` and `format-markdown` run Prettier over the same
+files. Prettier keeps prose wrapping and code inside fences as written.
 
 `lint-spelling` runs typos over the same files and reports one line per known
 misspelling. `make format-spelling` applies its corrections. `make format`

@@ -15,12 +15,12 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory assets/brand
 Open [the identity board](http://127.0.0.1:8765/showcase/identity_board.html).
 The page navigation also opens the inbox concept and launch compositions.
 
-| Source | Purpose |
-| --- | --- |
+| Source                                     | Purpose                                                       |
+| ------------------------------------------ | ------------------------------------------------------------- |
 | [identity_board.html](identity_board.html) | Current visual identity with production artwork and Geologica |
-| [inbox.html](inbox.html) | Interactive light/dark inbox concept with mobile layout |
-| [launch.html](launch.html) | Editable layouts for the four launch exports |
-| [Writing guide](../voice.md) | Tagline, product description, and draft interface copy |
+| [inbox.html](inbox.html)                   | Interactive light/dark inbox concept with mobile layout       |
+| [launch.html](launch.html)                 | Editable layouts for the four launch exports                  |
+| [Writing guide](../voice.md)               | Tagline, product description, and draft interface copy        |
 
 The inbox contains fictional messages. Theme, density, search, folder selection,
 reading, starring, and archiving operate on sample data in memory. Reply and
@@ -29,17 +29,17 @@ The mobile folder picker keeps all five folders available.
 
 ## Exports
 
-| Image | Dimensions |
-| --- | --- |
-| [Identity board](../previews/identity-board.png) | 1440 px wide |
-| [Light inbox](../previews/inbox-light.png) | 1440 × 836 px |
-| [Dark inbox](../previews/inbox-dark.png) | 1440 × 836 px |
-| [Mobile inbox](../previews/inbox-mobile.png) | 366 × 800 px |
-| [Symbol size proof](../previews/symbol-legibility.png) | 1280 × 710 px |
-| [Repository social preview](../social/repository-card.png) | 1280 × 640 px |
-| [README banner](../social/readme-banner.png) | 1600 × 440 px |
-| [Project introduction](../social/announcement.png) | 1200 × 900 px |
-| [Square avatar](../social/avatar.png) | 1024 × 1024 px |
+| Image                                                      | Dimensions     |
+| ---------------------------------------------------------- | -------------- |
+| [Identity board](../previews/identity-board.png)           | 1440 px wide   |
+| [Light inbox](../previews/inbox-light.png)                 | 1440 × 836 px  |
+| [Dark inbox](../previews/inbox-dark.png)                   | 1440 × 836 px  |
+| [Mobile inbox](../previews/inbox-mobile.png)               | 366 × 800 px   |
+| [Symbol size proof](../previews/symbol-legibility.png)     | 1280 × 710 px  |
+| [Repository social preview](../social/repository-card.png) | 1280 × 640 px  |
+| [README banner](../social/readme-banner.png)               | 1600 × 440 px  |
+| [Project introduction](../social/announcement.png)         | 1200 × 900 px  |
+| [Square avatar](../social/avatar.png)                      | 1024 × 1024 px |
 
 The launch source uses fixed-size artboards scaled to fit the preview page.
 For a new export, capture the named artboard at scale 1 after the local font and

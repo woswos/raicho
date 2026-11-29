@@ -241,13 +241,13 @@ template therefore leaves the placeholder out. The
 
 ## Labels
 
-| Label | Effect |
-| --- | --- |
-| `design` | Validates planning-only changes and exempts the reference check. |
-| `skip-design-check` | Bypasses the design-link requirement. Does not bypass planning-only enforcement on a `design` PR. |
-| `skip-test` | Skips application, runtime, connector, credentials, compatibility, and coverage jobs. |
-| `skip-coverage-check` | Skips only the coverage job. |
-| `skip-changelog` | Skips the changelog entry check. Does not skip design, build, or test checks. |
+| Label                 | Effect                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `design`              | Validates planning-only changes and exempts the reference check.                                  |
+| `skip-design-check`   | Bypasses the design-link requirement. Does not bypass planning-only enforcement on a `design` PR. |
+| `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.             |
+| `skip-coverage-check` | Skips only the coverage job.                                                                      |
+| `skip-changelog`      | Skips the changelog entry check. Does not skip design, build, or test checks.                     |
 
 ## Skipped jobs
 

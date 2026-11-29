@@ -25,12 +25,12 @@ Be calm, clear, and useful. Describe what is happening and what someone can do n
 - Use sentence case for headings and buttons.
 - Keep humor out of errors and connection problems.
 
-| Prefer | Avoid |
-| --- | --- |
-| Connect Thunderbird | Unlock your connected workspace |
-| Raicho can’t reach Thunderbird | Something went wrong |
-| Updating inbox… | Supercharging your email experience |
-| No messages in this inbox | Your inbox is lonely |
+| Prefer                         | Avoid                               |
+| ------------------------------ | ----------------------------------- |
+| Connect Thunderbird            | Unlock your connected workspace     |
+| Raicho can’t reach Thunderbird | Something went wrong                |
+| Updating inbox…                | Supercharging your email experience |
+| No messages in this inbox      | Your inbox is lonely                |
 
 ## Interface copy
 

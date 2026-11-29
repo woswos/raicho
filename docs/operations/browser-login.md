@@ -24,11 +24,11 @@ or the environment. SQLite keeps only its Argon2id hash.
 Each `make deploy-login-<command>` target runs
 `bash deploy/credentials/login.bash <command>`:
 
-| Command | Effect |
-| --- | --- |
-| `init` | Sets the first password. It fails when one exists |
-| `reset` | Replaces the password and ends every browser session |
-| `revoke` | Ends every browser session and keeps the password |
+| Command  | Effect                                                                                                    |
+| -------- | --------------------------------------------------------------------------------------------------------- |
+| `init`   | Sets the first password. It fails when one exists                                                         |
+| `reset`  | Replaces the password and ends every browser session                                                      |
+| `revoke` | Ends every browser session and keeps the password                                                         |
 | `status` | Prints whether a password exists and how many sessions are stored, including expired ones not yet removed |
 
 The wrapper selects the deployment as the
@@ -95,9 +95,9 @@ verifies remote HTTPS operation end to end.
 
 ## Troubleshooting
 
-| Response | Cause and fix |
-| --- | --- |
-| `login_unconfigured` | No password exists. Run `make deploy-login-init` |
-| `forbidden_origin` | The page's address differs from `RAICHO_PUBLIC_ORIGIN`. Open the configured address, or recreate Raicho with the right origin |
-| `rate_limited` | Too many failed logins. Wait for the time in `Retry-After` |
-| `unauthenticated` | The session expired, was revoked, or belongs to another origin. Sign in again |
+| Response             | Cause and fix                                                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `login_unconfigured` | No password exists. Run `make deploy-login-init`                                                                              |
+| `forbidden_origin`   | The page's address differs from `RAICHO_PUBLIC_ORIGIN`. Open the configured address, or recreate Raicho with the right origin |
+| `rate_limited`       | Too many failed logins. Wait for the time in `Retry-After`                                                                    |
+| `unauthenticated`    | The session expired, was revoked, or belongs to another origin. Sign in again                                                 |

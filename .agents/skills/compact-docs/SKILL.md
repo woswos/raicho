@@ -88,7 +88,7 @@ with one outcome line under its stage line:
 
 ```markdown
 - [x] Stage 1: Boot the containerized foundation.
-  Outcome: shipped in #12 (`a1b2c3d`), evidence in the connector acceptance record.
+      Outcome: shipped in #12 (`a1b2c3d`), evidence in the connector acceptance record.
 ```
 
 Keep every heading, every unfinished stage, open questions, and the sections

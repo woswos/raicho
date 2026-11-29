@@ -36,19 +36,19 @@ their use.
 
 `raicho-server connector` takes one of these subcommands:
 
-| Subcommand | Effect |
-| --- | --- |
-| `init --token-file PATH` | Enrolls the token in `PATH` as the first credential |
-| `rotate --token-file NEW --current-token-file OLD` | Replaces the active credential `OLD` with `NEW` |
-| `verify --token-file PATH` | Succeeds only when `PATH` holds the active credential |
-| `reactivate --token-file PATH` | Enrolls a new token after revocation |
-| `revoke` | Revokes the credential |
-| `status` | Prints `unconfigured`, `active`, or `revoked` |
-| `wait` | Waits up to 90 seconds for an authenticated connection with a heartbeat |
-| `files init\|rotate\|reactivate DIRECTORY` | Prepares a pending token and prints `pending`, or prints `current` when no new token is needed |
-| `files publish DIRECTORY` | Makes the pending token current and keeps any old one as previous |
-| `files finish DIRECTORY` | Removes the previous token after a rotation |
-| `files check DIRECTORY` | Succeeds only when the directory holds a current token alone |
+| Subcommand                                         | Effect                                                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `init --token-file PATH`                           | Enrolls the token in `PATH` as the first credential                                            |
+| `rotate --token-file NEW --current-token-file OLD` | Replaces the active credential `OLD` with `NEW`                                                |
+| `verify --token-file PATH`                         | Succeeds only when `PATH` holds the active credential                                          |
+| `reactivate --token-file PATH`                     | Enrolls a new token after revocation                                                           |
+| `revoke`                                           | Revokes the credential                                                                         |
+| `status`                                           | Prints `unconfigured`, `active`, or `revoked`                                                  |
+| `wait`                                             | Waits up to 90 seconds for an authenticated connection with a heartbeat                        |
+| `files init\|rotate\|reactivate DIRECTORY`         | Prepares a pending token and prints `pending`, or prints `current` when no new token is needed |
+| `files publish DIRECTORY`                          | Makes the pending token current and keeps any old one as previous                              |
+| `files finish DIRECTORY`                           | Removes the previous token after a rotation                                                    |
+| `files check DIRECTORY`                            | Succeeds only when the directory holds a current token alone                                   |
 
 The database subcommands read `RAICHO_DATA_DIR`, and `wait` polls `raicho:8080`.
 
@@ -70,9 +70,9 @@ shows. The connector token never crosses the gateway, so its logs cannot contain
 The gateway runs as UID/GID 10001 with a read-only root, bounded temporary storage,
 no data or secret mounts, and no published port.
 
-| Service | Named volume | Container path |
-| --- | --- | --- |
-| `raicho` | `raicho-data` | `/var/lib/raicho` |
+| Service       | Named volume       | Container path                               |
+| ------------- | ------------------ | -------------------------------------------- |
+| `raicho`      | `raicho-data`      | `/var/lib/raicho`                            |
 | `thunderbird` | `thunderbird-data` | `/config`, with profile at `/config/profile` |
 
 The runtime Compose project defaults to `raicho`. Override it with `-p` or
@@ -89,18 +89,18 @@ External Thunderbird mail directories require their own explicit mounts.
 
 ## HTTP and configuration
 
-| Path | Meaning |
-| --- | --- |
-| `/health/live` | HTTP process responds |
-| `/health/ready` | Initialization succeeded and the application database responds |
-| `/api/status` | Readiness, product version, build commit, database status, and connector diagnostics |
-| `/api/session` | `POST` signs in, `GET` reports the session, and `DELETE` signs out |
-| `/api/preferences` | `GET` and `PUT` the deployment's theme |
-| `/api/mail/accounts` | Accounts and their identities |
-| `/api/mail/accounts/{account}/mailboxes` | One account's mailboxes |
-| `/api/mail/mailboxes/{mailbox}/messages` | The first page of a mailbox's message summaries |
-| `/api/mail/cursors/{cursor}` | The next page of summaries |
-| `/` | Static browser client |
+| Path                                     | Meaning                                                                              |
+| ---------------------------------------- | ------------------------------------------------------------------------------------ |
+| `/health/live`                           | HTTP process responds                                                                |
+| `/health/ready`                          | Initialization succeeded and the application database responds                       |
+| `/api/status`                            | Readiness, product version, build commit, database status, and connector diagnostics |
+| `/api/session`                           | `POST` signs in, `GET` reports the session, and `DELETE` signs out                   |
+| `/api/preferences`                       | `GET` and `PUT` the deployment's theme                                               |
+| `/api/mail/accounts`                     | Accounts and their identities                                                        |
+| `/api/mail/accounts/{account}/mailboxes` | One account's mailboxes                                                              |
+| `/api/mail/mailboxes/{mailbox}/messages` | The first page of a mailbox's message summaries                                      |
+| `/api/mail/cursors/{cursor}`             | The next page of summaries                                                           |
+| `/`                                      | Static browser client                                                                |
 
 `HEAD` on the first summary page and cursor routes answers `405` with
 `Allow: GET`, because those `GET` requests issue or consume single-use cursors.

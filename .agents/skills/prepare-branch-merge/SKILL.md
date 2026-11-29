@@ -355,7 +355,6 @@ Stop and ask the user when any reviewer repeats a declined finding, when a
 round's findings do not shrink in count or severity compared with the round
 before, or when the same code needs a third fix. Otherwise keep looping.
 
-
 ## Step 8: report
 
 ```bash
@@ -395,6 +394,7 @@ Both loops apply a round's fixes the same way:
    `unchanged`, run `git checkout --detach "origin/$HEAD"`, make the edits, run
    the checks that cover them, and commit. Add new commits on top so no force
    push is needed.
+
 2. Run the check from item 1 again and continue only on `unchanged`. Then push
    with `git push origin "HEAD:refs/heads/$HEAD"`. The plain push refuses to
    rewrite the triaged commits, and the repeated check catches a head that
@@ -410,4 +410,3 @@ Both loops apply a round's fixes the same way:
 5. Return to Step 3 for CI on the new head, then to the loop the fixes came
    from. In Step 7, Kilo reviews the new head on its own, and the next round
    starts with the design check and a CodeRabbit full review.
-

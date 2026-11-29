@@ -22,9 +22,9 @@ edit code or the plan. This is the verify step of the design-first workflow
    changes to the PR. Use local Git for the two comparisons:
    - **Design-doc diff**, `git diff <base>...<head> -- <design-doc> <completed-doc>`.
    - **Code diff**, `git diff <base>...<head>` excluding those plan paths.
-   If the referenced active plan moved to `done/`, use the identical dated
-   filename there at the head. Compare its full contents with the base's
-   referenced plan as well, so a rename does not hide design edits.
+     If the referenced active plan moved to `done/`, use the identical dated
+     filename there at the head. Compare its full contents with the base's
+     referenced plan as well, so a rename does not hide design edits.
 3. Read the design doc as it stands at the head. Verify the referenced original
    path exists at the base and distinguish prior presence from human approval.
 4. Compare and classify:

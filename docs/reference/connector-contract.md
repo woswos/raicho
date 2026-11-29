@@ -90,17 +90,17 @@ Every envelope carries `type` and `protocol_version: 2`. Additional members and
 unknown message types are rejected. The handshake accepts an empty capability
 list only. Heartbeat is mandatory connection control, not an advertised mail feature.
 
-| Type | Direction and phase | Fields beyond the common envelope |
-| --- | --- | --- |
-| `challenge` | Server to connector, `challenge` | 256-bit server nonce |
-| `authenticate` | Connector to server, `authentication` | 256-bit client nonce and proof, backend kind/version, connector version, empty capabilities |
-| `welcome` | Server to connector, `handshake` | Server-issued generation, server signature, empty capabilities. Both sides take heartbeat timing from `protocol/limits.json` |
-| `ping` | Server to connector, `server_control` | Current generation, bounded positive sequence, and frame MAC |
-| `pong` | Connector to server, `client_control` | Current generation, echoed sequence, and frame MAC |
-| `error` | Server to connector, challenge, handshake, or control | Enumerated code, generation and frame MAC only after negotiation |
-| `request` | Server to connector, `server_control` | Current generation, request identifier, one `operation`, and frame MAC |
-| `cancel` | Server to connector, `server_control` | Current generation, the request identifier to abandon, and frame MAC |
-| `reply` | Connector to server, `client_control` | Current generation, the request identifier, one `result`, and frame MAC |
+| Type           | Direction and phase                                   | Fields beyond the common envelope                                                                                            |
+| -------------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `challenge`    | Server to connector, `challenge`                      | 256-bit server nonce                                                                                                         |
+| `authenticate` | Connector to server, `authentication`                 | 256-bit client nonce and proof, backend kind/version, connector version, empty capabilities                                  |
+| `welcome`      | Server to connector, `handshake`                      | Server-issued generation, server signature, empty capabilities. Both sides take heartbeat timing from `protocol/limits.json` |
+| `ping`         | Server to connector, `server_control`                 | Current generation, bounded positive sequence, and frame MAC                                                                 |
+| `pong`         | Connector to server, `client_control`                 | Current generation, echoed sequence, and frame MAC                                                                           |
+| `error`        | Server to connector, challenge, handshake, or control | Enumerated code, generation and frame MAC only after negotiation                                                             |
+| `request`      | Server to connector, `server_control`                 | Current generation, request identifier, one `operation`, and frame MAC                                                       |
+| `cancel`       | Server to connector, `server_control`                 | Current generation, the request identifier to abandon, and frame MAC                                                         |
+| `reply`        | Connector to server, `client_control`                 | Current generation, the request identifier, one `result`, and frame MAC                                                      |
 
 A request names one operation: `list_accounts`, `list_mailboxes` with an account
 handle, `list_messages` with a mailbox handle, or `continue_list` and `close_list`
@@ -195,8 +195,7 @@ The internal listener accepts the WebSocket upgrade itself with tokio-tungstenit
 without an HTTP framework. It holds at most nine sockets, one active session plus
 twice the four pending authentications, so excess upgrades still receive a 503.
 The upgrade request must fit 8 KiB. Requests for another path receive 404, and a
-query, a missing or malformed `moz-extension` origin, or a subprotocol receives
-403. One five-second deadline starts when the TCP connection is accepted and covers
+query, a missing or malformed `moz-extension` origin, or a subprotocol receives 403. One five-second deadline starts when the TCP connection is accepted and covers
 the upgrade, the challenge, the 4 KiB authentication frame, and the credential
 lookup. A credential lookup that fails or outlasts the deadline closes with
 retryable `server_busy` instead of an authentication rejection. A connection lost without

@@ -28,17 +28,17 @@ docs/planning/     Active and completed staged plans
 
 Use these locations when adding files or moving existing code:
 
-| Material | Location |
-| --- | --- |
-| Deployed service recipe, filter, runtime code, configuration, and tests | `deploy/<service>/` |
-| Base Compose deployment and operator overlays | Repository root |
-| Test-only Compose overlays | Beside the acceptance driver that uses them |
-| Application sources | Their owning `server/`, `web/`, or `extension/` component |
-| Mail API compatibility probe, its fixtures, and its runner | `mailprobe/` |
-| Shared connector, status, and browser API schemas, limits, fixtures, and implementations | `protocol/` |
-| Protocol generation scripts and support modules | `protocol/generator/` |
-| Component-specific build scripts and packaging | The owning component's root |
-| Shared development commands and their support modules | `automation/<responsibility>/` |
+| Material                                                                                 | Location                                                  |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Deployed service recipe, filter, runtime code, configuration, and tests                  | `deploy/<service>/`                                       |
+| Base Compose deployment and operator overlays                                            | Repository root                                           |
+| Test-only Compose overlays                                                               | Beside the acceptance driver that uses them               |
+| Application sources                                                                      | Their owning `server/`, `web/`, or `extension/` component |
+| Mail API compatibility probe, its fixtures, and its runner                               | `mailprobe/`                                              |
+| Shared connector, status, and browser API schemas, limits, fixtures, and implementations | `protocol/`                                               |
+| Protocol generation scripts and support modules                                          | `protocol/generator/`                                     |
+| Component-specific build scripts and packaging                                           | The owning component's root                               |
+| Shared development commands and their support modules                                    | `automation/<responsibility>/`                            |
 
 Each deployed service owns one directory under `deploy/`: `raicho/`, `gateway/`,
 `thunderbird/`, and the operational `credentials/` wrapper. The directory holds
@@ -79,15 +79,15 @@ entry points by path. `automation/tooling/host.mk` and
 `automation/tooling/container.mk` hold the two modes. Keep Bash for substantive host/Docker orchestration.
 Do not add thin compatibility wrappers or restore a flat helper directory.
 
-| Responsibility | Package |
-| --- | --- |
-| Agent, naming, changelog, and pull request guards, and pull request status | `automation/repository/` |
-| Language linting, formatting, and type checking | `automation/quality/` |
-| Development tooling image, entrypoint, Compose files, Make modes, the target guide, deployment health, step logs, and cleanup | `automation/tooling/` |
-| Cross-component application build/test dispatch and coverage | `automation/build/` |
-| Versioning, changelogs, and release preparation | `automation/release/` |
-| Cross-service disposable deployment checks | `automation/acceptance/` |
-| Fixtures shared by automation tests | `automation/testing/` |
+| Responsibility                                                                                                                | Package                  |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| Agent, naming, changelog, and pull request guards, and pull request status                                                    | `automation/repository/` |
+| Language linting, formatting, and type checking                                                                               | `automation/quality/`    |
+| Development tooling image, entrypoint, Compose files, Make modes, the target guide, deployment health, step logs, and cleanup | `automation/tooling/`    |
+| Cross-component application build/test dispatch and coverage                                                                  | `automation/build/`      |
+| Versioning, changelogs, and release preparation                                                                               | `automation/release/`    |
+| Cross-service disposable deployment checks                                                                                    | `automation/acceptance/` |
+| Fixtures shared by automation tests                                                                                           | `automation/testing/`    |
 
 Cross-service acceptance drivers use `browsing/`, `connector/`, `credentials/`, and
 `runtime/` subpackages, each with its own `run.bash`. The browsing, connector, and credential runners

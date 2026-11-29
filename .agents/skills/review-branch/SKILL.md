@@ -112,9 +112,9 @@ scope creep. Sort by severity (blocker, major, minor, nit), then by file.
 Print one table, numbered `1..N` across all severities, so the user can answer
 by number ("fix 1 and 3, skip 2"):
 
-| # | Sev | File:Line | Problem | Fix |
-|---|-----|-----------|---------|-----|
-| 1 | blocker | `server/src/auth.rs:42` | expired token accepted | compare with `<=` |
+| #   | Sev     | File:Line               | Problem                | Fix               |
+| --- | ------- | ----------------------- | ---------------------- | ----------------- |
+| 1   | blocker | `server/src/auth.rs:42` | expired token accepted | compare with `<=` |
 
 - One finding per row. Problem and Fix are one short clause each. Escape `|`
   inside cells as `\|`.

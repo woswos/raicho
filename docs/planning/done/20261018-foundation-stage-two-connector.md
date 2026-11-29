@@ -200,119 +200,119 @@ for commit and continuation authorization. Proposed targets below become real
 with their corresponding slice, and run through Docker locally and in CI.
 
 - [x] Stage 1: Prove packaging and lifecycle.
-  Add the extension TypeScript project, deterministic XPI build, policy generation,
-  and a minimal test connection. Keep the initial test listener outside production.
-  Test clean installation, managed settings, nonroot/read-only startup, viewer-free
-  activation, idle behavior, restart, and an upgrade on a persistent test profile.
-  Quality gate: focused extension and policy tests, TypeScript checks, image build,
-  and a disposable lifecycle run. Review the installation/lifecycle evidence
-  before building the complete protocol toolchain.
-  Debrief (2026-10-18): added deterministic MV2 packaging, atomic managed policy,
-  and the isolated lifecycle fixture. Docker checks and the real 153.5.0 image
-  passed unattended install, 90-second idle, restart, and 0.1.0-to-0.1.1 upgrade
-  preserving the profile. Recorded the test listener's text-frame adapter and
-  observed Origin in [lifecycle evidence](#lifecycle-fixture-evidence).
-  Production transport, mail APIs, and the ten-minute acceptance remain later slices.
+      Add the extension TypeScript project, deterministic XPI build, policy generation,
+      and a minimal test connection. Keep the initial test listener outside production.
+      Test clean installation, managed settings, nonroot/read-only startup, viewer-free
+      activation, idle behavior, restart, and an upgrade on a persistent test profile.
+      Quality gate: focused extension and policy tests, TypeScript checks, image build,
+      and a disposable lifecycle run. Review the installation/lifecycle evidence
+      before building the complete protocol toolchain.
+      Debrief (2026-10-18): added deterministic MV2 packaging, atomic managed policy,
+      and the isolated lifecycle fixture. Docker checks and the real 153.5.0 image
+      passed unattended install, 90-second idle, restart, and 0.1.0-to-0.1.1 upgrade
+      preserving the profile. Recorded the test listener's text-frame adapter and
+      observed Origin in [lifecycle evidence](#lifecycle-fixture-evidence).
+      Production transport, mail APIs, and the ten-minute acceptance remain later slices.
 - [x] Stage 2: Run the mail API compatibility experiment.
-  Add the isolated GreenMail deployment and separate probe artifact. Test plain
-  text, HTML, selected identity, a small attachment, and draft rediscovery after
-  Thunderbird restart. Check reopen/edit/resave and duplicate behavior, including
-  the separately identified native UI interoperability check. Verify queued mail
-  remains in Thunderbird, immediate sends arrive once, invalid input and SMTP
-  failures are reported, and lost acknowledgments never trigger automatic resend.
-  Investigate SMTP acceptance followed by Sent-copy failure with fault injection.
-  Quality gate: containerized probe tests and a versioned compatibility matrix.
-  Review supported operations and limitations before dependent compose work.
-  Debrief (2026-10-18): isolated GreenMail, separate probe, source checks, and
-  native draft editing passed. Recorded optional send consent, empty successful
-  save/send results, duplicate background saves, changing numeric IDs, and
-  folder selection needed for unattended restart discovery. Injected rejection,
-  lost acknowledgments, and Sent-copy failure without automatic resend. Native
-  draft replacement works, but a standard programmatic replacement operation
-  remains unproven. Sent-copy failure returned API success, and uncertain sends
-  remain `unknown`. Evidence and limits are in the compatibility matrix.
+      Add the isolated GreenMail deployment and separate probe artifact. Test plain
+      text, HTML, selected identity, a small attachment, and draft rediscovery after
+      Thunderbird restart. Check reopen/edit/resave and duplicate behavior, including
+      the separately identified native UI interoperability check. Verify queued mail
+      remains in Thunderbird, immediate sends arrive once, invalid input and SMTP
+      failures are reported, and lost acknowledgments never trigger automatic resend.
+      Investigate SMTP acceptance followed by Sent-copy failure with fault injection.
+      Quality gate: containerized probe tests and a versioned compatibility matrix.
+      Review supported operations and limitations before dependent compose work.
+      Debrief (2026-10-18): isolated GreenMail, separate probe, source checks, and
+      native draft editing passed. Recorded optional send consent, empty successful
+      save/send results, duplicate background saves, changing numeric IDs, and
+      folder selection needed for unattended restart discovery. Injected rejection,
+      lost acknowledgments, and Sent-copy failure without automatic resend. Native
+      draft replacement works, but a standard programmatic replacement operation
+      remains unproven. Sent-copy failure returned API success, and uncertain sends
+      remain `unknown`. Evidence and limits are in the compatibility matrix.
 - [x] Stage 3: Define the minimal connector contract.
-  Add schemas, generated bindings, validators, and Docker generation commands.
-  Cover protocol/authentication negotiation, capabilities, generations, heartbeat,
-  and errors. Test valid and malformed messages, incompatible versions, limits,
-  and agreement between Rust and TypeScript. Keep fixture commands separate.
-  Quality gate: generation drift check, shared contract tests, Rust/TypeScript
-  checks, and production artifact inspection. Review the minimal wire contract.
-  Debrief (2026-10-18): added the shared schema/limits, generated Rust and
-  TypeScript bindings, offline/standalone validators, Docker generation and
-  drift checks, and 85 shared cases. Red/green regressions covered generation
-  guards and duplicate-key parsing. Rust tests, 97 extension tests, 71 repository
-  tests, generation drift, lint/format/type checks, packaging boundaries, and the
-  server Docker build stage passed. Runtime credential checks, registration,
-  generation fencing, and heartbeat timing remain later integration work.
+      Add schemas, generated bindings, validators, and Docker generation commands.
+      Cover protocol/authentication negotiation, capabilities, generations, heartbeat,
+      and errors. Test valid and malformed messages, incompatible versions, limits,
+      and agreement between Rust and TypeScript. Keep fixture commands separate.
+      Quality gate: generation drift check, shared contract tests, Rust/TypeScript
+      checks, and production artifact inspection. Review the minimal wire contract.
+      Debrief (2026-10-18): added the shared schema/limits, generated Rust and
+      TypeScript bindings, offline/standalone validators, Docker generation and
+      drift checks, and 85 shared cases. Red/green regressions covered generation
+      guards and duplicate-key parsing. Rust tests, 97 extension tests, 71 repository
+      tests, generation drift, lint/format/type checks, packaging boundaries, and the
+      server Docker build stage passed. Runtime credential checks, registration,
+      generation fencing, and heartbeat timing remain later integration work.
 - [x] Stage 4: Implement credential provisioning and persistence.
-  Add migrations and standalone SQL queries for backend and credential state.
-  Provide containerized setup, rotation, revocation, and recovery commands. Test
-  first install, existing database, lock contention, missing secrets, UID access,
-  interrupted rotation, mismatches, and rejection of revoked credentials after
-  restart. Verify the raw token is absent from SQLite and ordinary server mounts.
-  Quality gate: migration/credential tests, SQL lint/format checks, and a disposable
-  provisioning/rotation run. Review the operational recovery procedure.
-  Debrief (2026-10-18): added the backend/digest migration, offline credential
-  commands, private host-file setup, serialized rotation/recovery, and the
-  operational runbook. Explicit reactivation uses a fresh token after revocation
-  and preserves the revoked configuration. Red/green regressions covered
-  persistence, reactivation, and lock-file hardening. All 28 server tests,
-  86 repository tests, Clippy, language/SQL lint, formatting, and documentation
-  links passed. The disposable Docker run verified both rotation interruption
-  points, revocation across startup, interrupted-operation reactivation,
-  missing-secret recovery, UID access, mount isolation, and token exclusion from
-  SQLite and service logs. Its containers, volumes, networks, and host state were
-  removed. Live authentication remains Stage 5.
+      Add migrations and standalone SQL queries for backend and credential state.
+      Provide containerized setup, rotation, revocation, and recovery commands. Test
+      first install, existing database, lock contention, missing secrets, UID access,
+      interrupted rotation, mismatches, and rejection of revoked credentials after
+      restart. Verify the raw token is absent from SQLite and ordinary server mounts.
+      Quality gate: migration/credential tests, SQL lint/format checks, and a disposable
+      provisioning/rotation run. Review the operational recovery procedure.
+      Debrief (2026-10-18): added the backend/digest migration, offline credential
+      commands, private host-file setup, serialized rotation/recovery, and the
+      operational runbook. Explicit reactivation uses a fresh token after revocation
+      and preserves the revoked configuration. Red/green regressions covered
+      persistence, reactivation, and lock-file hardening. All 28 server tests,
+      86 repository tests, Clippy, language/SQL lint, formatting, and documentation
+      links passed. The disposable Docker run verified both rotation interruption
+      points, revocation across startup, interrupted-operation reactivation,
+      missing-secret recovery, UID access, mount isolation, and token exclusion from
+      SQLite and service logs. Its containers, volumes, networks, and host state were
+      removed. Live authentication remains Stage 5.
 - [x] Stage 5: Connect production services and diagnostics.
-  Add the internal Rust listener, fixed proxy, extension transport, and connection
-  status in the existing web diagnostics. Test authentication expiry/rejection,
-  malformed and oversized input, slow peers, bounded retries, duplicate sessions,
-  stale cleanup, and disconnect handling. Restart and recreate each service,
-  including a changed Raicho IP, and interrupt the network. Retain the real-IP
-  administration isolation check with administration enabled. Verify proxy route
-  restrictions and absence of the connector on the browser HTTP listener.
-  Quality gate: focused server/extension/web tests and disposable recovery and
-  isolation runs. Review actual connection evidence and diagnostic behavior.
-  Debrief (2026-10-18): added the bounded internal Rust listener, fixed nonroot
-  Nginx proxy, production extension 0.2.0, and browser connection diagnostics.
-  Provisioning now verifies an authenticated heartbeat before deleting the previous
-  credential file. The lifecycle probe is a separate artifact. Red/green tests
-  covered diagnostics, transport/packaging, authentication, slow peers, and native
-  WebSocket control frames. All 48 server tests, 8 protocol/generator tests,
-  124 extension/lifecycle tests, 17 browser tests, and 93 repository tests passed,
-  along with lint, formatting, type checks, protocol generation drift, and links.
-  The final production Docker run passed all service restart/recreation cases,
-  network interruption, changed server IP without proxy recreation, invalid-token
-  rejection without displacement, real-IP administrative isolation, and secret
-  exclusion. The credential regression and separate lifecycle run also passed.
-  Disposable resources were removed. An earlier run reported an unclassified
-  rejection and another failed network recovery. Valid native Ping/Pong rejection
-  was reproduced in source tests and corrected, but those earlier failures lacked
-  enough evidence to establish their cause. Neither recurred in the final suites.
-  Managed policy reload requires Thunderbird restart. CI acceptance remains Stage 6.
+      Add the internal Rust listener, fixed proxy, extension transport, and connection
+      status in the existing web diagnostics. Test authentication expiry/rejection,
+      malformed and oversized input, slow peers, bounded retries, duplicate sessions,
+      stale cleanup, and disconnect handling. Restart and recreate each service,
+      including a changed Raicho IP, and interrupt the network. Retain the real-IP
+      administration isolation check with administration enabled. Verify proxy route
+      restrictions and absence of the connector on the browser HTTP listener.
+      Quality gate: focused server/extension/web tests and disposable recovery and
+      isolation runs. Review actual connection evidence and diagnostic behavior.
+      Debrief (2026-10-18): added the bounded internal Rust listener, fixed nonroot
+      Nginx proxy, production extension 0.2.0, and browser connection diagnostics.
+      Provisioning now verifies an authenticated heartbeat before deleting the previous
+      credential file. The lifecycle probe is a separate artifact. Red/green tests
+      covered diagnostics, transport/packaging, authentication, slow peers, and native
+      WebSocket control frames. All 48 server tests, 8 protocol/generator tests,
+      124 extension/lifecycle tests, 17 browser tests, and 93 repository tests passed,
+      along with lint, formatting, type checks, protocol generation drift, and links.
+      The final production Docker run passed all service restart/recreation cases,
+      network interruption, changed server IP without proxy recreation, invalid-token
+      rejection without displacement, real-IP administrative isolation, and secret
+      exclusion. The credential regression and separate lifecycle run also passed.
+      Disposable resources were removed. An earlier run reported an unclassified
+      rejection and another failed network recovery. Valid native Ping/Pong rejection
+      was reproduced in source tests and corrected, but those earlier failures lacked
+      enough evidence to establish their cause. Neither recurred in the final suites.
+      Managed policy reload requires Thunderbird restart. CI acceptance remains Stage 6.
 - [x] Stage 6: Integrate CI and record acceptance evidence.
-  Extend the existing Docker source and runtime jobs using the same local commands.
-  Include a ten-minute idle test, production-XPI inspection, and checks that logs,
-  diagnostics, and SQLite contain neither mail content nor raw credentials.
-  Update architecture, runtime, build, CI, operations, coding/tool pins, and ADRs
-  only where behavior changes. Link this plan from the foundation plan and record
-  its Stage 2 debrief. Quality gate: the complete applicable Docker suite below,
-  the compatibility matrix, and manual native-draft evidence. Review remaining
-  limitations before marking foundation Stage 2 complete and moving this plan to
-  `done/`. The parent foundation plan remains active for later stages.
-  Debrief (2026-10-18): added dedicated connector and compatibility CI jobs,
-  mail-probe source coverage, and credential Compose validation. The production
-  XPI passed inspection, then one generation remained connected for 600 seconds
-  with heartbeat count advancing from 1 to 41. Service restart/recreation,
-  network interruption, changed-IP DNS refresh, administrative isolation, and
-  token/mail-canary exclusion from logs, diagnostics, and SQLite all passed.
-  The credential, separate lifecycle, unattended mail, and basic runtime suites
-  passed and removed their disposable resources. Full source/build/tooling checks,
-  107 repository tests, 26 supervisor/policy tests, and formatting passed.
-  Reviewed the earlier native consent, draft-editing, and send-fault evidence
-  separately from unattended checks. Recorded the accepted connector decision
-  and remaining compose gates. No hosted CI run or publication is claimed.
+      Extend the existing Docker source and runtime jobs using the same local commands.
+      Include a ten-minute idle test, production-XPI inspection, and checks that logs,
+      diagnostics, and SQLite contain neither mail content nor raw credentials.
+      Update architecture, runtime, build, CI, operations, coding/tool pins, and ADRs
+      only where behavior changes. Link this plan from the foundation plan and record
+      its Stage 2 debrief. Quality gate: the complete applicable Docker suite below,
+      the compatibility matrix, and manual native-draft evidence. Review remaining
+      limitations before marking foundation Stage 2 complete and moving this plan to
+      `done/`. The parent foundation plan remains active for later stages.
+      Debrief (2026-10-18): added dedicated connector and compatibility CI jobs,
+      mail-probe source coverage, and credential Compose validation. The production
+      XPI passed inspection, then one generation remained connected for 600 seconds
+      with heartbeat count advancing from 1 to 41. Service restart/recreation,
+      network interruption, changed-IP DNS refresh, administrative isolation, and
+      token/mail-canary exclusion from logs, diagnostics, and SQLite all passed.
+      The credential, separate lifecycle, unattended mail, and basic runtime suites
+      passed and removed their disposable resources. Full source/build/tooling checks,
+      107 repository tests, 26 supervisor/policy tests, and formatting passed.
+      Reviewed the earlier native consent, draft-editing, and send-fault evidence
+      separately from unattended checks. Recorded the accepted connector decision
+      and remaining compose gates. No hosted CI run or publication is claimed.
 
 ## Validation
 
@@ -348,14 +348,14 @@ image on an isolated internal network with its own profile and generated token,
 without host ports or a desktop viewer. On 2026-10-18, Linux amd64 with
 Thunderbird 153.5.0 ESR, UID/GID 10001, and a read-only root observed:
 
-| Check | Observed result |
-| --- | --- |
-| Clean permanent installation | Unsigned extension 0.1.0 connected and sent two heartbeats over 20 seconds. |
+| Check                               | Observed result                                                                                                                                           |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clean permanent installation        | Unsigned extension 0.1.0 connected and sent two heartbeats over 20 seconds.                                                                               |
 | Managed settings and policy symlink | Authentication used the runtime token. Policy path, mode 0600, directory mode 0700, force installation, and disabled automatic updates passed inspection. |
-| Persistent background idle | Nine heartbeats over 90 seconds, with one background session and one connection. |
-| Container restart | A new background session connected with version 0.1.0. The profile marker remained. |
-| Image upgrade on the same profile | Version 0.1.1 connected with a new background session. The profile marker remained. |
-| Origin | `moz-extension://<profile-specific UUID>`, unchanged across restart and upgrade. |
+| Persistent background idle          | Nine heartbeats over 90 seconds, with one background session and one connection.                                                                          |
+| Container restart                   | A new background session connected with version 0.1.0. The profile marker remained.                                                                       |
+| Image upgrade on the same profile   | Version 0.1.1 connected with a new background session. The profile marker remained.                                                                       |
+| Origin                              | `moz-extension://<profile-specific UUID>`, unchanged across restart and upgrade.                                                                          |
 
 The first real-image run showed that websockify rejects text frames. The fixture
 listener then adapted text frames to its pinned decoder. Production transport
@@ -377,16 +377,16 @@ earlier local artifacts. The implementation PR's CI repeated unattended acceptan
 against the product-aligned builds. Explicit lifecycle upgrade versions remained
 test overrides.
 
-| Check | Local result |
-| --- | --- |
-| Source and generated contract | Lint, formatting, type checks, protocol drift, tooling fixtures, application builds, and Rust/browser/production/lifecycle/mail probe tests passed. |
-| Repository and acceptance regressions | 107 tests passed, including idle session changes/stalls, token/mail leakage, archive boundaries, CI coverage/labels, and cleanup on termination. |
-| Thunderbird supervision and policy | 26 tests passed. |
-| Basic runtime | Unconfigured startup, HTTP routing, SQLite/profile persistence across recreation, real-IP administrative isolation, listener closure, and readiness with Thunderbird stopped passed. |
-| Production connector | One generation remained connected for 600 seconds, heartbeat count 1 to 41. Invalid-token/mail-payload rejection preserved the active session. Restart/recreation of every service, network interruption, changed Raicho IP without proxy recreation, browser-route isolation, and real-IP administrative isolation passed. Logs, diagnostics, and SQLite retained neither raw token nor mail canaries. |
-| Credential operations | Provisioning, persistence, rotation interruption at both publication points, revocation/restart rejection, explicit reactivation, file access, and token exclusion passed. |
-| Separate lifecycle fixture | 20 fixture tests and unattended 0.1.0 installation, 90-second same-session idle, restart, and 0.1.1 upgrade preserving the profile passed. |
-| Unattended mail experiment | 51 fixture tests, draft/identity/attachment checks, and rediscovery after restart passed. Native and delivery-dependent phases reported `not_run`. |
+| Check                                 | Local result                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Source and generated contract         | Lint, formatting, type checks, protocol drift, tooling fixtures, application builds, and Rust/browser/production/lifecycle/mail probe tests passed.                                                                                                                                                                                                                                                     |
+| Repository and acceptance regressions | 107 tests passed, including idle session changes/stalls, token/mail leakage, archive boundaries, CI coverage/labels, and cleanup on termination.                                                                                                                                                                                                                                                        |
+| Thunderbird supervision and policy    | 26 tests passed.                                                                                                                                                                                                                                                                                                                                                                                        |
+| Basic runtime                         | Unconfigured startup, HTTP routing, SQLite/profile persistence across recreation, real-IP administrative isolation, listener closure, and readiness with Thunderbird stopped passed.                                                                                                                                                                                                                    |
+| Production connector                  | One generation remained connected for 600 seconds, heartbeat count 1 to 41. Invalid-token/mail-payload rejection preserved the active session. Restart/recreation of every service, network interruption, changed Raicho IP without proxy recreation, browser-route isolation, and real-IP administrative isolation passed. Logs, diagnostics, and SQLite retained neither raw token nor mail canaries. |
+| Credential operations                 | Provisioning, persistence, rotation interruption at both publication points, revocation/restart rejection, explicit reactivation, file access, and token exclusion passed.                                                                                                                                                                                                                              |
+| Separate lifecycle fixture            | 20 fixture tests and unattended 0.1.0 installation, 90-second same-session idle, restart, and 0.1.1 upgrade preserving the profile passed.                                                                                                                                                                                                                                                              |
+| Unattended mail experiment            | 51 fixture tests, draft/identity/attachment checks, and rediscovery after restart passed. Native and delivery-dependent phases reported `not_run`.                                                                                                                                                                                                                                                      |
 
 Stage 5 had an unclassified rejection and a failed network recovery attempt.
 Native WebSocket Ping/Pong rejection was independently reproduced and fixed,
