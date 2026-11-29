@@ -357,7 +357,7 @@ test('more removals than the adapter remembers end the open message lists', asyn
   assert.ok(api.aborted.includes('list-3'));
 });
 
-test('a reset while Thunderbird lists accounts issues no handles for the new session', async () => {
+test('only a reset while Thunderbird lists accounts drops the listing', async () => {
   const api = thunderbird();
   const adapter = createMailAdapter(api);
   const release = gate(api.accounts, 'list');
@@ -365,6 +365,15 @@ test('a reset while Thunderbird lists accounts issues no handles for the new ses
   adapter.reset();
   release();
   assert.deepEqual(await waiting, { kind: 'error', code: 'failed' });
+
+  const releaseAgain = gate(api.accounts, 'list');
+  const listing = adapter.execute({ name: 'list_accounts' });
+  await api.messages.onDeleted.fire({
+    id: null,
+    messages: Array.from({ length: 20001 }, (_, index) => header(index + 1)),
+  });
+  releaseAgain();
+  assert.equal((await listing).kind, 'accounts');
 });
 
 test('opening more lists than the limit closes the oldest', async () => {
