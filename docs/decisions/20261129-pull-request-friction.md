@@ -76,6 +76,9 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
 - `prepare-branch-merge` stops to ask when a round's findings do not shrink,
   when the same code needs a third fix, or when a reviewer repeats a declined
   finding, instead of after five rounds.
+- Before any external review, `prepare-branch-merge` loops `review-branch` in a
+  fresh context, once CI passes, until a run reports nothing above nit. Its
+  findings count as a trusted reviewer's under the review findings rule.
 - `make pr-status PR=N` prints a pull request's merge readiness from read-only
   `gh` queries on the host.
 - The architecture reference keeps its current state and status as

@@ -96,8 +96,9 @@ this rule.
 
 - **Validate first.** Check each finding against the code at the pull request
   head, and reproduce it when that is cheap.
-- **Act without asking** only on findings from repository collaborators or the
-  configured review bots (CodeRabbit and Kilo), when the finding holds and has
+- **Act without asking** only on findings from repository collaborators, the
+  configured review bots (CodeRabbit and Kilo), or `review-branch` run in a
+  fresh context by `prepare-branch-merge`, when the finding holds and has
   one clear fix within the pull request's scope, or when it does not hold for a
   concrete reason. Add the fix as a new commit, with a red/green check where a
   test applies. Run the application tests and repository checks that cover it,

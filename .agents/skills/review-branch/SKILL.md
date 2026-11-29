@@ -7,7 +7,9 @@ description: 'Review the current branch against its pull request base (main when
 
 Review the current branch against its pull request base by fanning out
 parallel reviewers, one per dimension, then merging their findings. This skill
-reports only. It edits nothing and posts nothing unless the user asks.
+reports only. It edits nothing and posts nothing unless the user asks. When
+`prepare-branch-merge` starts it in a fresh context, it returns the table from
+Step 3 and Step 4 and stops. The caller triages the rows.
 
 ## Step 1: scope the diff
 

@@ -1,6 +1,6 @@
 ---
 name: prepare-branch-merge
-description: 'Get a Raicho pull request ready to merge, then loop on CodeRabbit and Kilo reviews until both pass and CI passes. Rebases the branch onto its updated base, refreshes the description, marks the draft ready, and watches CI. Once CI passes, it checks the design, requests a CodeRabbit full review, waits for Kilo''s automatic review of the head, and fixes validated findings. It asks only when unsure and never merges. Trigger when the user says "prepare branch merge", "get PR #N ready to merge", "release the next PR", "loop until CodeRabbit approves", "loop until the reviewers approve", or "watch CI until it passes".'
+description: 'Get a Raicho pull request ready to merge. Rebases the branch onto its updated base and watches CI. Once CI passes, it loops review-branch in a fresh context until only nits remain, then refreshes the description, marks the draft ready, and loops on CodeRabbit and Kilo reviews until both pass and CI passes. It checks the design, requests CodeRabbit full reviews, waits for Kilo''s automatic review of the head, and fixes validated findings. It asks only when unsure and never merges. Trigger when the user says "prepare branch merge", "get PR #N ready to merge", "release the next PR", "loop until CodeRabbit approves", "loop until the reviewers approve", or "watch CI until it passes".'
 ---
 
 # Prepare branch merge
@@ -10,8 +10,9 @@ request number. Without one, use the current branch's pull request. This skill
 never merges, never enables auto-merge, and never force-pushes without a lease.
 
 The maintainer invoking this skill authorizes, for that pull request only, the
-steps it documents: the leased push of a rebase, pushes of approved and
-validated fixes, `gh pr ready`, and the `@coderabbitai full review` requests.
+steps it documents: the leased push of a rebase, `review-branch` runs in fresh
+contexts, pushes of approved and validated fixes, `gh pr ready`, and the
+`@coderabbitai full review` requests.
 It does not authorize reruns, other bot commands, or deployments.
 
 Rules for every step:
@@ -95,7 +96,55 @@ If a permission check blocks the push, give the user the same command as
 `git -C <clone> push …` with the full rebuilt SHA in place of `rebuilt`, and
 wait until they report that it ran. Confirm the new head with `gh pr view`.
 
-## Step 3: refresh the description
+## Step 3: watch CI
+
+```bash
+HEAD_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
+timeout 60 gh run list --branch "$HEAD" --json databaseId,workflowName,status,conclusion,headSha
+```
+
+For each run on `HEAD_SHA`, wait in the background until its `status` is
+`completed`, then read `gh run view <id> --json conclusion,jobs`. Runs that a
+newer run cancelled are normal. On a failure, read
+`gh run view <id> --log-failed`, compare its signature with recent runs on
+`main` as [failure triage](../../../docs/reference/ci-cd.md#failure-triage)
+describes, and propose a fix for approval. Then apply it as
+[applying fixes](#applying-fixes) describes and watch CI again on the new
+head. Propose any rerun as an exact command and wait for an explicit go.
+
+Go on only when every run on `HEAD_SHA` has passed. A draft runs a reduced
+set of jobs, and marking it ready starts the full set.
+
+For a snapshot at any point, run `make pr-status PR="$PR"` in the clone. It
+prints the head, ahead and behind, merge state, the latest run of each job,
+unresolved threads, and the latest CodeRabbit and Kilo verdicts in one
+read-only call. The waits below keep their own loops, because they poll for a
+change.
+
+## Step 4: internal review loop
+
+Run the repository's own review before any external reviewer, once CI has
+passed on the head. Each round:
+
+1. Start `review-branch` in a fresh context: a new subagent or a new session
+   with no history of this pull request's work. Give it only the pull request
+   number, the base ref, and the clone path. When no fresh context can be
+   started, ask the user to run it in a new session and paste back its table.
+2. Triage its blocker, major, and minor rows as [findings](#findings) describes.
+   Its findings count as a trusted reviewer's under
+   [review findings](../../../docs/contributing/workflow.md#review-findings).
+   Park the ones that need approval and ask them together at the end of the
+   round.
+3. Apply the round's fixes in one push as [applying fixes](#applying-fixes)
+   describes, then return to Step 3 for CI on the new head.
+
+Leave the loop when a run on the current head reports nothing above nit. Keep
+the nits for the report. Skip a run only when the head has not changed since
+the last one. The [stop triggers](#stop-triggers) apply here too. Kilo may
+review a push of a ready pull request during this loop. Leave its findings for
+Step 7.
+
+## Step 5: refresh the description
 
 Compare `pr-body.md` with the final commits and with the checks that actually
 ran on them. Fix stale statements about the base, the rebuild, later commits,
@@ -110,39 +159,16 @@ Apply the result with `gh pr edit "$PR" --body-file ../pr-body.md`. A body edit
 reruns only the pull request guard, so batch edits rather than make many small
 ones.
 
-## Step 4: mark ready
+## Step 6: mark ready
 
 ```bash
 timeout 60 gh pr ready "$PR"   # only for a draft
 ```
 
-## Step 5: watch CI
+## Step 7: external review loop
 
-```bash
-HEAD_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
-timeout 60 gh run list --branch "$HEAD" --json databaseId,workflowName,status,conclusion,headSha
-```
-
-For each run on `HEAD_SHA`, wait in the background until its `status` is
-`completed`, then read `gh run view <id> --json conclusion,jobs`. Runs that a
-newer run cancelled are normal. On a failure, read
-`gh run view <id> --log-failed`, compare its signature with recent runs on
-`main` as [failure triage](../../../docs/reference/ci-cd.md#failure-triage)
-describes, and propose a fix for approval. Then follow the fix steps in Step 6
-and watch CI again on the new head. Propose any rerun as an exact command and
-wait for an explicit go.
-
-Go on to Step 6 only when every run on `HEAD_SHA` has passed.
-
-For a snapshot at any point, run `make pr-status PR="$PR"` in the clone. It
-prints the head, ahead and behind, merge state, the latest run of each job,
-unresolved threads, and the latest CodeRabbit and Kilo verdicts in one
-read-only call. The waits below keep their own loops, because they poll for a
-change.
-
-## Step 6: review loop
-
-Each round reviews the current head with two reviewers. The skill requests
+Wait for CI on the head as Step 3 describes. Each round reviews the current
+head with two reviewers. The skill requests
 CodeRabbit, and Kilo reviews every push on its own. Run both waits below in the
 background at the same time. A round ends when both have reported on the
 current head.
@@ -292,7 +318,35 @@ CodeRabbit and Kilo allowance. Collect the round's fixes and the documentation
 edits that replies call for into that one push. After CodeRabbit approves,
 push only for a failing check or a correctness or security defect.
 
-To apply the fixes:
+### Stop triggers
+
+Stop and ask the user when any reviewer repeats a declined finding, when a
+round's findings do not shrink in count or severity compared with the round
+before, or when the same code needs a third fix. Otherwise keep looping.
+
+
+## Step 8: report
+
+```bash
+make pr-status PR="$PR"
+```
+
+Report from its output the CodeRabbit verdict, the nits left by the last
+`review-branch` run, Kilo's status line for the head, each CI job's
+result, the latest design-check verdict, the merge state, and anything left
+open. Do not merge.
+
+End with "Process notes": friction that repeated during this run, such as the
+same workaround, wait, question, or correction, with counts, the suspected
+cause, and a proposed change, as
+[process improvements](../../../docs/contributing/workflow.md#process-improvements)
+describes. Check `gh issue list --label process --state all` first and point at
+a matching issue rather than repeat it. Raise each proposal at the end of a
+round, not mid-round, and open an issue only on the user's yes.
+
+## Applying fixes
+
+Both loops apply a round's fixes the same way:
 
 1. In the clone, confirm that nobody pushed after triage. `HEAD_SHA` is the
    head commit the findings were triaged on. Set it as a literal value and do
@@ -322,30 +376,9 @@ To apply the fixes:
    inline thread from either reviewer with
    `gh api repos/$REPO/pulls/$PR/comments/<id>/replies -F body=@../reply.md`.
    Name the fixing commit, or give the decline reason.
-4. Refresh the description when the commits or validation changed (Step 3).
-5. Return to Step 5. Kilo reviews the new head on its own. Once CI passes,
-   return to the start of this step for the design check and the next
-   CodeRabbit full review. Put the replies to CodeRabbit's outside-diff and
-   nitpick items in that request.
+4. Refresh the description when the commits or validation changed (Step 5).
+5. Return to Step 3 for CI on the new head, then to the loop the fixes came
+   from. In Step 7, Kilo reviews the new head on its own, and the next round
+   starts with the design check and a CodeRabbit full review. Put the replies
+   to CodeRabbit's outside-diff and nitpick items in that request.
 
-Stop and ask the user when either reviewer repeats a declined finding, when a
-round's findings do not shrink in count or severity compared with the round
-before, or when the same code needs a third fix. Otherwise keep looping.
-
-## Step 7: report
-
-```bash
-make pr-status PR="$PR"
-```
-
-Report from its output the CodeRabbit verdict, Kilo's status line for the head, each CI job's
-result, the latest design-check verdict, the merge state, and anything left
-open. Do not merge.
-
-End with "Process notes": friction that repeated during this run, such as the
-same workaround, wait, question, or correction, with counts, the suspected
-cause, and a proposed change, as
-[process improvements](../../../docs/contributing/workflow.md#process-improvements)
-describes. Check `gh issue list --label process --state all` first and point at
-a matching issue rather than repeat it. Raise each proposal at the end of a
-round, not mid-round, and open an issue only on the user's yes.
