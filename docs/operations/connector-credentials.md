@@ -142,8 +142,8 @@ The extension stops reconnecting only after an authenticated `session_replaced`
 error, which means another connector with the same token connected after it. The
 [contract](../reference/connector-contract.md#frame-authentication) describes the
 retry rules. The stopped connector stays idle until Thunderbird restarts, and the
-diagnostics page reports the newer connection. Stop the other Thunderbird
-instance, then restart this one with the credentials override:
+browser client's connection status reports the newer connection. Stop the other
+Thunderbird instance, then restart this one with the credentials override:
 
 ```bash
 docker compose -f compose.yaml -f compose.credentials.yaml restart thunderbird
