@@ -277,7 +277,8 @@ Thunderbird's own
 [synchronization](mail-api-compatibility.md#synchronization-and-folder-discovery)
 decides which messages and folders a list can contain. A request cancelled before
 sealing of its reply starts sends no reply, and neither does one whose connection
-ends first. Either closes any cursor its result opened. A reset during
+ends first. Either closes any cursor its result opened, as does a reply that
+fails to seal or send. A reset during
 `accounts.list` answers `failed` instead of issuing handles for the new session.
 
 ## Versioning

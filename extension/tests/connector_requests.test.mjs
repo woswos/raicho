@@ -20,14 +20,21 @@ async function connected() {
   return { fixture, socket };
 }
 
-// A frame that must not be sent has no event to await, so this waits out several WebCrypto operations.
-async function settled() {
-  await setTimeout(100);
-}
-
 async function opened(socket, index) {
   await until(() => socket.sent.length > index, `frame ${String(index)} was never sent`);
   return socket.server.open(JSON.stringify(socket.sent[index]), 'client_control', generation);
+}
+
+// Frames leave in queue order, so once this pong is sent, nothing queued before it is pending.
+async function sentBefore(socket, index, sequence) {
+  await socket.receiveSealed({ ...ping, sequence });
+  assert.equal((await opened(socket, index)).type, 'pong');
+  assert.equal(socket.sent.length, index + 1);
+}
+
+async function closed(fixture, index, cursor) {
+  await until(() => fixture.requests.length > index, 'the cursor was never closed');
+  assert.deepEqual(fixture.requests[index].operation, { name: 'close_list', cursor });
 }
 
 test('a request is answered with a sealed reply while heartbeat continues', async () => {
@@ -68,8 +75,7 @@ test('a cancelled request sends no reply and a new session resets the adapter', 
   await socket.receiveSealed(request(3));
   await socket.receiveSealed({ type: 'cancel', protocol_version: 2, generation, request_id: 3 });
   fixture.requests[0].resolve({ kind: 'closed' });
-  await settled();
-  assert.equal(socket.sent.length, 1);
+  await sentBefore(socket, 1, 1);
   socket.close();
   fixture.fireTimer(1000);
   await fixture.sockets[1].handshake();
@@ -82,9 +88,8 @@ test('a cancelled list closes the cursor that no reply carries', async () => {
   await socket.receiveSealed(request(5, { name: 'list_messages', mailbox: 'A'.repeat(22) }));
   await socket.receiveSealed({ type: 'cancel', protocol_version: 2, generation, request_id: 5 });
   fixture.requests[0].resolve({ kind: 'messages', messages: [], cursor: 'B'.repeat(22) });
-  await settled();
-  assert.deepEqual(fixture.requests[1].operation, { name: 'close_list', cursor: 'B'.repeat(22) });
-  assert.equal(socket.sent.length, 1);
+  await closed(fixture, 1, 'B'.repeat(22));
+  await sentBefore(socket, 1, 1);
   fixture.stop();
 });
 
@@ -108,12 +113,11 @@ test('a cancel that reaches a queued reply drops it and closes its cursor', asyn
     await socket.receiveSealed({ type: 'cancel', protocol_version: 2, generation, request_id: 9 });
     release();
     assert.equal((await opened(socket, 1)).request_id, 8);
-    await settled();
   } finally {
     webcrypto.subtle.sign = sign;
   }
-  assert.equal(socket.sent.length, 2);
-  assert.deepEqual(fixture.requests[2].operation, { name: 'close_list', cursor: 'B'.repeat(22) });
+  await closed(fixture, 2, 'B'.repeat(22));
+  await sentBefore(socket, 2, 1);
   fixture.stop();
 });
 
@@ -143,12 +147,21 @@ test('a cancel behind a ping reaches a reply queued before the pong', async () =
     await handled;
     assert.equal((await opened(socket, 1)).request_id, 10);
     assert.equal((await opened(socket, 2)).type, 'pong');
-    await settled();
   } finally {
     webcrypto.subtle.sign = sign;
   }
-  assert.equal(socket.sent.length, 3);
-  assert.deepEqual(fixture.requests[2].operation, { name: 'close_list', cursor: 'C'.repeat(22) });
+  await closed(fixture, 2, 'C'.repeat(22));
+  await sentBefore(socket, 3, 2);
+  fixture.stop();
+});
+
+test('a list reply that fails to send closes its cursor', async () => {
+  const { fixture, socket } = await connected();
+  await socket.receiveSealed(request(12, { name: 'list_messages', mailbox: 'A'.repeat(22) }));
+  socket.bufferedAmount = 65537;
+  fixture.requests[0].resolve({ kind: 'messages', messages: [], cursor: 'D'.repeat(22) });
+  await closed(fixture, 1, 'D'.repeat(22));
+  assert.equal(socket.readyState, 3);
   fixture.stop();
 });
 
@@ -175,7 +188,8 @@ test('a reply for a closed connection is dropped', async () => {
   await socket.receiveSealed(request(4));
   socket.close();
   fixture.requests[0].resolve({ kind: 'closed' });
-  await settled();
+  // No authenticated frame can follow the close, so this waits out several WebCrypto operations.
+  await setTimeout(100);
   assert.equal(socket.sent.length, 1);
   fixture.stop();
 });

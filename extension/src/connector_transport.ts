@@ -105,6 +105,7 @@ export function startConnectorTransport(
           try {
             send(await session.seal(message));
           } catch {
+            discard();
             if (active()) {
               console.warn('Raicho connector could not reply to the server and will reconnect.');
               retry();
