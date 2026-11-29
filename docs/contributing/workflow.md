@@ -96,12 +96,15 @@ Non-trivial changes use two pull requests:
 2. Open a separate implementation PR. Its description names the merged plan:
    `Design: docs/planning/active/YYYYMMDD-slug.md`.
 
-Before asking for review of a draft implementation PR with a `Design:` line,
-run `verify-against-design` against its current head. Rerun it after later
-pushes. The check is read-only and needs no approval. Run it in a fresh context
+Before each review request on an implementation PR with a `Design:` line, run
+`verify-against-design` against its current head. Skip the rerun when every
+commit since the last verdict changes only documentation or tests, and keep
+that verdict. The check is read-only and needs no approval. Run it in a fresh context
 without the implementation history, such as a new session or a subagent. When
 the agent cannot start one, ask the user to run it in a new session. Record the
-verdict and any gaps in the PR's Validation section.
+latest verdict and its gaps in the PR's Validation section in place of any
+earlier verdict. The [friction decision](../decisions/20261129-pull-request-friction.md)
+records this cadence.
 
 An implementation PR without a relevant design can add an ADR and reference it
 with `Decision: docs/decisions/YYYYMMDD-slug.md`. Every PR is an implementation
