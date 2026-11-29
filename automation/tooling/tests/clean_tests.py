@@ -3,6 +3,8 @@ import unittest
 from automation.testing.docker_mock import Response
 from automation.tooling.tests.cleanup_fixture import PROJECT_FILTER, PROJECT_FORMAT, CleanupFixture
 
+MARKER_FILTER = 'label=raicho.acceptance'
+
 
 class CleanTests(CleanupFixture):
     def clean(self, *responses):
@@ -33,68 +35,43 @@ class CleanTests(CleanupFixture):
             with self.subTest(path=path):
                 self.assertTrue(path.exists())
 
-    def test_removes_only_disposable_acceptance_projects(self):
+    def test_removes_only_projects_that_acceptance_runners_marked(self):
         commands, result = self.clean(
             Response(
-                ('container', 'ls', '--format', PROJECT_FORMAT),
-                output='raicho\nraicho-runtime-20261026120000-123\n\n',
+                ('volume', 'ls', '--filter', MARKER_FILTER, '--format', PROJECT_FORMAT),
+                output='raicho-runtime-20261026120000-123\nraicho-connector-browsing-20261026120000-5\n\n',
             ),
             Response(
-                ('volume', 'ls', '--format', PROJECT_FORMAT),
-                output='raicho\nraicho-mail-test\nraicho-connector-20261026120000-4\n'
-                'raicho-connector-browsing-20261026120000-5\nraicho-tools-local\n',
-            ),
-            Response(
-                ('network', 'ls', '--format', PROJECT_FORMAT),
-                output='raicho-ci-123-1\n',
-            ),
-            Response(
-                (
-                    'container',
-                    '--quiet',
-                    f'{PROJECT_FILTER}raicho-runtime-20261026120000-123',
-                ),
+                ('container', '--quiet', f'{PROJECT_FILTER}raicho-runtime-20261026120000-123'),
                 output='runtime-container\n',
             ),
             Response(
-                (
-                    'volume',
-                    '--quiet',
-                    f'{PROJECT_FILTER}raicho-connector-20261026120000-4',
-                ),
-                output='connector-volume\n',
+                ('volume', '--quiet', f'{PROJECT_FILTER}raicho-connector-browsing-20261026120000-5'),
+                output='browsing-volume\nbrowsing-marker\n',
             ),
             Response(
-                (
-                    'volume',
-                    '--quiet',
-                    f'{PROJECT_FILTER}raicho-connector-browsing-20261026120000-5',
-                ),
-                output='browsing-volume\n',
-            ),
-            Response(
-                ('network', '--quiet', f'{PROJECT_FILTER}raicho-ci-123-1'),
-                output='ci-network\n',
+                ('network', '--quiet', f'{PROJECT_FILTER}raicho-connector-browsing-20261026120000-5'),
+                output='browsing-network\n',
             ),
             Response(('container', 'inspect', 'runtime-container'), output='false runtime-container\n'),
         )
+        listings = [command for command in commands if PROJECT_FORMAT in command]
+        self.assertEqual(listings, [['volume', 'ls', '--filter', MARKER_FILTER, '--format', PROJECT_FORMAT]])
         self.assertIn(['container', 'stop', 'runtime-container'], commands)
         self.assertIn(['container', 'rm', 'runtime-container'], commands)
-        self.assertIn(['volume', 'rm', 'connector-volume'], commands)
-        self.assertIn(['volume', 'rm', 'browsing-volume'], commands)
-        self.assertIn(['network', 'rm', 'ci-network'], commands)
+        self.assertIn(['volume', 'rm', 'browsing-volume', 'browsing-marker'], commands)
+        self.assertIn(['network', 'rm', 'browsing-network'], commands)
         self.assertEqual(
             sorted(line for line in result.stdout.splitlines() if line.startswith('Removed the ')),
             [
                 'Removed the containers of raicho-runtime-20261026120000-123',
-                'Removed the networks of raicho-ci-123-1',
-                'Removed the volumes of raicho-connector-20261026120000-4',
+                'Removed the networks of raicho-connector-browsing-20261026120000-5',
                 'Removed the volumes of raicho-connector-browsing-20261026120000-5',
             ],
         )
 
     def test_a_failed_docker_listing_fails_the_clean(self):
-        for words in (('volume', 'ls', '--format'), ('image', 'ls')):
+        for words in (('volume', 'ls', '--filter', MARKER_FILTER), ('image', 'ls')):
             with self.subTest(words=words):
                 _, result = self.run_script('clean.bash', Response(words, status=1), status=1)
                 self.assertNotIn('Clean finished', result.stdout)

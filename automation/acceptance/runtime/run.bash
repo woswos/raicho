@@ -22,7 +22,9 @@ cleanup() {
     if ((RESULT != 0)); then
         docker compose logs --no-color || true
     fi
-    if ! docker compose down --volumes --remove-orphans; then
+    if docker compose down --volumes --remove-orphans; then
+        unmark_project "${COMPOSE_PROJECT_NAME}" || RESULT=1
+    else
         RESULT=1
     fi
     exit "${RESULT}"

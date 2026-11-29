@@ -14,8 +14,9 @@ Every runner uses a uniquely named disposable project, fresh Thunderbird
 profile, and generated fixture credentials. Connector checks use control traffic
 and fictional rejection canaries, without mail accounts. Browsing and the separate
 mail experiment use fictional GreenMail accounts on an internal network. No personal
-profile or provider credential is used. Each runner removes its owned containers,
-volumes, networks, temporary credentials, and fixture image tags. In CI a final
+profile or provider credential is used. Each runner marks its project for
+`make clean`, then removes its owned containers, volumes, networks, temporary
+credentials, fixture image tags, and finally the marker. In CI a final
 step removes them after a cancellation or timeout, as
 [acceptance cleanup](ci-cd.md#acceptance-cleanup) describes.
 

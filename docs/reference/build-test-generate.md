@@ -294,8 +294,11 @@ make mrproper
 - Files that the repository's own `.gitignore` files ignore, such as `target/`,
   `dist/`, `node_modules/`, and `__pycache__/`, except `.raicho/`. Files ignored
   only by global or `.git/info/exclude` rules stay.
-- Containers, volumes, networks, and images of interrupted acceptance projects,
-  which are named `raicho-<suite>-<timestamp>-<number>`, as `raicho-ci-...` is.
+- Containers, volumes, and networks of interrupted acceptance projects. Each
+  runner marks its project with a `<project>_acceptance` volume labelled
+  `raicho.acceptance=true`, and `make clean` removes only marked projects, so a
+  deployment with a similar name is never touched. Images named
+  `raicho-<suite>-<timestamp>-<number>` are removed too.
   CI jobs remove their own projects through
   [acceptance cleanup](ci-cd.md#acceptance-cleanup) instead.
 - Acceptance state directories named `raicho-<suite>.XXXXXXXX` under `TMPDIR` or
