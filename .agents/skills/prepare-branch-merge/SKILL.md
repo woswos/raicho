@@ -210,13 +210,15 @@ says. Replace the verdict in Validation.
 
 ### CodeRabbit
 
-Request a full review once CI has passed on the current head. Stop and return
-to Step 3 if the head moved since CI passed:
+Request a full review once CI has passed on the current head. Stop and report
+on `head lookup failed`. On `moved:`, return to Step 3 for the new head:
 
 ```bash
-LIVE_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
-if [ -z "$LIVE_SHA" ] || [ "$LIVE_SHA" != "$HEAD_SHA" ]; then
-    echo "moved: ${LIVE_SHA:-unknown}"
+if ! LIVE_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid) || [ -z "$LIVE_SHA" ]; then
+    echo "head lookup failed"
+    exit 1
+elif [ "$LIVE_SHA" != "$HEAD_SHA" ]; then
+    echo "moved: $LIVE_SHA"
     exit 1
 else
     SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)

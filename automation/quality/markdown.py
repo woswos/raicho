@@ -1,7 +1,6 @@
 from automation.output import verbose
 from automation.paths import REPOSITORY_ROOT
-from automation.quality.files import regular_file, require_tools, run
-from automation.quality.javascript import prettier
+from automation.quality.files import prettier, regular_file, require_tools, run
 
 
 def markdown(root, files, action):

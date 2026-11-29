@@ -30,7 +30,8 @@ Guards still print one passed line each, and failures print in full.
 
 Add `VERBOSE=1`, as in `make VERBOSE=1 lint`, to restore each tool's normal
 output. The host passes it into the tooling container, where `automation/output.py`
-drops the quiet flags of Ruff, SQLFluff, and Prettier. Node suites then use the
+drops the quiet flags of Ruff, SQLFluff, and Prettier and shows
+markdownlint-cli2's progress. Node suites then use the
 standard `spec` reporter, Python suites list every test, the patch coverage gate
 prints its whole report, and Docker and Cargo show their progress. Python tests
 run without `VERBOSE`, so its value cannot change what they check.
@@ -260,7 +261,8 @@ and `python3`. Every call is a read-only query.
   behind the base.
 - **Merge.** Merge state and review decision.
 - **Checks.** The latest run of each job on the head, with counts.
-- **Threads.** Unresolved review threads with their path, author, and link.
+- **Threads.** Unresolved review threads with their path, author, link, and
+  thread ID.
 - **Reviewers.** The latest CodeRabbit verdict and the commit it covers, and
   Kilo's status line with whether it covers the latest push.
 

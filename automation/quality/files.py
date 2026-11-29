@@ -2,6 +2,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from automation.output import quiet
+from automation.paths import REPOSITORY_ROOT
+
 EXCLUDED = {'.git', 'node_modules', 'target', 'dist', 'vendor', '__pycache__'}
 CONFIGURATION_SUFFIXES = {'.json', '.yaml', '.yml'}
 JAVASCRIPT_SUFFIXES = {'.js', '.mjs', '.cjs'}
@@ -67,3 +70,19 @@ def bash_files(root, paths):
             if first_line in {b'#!/bin/bash', b'#!/usr/bin/env bash', b'#!/bin/sh'}:
                 result.append(path)
     return result
+
+
+def prettier(root, sources, action):
+    run(
+        [
+            'prettier',
+            '--write' if action == 'format' else '--check',
+            *quiet('--log-level', 'warn'),
+            '--config',
+            REPOSITORY_ROOT / '.prettierrc.json',
+            '--ignore-path',
+            REPOSITORY_ROOT / '.prettierignore',
+            *sources,
+        ],
+        root,
+    )

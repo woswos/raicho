@@ -100,7 +100,7 @@ def summarize(data):
         location = f'{thread["path"]}:{thread["line"]}' if thread.get('line') else thread['path']
         first = thread['comments']['nodes'][0] if thread['comments']['nodes'] else {}
         author = (first.get('author') or {}).get('login', 'unknown')
-        lines.append(f'  {location} {author} {first.get("url", "")} {thread.get("id", "")}'.rstrip())
+        lines.append(f'  {location} {author} {first.get("url", "")} {thread["id"]}'.rstrip())
     lines.append(coderabbit_line(data['reviews'], head))
     lines.append(kilo_line(data['comments'], data['pushed_at']))
     return lines

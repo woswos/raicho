@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from automation.paths import REPOSITORY_ROOT
-from automation.quality import javascript, python, runner, shell, sql
+from automation.quality import files, javascript, markdown, python, runner, shell, sql
 from automation.quality.runner import TARGETS
 
 
@@ -51,16 +51,17 @@ class QualityTargetTests(unittest.TestCase):
     def test_verbose_runs_drop_the_quiet_flags(self):
         cases = (
             (python, python.python, [Path('module.py')], 'lint', '--quiet'),
-            (javascript, javascript.javascript, [Path('script.js')], 'format-check', '--log-level'),
+            (files, javascript.javascript, [Path('script.js')], 'format-check', '--log-level'),
+            (files, markdown.markdown, [Path('notes.md')], 'format-check', '--log-level'),
         )
-        for module, check, files, action, flag in cases:
+        for module, check, sources, action, flag in cases:
             for verbose, present in (('', True), ('1', False)):
                 with (
                     self.subTest(check=check.__name__, verbose=verbose),
                     mock.patch.dict(os.environ, {'VERBOSE': verbose}),
                     mock.patch.object(module, 'run') as run,
                 ):
-                    check(Path('/workspace'), files, action)
+                    check(Path('/workspace'), sources, action)
                     self.assertEqual(any(flag in call.args[0] for call in run.call_args_list), present)
 
     def test_verbose_sql_checks_drop_the_quiet_flag(self):
