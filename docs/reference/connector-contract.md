@@ -266,10 +266,11 @@ Thunderbird's list and the summaries not yet sent. At most
 `maximum_open_lists` cursors exist, the oldest closes first, and one idle for
 `list_idle_timeout_ms` closes and aborts its Thunderbird list. A list skips
 messages that moved or were deleted after Thunderbird captured it, and a folder
-event ends the folder's lists with `stale_cursor`. Thunderbird's own
+event ends the folder's lists with `stale_cursor`, also while Thunderbird is still
+producing a page, and aborts the list it was reading. Thunderbird's own
 [synchronization](mail-api-compatibility.md#synchronization-and-folder-discovery)
 decides which messages and folders a list can contain. A cancelled request sends no
-reply.
+reply and closes any cursor its result opened.
 
 ## Versioning
 
