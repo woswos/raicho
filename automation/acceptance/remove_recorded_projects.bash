@@ -8,6 +8,7 @@ source "${ACCEPTANCE_DIRECTORY}/project_record.bash"
 # shellcheck source=automation/tooling/clean.bash
 source "${ACCEPTANCE_DIRECTORY}/../tooling/clean.bash"
 
+DISPOSABLE_PROJECT='^raicho-[a-z]+(-[a-z]+)*-[0-9]+-[0-9]+$'
 RECORD="${RAICHO_ACCEPTANCE_RECORD:?set RAICHO_ACCEPTANCE_RECORD to the acceptance record}"
 OWN_GROUP="$(process_field "$$" "${GROUP_FIELD}")"
 
@@ -68,6 +69,9 @@ remove_recorded_project() {
         remove_project "${PROJECT}" "${KIND}" || RESULT=1
     done
     remove_project_images "${PROJECT}" || RESULT=1
+    if ((RESULT == 0)); then
+        remove_marker "${PROJECT}" || RESULT=1
+    fi
     remove_state_directory "${STATE_DIRECTORY}" || RESULT=1
     return "${RESULT}"
 }

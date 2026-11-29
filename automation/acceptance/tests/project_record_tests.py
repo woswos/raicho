@@ -1,5 +1,6 @@
 import os
 import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -7,6 +8,7 @@ from pathlib import Path
 
 from automation.acceptance.tests.process_fixture import start_time
 from automation.paths import REPOSITORY_ROOT
+from automation.testing.docker_mock import DockerMock, Response
 
 RECORDER = REPOSITORY_ROOT / 'automation/acceptance/project_record.bash'
 PROJECT = 'raicho-connector-20261101120000-42'
@@ -19,16 +21,25 @@ class ProjectRecordTests(unittest.TestCase):
         self.directory = Path(temporary.name)
         self.record = self.directory / 'record'
 
-    def record_project(self, *arguments, **variables):
-        inherited = {name: value for name, value in os.environ.items() if name != 'RAICHO_ACCEPTANCE_RECORD'}
-        script = f'source {shlex.quote(str(RECORDER))}\nrecord_project "$@"\necho "$$"'
-        return subprocess.run(
+    def run_function(self, function, *arguments, responses=(), status=0, **variables):
+        self.docker = DockerMock(tempfile.mkdtemp(prefix='raicho-docker-'), responses)
+        self.addCleanup(shutil.rmtree, self.docker.directory)
+        environment = {
+            name: value for name, value in self.docker.environment().items() if name != 'RAICHO_ACCEPTANCE_RECORD'
+        }
+        script = f'source {shlex.quote(str(RECORDER))}\n{function} "$@"\necho "$$"'
+        result = subprocess.run(
             ['bash', '-euo', 'pipefail', '-c', script, 'record', *arguments],
-            env=inherited | variables,
-            check=True,
+            env=environment | variables,
+            check=False,
             capture_output=True,
             text=True,
-        ).stdout.strip()
+        )
+        self.assertEqual(result.returncode, status, result.stderr)
+        return result.stdout.strip()
+
+    def record_project(self, *arguments, **variables):
+        return self.run_function('record_project', *arguments, **variables)
 
     def test_records_the_runner_process_group_with_its_project(self):
         state = '/tmp/raicho-connector.Ab3dE5gH'
@@ -47,6 +58,30 @@ class ProjectRecordTests(unittest.TestCase):
     def test_records_nothing_without_a_record_path(self):
         self.record_project(PROJECT)
         self.assertEqual(list(self.directory.iterdir()), [])
+
+    def test_marks_the_project_for_make_clean_with_or_without_a_record(self):
+        for variables in ({}, {'RAICHO_ACCEPTANCE_RECORD': str(self.record)}):
+            with self.subTest(variables=variables):
+                self.record_project(PROJECT, **variables)
+                self.assertEqual(
+                    self.docker.commands(),
+                    [
+                        [
+                            'volume',
+                            'create',
+                            '--label',
+                            f'raicho.acceptance={PROJECT}',
+                            f'{PROJECT}_acceptance',
+                        ]
+                    ],
+                )
+
+    def test_a_failed_marker_fails_the_runner_before_it_creates_anything(self):
+        self.record_project(PROJECT, responses=[Response(('volume', 'create'), status=1)], status=1)
+
+    def test_unmark_removes_only_the_marker(self):
+        self.run_function('unmark_project', PROJECT)
+        self.assertEqual(self.docker.commands(), [['volume', 'rm', f'{PROJECT}_acceptance']])
 
 
 if __name__ == '__main__':

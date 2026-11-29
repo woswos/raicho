@@ -28,8 +28,9 @@ release workflows always finish.
 - `connector-test`: `make acceptance-connector`.
   PRs set `RAICHO_IDLE_SECONDS=120`, so they observe two idle minutes. Pushes to
   `main` observe the full ten.
-- `credentials-test`: `make acceptance-credentials`. It runs beside `connector-test`,
-  because both spend most of their time waiting for production heartbeat intervals.
+- `credentials-test`: `make acceptance-credentials`, then `make acceptance-browsing`.
+  It runs beside `connector-test`, because both spend most of their time waiting
+  for production heartbeat intervals.
   The [acceptance scope](connector-acceptance.md#scope) lists what each verifies.
 - `compatibility-test`: `make acceptance-mail`.
 - `coverage`: on PRs, `make check-patch-coverage` against the PR base. It
@@ -37,8 +38,9 @@ release workflows always finish.
   pushes to `main` it runs `make coverage` instead, which saves the coverage
   build's Cargo cache for later PRs.
 
-The acceptance jobs run `make acceptance-runtime`, `make acceptance-connector` and
-`make acceptance-credentials`, and `make acceptance-mail`, each under `setsid`.
+The acceptance jobs run `make acceptance-runtime`, `make acceptance-connector`,
+`make acceptance-credentials`, `make acceptance-browsing`, and
+`make acceptance-mail`, each under `setsid`.
 There are no image publication or deployment jobs. Changelog
 releases are separate workflows described below. Runtime tests
 use no accounts and remove only their job-specific resources, as
@@ -105,12 +107,15 @@ with `if: always()`. For each entry it kills the recorded process group only
 while its leader or runner still runs in that group with its recorded start
 time, then removes the containers, volumes, and networks with the project's
 Compose label, the images named after the project, and the state directory.
+Once the containers, volumes, networks, and images are gone, it removes the
+project's acceptance marker.
 Containers, volumes, and networks that runners create outside Compose carry the
 same label. The step refuses entries outside the disposable project and state
 directory patterns and fails when anything remains. Locally, `make clean`
-removes interrupted acceptance projects. The [cancel cleanup
-decision](../decisions/20261101-acceptance-cleanup-after-cancel.md) and its
-[labelling amendment](../decisions/20261102-label-acceptance-containers.md)
+removes interrupted acceptance projects that carry the acceptance marker. The [cancel cleanup
+decision](../decisions/20261101-acceptance-cleanup-after-cancel.md), its
+[labelling amendment](../decisions/20261102-label-acceptance-containers.md), and the
+[marker amendment](../decisions/20261129-mark-acceptance-projects.md)
 explain the design.
 
 ## Caching

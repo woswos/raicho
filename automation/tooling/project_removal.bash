@@ -2,6 +2,7 @@
 # Sourced by make clean, which make mrproper and make deploy-clean run.
 
 PROJECT_LABEL=com.docker.compose.project
+ACCEPTANCE_LABEL=raicho.acceptance
 
 list() {
     local KIND="${1}"
@@ -63,4 +64,14 @@ remove_project() {
         fi
         echo "Removed the ${KIND}s of ${PROJECT}"
     done
+}
+
+# Callers remove the marker only after every other resource, so a failure leaves the project discoverable.
+remove_marker() {
+    local LISTED IDS
+    LISTED="$(list volume --quiet --filter "label=${ACCEPTANCE_LABEL}=${1}")" || return 1
+    mapfile -t IDS < <(printf '%s' "${LISTED}")
+    if ((${#IDS[@]} > 0)); then
+        docker volume rm "${IDS[@]}" >/dev/null || return 1
+    fi
 }

@@ -1,6 +1,6 @@
 # Label acceptance containers created outside Compose
 
-- Status: accepted
+- Status: accepted, amended by `20261129-mark-acceptance-projects`
 - Date: 2026-11-02
 - Deciders: Barkin Simsek
 

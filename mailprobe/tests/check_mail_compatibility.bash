@@ -34,7 +34,9 @@ cleanup() {
         "${COMPOSE[@]}" logs --timestamps --no-color mail-proxy greenmail || true
         "${COMPOSE[@]}" run --rm --no-deps --entrypoint python3 thunderbird -B -m mailprobe.tests.profile.moz_log || true
     fi
-    if ! "${COMPOSE[@]}" down --volumes --remove-orphans; then
+    if "${COMPOSE[@]}" down --volumes --remove-orphans; then
+        unmark_project "${PROJECT}" || RESULT=1
+    else
         RESULT=1
     fi
     docker image rm "${RAICHO_MAIL_TEST_IMAGE}" "${RAICHO_TEST_TOOLING_IMAGE}" \

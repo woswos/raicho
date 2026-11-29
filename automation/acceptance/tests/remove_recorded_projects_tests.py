@@ -64,7 +64,7 @@ class RemoveRecordedProjectsTests(unittest.TestCase):
         self.assertLess(containers, commands.index(['network', 'rm', 'network-id']))
         self.assertIn(['image', 'rm', f'{PROJECT}:tools'], commands)
         filters = {word for command in commands for word in command if word.startswith(('label=', 'reference='))}
-        self.assertEqual(filters, {PROJECT_FILTER, f'reference={PROJECT}:*'})
+        self.assertEqual(filters, {PROJECT_FILTER, f'label=raicho.acceptance={PROJECT}', f'reference={PROJECT}:*'})
 
     def test_removes_the_project_after_a_self_removing_container_left(self):
         missing = 'Error response from daemon: No such container: probe-id\n'
@@ -128,6 +128,19 @@ class RemoveRecordedProjectsTests(unittest.TestCase):
         self.remove([(leader.pid, '1', worker, start_time(worker), PROJECT, '')])
         self.assertTrue(stopped(worker))
 
+    def test_accepts_a_multi_word_suite(self):
+        project = 'raicho-connector-browsing-20261101120000-42'
+        commands, _ = self.remove(
+            [entry(self.runner(), project=project)],
+            Response(('volume', 'ls', '--quiet', f'label=com.docker.compose.project={project}'), output='volume-id\n'),
+            Response(
+                ('network', 'ls', '--quiet', f'label=com.docker.compose.project={project}'), output='network-id\n'
+            ),
+            Response(('volume', 'ls', '--quiet', f'label=raicho.acceptance={project}'), output='marker-id\n'),
+        )
+        self.assertIn(['volume', 'rm', 'volume-id'], commands)
+        self.assertLess(commands.index(['network', 'rm', 'network-id']), commands.index(['volume', 'rm', 'marker-id']))
+
     def test_does_nothing_without_a_record(self):
         commands, _ = self.remove(None)
         self.assertEqual(commands, [])
@@ -161,9 +174,11 @@ class RemoveRecordedProjectsTests(unittest.TestCase):
             Response(('volume', 'ls', '--quiet', PROJECT_FILTER), output='volume-id\n'),
             Response(('volume', 'rm'), status=1),
             Response(('network', 'ls', '--quiet', PROJECT_FILTER), output='network-id\n'),
+            Response(('volume', 'ls', '--quiet', f'label=raicho.acceptance={PROJECT}'), output='marker-id\n'),
             status=1,
         )
         self.assertIn(['network', 'rm', 'network-id'], commands)
+        self.assertFalse(any('marker-id' in command for command in commands), 'A failed removal dropped the marker')
 
     def test_reports_a_project_it_could_not_remove(self):
         failures = {

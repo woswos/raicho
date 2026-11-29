@@ -1,6 +1,6 @@
 # Remove acceptance deployments after a cancelled job
 
-- Status: accepted, amended by `20261102-label-acceptance-containers`
+- Status: accepted, amended by `20261102-label-acceptance-containers` and `20261129-mark-acceptance-projects`
 - Date: 2026-11-01
 - Deciders: Barkin Simsek
 

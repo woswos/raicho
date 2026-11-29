@@ -82,7 +82,7 @@ and `-sql` variants, alongside `format-spelling` and `typecheck`. Protocol
 bindings use `generate-protocol` and `check-protocol`.
 The `-javascript` formatting variants also cover TypeScript, JSON, and YAML. The acceptance
 suites run one at a time as `acceptance-runtime`, `acceptance-connector`,
-`acceptance-credentials`, and `acceptance-mail`.
+`acceptance-credentials`, `acceptance-browsing`, and `acceptance-mail`.
 
 ## Tooling image
 
@@ -294,8 +294,12 @@ make mrproper
 - Files that the repository's own `.gitignore` files ignore, such as `target/`,
   `dist/`, `node_modules/`, and `__pycache__/`, except `.raicho/`. Files ignored
   only by global or `.git/info/exclude` rules stay.
-- Containers, volumes, networks, and images of interrupted acceptance projects,
-  which are named `raicho-<suite>-<timestamp>-<number>`, as `raicho-ci-...` is.
+- Containers, volumes, and networks of interrupted acceptance projects. Each
+  runner marks its project with a `<project>_acceptance` volume labelled
+  `raicho.acceptance=<project>`, and `make clean` removes only marked projects, so a
+  deployment with a similar name is never touched. The marker goes last, so a failed
+  clean finds the project again. Images named
+  `raicho-<suite>-<timestamp>-<number>` are removed too.
   CI jobs remove their own projects through
   [acceptance cleanup](ci-cd.md#acceptance-cleanup) instead.
 - Acceptance state directories named `raicho-<suite>.XXXXXXXX` under `TMPDIR` or

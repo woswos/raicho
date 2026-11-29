@@ -89,15 +89,16 @@ Do not add thin compatibility wrappers or restore a flat helper directory.
 | Cross-service disposable deployment checks | `automation/acceptance/` |
 | Fixtures shared by automation tests | `automation/testing/` |
 
-Cross-service acceptance drivers use `connector/`, `credentials/`, and `runtime/`
-subpackages, each with its own `run.bash`. The connector and credential runners
+Cross-service acceptance drivers use `browsing/`, `connector/`, `credentials/`, and
+`runtime/` subpackages, each with its own `run.bash`. The browsing, connector, and credential runners
 source `automation/acceptance/credential_deployment.bash` for their disposable
 project, state directory, fixture container, credential commands, and cleanup.
 The connector runner also sources `connector/network.bash`, which its tests
 exercise directly.
 Every acceptance runner, including the mail runner, sources
-`automation/acceptance/project_record.bash` to record its project for CI.
-`automation/acceptance/remove_recorded_projects.bash` removes those projects in
+`automation/acceptance/project_record.bash` to record its project for CI and mark
+it for `make clean`.
+`automation/acceptance/remove_recorded_projects.bash` removes recorded projects in
 the final step of each acceptance job.
 The shared repository-path and output-mode helpers live at
 `automation/paths.py` and `automation/output.py`.
@@ -128,7 +129,9 @@ Thunderbird token mount, endpoint, and live verification through the
 Test overlays live with their drivers. `automation/acceptance/runtime/compose.test.yaml`
 adds the isolated runtime fixture driver, and
 `automation/acceptance/connector/compose.upgrade.yaml` mounts a version-bumped
-production XPI for the connector acceptance upgrade check. Compose resolves every
+production XPI for the connector acceptance upgrade check, and
+`automation/acceptance/browsing/compose.browsing.yaml` adds GreenMail, the
+fictional Thunderbird profile, and the browsing driver. Compose resolves every
 overlay's paths from the first file, so these overlays use repository-relative
 paths. `automation/tooling/compose.yaml` provides checks and formatting, with
 `automation/tooling/compose.ci.yaml` adding the GitHub event mount when Make sees
