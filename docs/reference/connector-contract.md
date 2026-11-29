@@ -211,7 +211,7 @@ slot before it is sealed, and a frame that finds the queue full ends the session
 the frames already sealed before its error frame, within the same five seconds, so
 the connector can authenticate the error frame's counter. The extension seals and sends
 its frames in one ordered queue, and it reconnects if its browser socket already
-buffers more than one frame. Server
+buffers more than `maximum_control_bytes`. Server
 shutdown closes sessions before releasing database ownership.
 
 ## Requests
@@ -257,6 +257,7 @@ and a new session clears it. Folder rename, move, and delete events invalidate
 handles for that folder and its descendants, an account deletion invalidates the
 account's handles, and message move and delete events invalidate those messages.
 A stale or unknown handle returns `stale_handle` and never names another object.
+A Thunderbird failure for a handle that still resolves returns `failed`.
 
 A page holds at most 50 summaries or 200 mailboxes and stays under a byte budget
 4 KiB below the frame limit, so long Unicode text never breaks a frame. Text loses
@@ -264,14 +265,18 @@ control characters and unpaired surrogates and is cut to the schema's code point
 limits. Dates are UTC with second precision. A messages cursor keeps
 Thunderbird's list and the summaries not yet sent. At most
 `maximum_open_lists` cursors exist, the oldest closes first, and one idle for
-`list_idle_timeout_ms` closes and aborts its Thunderbird list. A list skips
-messages that moved or were deleted after Thunderbird captured it, among the
-latest 20000 such messages, and a folder
-event ends the folder's lists with `stale_cursor`, also while Thunderbird is still
-producing a page, and aborts the list it was reading. Thunderbird's own
+`list_idle_timeout_ms` closes at the next heartbeat or request and aborts its
+Thunderbird list. A list skips messages that moved or were deleted after
+Thunderbird captured it. Thunderbird can report one move or deletion in several
+pages, and each page takes effect when it arrives. When more than 20000 messages
+move or are deleted while lists are open, the open message lists end with
+`stale_cursor`. A folder event ends the folder's lists with `stale_cursor`, also
+while Thunderbird is still producing a page, and aborts the list it was reading.
+Thunderbird's own
 [synchronization](mail-api-compatibility.md#synchronization-and-folder-discovery)
-decides which messages and folders a list can contain. A cancelled request sends no
-reply and closes any cursor its result opened.
+decides which messages and folders a list can contain. A request cancelled before
+its reply is sealed sends no reply, and neither does one whose connection ends
+first. Either closes any cursor its result opened.
 
 ## Versioning
 
