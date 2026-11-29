@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { apiRequest } from './api.js';
 import type { PreferencesDocument, SessionDocument, Theme } from './api_generated.js';
@@ -42,6 +42,8 @@ export function App() {
   const [statusError, setStatusError] = useState<string | undefined>();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutMessage, setSignOutMessage] = useState<string | undefined>();
+  // A theme response applies only while no later choice has been made.
+  const themeChange = useRef(0);
 
   useEffect(() => {
     const poller = createStatusPoller({
@@ -64,18 +66,20 @@ export function App() {
 
   useEffect(() => {
     if (session !== 'signed_in') return;
+    const request = themeChange.current;
     void apiRequest<PreferencesDocument>('/api/preferences').then((result) => {
-      if (result.ok && result.document) setTheme(result.document.theme);
+      if (request === themeChange.current && result.ok && result.document) setTheme(result.document.theme);
     });
   }, [session]);
 
   useEffect(() => applyTheme(theme), [theme]);
 
   async function chooseTheme(next: Theme) {
+    const request = ++themeChange.current;
     const previous = theme;
     setTheme(next);
     const result = await apiRequest<PreferencesDocument>('/api/preferences', { method: 'PUT', body: { theme: next } });
-    if (!result.ok) setTheme(previous);
+    if (!result.ok && request === themeChange.current) setTheme(previous);
   }
 
   async function signOut() {
