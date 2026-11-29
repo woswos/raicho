@@ -128,6 +128,14 @@ class RemoveRecordedProjectsTests(unittest.TestCase):
         self.remove([(leader.pid, '1', worker, start_time(worker), PROJECT, '')])
         self.assertTrue(stopped(worker))
 
+    def test_accepts_a_multi_word_suite(self):
+        project = 'raicho-connector-browsing-20261101120000-42'
+        commands, _ = self.remove(
+            [entry(self.runner(), project=project)],
+            Response(('volume', 'ls', '--quiet', f'label=com.docker.compose.project={project}'), output='marker-id\n'),
+        )
+        self.assertIn(['volume', 'rm', 'marker-id'], commands)
+
     def test_does_nothing_without_a_record(self):
         commands, _ = self.remove(None)
         self.assertEqual(commands, [])
