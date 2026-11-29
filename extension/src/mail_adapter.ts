@@ -199,9 +199,15 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     let used = 0;
     while (page.length < PAGE_MESSAGES) {
       if (state.pending.length === 0 && state.thunderbird !== null) {
-        const next = await continueOrAbort(state.thunderbird);
         // A folder event, eviction, close, or reset can end the list while Thunderbird answers.
-        if (!live()) return abandon(next.id, cursor === undefined ? 'stale_handle' : 'stale_cursor');
+        const ended = cursor === undefined ? 'stale_handle' : 'stale_cursor';
+        let next: MessageList;
+        try {
+          next = await continueOrAbort(state.thunderbird);
+        } catch {
+          return failure(live() ? 'failed' : ended);
+        }
+        if (!live()) return abandon(next.id, ended);
         // A removal reported during the wait also applies to summaries already on this page.
         page = page.filter((entry) => !removed.has(entry.id));
         used = page.reduce((total, entry) => total + size(entry.summary), 0);

@@ -536,6 +536,25 @@ test('a failed continuation aborts the Thunderbird list it held', async () => {
   assert.ok(api.aborted.includes('list-1'));
 });
 
+test('a continuation rejected after its folder was deleted answers stale_cursor', async () => {
+  const api = thunderbird({
+    folders: [folder('INBOX', ['inbox'])],
+    messages: Array.from({ length: 250 }, (_, index) => header(index + 1)),
+  });
+  const { adapter, mailbox } = await openMailbox(api);
+  const first = await adapter.execute({ name: 'list_messages', mailbox });
+  await adapter.execute({ name: 'continue_list', cursor: first.cursor });
+  let reject;
+  api.messages.continueList = () =>
+    new Promise((_, rejecting) => {
+      reject = rejecting;
+    });
+  const waiting = adapter.execute({ name: 'continue_list', cursor: first.cursor });
+  await api.folders.onDeleted.fire(folder('INBOX'));
+  reject(new Error('Private Thunderbird detail'));
+  assert.deepEqual(await waiting, { kind: 'error', code: 'stale_cursor' });
+});
+
 test('Thunderbird failures become categorized errors', async () => {
   const api = thunderbird();
   api.accounts.list = async () => {
