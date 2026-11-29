@@ -82,7 +82,7 @@ Verify the result:
 
 ```bash
 strip() { grep -vE '^(index |@@ )'; }
-diff <(git diff "$OLD_BASE" "origin/$BASE" | strip) <(git diff "origin/$HEAD" rebuilt | strip)
+diff <(git diff -U0 "$OLD_BASE" "origin/$BASE" | strip) <(git diff -U0 "origin/$HEAD" rebuilt | strip)
 ```
 
 Empty output means the rebased branch differs from the old head only by what
@@ -103,16 +103,20 @@ HEAD_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
 timeout 60 gh run list --branch "$HEAD" --json databaseId,workflowName,status,conclusion,headSha
 ```
 
-For each run on `HEAD_SHA`, wait in the background until its `status` is
-`completed`, then read `gh run view <id> --json conclusion,jobs`. Runs that a
-newer run cancelled are normal. On a failure, read
+Right after a push the list can still be empty. Wait in the background until
+both workflows, `Repository checks` and `Pull request guards`, have a run on
+`HEAD_SHA`, then until the latest run of each workflow on `HEAD_SHA` is
+`completed`. Then read `gh run view <id> --json conclusion,jobs`. A run that a
+newer run of the same workflow cancelled is normal and does not count. On a
+failure, read
 `gh run view <id> --log-failed`, compare its signature with recent runs on
 `main` as [failure triage](../../../docs/reference/ci-cd.md#failure-triage)
 describes, and propose a fix for approval. Then apply it as
 [applying fixes](#applying-fixes) describes and watch CI again on the new
 head. Propose any rerun as an exact command and wait for an explicit go.
 
-Go on only when every run on `HEAD_SHA` has passed. A draft runs a reduced
+Go on only when the latest run of each workflow on `HEAD_SHA` has passed.
+A draft runs a reduced
 set of jobs, and marking it ready starts the full set.
 
 For a snapshot at any point, run `make pr-status PR="$PR"` in the clone. It
@@ -128,7 +132,8 @@ passed on the head. Each round:
 
 1. Start `review-branch` in a fresh context: a new subagent or a new session
    with no history of this pull request's work. Give it only the pull request
-   number, the base ref, and the clone path. When no fresh context can be
+   number as `PR`, the base branch as `TARGET`, and the clone path. When no
+   fresh context can be
    started, ask the user to run it in a new session and paste back its table.
 2. Triage its blocker, major, and minor rows as [findings](#findings) describes.
    Its findings count as a trusted reviewer's under
@@ -138,8 +143,10 @@ passed on the head. Each round:
 3. Apply the round's fixes in one push as [applying fixes](#applying-fixes)
    describes, then return to Step 3 for CI on the new head.
 
-Leave the loop when a run on the current head reports nothing above nit. Keep
-the nits for the report. Skip a run only when the head has not changed since
+Leave the loop when a run on the current head reports nothing above nit, or
+when triage of that run leaves nothing to fix because every finding above nit
+was declined for a concrete reason. Keep the nits and the declines for the
+report. Skip a run only when the head has not changed since
 the last one. The [stop triggers](#stop-triggers) apply here too. Kilo may
 review a push of a ready pull request during this loop. Leave its findings for
 Step 7.
@@ -240,7 +247,7 @@ Find when the current head was pushed, then wait for a Kilo summary that was
 updated after that time:
 
 ```bash
-PUSHED=$(timeout 60 gh api "repos/$REPO/activity?ref=refs/heads/$HEAD&per_page=100" \
+PUSHED=$(timeout 60 gh api -X GET "repos/$REPO/activity" -f ref="refs/heads/$HEAD" -f per_page=100 \
     -q ".[] | select(.after == \"$HEAD_SHA\") | .timestamp" | head -n 1)
 if [ -z "$PUSHED" ]; then
     echo "no push of $HEAD_SHA found"
