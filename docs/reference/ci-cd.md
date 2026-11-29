@@ -95,8 +95,9 @@ for scope and limits.
 
 - **Compare signatures.** Compare a failure's test names and messages with
   recent runs on `main`, not its failure count. Different images or rerun modes
-  make counts incomparable. A test that also fails on `main` is an existing
-  flake, not a regression from the branch.
+  make counts incomparable. A matching failure on `main` is evidence that the
+  failure predates the branch, not proof of a flake. Investigate it before
+  calling it a flake, because a branch can also make an existing failure worse.
 - **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
 - **Main-only workflows.** The [release workflows](#releases) never run on pull
   requests, so a green pull request proves nothing about a change to them.
