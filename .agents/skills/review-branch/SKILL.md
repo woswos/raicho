@@ -14,8 +14,18 @@ Step 3 and Step 4 and stops. The caller triages the rows.
 ## Step 1: scope the diff
 
 ```bash
-TARGET=$(timeout 60 gh pr view --json baseRefName -q .baseRefName 2>/dev/null)
-TARGET=${TARGET:-main}
+LOOKUP_ERRORS=$(mktemp)
+if [ -n "${TARGET:-}" ]; then
+    rm -f "$LOOKUP_ERRORS"
+elif TARGET=$(timeout 60 gh pr view ${PR:+"$PR"} --json baseRefName -q .baseRefName 2>"$LOOKUP_ERRORS"); then
+    rm -f "$LOOKUP_ERRORS"
+elif grep -q 'no pull requests found' "$LOOKUP_ERRORS"; then
+    rm -f "$LOOKUP_ERRORS"
+    TARGET=main
+else
+    echo "pull request lookup failed: $(cat "$LOOKUP_ERRORS")" >&2
+    exit 1
+fi
 git fetch origin "$TARGET" --quiet
 BASE=$(git merge-base HEAD "origin/$TARGET")
 echo "target: $TARGET  base: $BASE"
@@ -24,8 +34,11 @@ git log --oneline "$BASE"..HEAD
 git status --short
 ```
 
-The target is the pull request's base branch, or `main` without a pull
-request. The three-dot diff shows only this branch's own changes, not unrelated
+The target is the pull request's base branch, or `main` when the lookup finds
+no pull request. Any other lookup failure stops the review, so a broken login
+never reviews the wrong diff. A caller that knows the base sets `TARGET`, which
+skips the lookup. Otherwise set `PR` when the caller names a pull request,
+because a detached clone has no current branch to look up. The three-dot diff shows only this branch's own changes, not unrelated
 commits on the target.
 
 `$BASE...HEAD` covers commits only. If `git status --short` shows changes, tell
@@ -33,7 +46,8 @@ the user that uncommitted work is not in the diff and ask whether to include
 it. If yes, reviewers use `git diff "$BASE"` (merge base against the working
 tree) instead, and untracked files from the status output are passed by path.
 
-If the diff is empty, say so and stop.
+If the selected diff and the selected untracked paths are both empty, say so
+and stop.
 
 ## Step 2: fan out reviewers
 
@@ -89,7 +103,8 @@ fast, inexpensive model fits these passes, because they stay inside the diff.
 
 ## Step 3: merge the findings
 
-Collect the results. Merge findings on the same `path:line`. Drop praise and
+Collect the results. Merge findings only when they describe the same defect at
+the same `path:line`, and keep two defects on one line as two rows. Drop praise and
 scope creep. Sort by severity (blocker, major, minor, nit), then by file.
 
 Print one table, numbered `1..N` across all severities, so the user can answer
