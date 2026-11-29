@@ -39,7 +39,11 @@ whatever their names. A runner interrupted before its teardown, or whose teardow
 failed, leaves the marker, and `make clean` then removes that project. A `make clean`
 that fails partway also keeps the marker, so the next run finds the project again.
 Projects left by runs before this change carry no marker, so `make clean` no longer
-finds them. Remove one with `docker compose -p <project> down --volumes`. A new
+finds them. Remove such a project by hand. Its fixture, probe, and holder
+containers were started with `docker run`, so `docker compose down` ignores them.
+Find every resource with `--filter label=com.docker.compose.project=<project>` on
+`docker container ls --all`, `docker volume ls`, and `docker network ls`, and
+remove the containers first. A new
 acceptance runner must call `record_project` before creating Docker resources and
 `unmark_project` after a successful teardown, or `make clean` either misses its
 leftovers or finds a marker with nothing else left.
