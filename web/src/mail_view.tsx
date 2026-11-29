@@ -165,7 +165,7 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
             onAction={() => void select(messages.mailbox)}
           />
         )}
-        {page?.cursor && messages && (
+        {page?.cursor && messages && messages.more?.status !== 'failed' && (
           <button
             type="button"
             class="secondary load-more"
