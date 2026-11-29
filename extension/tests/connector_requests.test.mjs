@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { test } from 'node:test';
-import { setTimeout } from 'node:timers/promises';
+import { clearTimeout, setTimeout } from 'node:timers';
 import { TextDecoder } from 'node:util';
 import { connectorFixture, generation, ping, until } from './connector_fixture.mjs';
 
@@ -142,9 +142,16 @@ test('a cancel behind a ping reaches a reply queued before the pong', async () =
       await socket.receiveSealed({ type: 'cancel', protocol_version: 2, generation, request_id: 11 });
     })();
     // Before the fix the cancel waited for the pong, which waited for the held reply.
-    await Promise.race([handled, setTimeout(1000)]);
-    release();
-    await handled;
+    let timer;
+    const timedOut = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error('the cancel waited behind the held reply')), 5000);
+    });
+    try {
+      await Promise.race([handled, timedOut]);
+    } finally {
+      clearTimeout(timer);
+      release();
+    }
     assert.equal((await opened(socket, 1)).request_id, 10);
     assert.equal((await opened(socket, 2)).type, 'pong');
   } finally {
