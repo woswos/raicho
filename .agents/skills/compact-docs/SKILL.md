@@ -109,9 +109,22 @@ that inbound anchors use. Commit each plan on its own:
   from pathlib import Path
   def slug(heading):
       return re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
+  def prose(text):
+      # CommonMark fences: a backtick opener has no backtick after it, a closer is a bare marker at least as long.
+      kept, fence = [], None
+      for line in text.splitlines():
+          if fence:
+              marker = re.fullmatch(r' {0,3}(`{3,}|~{3,})[ \t]*', line)
+              if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence):
+                  fence = None
+          elif marker := re.match(r' {0,3}(`{3,}(?=[^`]*$)|~{3,})', line):
+              fence = marker[1]
+          else:
+              kept.append(re.sub(r'(`+).+?\1', '', line))
+      return kept
   def anchors(path):
       seen, found = {}, set()
-      for line in path.read_text().splitlines():
+      for line in prose(path.read_text()):
           if line.startswith('#'):
               base = slug(line.lstrip('#'))
               found.add(f'{base}-{seen[base]}' if base in seen else base)
@@ -123,7 +136,7 @@ that inbound anchors use. Commit each plan on its own:
       source = Path(name)
       if not source.exists():
           continue
-      text = source.read_text()
+      text = '\n'.join(prose(source.read_text()))
       inline = re.findall(r'\]\(([^)\s]*)\)', text)
       defined = re.findall(r'(?m)^ {0,3}\[[^\]]+\]:[ \t]*(\S+)', text)
       for destination in inline + defined:
