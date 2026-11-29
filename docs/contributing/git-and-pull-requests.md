@@ -6,9 +6,9 @@ unless remote-only information is needed.
 
 ## Branches
 
-Name new branches as `YYYYMMDD-kebab-slug`, for example
-`20261017-license-exception`. The date is the day the branch is created. The
-default branch is `main`. Branches that already use another name keep it.
+Name new branches as a camelCase feature name followed by the date in
+`YYYYMMDD` form, with no separator, for example `licenseException20261017`. The
+date is the day the branch is created. The default branch is `main`. Branches that already use another name keep it.
 Use the actual PR base branch when reviewing a PR that targets another branch.
 
 ## Commits
