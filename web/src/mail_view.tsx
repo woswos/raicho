@@ -111,6 +111,9 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
     if (connected === true && wasConnected.current === false) {
       setReconnected(true);
       void loadAccounts();
+    } else if (connected === true && wasConnected.current === undefined && accounts.status === 'failed') {
+      // Accounts can fail before the first status check reports a connection.
+      void loadAccounts();
     }
     wasConnected.current = connected;
   }, [connected]);
