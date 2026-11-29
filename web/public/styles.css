@@ -74,7 +74,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .eyebrow { margin-bottom: 14px; font-size: 12px; font-weight: 580; }
 .eyebrow::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 9px; border-radius: 50%; background: var(--accent); }
 
-.status-pill { display: inline-flex; padding: 4px 9px; border-radius: 6px; background: var(--subtle); color: var(--muted); font-size: 12px; white-space: nowrap; }
+.status-pill { display: inline-flex; padding: 4px 9px; border-radius: 6px; background: var(--subtle); color: var(--muted); font-size: 12px; max-width: 100%; }
 .status-pill[data-state="ready"] { background: var(--ready-surface); color: var(--ready); }
 .status-pill[data-state="error"] { background: var(--error-surface); color: var(--error); }
 
