@@ -44,7 +44,8 @@ class BrowserClientTests(unittest.TestCase):
         self.base = f'http://127.0.0.1:{self.server.server_port}'
 
     def test_login_sends_page_headers_and_later_requests_carry_the_cookie(self):
-        browser = Browser(self.base)
+        with mock.patch.dict(os.environ, {'RAICHO_PUBLIC_ORIGIN': DEFAULT_ORIGIN}):
+            browser = Browser(self.base)
         self.assertEqual(browser.sign_in('fictional password'), TOKEN)
         status, document, _ = browser.get('/api/mail/accounts')
         self.assertEqual((status, document), (401, {'error': 'unauthenticated'}))
