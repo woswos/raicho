@@ -208,9 +208,13 @@ Request a full review once CI has passed on the current head. Stop and return
 to Step 3 if the head moved since CI passed:
 
 ```bash
-[ "$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)" = "$HEAD_SHA" ] || echo moved
-SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-timeout 60 gh pr comment "$PR" --body '@coderabbitai full review'
+LIVE_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
+if [ "$LIVE_SHA" != "$HEAD_SHA" ]; then
+    echo "moved: ${LIVE_SHA:-unknown}"
+else
+    SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    timeout 60 gh pr comment "$PR" --body '@coderabbitai full review'
+fi
 ```
 
 Request CodeRabbit with this comment. `gh pr edit --add-reviewer` cannot add it.
