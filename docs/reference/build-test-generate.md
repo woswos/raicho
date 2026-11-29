@@ -352,6 +352,23 @@ never removed.
 Neither target prunes the Docker build cache, which the default builder cannot
 limit to one project. The next `make` rebuilds the tooling image.
 
+## Local processes
+
+Contributors run their own browsers, dev servers, and other sessions on the same
+host, so agents stop only what they started.
+
+- **No broad kills.** Never `pkill -f` a bare application name such as
+  `firefox` or `chrome`. Kill only the process a script itself started. To
+  clean up a stray, match a unique scratch path, then check
+  `/proc/<pid>/cwd` and `/proc/<pid>/cmdline` before `kill`.
+- **Self-matching.** `pkill -f "<pattern>"` inside an agent's shell tool also
+  matches that tool's own `bash -c` command line and kills it. Kill by pid file
+  when possible, or loop over `pgrep -f "<pattern>"` with the `/proc` check.
+- **Dev servers.** Start one with
+  `setsid <command> > <scratch>/server.log 2>&1 < /dev/null &`, save `$!` to a
+  pid file, and stop it with `kill -- -<pid>`. Killing only the parent leaks
+  forked children that hold ports.
+
 ## Coverage
 
 ```bash
