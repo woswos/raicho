@@ -135,8 +135,9 @@ When the database is unavailable, the page still shows the connector state. See
 the [status contract decision](../decisions/20261026-protocol-contracts.md#status-api).
 
 `version` is the declared product version. `commit` is `RAICHO_COMMIT` when the
-image was built with that argument, and `unknown` otherwise. The diagnostics
-page shows the version alone when the commit is unknown. See
+image was built with that argument, and `unknown` otherwise. The browser client's
+footer shows the version alone when the commit is unknown, beside the SQLite
+version or a notice that the database is unavailable. See
 [versioning](versioning.md).
 
 `RAICHO_BIND` defaults to `0.0.0.0:8080` inside the container,

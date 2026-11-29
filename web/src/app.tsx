@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 
 import { apiRequest } from './api.js';
 import type { PreferencesDocument, SessionDocument, Theme } from './api_generated.js';
+import { describeApplication } from './application_view.js';
 import { describeBackend } from './backend_view.js';
 import { LoginView } from './login_view.js';
 import { MailView } from './mail_view.js';
@@ -80,6 +81,7 @@ export function App() {
   }
 
   const backend = status ? describeBackend(status.backend) : undefined;
+  const application = status ? describeApplication(status) : undefined;
   const connection = statusError ?? (backend ? `Thunderbird: ${backend.label}` : 'Checking Thunderbird…');
   return (
     <div class="app-shell">
@@ -126,6 +128,12 @@ export function App() {
           connected={status === undefined ? undefined : status.backend.status === 'connected'}
           onSignedOut={() => setSession('signed_out')}
         />
+      )}
+      {application && (
+        <footer class="site-footer">
+          <span>{application.version}</span>
+          <span>{application.database}</span>
+        </footer>
       )}
     </div>
   );
