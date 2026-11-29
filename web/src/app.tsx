@@ -46,6 +46,8 @@ export function App() {
   const themeChange = useRef(0);
   // A failed save rolls back to this, never to a choice that was not saved.
   const savedTheme = useRef<Theme>('system');
+  // A sign-out that finishes after a later login must not end that login.
+  const sessionGeneration = useRef(0);
 
   useEffect(() => {
     const poller = createStatusPoller({
@@ -90,8 +92,10 @@ export function App() {
     if (signingOut) return;
     setSigningOut(true);
     setSignOutMessage(undefined);
+    const generation = sessionGeneration.current;
     const message = signOutError(await apiRequest('/api/session', { method: 'DELETE' }));
     setSigningOut(false);
+    if (generation !== sessionGeneration.current) return;
     if (message) setSignOutMessage(message);
     else setSession('signed_out');
   }
@@ -146,6 +150,7 @@ export function App() {
       {session === 'signed_out' && (
         <LoginView
           onSignedIn={() => {
+            sessionGeneration.current += 1;
             setSignOutMessage(undefined);
             setSession('signed_in');
           }}
