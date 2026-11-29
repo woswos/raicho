@@ -27,8 +27,14 @@ else
     rm -f "$LOOKUP_ERRORS"
     exit 1
 fi
-git fetch origin "$TARGET" --quiet
-BASE=$(git merge-base HEAD "origin/$TARGET")
+if ! git fetch origin "$TARGET" --quiet; then
+    echo "fetch of $TARGET failed" >&2
+    exit 1
+fi
+if ! BASE=$(git merge-base HEAD "origin/$TARGET"); then
+    echo "no merge base with origin/$TARGET" >&2
+    exit 1
+fi
 echo "target: $TARGET  base: $BASE"
 git diff --stat "$BASE"...HEAD
 git log --oneline "$BASE"..HEAD
@@ -37,7 +43,8 @@ git status --short
 
 The target is the pull request's base branch, or `main` when the lookup finds
 no pull request. Any other lookup failure stops the review, so a broken login
-never reviews the wrong diff. A caller that knows the base sets `TARGET`, which
+never reviews the wrong diff. A failed fetch or merge base stops it too, so a
+stale base never widens the diff. A caller that knows the base sets `TARGET`, which
 skips the lookup. Otherwise set `PR` when the caller names a pull request,
 because a detached clone has no current branch to look up. The three-dot diff shows only this branch's own changes, not unrelated
 commits on the target.

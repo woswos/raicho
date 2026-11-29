@@ -164,6 +164,6 @@ Use concise sentences describing the failed operation and useful context.
 Follow existing error-format conventions within a subsystem. In log and error
 format strings, put the error value last: the description, then the context
 fields, then the error, as in
-`warn!("failed to accept connection, retrying in {delay:?}: {error}")`. Never include
+`warn!("failed to accept connection, will retry in {delay:?}: {error}")`. Never include
 account secrets or private message content. General error-handling principles
 live in [coding principles](coding-principles.md#errors).

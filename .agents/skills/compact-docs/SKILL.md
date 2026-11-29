@@ -42,7 +42,7 @@ every record:
 set -o pipefail
 timeout 60 gh api --paginate --slurp 'repos/{owner}/{repo}/pulls?state=open&per_page=100' | jq -r '
     .[][] | .number as $number | (.body // "") | split("\n")[]
-    | select(test("^(Design|Decision):")) | "\($number) \(.)"'
+    | select(test("^ {0,3}(Design|Decision):")) | "\($number) \(.)"'
 ```
 
 ## Step 2: propose
@@ -126,7 +126,7 @@ that inbound anchors use. Commit each plan on its own:
       seen, found = {}, set()
       for line in prose(path.read_text()):
           if line.startswith('#'):
-              base = slug(line.lstrip('#').replace('`', ''))
+              base = slug(re.sub(r'[ \t]+#+[ \t]*$', '', line.lstrip('#')).replace('`', ''))
               found.add(f'{base}-{seen[base]}' if base in seen else base)
               seen[base] = seen.get(base, 0) + 1
       return found
@@ -137,7 +137,7 @@ that inbound anchors use. Commit each plan on its own:
       if not source.exists():
           continue
       text = re.sub(r'(`+).+?\1', '', '\n'.join(prose(source.read_text())))
-      inline = re.findall(r'\]\(([^)\s]*)\)', text)
+      inline = re.findall(r'\]\(((?:[^()\s]|\([^()\s]*\))*)\)', text)
       defined = re.findall(r'(?m)^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*(\S+)', text)
       for destination in inline + defined:
           destination = destination.removeprefix('<').removesuffix('>')

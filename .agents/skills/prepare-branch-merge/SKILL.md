@@ -109,7 +109,9 @@ timeout 60 gh run list --branch "$HEAD" --json databaseId,workflowName,status,co
 Right after a push the list can still be empty. Wait in the background until
 both workflows, `Repository checks` and `Pull request guards`, have a run on
 `HEAD_SHA`, then until the latest run of each workflow on `HEAD_SHA` is
-`completed`. Then read `gh run view <id> --json conclusion,jobs`. A run that a
+`completed`. On each poll, read `headRefOid` again. When it differs from
+`HEAD_SHA`, end the wait and start this step over for the new head. Poll at
+most 60 times, once a minute, and report when that bound is reached. Then read `gh run view <id> --json conclusion,jobs`. A run that a
 newer run of the same workflow cancelled is normal and does not count. On a
 failure, read
 `gh run view <id> --log-failed`, compare its signature with recent runs on
@@ -204,7 +206,8 @@ current head.
 
 When the description has a `Design:` line, run `verify-against-design` on the
 current head in a fresh context before each CodeRabbit request. Skip it when
-every commit since the last verdict changes only documentation or tests, as the
+every commit since the last verdict changes only documentation or tests and
+leaves the plan that `Design:` names unchanged, as the
 [design-first workflow](../../../docs/contributing/workflow.md#design-first-delivery)
 says. Replace the verdict in Validation.
 
@@ -248,7 +251,7 @@ for _ in $(seq 60); do
         VERDICT=${VERDICT:-'finished without a review'}
         break
     fi
-    LIMITED=$(timeout 60 gh api "repos/$REPO/issues/$PR/comments" --paginate -q ".[] | select(.user.login == \"coderabbitai[bot]\" and .created_at > \"$SINCE\" and (.body | test(\"rate limit\"; \"i\"))) | .id")
+    LIMITED=$(timeout 60 gh api "repos/$REPO/issues/$PR/comments" --paginate -q ".[] | select(.user.login == \"coderabbitai[bot]\" and .created_at >= \"$SINCE\" and (.body | test(\"rate limit\"; \"i\"))) | .id")
     if [ -n "$LIMITED" ]; then
         VERDICT='rate limited'
         break

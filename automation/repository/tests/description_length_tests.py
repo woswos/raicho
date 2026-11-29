@@ -48,6 +48,13 @@ class CountedWordsTests(unittest.TestCase):
         description = f'## Changelog\n\n````bash\n```\n# Validation\n````bash\n# diagnostic\n{words(400)}\n````\n'
         self.assertEqual(counted_words(description), 0)
 
+    def test_setext_headings_end_and_start_excluded_sections(self):
+        self.assertEqual(counted_words(f'## Changelog\n\n- fixed\n\nValidation\n----------\n\n{words(351)}\n'), 352)
+        self.assertEqual(counted_words(f'Changelog\n=========\n\n{words(10)}\n\n## Validation\n\nkept\n'), 2)
+
+    def test_a_rule_after_a_list_item_is_not_a_heading(self):
+        self.assertEqual(counted_words(f'## Changelog\n\n- fixed\n---\n{words(5)}\n'), 0)
+
 
 class DescriptionLengthTests(unittest.TestCase):
     def test_accepts_the_maximum(self):

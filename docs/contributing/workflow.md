@@ -160,8 +160,8 @@ Non-trivial changes use two pull requests:
 
 Before each review request on an implementation PR with a `Design:` line, run
 `verify-against-design` against its current head. Skip the rerun when every
-commit since the last verdict changes only documentation or tests, and keep
-that verdict. The check is read-only and needs no approval. Run it in a fresh context
+commit since the last verdict changes only documentation or tests and leaves
+the plan that `Design:` names unchanged, and keep that verdict. The check is read-only and needs no approval. Run it in a fresh context
 without the implementation history, such as a new session or a subagent. When
 the agent cannot start one, ask the user to run it in a new session. Record the
 latest verdict and its gaps in the PR's Validation section in place of any
