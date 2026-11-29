@@ -329,6 +329,24 @@ test('deleted messages disappear from later pages', async () => {
   assert.equal(second.messages[0].subject, 'Fictional 52');
 });
 
+test('more removals than the adapter remembers end the open message lists', async () => {
+  const api = thunderbird({
+    folders: [folder('INBOX', ['inbox'])],
+    messages: Array.from({ length: 250 }, (_, index) => header(index + 1)),
+  });
+  const { adapter, mailbox } = await openMailbox(api);
+  const first = await adapter.execute({ name: 'list_messages', mailbox });
+  await api.messages.onDeleted.fire({
+    id: null,
+    messages: Array.from({ length: 20001 }, (_, index) => header(index + 1000)),
+  });
+  assert.deepEqual(await adapter.execute({ name: 'continue_list', cursor: first.cursor }), {
+    kind: 'error',
+    code: 'stale_cursor',
+  });
+  assert.equal((await adapter.execute({ name: 'list_messages', mailbox })).messages[0].subject, 'Fictional 1');
+});
+
 test('opening more lists than the limit closes the oldest', async () => {
   const api = thunderbird({
     folders: [folder('INBOX', ['inbox'])],
@@ -391,4 +409,11 @@ test('Thunderbird failures become categorized errors', async () => {
     kind: 'error',
     code: 'stale_handle',
   });
+
+  const live = thunderbird({ folders: [folder('INBOX', ['inbox'])] });
+  const { adapter: other, mailbox } = await openMailbox(live);
+  live.messages.list = async () => {
+    throw new Error('Private Thunderbird detail');
+  };
+  assert.deepEqual(await other.execute({ name: 'list_messages', mailbox }), { kind: 'error', code: 'failed' });
 });

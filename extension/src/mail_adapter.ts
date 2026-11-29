@@ -46,10 +46,10 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
         removed.add(message.id);
         handles.forgetMessage(message.id);
       }
-      while (removed.size > REMEMBERED_REMOVALS) {
-        const oldest = removed.values().next().value;
-        if (oldest === undefined) break;
-        removed.delete(oldest);
+      // Lists captured later never contain these messages, so only the open lists need the record.
+      if (removed.size > REMEMBERED_REMOVALS) {
+        lists.closeMessageLists();
+        removed.clear();
       }
       page = page.id ? await api.messages.continueList(page.id) : undefined;
     }
@@ -182,13 +182,13 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     const mailbox = handles.resolve(mailboxHandle, 'mailbox');
     if (!mailbox) return failure('stale_handle');
     const folder = String(mailbox.key);
+    const live = () => handles.resolve(mailboxHandle, 'mailbox') !== undefined;
     let list: MessageList;
     try {
       list = await api.messages.list(folder, { sortType: 'date', sortOrder: 'descending' });
     } catch {
-      return failure('stale_handle');
+      return failure(live() ? 'failed' : 'stale_handle');
     }
-    const live = () => handles.resolve(mailboxHandle, 'mailbox') !== undefined;
     if (!live()) return abandon(list.id, 'stale_handle');
     return messagePage({ kind: 'messages', folder, pending: [...list.messages], thunderbird: list.id }, live);
   }

@@ -74,6 +74,9 @@ export function createListRegistry(api: MailApi, now: () => number = Date.now) {
         state.kind === 'mailboxes' ? state.account === accountId : state.folder.startsWith(`${accountId}:/`),
       );
     },
+    closeMessageLists() {
+      closeWhere((state) => state.kind === 'messages');
+    },
     clear() {
       for (const token of [...entries.keys()]) close(token);
     },
