@@ -39,7 +39,10 @@ export function MailboxList({ account, mailboxes, selected, onSelect, onReload }
       {mailboxes?.status === 'failed' && (
         <Notice failure={mailboxes.failure} action="Reload mailboxes" onAction={onReload} />
       )}
-      {mailboxes?.status === 'ready' && (
+      {mailboxes?.status === 'ready' && mailboxes.value.mailboxes.length === 0 && !mailboxes.value.truncated && (
+        <p class="muted">Thunderbird lists no folders for this account.</p>
+      )}
+      {mailboxes?.status === 'ready' && mailboxes.value.mailboxes.length > 0 && (
         <ul class="mailboxes">
           {mailboxTree(mailboxes.value.mailboxes).map(({ mailbox, depth }) => (
             <li key={mailbox.id} style={{ paddingInlineStart: `${String(depth * 14)}px` }}>
