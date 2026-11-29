@@ -317,6 +317,27 @@ test('a folder deleted while Thunderbird answers ends the list and aborts its ne
   assert.ok(api.aborted.includes('list-3'));
 });
 
+test('a deletion reported while Thunderbird answers leaves the page being built', async () => {
+  const api = thunderbird({
+    folders: [folder('INBOX', ['inbox'])],
+    messages: Array.from({ length: 250 }, (_, index) => header(index + 1)),
+  });
+  const { adapter, mailbox } = await openMailbox(api);
+  const first = await adapter.execute({ name: 'list_messages', mailbox });
+  await api.messages.onDeleted.fire({
+    id: null,
+    messages: Array.from({ length: 25 }, (_, index) => header(index + 51)),
+  });
+  const release = gate(api.messages, 'continueList');
+  const waiting = adapter.execute({ name: 'continue_list', cursor: first.cursor });
+  await api.messages.onDeleted.fire({ id: null, messages: [header(76)] });
+  release();
+  const second = await waiting;
+  assert.equal(second.messages.length, PAGE_MESSAGES);
+  assert.equal(second.messages[0].subject, 'Fictional 77');
+  assert.ok(!second.messages.some((message) => message.subject === 'Fictional 76'));
+});
+
 test('deleted messages disappear from later pages', async () => {
   const api = thunderbird({
     folders: [folder('INBOX', ['inbox'])],

@@ -161,13 +161,16 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     live: () => boolean,
     cursor?: string,
   ): Promise<Outcome> {
-    const page: MessageSummary[] = [];
+    let page: { id: number; summary: MessageSummary }[] = [];
     let used = 0;
     while (page.length < PAGE_MESSAGES) {
       if (state.pending.length === 0 && state.thunderbird !== null) {
         const next = await api.messages.continueList(state.thunderbird);
         // A folder event, eviction, close, or reset can end the list while Thunderbird answers.
         if (!live()) return abandon(next.id, cursor === undefined ? 'stale_handle' : 'stale_cursor');
+        // A removal reported during the wait also applies to summaries already on this page.
+        page = page.filter((entry) => !removed.has(entry.id));
+        used = page.reduce((total, entry) => total + size(entry.summary), 0);
         state.thunderbird = next.id;
         state.pending.push(...next.messages);
       }
@@ -180,10 +183,10 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
       const item = summary(state.folder, header);
       if (page.length > 0 && used + size(item) > RESULT_BUDGET_BYTES) break;
       used += size(item);
-      page.push(item);
+      page.push({ id: header.id, summary: item });
       state.pending.shift();
     }
-    return { kind: 'messages', messages: page, ...continuation(state, cursor) };
+    return { kind: 'messages', messages: page.map((entry) => entry.summary), ...continuation(state, cursor) };
   }
 
   async function messages(mailboxHandle: string): Promise<Outcome> {
