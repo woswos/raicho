@@ -24,6 +24,8 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
   deployments, or `make` targets for that request.
 - Inspect hooks before committing. Use `--no-verify` if a hook would run an
   unapproved operation. Do not install hooks as part of this workflow.
+- Never add AI attribution trailers or footers, such as `Co-Authored-By` lines
+  for an agent or "Generated with" notes, to commits or pull requests.
 
 ## Pull requests
 
@@ -44,9 +46,21 @@ only for a critical problem, such as a leaked secret or a commit that must never
 reach `main`, and say so in the pull request. Rebasing a branch onto its updated
 base is not such a rewrite.
 
-Lead descriptions with the concrete problem and resulting behavior. Explain the
-cause, fix, relevant validation, and limitations. Follow
-[prose conventions](../coding/coding-standards.md). Include the design or decision
+Write descriptions in a natural engineer voice, as if explaining the change to a
+teammate, not as a formal report. Follow
+[prose conventions](../coding/coding-standards.md).
+
+- **Order.** Lead with the observed symptom. Then give the root cause and why
+  it only happened in one place or setting. Then the fix, then any
+  incidental cleanup ("while at it, ..."). Use bullets for distinct causes or
+  steps and keep the framing lines short.
+- **Agent work.** Name the agent that did the work, such as "Claude Code
+  verified ..." or "While Codex was at it, ...". Never write "I" for agent
+  work. First person stays for the author's own decisions.
+- **No line numbers.** Name the function, type, or file instead of
+  `file.rs:42`. Inline review comments are exempt.
+
+Include the validation and limitations. Include the design or decision
 reference required by [workflow](workflow.md). Before requesting review of an
 implementation PR with a `Design:` line, run the
 [design check](workflow.md#design-first-delivery) and record its verdict.
@@ -63,6 +77,11 @@ A change an operator can notice also needs a changelog entry. Put it in the
 description's Changelog section, or under `## [Unreleased]` in `CHANGELOG.md`.
 The kinds, the `skip-changelog` label, and the version bump rules are in
 [versioning](../reference/versioning.md).
+
+While a pull request is open, keep queued follow-up changes on its branch, even
+unrelated ones, until the maintainer says otherwise. Extend its existing
+changelog section rather than add a second one. After it merges, start a new
+branch and pull request.
 
 When a merge and branch deletion are authorized, use `gh pr merge --delete-branch`.
 Repository-wide automatic branch deletion and required checks are separate
