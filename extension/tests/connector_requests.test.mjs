@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { setImmediate } from 'node:timers/promises';
+import { setImmediate, setTimeout } from 'node:timers/promises';
 import { connectorFixture, generation, ping } from './connector_fixture.mjs';
 
 const request = (requestId, operation = { name: 'list_accounts' }) => ({
@@ -22,9 +22,11 @@ async function settled() {
   for (let turn = 0; turn < 100; turn += 1) await setImmediate();
 }
 
-// Sealing uses WebCrypto, so a reply arrives after several turns of the event loop.
+// Sealing uses WebCrypto on the thread pool, so a busy machine can need many event loop turns.
 async function opened(socket, index) {
-  for (let turn = 0; turn < 100 && socket.sent.length <= index; turn += 1) await setImmediate();
+  const deadline = Date.now() + 5000;
+  while (socket.sent.length <= index && Date.now() < deadline) await setTimeout(1);
+  assert.ok(socket.sent.length > index, `frame ${String(index)} was never sent`);
   return socket.server.open(JSON.stringify(socket.sent[index]), 'client_control', generation);
 }
 
