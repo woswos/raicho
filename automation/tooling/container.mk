@@ -51,4 +51,4 @@ test-protocol:
 	@$(STEP) $@ $(PYTHON) -m protocol.generator.cli test
 
 $(HOST_TARGETS):
-	@echo 'make $@ needs Docker. Run it on the host.' >&2; exit 1
+	@echo 'make $@ runs on the host, outside the tooling container.' >&2; exit 1

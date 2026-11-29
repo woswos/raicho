@@ -134,6 +134,12 @@ wait for an explicit go.
 
 Go on to Step 6 only when every run on `HEAD_SHA` has passed.
 
+For a snapshot at any point, run `make pr-status PR="$PR"` in the clone. It
+prints the head, ahead and behind, merge state, the latest run of each job,
+unresolved threads, and the latest CodeRabbit and Kilo verdicts in one
+read-only call. The waits below keep their own loops, because they poll for a
+change.
+
 ## Step 6: review loop
 
 Each round reviews the current head with two reviewers. The skill requests
@@ -244,8 +250,8 @@ Collect the findings:
   its status line and the issues it lists.
 - **Kilo inline comments.** The same pull request comments, filtered to
   `kilo-code-bot[bot]` and `updated_at > PUSHED`.
-- **Threads.** Query GraphQL for `reviewDecision` and
-  `reviewThreads(first:100){nodes{isResolved comments(first:1){nodes{url}}}}`.
+- **Threads and decision.** `make pr-status PR="$PR"` lists the unresolved
+  threads with their paths and links, and the review decision.
 
 Both reviewers look at the whole pull request, so they can repeat findings that
 a later commit already fixed or that a resolved thread already answered.
@@ -329,9 +335,9 @@ before, or when the same code needs a third fix. Otherwise keep looping.
 ## Step 7: report
 
 ```bash
-timeout 60 gh pr view "$PR" --json reviewDecision,mergeStateStatus,headRefOid
+make pr-status PR="$PR"
 ```
 
-Report the CodeRabbit verdict, Kilo's status line for the head, each CI job's
+Report from its output the CodeRabbit verdict, Kilo's status line for the head, each CI job's
 result, the latest design-check verdict, the merge state, and anything left
 open. Do not merge.

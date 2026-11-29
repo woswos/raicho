@@ -61,6 +61,10 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       runs, and the tooling cache.
   make mrproper       clean, plus every Raicho container, network, and image.
                       Keeps deployment data.
+  make pr-status PR=N Merge readiness of pull request N: head, ahead and
+                      behind, checks, unresolved threads, and the latest
+                      CodeRabbit and Kilo verdicts. Read-only. Needs gh and
+                      python3 on the host.
 
 # Deployment
 Deployment targets run on a Linux Docker host. Each acts on one deployment,

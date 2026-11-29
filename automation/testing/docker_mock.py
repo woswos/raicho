@@ -36,7 +36,7 @@ class Response:
 
 
 class DockerMock:
-    def __init__(self, directory, responses=(), status=0):
+    def __init__(self, directory, responses=(), status=0, name='docker'):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
         (self.directory / 'responses.json').write_text(
@@ -47,7 +47,7 @@ class DockerMock:
                 }
             )
         )
-        executable = self.directory / 'docker'
+        executable = self.directory / name
         executable.write_text(EXECUTABLE)
         executable.chmod(0o700)
 

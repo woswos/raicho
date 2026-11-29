@@ -72,7 +72,9 @@ request is only to commit.
 - **CI triggers.** Never rerun CI jobs, start workflows, or post bot commands
   such as `@coderabbitai full review` without explicit approval of that exact
   command. A past approval does not carry over to the next run. A push of
-  approved commits is not a separate trigger. Invoking a skill whose documented
+  approved commits is not a separate trigger. Read-only CI and pull request
+  queries, such as `make pr-status`, `gh run view`, and `gh pr view`, need no
+  approval. Invoking a skill whose documented
   steps push, request bot reviews, or mark a pull request ready approves those
   steps for that run.
 - **Data integrity.** Never weaken a validation to make a test pass. A failed

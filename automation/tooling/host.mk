@@ -57,6 +57,9 @@ acceptance-mail:
 shell: tooling-image
 	@$(RUN) check bash
 
+pr-status:
+	@cd $(REPOSITORY_ROOT) && python3 -B -m automation.repository.pr_status $(call shell_quote,$(PR))
+
 clean:
 	@$(STEP) $@ bash $(REPOSITORY_ROOT)automation/tooling/clean.bash
 

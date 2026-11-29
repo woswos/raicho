@@ -71,6 +71,7 @@ xterm terminal.
 | `clean` | Remove ignored build output, interrupted acceptance runs, and the tooling cache, on the host |
 | `mrproper` | `clean`, plus every Raicho container, network, and image, keeping deployment data, on the host |
 | `lint-pr` | PR metadata, design/decision policy, and changelog guard |
+| `pr-status` | Print the merge readiness of pull request `PR=`, on the host with `gh` and `python3` |
 
 Component targets run one piece of those. The build and test pieces are
 `build-server`, `build-web`, `build-extension`, `test-server`, `test-web`,
@@ -246,6 +247,18 @@ When `GITHUB_EVENT_PATH` is set, Make adds `automation/tooling/compose.ci.yaml`,
 which bind-mounts the event JSON read-only at `/tmp/github-event.json`. This
 override requires `GITHUB_EVENT_PATH` to be an absolute path to an existing host
 file. The checkout supplies the base/head Git objects.
+
+`make pr-status PR=33` runs `automation/repository/pr_status.py` on the host,
+because the tooling image has no `gh` login. It needs `gh`, signed in to GitHub,
+and `python3`. Every call is a read-only query.
+
+- **Head.** State, draft flag, head commit and branch, and commits ahead of and
+  behind the base.
+- **Merge.** Merge state and review decision.
+- **Checks.** The latest run of each job on the head, with counts.
+- **Threads.** Unresolved review threads with their path, author, and link.
+- **Reviewers.** The latest CodeRabbit verdict and the commit it covers, and
+  Kilo's status line with whether it covers the latest push.
 
 ## Application tooling
 
