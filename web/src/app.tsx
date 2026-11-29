@@ -44,6 +44,8 @@ export function App() {
   const [signOutMessage, setSignOutMessage] = useState<string | undefined>();
   // A theme response applies only while no later choice has been made.
   const themeChange = useRef(0);
+  // A failed save rolls back to this, never to a choice that was not saved.
+  const savedTheme = useRef<Theme>('system');
 
   useEffect(() => {
     const poller = createStatusPoller({
@@ -68,7 +70,9 @@ export function App() {
     if (session !== 'signed_in') return;
     const request = themeChange.current;
     void apiRequest<PreferencesDocument>('/api/preferences').then((result) => {
-      if (request === themeChange.current && result.ok && result.document) setTheme(result.document.theme);
+      if (request !== themeChange.current || !result.ok || !result.document) return;
+      savedTheme.current = result.document.theme;
+      setTheme(result.document.theme);
     });
   }, [session]);
 
@@ -76,10 +80,10 @@ export function App() {
 
   async function chooseTheme(next: Theme) {
     const request = ++themeChange.current;
-    const previous = theme;
     setTheme(next);
     const result = await apiRequest<PreferencesDocument>('/api/preferences', { method: 'PUT', body: { theme: next } });
-    if (!result.ok && request === themeChange.current) setTheme(previous);
+    if (result.ok) savedTheme.current = next;
+    else if (request === themeChange.current) setTheme(savedTheme.current);
   }
 
   async function signOut() {
