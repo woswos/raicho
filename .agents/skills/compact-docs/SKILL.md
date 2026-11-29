@@ -36,7 +36,7 @@ git grep -n -F "<filename>" -- ':!<path of that file>'
 List the open pull requests that name a record or plan:
 
 ```bash
-timeout 60 gh pr list --state open --limit 100 --json number,body \
+timeout 60 gh pr list --state open --limit 1000 --json number,body \
     -q '.[] | "\(.number) \(.body)"' | grep -E '^[0-9]+ |^(Design|Decision):'
 ```
 
@@ -59,8 +59,8 @@ Present one message with a numbered table and wait for approval of each row.
 
 1. Copy the [template](../../../docs/decisions/template.md) to
    `docs/decisions/<today>-<slug>.md`, with the chain root's slug. Status is
-   `accepted`, the Date is today, and the Deciders are the people who approved
-   the consolidation.
+   `accepted`, and the Date is today. Deciders keeps the deciders of the
+   replaced records, and Context names who approved the consolidation.
 2. Write the current decision: the root as every amendment changed it. Drop
    what a later record replaced. Name the removed records by filename in
    Context, as plain text, because their files will be gone.
@@ -89,8 +89,9 @@ that inbound anchors use. Commit each plan on its own:
 
 ## Step 5: verify
 
-- **No dangling names.** `git grep -n -F "<removed filename>"` prints nothing
-  for each removed record.
+- **No dangling names.** `git grep -n -F "<removed filename>" -- ':!<new record>'`
+  prints nothing for each removed record. The new record names them on
+  purpose.
 - **Links and anchors.** Every relative Markdown link resolves to a file, and
   every anchor to a heading:
 
@@ -101,10 +102,11 @@ that inbound anchors use. Commit each plan on its own:
   def slug(heading):
       return re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
   failures = 0
-  for name in subprocess.check_output(['git', 'ls-files', '*.md'], text=True).split():
+  listed = ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '*.md']
+  for name in subprocess.check_output(listed, text=True).split():
       source = Path(name)
-      for target, anchor in re.findall(r'\]\((?!https?:|mailto:|#)([^)#\s]+)(?:#([^)\s]+))?\)', source.read_text()):
-          path = (source.parent / target).resolve()
+      for target, anchor in re.findall(r'\]\((?!https?:|mailto:)([^)#\s]*)(?:#([^)\s]+))?\)', source.read_text()):
+          path = (source.parent / target).resolve() if target else source.resolve()
           if not path.exists():
               print(f'{name}: missing {target}')
               failures += 1
