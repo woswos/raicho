@@ -177,10 +177,10 @@ passed on the head. Each round:
    `fixed in <commit>` once item 5 pushes it, `declined: <reason>`, `parked`,
    `repeat of R<round>#<number>, fix holds`, or the user's answer, followed by
    `fixed in <commit>` when the answer leads to a fix. When a
-   repeat is parked or answered, update the row it repeats as well. When the
-   user answers a repeat with a higher severity, also raise that row's
-   severity to the repeat's, so later repeats compare with the answered
-   severity. Record the user's answers there when they arrive.
+   repeat is parked or answered, update every earlier row in its repeat chain
+   as well. When the user answers a repeat with a higher severity, also raise
+   those rows' severity to the repeat's, so later repeats compare with the
+   answered severity. Record the user's answers there when they arrive.
 5. When the round has fixes, apply them in one push as
    [applying fixes](#applying-fixes) describes, then return to Step 3 for CI on
    the new head. Otherwise check the exit below.
@@ -428,7 +428,8 @@ Leave the loop when all of these hold:
 - The design verdict in Validation names the current head, or the skip rule
   kept an earlier one, or the description has no `Design:` line.
 - Kilo's status for the current head reads `No Issues Found`, or each issue it
-  lists was declined, was dropped as already fixed, or was deferred after
+  lists was declined, was dropped as already fixed or as kept by the user's
+  answer, or was deferred after
   CodeRabbit's approval because it is not a failing check or a correctness or
   security defect.
 

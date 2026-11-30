@@ -37,8 +37,8 @@ both pull requests that used it first, #33 and #34.
   does not address, or when its earlier fix did not hold.
 - **Ask once.** A repeat of a declined row is parked and asked once. A repeat
   of a row the user answered keeps that answer, in both review loops. A
-  repeat that returns with a higher severity or a new failure scenario is
-  parked too. The loop does not exit while a parked question waits. Repeats
+  repeat of a declined or answered row that returns with a higher severity or
+  a new failure scenario is parked too. The loop does not exit while a parked question waits. Repeats
   get their own table each round and appear in the final report.
 - **Shrinking.** The loop's shrink trigger compares only new rows above nit:
   their count and their number of blockers and majors. The severity check
