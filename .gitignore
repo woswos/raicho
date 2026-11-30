@@ -9,3 +9,6 @@ dist/
 
 # Deployment-local connector secrets and operation locks.
 .raicho/
+
+# Repository-root Compose settings stay local.
+/.env

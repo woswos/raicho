@@ -29,7 +29,7 @@ exported from its matching SVG with a transparent outer canvas.
 Use the SVG for new sizes. All bird variants share the same geometry, including
 the two short, thick legs. Full-color variants keep the eye, belly, and lightning
 opaque white on a transparent canvas. Dark variants add an exterior white
-keyline and white lettering; place them on a dark background. One-color variants
+keyline and white lettering. Place them on a dark background. One-color variants
 use transparent eye, brow, belly, and lightning cutouts with a single black or
 white ink. Their SVG masks preserve the original path geometry.
 
@@ -47,11 +47,11 @@ At 16–24 px the symbol reads mainly as a silhouette. See the
 | Light app icon   | [192 px](icons/app-light-192.png), [512 px](icons/app-light-512.png) | Opaque white square                              |
 | Dark app icon    | [192 px](icons/app-dark-192.png), [512 px](icons/app-dark-512.png)   | Opaque charcoal square                           |
 | Apple touch icon | [180 px](icons/apple-touch-icon.png)                                 | Opaque white square                              |
-| Adaptive favicon | [SVG](icons/favicon.svg)                                             | Transparent; white exterior keyline in dark mode |
+| Adaptive favicon | [SVG](icons/favicon.svg)                                             | Transparent, white exterior keyline in dark mode |
 | Fallback favicon | [ICO](icons/favicon.ico)                                             | White tile with transparent rounded corners      |
 
 The ICO contains 16, 24, 32, 48, and 64 px images. The smallest favicon prioritizes
-the bird silhouette; use the larger mark when individual details need to read.
+the bird silhouette. Use the larger mark when individual details need to read.
 App icons use square canvases so the platform can apply its own corner shape.
 
 Example paths when this directory is served at `/assets/brand/`:
@@ -117,7 +117,7 @@ body {
 
 - [Approved standalone logo](references/approved-logo.png): the original bird
   geometry reference. Curves and straight edges were cleaned to remove raster
-  irregularities. Its generated lettering is historical; production logos now
+  irregularities. Its generated lettering is historical. Production logos now
   use Geologica outlines.
 - [Approved identity board](references/approved-identity-board.png): retained
   unchanged as a visual reference. Its smaller illustrations contain redraw
@@ -128,5 +128,5 @@ body {
 
 The repository's [MIT license](../../LICENSE) covers the Raicho materials and
 excludes the bundled Geologica font files. Those files retain their separate
-[SIL Open Font License 1.1](fonts/OFL.txt); include that license when redistributing
+[SIL Open Font License 1.1](fonts/OFL.txt). Include that license when redistributing
 the fonts. The font license does not change the license of artwork made with it.

@@ -77,14 +77,15 @@ make lint test
 
 Make builds the tooling image and runs each target inside it. The image provides
 the language tools and Python test fixtures, so host language toolchains are not
-required, and it does not start runtime services.
+required, and it does not start runtime services. The tooling image needs an
+x86-64 host.
 
 See [build, test, and generate](docs/reference/build-test-generate.md) for
 formatting, additional checks, and Git worktree setup.
 
 ## Architecture
 
-The planned application has three components:
+The application has three components:
 
 - A **TypeScript browser client** for reading and managing mail.
 - A **Rust server** that serves the client and connects it to a mail backend.

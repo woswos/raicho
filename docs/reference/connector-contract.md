@@ -12,9 +12,9 @@ See [architecture](architecture.md) for component boundaries and
 Mail payloads are limited to the account, identity, mailbox, and message summary
 results below. Fixture commands, message bodies, and attachments do not belong in
 this contract. The backend kind is an identifier, not a Thunderbird-specific type,
-but `thunderbird` is its only accepted value today. The schema, the server's
-authentication, the status schema, and the connector credential table's `CHECK`
-constraint all fix it. A second backend needs those changes and a migration that
+but `thunderbird` is its only accepted value. The connector schema accepts any
+lowercase identifier, while the server's authentication, the status schema, and
+the connector credential table's `CHECK` constraint fix it. A second backend needs those changes and a migration that
 rebuilds the table, because SQLite cannot alter a `CHECK` constraint.
 
 Offline [credential provisioning](../operations/connector-credentials.md)
