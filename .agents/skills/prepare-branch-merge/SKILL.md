@@ -326,7 +326,9 @@ a later commit already fixed or that a resolved thread already answered.
 Compare each finding with the earlier threads, and drop the ones already fixed.
 
 Leave the loop when CodeRabbit's verdict is `APPROVED`, no thread is
-unresolved, and nothing new is actionable. Kilo's status for the current head
+unresolved, nothing new is actionable, and the latest run of each workflow on
+the current head passed, read after both reviewer waits because a description
+edit starts a new guard run. Kilo's status for the current head
 reads `No Issues Found`, or each issue it lists was declined, or was deferred
 after CodeRabbit's approval because it is not a failing check or a correctness
 or security defect. With no CodeRabbit verdict after the wait, report and ask
@@ -334,8 +336,9 @@ whether to keep waiting.
 
 CodeRabbit's last `CHANGES_REQUESTED` review blocks the pull request until
 CodeRabbit approves, and a `COMMENTED` review does not clear it. Dismissing that
-review through the API does not clear it either. `main` requires an
-approving review, and the author cannot approve their own pull request. If
+review through the API turns it into a comment and removes its block, but it
+does not add the approving review that `main` requires, and the author cannot
+approve their own pull request. If
 CodeRabbit finishes as `COMMENTED` with nothing actionable, report it and let
 the user choose between another full review and an admin merge.
 
