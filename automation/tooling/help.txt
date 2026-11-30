@@ -66,6 +66,17 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       behind, checks, unresolved threads, and the latest
                       CodeRabbit and Kilo verdicts. Read-only. Needs gh and
                       python3 on the host.
+  make pr-wait-coderabbit PR=N SINCE=T
+                      Poll pull request N once a minute, up to 60 times, for
+                      a CodeRabbit verdict newer than the UTC time T, such
+                      as 2026-11-30T10:00:00Z. Prints one line: the review
+                      and its state, finished without a review, rate
+                      limited, or none. Read-only. Needs gh and python3.
+  make pr-wait-kilo PR=N HEAD_SHA=C
+                      Find when commit C was pushed to pull request N, then
+                      poll once a minute, up to 30 times, for a Kilo summary
+                      updated since. Prints one line: the comment, none, or
+                      no push found. Read-only. Needs gh and python3.
 
 # Deployment
 Deployment targets run on a Linux Docker host. Each acts on one deployment,
@@ -101,7 +112,10 @@ loopback ports. RAICHO_PUBLIC_ORIGIN names the browser address. VERBOSE=1 also s
       Build the runtime images, then run
       bash deploy/credentials/connector.bash <command>, where <command> is
       init, rotate, verify, status, revoke, or reactivate. init enrolls the
-      connector and waits for an authenticated heartbeat.
+      connector and waits for an authenticated heartbeat. Every command stops
+      Raicho and Thunderbird. status and revoke leave them stopped, and the
+      others recreate them. To check a running deployment, use
+      make deploy-health.
   Once .raicho/<project>/credentials/ exists, deploy-up and deploy-admin add
   compose.credentials.yaml and RAICHO_CREDENTIAL_DIRECTORY themselves.
 

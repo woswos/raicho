@@ -1,0 +1,218 @@
+import unittest
+from unittest import mock
+
+from automation.repository import pr_wait
+from automation.repository.pr_status import REPOSITORY
+
+SINCE = '2026-11-30T10:00:00Z'
+HEAD = 'f449bb407ea88c1c203855e6fe6bbf4597e092d0'
+PUSHED = '2026-11-30T09:00:00Z'
+CODERABBIT = 'coderabbitai[bot]'
+KILO = 'kilo-code-bot[bot]'
+
+
+def review(identifier, state, submitted_at, author=CODERABBIT):
+    return {'id': identifier, 'state': state, 'submitted_at': submitted_at, 'user': {'login': author}}
+
+
+def comment(identifier, body, created_at, updated_at=None, author=CODERABBIT):
+    return {
+        'id': identifier,
+        'body': body,
+        'created_at': created_at,
+        'updated_at': updated_at or created_at,
+        'user': {'login': author},
+    }
+
+
+class Timeline:
+    def __init__(self, *snapshots, activity=(), branch='docsReviewFixes20261130'):
+        self.snapshots = snapshots
+        self.activity = list(activity)
+        self.branch = branch
+        self.sleeps = []
+        self.endpoints = []
+        self.calls = []
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+
+    def pages(self, endpoint):
+        self.endpoints.append(endpoint)
+        snapshot = self.snapshots[min(len(self.sleeps), len(self.snapshots) - 1)]
+        if endpoint == f'{REPOSITORY}/pulls/33/reviews':
+            return snapshot.get('reviews', [])
+        if endpoint == f'{REPOSITORY}/issues/33/comments':
+            return snapshot.get('comments', [])
+        raise AssertionError(f'unexpected endpoint {endpoint}')
+
+    def gh(self, *arguments):
+        self.calls.append(arguments)
+        if arguments[:2] == ('pr', 'view'):
+            return {'headRefName': self.branch}
+        if arguments[0] == 'api' and '/activity?' in arguments[1]:
+            return self.activity
+        raise AssertionError(f'unexpected gh call {arguments}')
+
+
+class CodeRabbitTests(unittest.TestCase):
+    def wait(self, timeline, **bounds):
+        with mock.patch.object(pr_wait, 'all_pages', timeline.pages), mock.patch.object(pr_wait, 'gh', timeline.gh):
+            return pr_wait.wait_for_coderabbit('33', SINCE, sleep=timeline.sleep, **bounds)
+
+    def test_a_decided_review_ends_the_wait_at_once(self):
+        timeline = Timeline({'reviews': [review(11, 'APPROVED', '2026-11-30T10:05:00Z')]})
+        self.assertEqual(self.wait(timeline), 'verdict: 11 APPROVED')
+        self.assertEqual(timeline.sleeps, [])
+
+    def test_older_commented_and_foreign_reviews_do_not_end_the_wait(self):
+        ignored = [
+            review(1, 'CHANGES_REQUESTED', '2026-11-30T09:59:59Z'),
+            review(2, 'APPROVED', SINCE),
+            review(3, 'COMMENTED', '2026-11-30T10:01:00Z'),
+            review(4, 'APPROVED', '2026-11-30T10:01:00Z', author='someone'),
+        ]
+        timeline = Timeline(
+            {'reviews': ignored},
+            {'reviews': ignored + [review(12, 'CHANGES_REQUESTED', '2026-11-30T10:09:00Z')]},
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: 12 CHANGES_REQUESTED')
+        self.assertEqual(timeline.sleeps, [60])
+
+    def test_the_latest_decided_review_is_the_verdict(self):
+        timeline = Timeline(
+            {
+                'reviews': [
+                    review(11, 'CHANGES_REQUESTED', '2026-11-30T10:05:00Z'),
+                    review(12, 'APPROVED', '2026-11-30T10:06:00Z'),
+                ]
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: 12 APPROVED')
+
+    def test_a_finished_review_takes_the_latest_review_since_the_request(self):
+        timeline = Timeline(
+            {
+                'reviews': [
+                    review(9, 'APPROVED', '2026-11-30T09:00:00Z'),
+                    review(13, 'COMMENTED', '2026-11-30T10:07:00Z'),
+                ],
+                'comments': [comment(31, '<!-- x -->\nFull review finished.', SINCE, '2026-11-30T10:08:00Z')],
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: 13 COMMENTED')
+
+    def test_a_finished_review_without_a_review_says_so(self):
+        timeline = Timeline({'comments': [comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z')]})
+        self.assertEqual(self.wait(timeline), 'verdict: finished without a review')
+
+    def test_an_older_finished_reply_does_not_end_the_wait(self):
+        timeline = Timeline({'comments': [comment(30, 'Full review finished.', '2026-11-29T08:00:00Z')]})
+        self.assertEqual(self.wait(timeline, polls=2, interval=5), 'verdict: none')
+
+    def test_a_rate_limit_reply_ends_the_wait(self):
+        timeline = Timeline(
+            {'comments': [comment(29, 'Rate limit exceeded', '2026-11-30T09:59:00Z', '2026-11-30T10:01:00Z')]},
+            {'comments': [comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE)]},
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: rate limited')
+        self.assertEqual(timeline.sleeps, [60])
+
+    def test_a_decided_review_wins_over_finished_and_rate_limit_replies(self):
+        timeline = Timeline(
+            {
+                'reviews': [
+                    review(11, 'CHANGES_REQUESTED', '2026-11-30T10:05:00Z'),
+                    review(14, 'COMMENTED', '2026-11-30T10:06:00Z'),
+                ],
+                'comments': [
+                    comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z'),
+                    comment(32, 'rate limit', '2026-11-30T10:09:00Z'),
+                ],
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: 11 CHANGES_REQUESTED')
+
+    def test_a_finished_reply_wins_over_a_rate_limit_reply(self):
+        timeline = Timeline(
+            {
+                'comments': [
+                    comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z'),
+                    comment(32, 'rate limit', '2026-11-30T10:09:00Z'),
+                ]
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: finished without a review')
+
+    def test_no_verdict_after_sixty_polls_a_minute_apart(self):
+        timeline = Timeline({})
+        self.assertEqual(self.wait(timeline), 'verdict: none')
+        self.assertEqual(timeline.sleeps, [60] * 59)
+        self.assertEqual(timeline.endpoints.count(f'{REPOSITORY}/pulls/33/reviews'), 60)
+
+    def test_the_bounds_are_parameters(self):
+        timeline = Timeline({})
+        self.assertEqual(self.wait(timeline, polls=3, interval=5), 'verdict: none')
+        self.assertEqual(timeline.sleeps, [5, 5])
+
+
+class KiloTests(unittest.TestCase):
+    def wait(self, timeline, **bounds):
+        with mock.patch.object(pr_wait, 'all_pages', timeline.pages), mock.patch.object(pr_wait, 'gh', timeline.gh):
+            return pr_wait.wait_for_kilo('33', HEAD, sleep=timeline.sleep, **bounds)
+
+    def activity(self):
+        return [
+            {'after': HEAD, 'timestamp': PUSHED},
+            {'after': 'c67d50700000000000000000000000000000000a', 'timestamp': '2026-11-29T09:00:00Z'},
+        ]
+
+    def test_finds_the_push_on_the_head_branch(self):
+        timeline = Timeline(
+            {'comments': [comment(21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, author=KILO)]},
+            activity=self.activity(),
+            branch='feature/name',
+        )
+        self.assertEqual(self.wait(timeline), 'kilo: 21')
+        self.assertEqual(timeline.calls[0], ('pr', 'view', '33', '--json', 'headRefName'))
+        self.assertEqual(
+            timeline.calls[1], ('api', f'{REPOSITORY}/activity?ref=refs/heads/feature%2Fname&per_page=100')
+        )
+        self.assertEqual(timeline.sleeps, [])
+
+    def test_waits_for_a_summary_updated_since_the_push(self):
+        ignored = [
+            comment(20, '<!-- kilo-review -->\nold', '2026-11-29T09:00:00Z', '2026-11-30T08:59:59Z', author=KILO),
+            comment(22, 'inline reply', '2026-11-30T09:10:00Z', author=KILO),
+            comment(23, '<!-- kilo-review -->\nfake', '2026-11-30T09:10:00Z'),
+        ]
+        timeline = Timeline(
+            {'comments': ignored},
+            {
+                'comments': ignored[1:]
+                + [comment(20, '<!-- kilo-review -->\nnew', PUSHED, '2026-11-30T09:20:00Z', KILO)]
+            },
+            activity=self.activity(),
+        )
+        self.assertEqual(self.wait(timeline), 'kilo: 20')
+        self.assertEqual(timeline.sleeps, [60])
+
+    def test_a_head_without_a_push_stops_before_polling(self):
+        timeline = Timeline({}, activity=self.activity()[1:])
+        self.assertEqual(self.wait(timeline), f'kilo: no push of {HEAD} found')
+        self.assertEqual(timeline.endpoints, [])
+
+    def test_no_summary_after_thirty_polls_a_minute_apart(self):
+        timeline = Timeline({}, activity=self.activity())
+        self.assertEqual(self.wait(timeline), 'kilo: none')
+        self.assertEqual(timeline.sleeps, [60] * 29)
+        self.assertEqual(len(timeline.endpoints), 30)
+
+    def test_the_bounds_are_parameters(self):
+        timeline = Timeline({}, activity=self.activity())
+        self.assertEqual(self.wait(timeline, polls=2, interval=1), 'kilo: none')
+        self.assertEqual(timeline.sleeps, [1])
+
+
+if __name__ == '__main__':
+    unittest.main()
