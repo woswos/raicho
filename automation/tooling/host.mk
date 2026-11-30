@@ -31,8 +31,10 @@ $(WRITING_TARGETS): tooling-image
 GIT_HEAD = $(shell git -C $(REPOSITORY_ROOT) rev-parse HEAD 2>/dev/null)
 RAICHO_COMMIT ?= $(if $(GIT_HEAD),$(GIT_HEAD)$(shell git -C $(REPOSITORY_ROOT) diff --quiet HEAD -- || echo -dirty),unknown)
 
+BUILD_IMAGES = RAICHO_COMMIT=$(RAICHO_COMMIT) $(STEP) images docker compose --progress $(PROGRESS) -f $(REPOSITORY_ROOT)compose.yaml build
+
 images:
-	@RAICHO_COMMIT=$(RAICHO_COMMIT) $(STEP) $@ docker compose --progress $(PROGRESS) -f $(REPOSITORY_ROOT)compose.yaml build
+	@$(BUILD_IMAGES)
 
 QUIET_DOCKER := $(if $(VERBOSE),,COMPOSE_PROGRESS=quiet BUILDKIT_PROGRESS=quiet)
 ACCEPTANCE := $(QUIET_DOCKER) $(STEP)

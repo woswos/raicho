@@ -26,16 +26,19 @@ REFUSE_MARKED_PROJECT := MARKER="$$(docker volume ls --quiet --filter label=raic
         exit 1; \
     fi
 
-# Listed before images, so a marked project is refused before the build.
-.PHONY: unmarked-deployment
+# Parallel Make starts sibling prerequisites together, so the build depends on the check instead.
+.PHONY: unmarked-deployment deployment-images
 unmarked-deployment:
 	@$(REFUSE_MARKED_PROJECT)
 
-deploy-up: unmarked-deployment images
+deployment-images: unmarked-deployment
+	@$(BUILD_IMAGES)
+
+deploy-up: deployment-images
 	@$(DEPLOYMENT) $@ $(DEPLOYED_COMPOSE) up -d --wait
 	@$(APPLICATION_ADDRESS)
 
-deploy-admin: unmarked-deployment images
+deploy-admin: deployment-images
 	@$(DEPLOYMENT) $@ $(DEPLOYED_COMPOSE) -f $(REPOSITORY_ROOT)compose.admin.yaml up -d --wait
 	@$(APPLICATION_ADDRESS)
 	@echo "Thunderbird desktop: http://127.0.0.1:$${RAICHO_ADMIN_PORT:-6080}/vnc.html?autoconnect=true&resize=remote"
@@ -67,8 +70,8 @@ deploy-vnc:
 deploy-clean: tooling-image
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)automation/tooling/deploy_clean.bash
 
-$(filter deploy-connector-%,$(DEPLOYMENT_TARGETS)): unmarked-deployment images
+$(filter deploy-connector-%,$(DEPLOYMENT_TARGETS)): deployment-images
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)deploy/credentials/connector.bash $(@:deploy-connector-%=%)
 
-$(filter deploy-login-%,$(DEPLOYMENT_TARGETS)): unmarked-deployment images
+$(filter deploy-login-%,$(DEPLOYMENT_TARGETS)): deployment-images
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)deploy/credentials/login.bash $(@:deploy-login-%=%)
