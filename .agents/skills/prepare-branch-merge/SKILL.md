@@ -180,8 +180,9 @@ passed on the head. Each round:
    user answers a repeat with a higher severity, also raise that row's
    severity to the repeat's, so later repeats compare with the answered
    severity. Record the user's answers there when they arrive.
-5. Apply the round's fixes in one push as [applying fixes](#applying-fixes)
-   describes, then return to Step 3 for CI on the new head.
+5. When the round has fixes, apply them in one push as
+   [applying fixes](#applying-fixes) describes, then return to Step 3 for CI on
+   the new head. Otherwise check the exit below.
 
 Leave the loop when both hold: no parked question waits for the user, and a
 run on the current head has nothing above nit in its main table or among the
