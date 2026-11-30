@@ -50,9 +50,9 @@ establish a hosted GitHub Actions result.
 - Browsing acceptance covers the fixture's INBOX. Stale handles after a message
   move or folder rename need Thunderbird-side changes that production permissions
   exclude, so the [adapter tests](connector-contract.md#thunderbird-adapter) cover
-  them. Web tests check when the mail view warns about a disconnection and when
-  it reloads after a reconnect. The browser's rendering is checked by inspecting
-  the running page.
+  them. Web tests check when the mail view decides to warn about a disconnection
+  and to reload after a reconnect. The view's wiring of those decisions and its
+  rendering are checked by inspecting the running page.
 - The [mail compatibility matrix](mail-api-compatibility.md#running-the-experiment)
   records the manual send-consent, native draft-editing, and fault evidence, and
   what CI repeats.
