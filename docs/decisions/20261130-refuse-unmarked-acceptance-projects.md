@@ -33,16 +33,23 @@
 - **One place.** Every runner marks its project only through `record_project`,
   so the guard covers all of them. A runner that refuses stops before it
   installs its cleanup, so it never removes the project it refused.
+- **Deployments.** The marker stays after a failed teardown until a rerun or
+  `make clean` removes the project. `make deploy-up` and `make deploy-admin`
+  take their project from the same `COMPOSE_PROJECT_NAME` and refuse a project
+  that carries the marker, so a deployment never starts under a name that
+  `make clean` would remove. A failed listing also refuses the start.
 
 ## Consequences
 
 - **User deployments.** An acceptance runner no longer marks a project that
-  already has resources, so the earlier record's statement about user
-  deployments holds.
+  already has resources, and the deployment targets never start a marked one,
+  so the earlier record's statement about user deployments holds for
+  deployments that the Make targets start.
 - **Race.** Docker cannot check and create a project in one step. A deployment
-  started by hand under the same name after the check, while the run holds the
-  name, is not protected. Only an explicit runtime project name makes this
-  possible.
+  that starts in the moment between a runner's check and its marker is not
+  protected. Only an explicit runtime project name makes this possible.
+- **Plain Compose.** A deployment started with `docker compose` directly, not
+  through the Make targets, skips the deployment check.
 - **Cancelled guard.** The runner writes its record entry only after the
   guard. A CI step cancelled while the guard lists resources leaves the runner
   unrecorded, so the cleanup step cannot stop it. The orphan sweep at the end
