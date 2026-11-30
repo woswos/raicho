@@ -23,7 +23,9 @@ class RunnerCleanupTests(unittest.TestCase):
         self.assertTrue(all(image.startswith('raicho-mail-') for image in images))
         self.assertEqual({image.rsplit(':', 1)[1] for image in images}, {'thunderbird', 'tools'})
         project = images[0].rsplit(':', 1)[0]
-        self.assertEqual(commands[0], f'volume create --label raicho.acceptance={project} {project}_acceptance')
+        marker_index = commands.index(f'volume create --label raicho.acceptance={project} {project}_acceptance')
+        self.assertTrue(marker_index > 0 and all(line.split()[1] == 'ls' for line in commands[:marker_index]))
+        self.assertLess(marker_index, next(index for index, line in enumerate(commands) if line.startswith('build ')))
         self.assertLess(teardown_index, commands.index(f'volume rm {project}_acceptance'))
 
     def interrupt_runner(self):

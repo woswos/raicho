@@ -14,7 +14,11 @@ prepare_credential_deployment() {
     export RAICHO_CREDENTIAL_DIRECTORY="${RAICHO_STATE_DIRECTORY}/credentials"
     export RAICHO_COMPOSE_TEST=1
     mkdir -m 700 "${RAICHO_CREDENTIAL_DIRECTORY}"
-    record_project "${RAICHO_PROJECT}" "${RAICHO_STATE_DIRECTORY}"
+    # CI cleanup finds a state directory only through a complete record, which a failed record_project may lack.
+    if ! record_project "${RAICHO_PROJECT}" "${RAICHO_STATE_DIRECTORY}"; then
+        rmdir -- "${RAICHO_CREDENTIAL_DIRECTORY}" "${RAICHO_STATE_DIRECTORY}"
+        return 1
+    fi
     # Project cleanup finds Docker resources only by their Compose project label.
     HARDENED_RUN+=(--label "com.docker.compose.project=${RAICHO_PROJECT}")
     docker volume create --label "com.docker.compose.project=${RAICHO_PROJECT}" \

@@ -18,17 +18,33 @@ APPLICATION_ADDRESS := ORIGIN="$$($(DEPLOYMENT_COMPOSE) exec -T raicho printenv 
 # The help guide cannot ask Docker, so it only notes the .env file that Compose loads from the repository root.
 DEPLOYMENT_ENV_FILE ?= $(REPOSITORY_ROOT).env
 
-deploy-up: images
+# make clean removes every project with the acceptance marker, which a failed acceptance teardown leaves behind.
+REFUSE_MARKED_PROJECT := MARKER="$$(docker volume ls --quiet --filter label=raicho.acceptance=$(QUOTED_PROJECT))" && \
+    if [ -n "$${MARKER}" ]; then \
+        printf '%s carries the raicho.acceptance marker volume %s_acceptance, and make clean removes such a project. Remove that volume first only if this deployment is yours.\n' \
+            $(QUOTED_PROJECT) $(QUOTED_PROJECT) >&2; \
+        exit 1; \
+    fi
+
+# Parallel Make starts sibling prerequisites together, so the build depends on the check instead.
+.PHONY: unmarked-deployment deployment-images
+unmarked-deployment:
+	@$(REFUSE_MARKED_PROJECT)
+
+deployment-images: unmarked-deployment
+	@$(BUILD_IMAGES)
+
+deploy-up: deployment-images
 	@$(DEPLOYMENT) $@ $(DEPLOYED_COMPOSE) up -d --wait
 	@$(APPLICATION_ADDRESS)
 
-deploy-admin: images
+deploy-admin: deployment-images
 	@$(DEPLOYMENT) $@ $(DEPLOYED_COMPOSE) -f $(REPOSITORY_ROOT)compose.admin.yaml up -d --wait
 	@$(APPLICATION_ADDRESS)
 	@echo "Thunderbird desktop: http://127.0.0.1:$${RAICHO_ADMIN_PORT:-6080}/vnc.html?autoconnect=true&resize=remote"
 	@echo "Thunderbird VNC: 127.0.0.1::$${RAICHO_VNC_PORT:-5900}, opened by make deploy-vnc"
 
-deploy-restart:
+deploy-restart: unmarked-deployment
 	@$(STEP) $@ $(DEPLOYMENT_COMPOSE) restart$(if $(SERVICE), $(call shell_quote,$(SERVICE)))
 
 deploy-down:
@@ -54,8 +70,8 @@ deploy-vnc:
 deploy-clean: tooling-image
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)automation/tooling/deploy_clean.bash
 
-$(filter deploy-connector-%,$(DEPLOYMENT_TARGETS)): images
+$(filter deploy-connector-%,$(DEPLOYMENT_TARGETS)): deployment-images
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)deploy/credentials/connector.bash $(@:deploy-connector-%=%)
 
-$(filter deploy-login-%,$(DEPLOYMENT_TARGETS)): images
+$(filter deploy-login-%,$(DEPLOYMENT_TARGETS)): deployment-images
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)deploy/credentials/login.bash $(@:deploy-login-%=%)

@@ -1,6 +1,6 @@
 # Remove acceptance deployments after a cancelled job
 
-- Status: accepted
+- Status: accepted, amended by `20261130-refuse-unmarked-acceptance-projects`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 

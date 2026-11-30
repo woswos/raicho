@@ -330,7 +330,8 @@ turn. `acceptance-runtime` runs `automation/acceptance/runtime/run.bash`,
 which builds a `raicho-runtime-...` project with the test overlay, checks startup,
 persistence across recreation, administrative isolation, and readiness while
 Thunderbird is stopped, then removes the project. It uses `COMPOSE_PROJECT_NAME`
-when set, as CI does, and refuses the `raicho` project.
+when set, as CI does, and refuses the `raicho` project and any project that already
+has Docker resources without the acceptance marker.
 [Connector acceptance](connector-acceptance.md) describes the connector,
 credential, and browsing runners, and the
 [compatibility matrix](mail-api-compatibility.md#running-the-experiment) the mail
@@ -358,8 +359,12 @@ It removes:
   host, including one still running in another shell or worktree. Each
   runner marks its project with a `<project>_acceptance` volume labelled
   `raicho.acceptance=<project>`, and `make clean` removes only marked projects, so a
-  deployment with a similar name is never touched. The marker goes last, so a failed
-  clean finds the project again. Images named
+  deployment with a similar name is never touched. A runner refuses a project name
+  that already has unmarked resources, and the deployment targets that start
+  services refuse a marked project. A deployment that starts between a runner's
+  check and its marker is not protected, as the
+  [name guard decision](../decisions/20261130-refuse-unmarked-acceptance-projects.md) describes. The marker
+  goes last, so a failed clean finds the project again. Images named
   `raicho-<suite>-<timestamp>-<number>` are removed too.
   CI jobs remove their own projects through
   [acceptance cleanup](ci-cd.md#acceptance-cleanup) instead.

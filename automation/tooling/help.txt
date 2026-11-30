@@ -84,6 +84,7 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
 # Deployment
 Deployment targets run on a Linux Docker host. Each acts on one deployment,
 chosen by RAICHO_PROJECT, then COMPOSE_PROJECT_NAME, then "raicho".
+Targets that start services refuse a project an acceptance run marked.
 RAICHO_PORT (8080), RAICHO_ADMIN_PORT (6080), and RAICHO_VNC_PORT (5900) set
 loopback ports. RAICHO_PUBLIC_ORIGIN names the browser address. VERBOSE=1 also shows Docker progress.
 
