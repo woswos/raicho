@@ -1,3 +1,9 @@
+"""Keep documentation filenames in kebab-case, and plans and decision records dated.
+
+The dated filenames are the chronological index of plans and decisions, and
+predictable names keep links stable.
+"""
+
 import re
 import subprocess
 import sys
@@ -59,30 +65,23 @@ def filename_failure(name):
     return None
 
 
+def markdown_names(root, *pathspecs):
+    output = subprocess.check_output(
+        ['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', *pathspecs],
+        cwd=root,
+        stderr=subprocess.PIPE,
+    )
+    return sorted({name for name in output.decode().split('\0') if name.endswith('.md')})
+
+
 def check_doc_naming(root):
     root = Path(root)
     failures = []
     try:
-        output = subprocess.check_output(
-            [
-                'git',
-                'ls-files',
-                '-z',
-                '--cached',
-                '--others',
-                '--exclude-standard',
-                '--',
-                'docs',
-            ],
-            cwd=root,
-            stderr=subprocess.PIPE,
-        )
-        names = output.decode().split('\0')
+        names = markdown_names(root, 'docs')
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         return [str(error)]
-    for name in sorted(set(names)):
-        if not name or not name.endswith('.md'):
-            continue
+    for name in names:
         disk = root / name
         if disk.is_symlink() or (disk.exists() and not disk.is_file()):
             failures.append(f'documentation must be a regular file: {name}')

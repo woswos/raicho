@@ -1,3 +1,9 @@
+"""Fail when AGENTS.md stops loading the always-loaded rules.
+
+Agents see only what AGENTS.md imports or cites, so a missing import, an import
+cycle, or a citation of a moved file silently drops a rule from every session.
+"""
+
 import re
 import sys
 from pathlib import Path

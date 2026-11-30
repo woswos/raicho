@@ -1,0 +1,77 @@
+from automation.repository.check_links import check_links
+from automation.testing.guard_fixtures import GuardTestCase
+
+
+class LinkTests(GuardTestCase):
+    def links(self, text, files=None):
+        repo = self.repo()
+        for path, content in (files or {}).items():
+            repo.write(path, content)
+        repo.write('docs/source.md', text)
+        return check_links(repo.root)
+
+    def test_resolving_links_and_anchors_pass(self):
+        files = {
+            'docs/target.md': '# Target\n\n## Run `make lint`\n',
+            'docs/guide/README.md': '# Guide\n\n## Setup\n',
+            'assets/logo.svg': '<svg/>\n',
+        }
+        text = (
+            '# Source\n\n[Target](target.md#run-make-lint) [Self](#source) [Guide](guide#setup)\n'
+            '[Root](/docs/target.md) ![Logo](../assets/logo.svg)\n'
+        )
+        self.assertEqual(self.links(text, files), [])
+
+    def test_missing_file_fails(self):
+        self.assertEqual(self.links('[Missing](missing.md)\n'), ['docs/source.md: missing missing.md'])
+
+    def test_missing_anchor_fails(self):
+        files = {'docs/target.md': '# Target\n'}
+        self.assertEqual(
+            self.links('[Target](target.md#absent)\n', files),
+            ['docs/source.md: missing anchor target.md#absent'],
+        )
+
+    def test_repeated_heading_slugs_are_numbered(self):
+        files = {'docs/target.md': '# Target\n\n## Setup\n\n## Setup\n'}
+        self.assertEqual(self.links('[Second](target.md#setup-1)\n', files), [])
+        self.assertEqual(
+            self.links('[Third](target.md#setup-2)\n', files),
+            ['docs/source.md: missing anchor target.md#setup-2'],
+        )
+
+    def test_link_outside_the_repository_fails(self):
+        self.assertEqual(
+            self.links('[Outside](../../outside.md)\n'),
+            ['docs/source.md: outside the repository ../../outside.md'],
+        )
+
+    def test_image_that_is_a_directory_fails(self):
+        files = {'docs/images/README.md': '# Images\n'}
+        self.assertEqual(
+            self.links('![Images](images)\n', files),
+            ['docs/source.md: image is not a file images'],
+        )
+
+    def test_external_destinations_are_ignored(self):
+        text = '[Site](https://example.com/missing.md#absent) [Mail](mailto:someone@example.com)\n'
+        self.assertEqual(self.links(text), [])
+
+    def test_links_in_code_are_ignored(self):
+        text = '```markdown\n[Missing](missing.md)\n```\n\n`[Missing](missing.md)`\n'
+        self.assertEqual(self.links(text), [])
+
+    def test_ignored_and_excluded_files_are_not_checked(self):
+        files = {
+            '.gitignore': 'ignored/\n',
+            'ignored/notes.md': '[Missing](missing.md)\n',
+            'assets/brand/fonts/SOURCES.md': '[Missing](missing.md)\n',
+            'assets/brand/references/notes.md': '[Missing](missing.md)\n',
+        }
+        self.assertEqual(self.links('# Source\n', files), [])
+
+
+if __name__ == '__main__':
+    import unittest
+
+    unittest.main()

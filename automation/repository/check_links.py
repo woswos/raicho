@@ -1,0 +1,124 @@
+"""Fail when a relative Markdown link or image points at nothing.
+
+GitHub renders a broken link without complaint, and documents move and headings
+change wording, so every relative destination must resolve to a file inside the
+repository and every anchor to a heading of its target.
+"""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from markdown_it import MarkdownIt
+
+from automation.paths import REPOSITORY_ROOT
+from automation.repository.check_doc_naming import markdown_names
+from automation.repository.check_source_naming import EXCLUDED
+
+# Source discovery skips historical references, and the formatters skip the font provenance, which quotes its license.
+EXCLUDED_PATHS = ('assets/brand/references', 'assets/brand/fonts')
+PARSER = MarkdownIt('commonmark')
+
+
+def parse(cache, path):
+    if path not in cache:
+        cache[path] = PARSER.parse(path.read_text())
+    return cache[path]
+
+
+def heading_text(token):
+    return ''.join(child.content for child in token.children or [] if child.type in {'text', 'code_inline'})
+
+
+def slug(heading):
+    return re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
+
+
+def anchors(tokens):
+    counts = {}
+    found = set()
+    for index, token in enumerate(tokens):
+        if token.type == 'heading_open':
+            base = candidate = slug(heading_text(tokens[index + 1]))
+            # GitHub numbers a repeated slug until it finds one that no earlier heading uses.
+            while candidate in found:
+                counts[base] = counts.get(base, 0) + 1
+                candidate = f'{base}-{counts[base]}'
+            found.add(candidate)
+    return found
+
+
+def destinations(tokens):
+    for token in tokens:
+        for child in token.children or []:
+            if child.type == 'link_open':
+                yield 'link', child.attrGet('href') or ''
+            elif child.type == 'image':
+                yield 'image', child.attrGet('src') or ''
+
+
+def link_failure(root, source, kind, destination, cache):
+    parts = urlsplit(destination)
+    if parts.scheme or parts.netloc:
+        return None
+    target, anchor = unquote(parts.path), unquote(parts.fragment)
+    base = root if target.startswith('/') else source.parent
+    path = (base / target.lstrip('/')).resolve() if target else source
+    if not path.is_relative_to(root):
+        return f'outside the repository {target}'
+    if not path.exists():
+        return f'missing {target}'
+    if kind == 'image' and not path.is_file():
+        return f'image is not a file {target}'
+    if anchor:
+        # GitHub shows a directory's README, so an anchor on a directory link points into it.
+        document = path / 'README.md' if path.is_dir() else path
+        if document.suffix == '.md' and (not document.is_file() or anchor not in anchors(parse(cache, document))):
+            return f'missing anchor {target}#{anchor}'
+    return None
+
+
+def excluded(path):
+    return EXCLUDED.intersection(path.parts[:-1]) or any(path.is_relative_to(prefix) for prefix in EXCLUDED_PATHS)
+
+
+def check_links(root):
+    root = Path(root).resolve()
+    try:
+        names = markdown_names(root)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        return [str(error)]
+    cache = {}
+    failures = []
+    for name in names:
+        source = root / name
+        if excluded(Path(name)) or source.is_symlink() or not source.is_file():
+            continue
+        try:
+            for kind, destination in destinations(parse(cache, source)):
+                failure = link_failure(root, source, kind, destination, cache)
+                if failure:
+                    failures.append(f'{name}: {failure}')
+        except (OSError, ValueError) as error:
+            failures.append(f'cannot check links in {name}: {error}')
+    return failures
+
+
+def main():
+    if len(sys.argv) > 2:
+        print('FAIL: expected at most one repository root argument', file=sys.stderr)
+        return 1
+    root = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else REPOSITORY_ROOT
+    failures = check_links(root)
+    for failure in failures:
+        print(f'FAIL: {failure}', file=sys.stderr)
+    if failures:
+        return 1
+    print('links check passed')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
