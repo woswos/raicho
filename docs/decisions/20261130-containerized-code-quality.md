@@ -1,6 +1,6 @@
 # Containerize code quality tools
 
-- Status: accepted
+- Status: accepted, amended by `20261130-documentation-review-fixes`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 

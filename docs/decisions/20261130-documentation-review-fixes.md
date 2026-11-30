@@ -1,0 +1,86 @@
+# Guard documentation links and tighten the shared workflow
+
+- Status: accepted
+- Date: 2026-11-30
+- Deciders: Barkin Simsek
+
+## Context
+
+A review of the documentation and the shared skills on `main` found 54 defects
+after two pull requests moved the skills and consolidated the decision records.
+Several had one cause each.
+
+- **Links.** Nothing in `make lint-repo` checked Markdown links. The only
+  checker was a script inside the `compact-docs` skill, although two other
+  skills told agents that `make lint-repo` verified links.
+- **Record headers.** Two accepted records had been partly replaced by later
+  ones and carried no marker, and nothing checked a record's Status, Date, or
+  the records its Status names.
+- **Always-loaded size.** The workflow document held 2,193 of the 4,495 words
+  every agent loads, and three of its sections serve only review rounds and
+  compaction.
+- **Design threshold.** "Non-trivial" had no test, and most implementation
+  pull requests named a decision record instead of a design.
+- **Reviewer waits.** `prepare-branch-merge` carried its polling loops inline
+  and assumed CodeRabbit reviews only on request, while it also reviews when a
+  pull request is marked ready and on each push.
+- **Release notes.** The release cut joined the changelog file and the
+  collected descriptions without merging headings of the same kind.
+- **Repository settings.** Three documented labels did not exist, and `main`
+  required no status check.
+
+This record amends `20261130-adopt-shared-workflow` and
+`20261130-containerized-code-quality`.
+
+## Decision
+
+- **Link guard.** `automation.repository.check_links` runs under
+  `make lint-repo`. Every relative Markdown link and image must resolve to a
+  file in the repository, and every anchor to a heading. It parses with
+  markdown-it-py, and the `compact-docs` skill no longer carries its own script.
+- **Record guard.** `automation.repository.check_decision_records` runs under
+  `make lint-repo`. A dated record needs Status, Date, and Deciders lines, a
+  Date equal to its filename date, a Status from the template vocabulary, and
+  existing files for every record its Status names.
+- **Immutability.** Accepted records change only in status and links.
+  Compaction removes whole replaced records and never edits a surviving one. A
+  consolidated record is dated by its consolidation and names the files it
+  replaced. The maintainer granted a one-time exception to correct the Deciders
+  line of four records to the decider's name.
+- **On-demand rules.** The review findings, process improvement, and compaction
+  rules live in [review and maintenance](../contributing/review-and-maintenance.md),
+  which `AGENTS.md` names but does not load. The workflow keeps a pointer.
+  `AGENTS.md` also names the shared skills and where to read them.
+- **Design threshold.** A design pull request comes first when a change adds a
+  component or subsystem, changes the connector protocol, the browser API
+  contract, or the persisted schema, or is planned as more than one
+  implementation pull request. Any other change that is not Markdown-only is
+  one implementation pull request with a decision record.
+- **Reviewer waits.** `make pr-wait-coderabbit` and `make pr-wait-kilo` hold
+  the polling loops, with fixed bounds and one result line each.
+  `prepare-branch-merge` reads CodeRabbit's standing verdict before it requests
+  a review, and runs the design check before it marks a pull request ready.
+- **Documentation reviewer.** `review-branch` gains a documentation dimension.
+- **Skill examples.** The `add-*` skill `examples` rule is removed, because no
+  such skill exists.
+- **Release notes.** The release cut merges entries of the same kind from both
+  sources under one heading. An entry belongs in exactly one of the two places.
+- **Repository settings.** The labels `skip-design-check`, `skip-test`, and
+  `skip-coverage-check` exist. `main` requires every job of the
+  `Repository checks` and `Pull request guards` workflows as a status check,
+  besides one approving review and resolved conversations.
+
+## Consequences
+
+- **Broken links fail locally and in CI.** A document move must repoint its
+  inbound links in the same change.
+- **A missing or wrong status marker fails `make lint-repo`** when it names a
+  record that does not exist. Whether a later record amends an earlier one is
+  still a review judgment.
+- **Agents load about 680 fewer words every session** and must open the
+  on-demand document before acting on a review finding.
+- **A skipped job counts as passed.** A draft, a skip label, or a Markdown-only
+  change still merges with the jobs it skips. A stuck or flaky required job
+  blocks merges until it is rerun or the setting changes.
+- **The wait targets exist only on branches that contain them.** Merge
+  preparation rebases onto `main` first, so an older branch gains them there.

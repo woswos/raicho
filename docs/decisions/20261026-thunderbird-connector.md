@@ -1,6 +1,6 @@
 # Thunderbird connector
 
-- Status: accepted
+- Status: accepted, amended by `20261103-connector-requests`
 - Date: 2026-10-26
 - Deciders: Barkin Simsek
 
