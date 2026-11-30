@@ -71,6 +71,13 @@ class CountedWordsTests(unittest.TestCase):
         self.assertEqual(counted_words(f'<!--\nhidden\n--> {words(5)}\n'), 5)
         self.assertEqual(counted_words(f'<details>\n<!-- {words(500)} -->\n</details>\n'), 0)
 
+    def test_a_comment_opener_in_code_hides_nothing(self):
+        self.assertEqual(counted_words(f'Use `<!--` here. {words(50)}\n'), 52)
+        self.assertEqual(counted_words(f'```\n<!--\n```\n\n{words(50)}\n'), 50)
+
+    def test_inline_html_before_a_section_name_keeps_the_section(self):
+        self.assertEqual(counted_words(f'## <span></span>Changelog\n\n{words(50)}\n'), 0)
+
     def test_image_alt_text_counts(self):
         self.assertEqual(counted_words('![alt words here](y.png)\n'), 3)
 

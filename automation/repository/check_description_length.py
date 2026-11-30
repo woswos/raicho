@@ -30,14 +30,12 @@ def inline_text(token):
 
 
 def counted_words(description):
-    # GitHub hides comments wherever they are, including inside HTML blocks, and shows text after their end.
-    visible = re.sub(r'<!--.*?(?:-->|\Z)', ' ', description, flags=re.DOTALL)
-    tokens = MarkdownIt('commonmark').parse(visible)
+    tokens = MarkdownIt('commonmark').parse(description)
     count = 0
     excluded = False
     for index, token in enumerate(tokens):
         if token.type == 'heading_open' and token.tag in SECTION_LEVELS and token.level == 0:
-            excluded = inline_text(tokens[index + 1]).lower() in EXCLUDED_SECTIONS
+            excluded = inline_text(tokens[index + 1]).strip().lower() in EXCLUDED_SECTIONS
         elif excluded:
             continue
         elif token.type == 'inline':
@@ -45,7 +43,9 @@ def counted_words(description):
         elif token.type in {'fence', 'code_block'}:
             count += words_in(token.content)
         elif token.type == 'html_block':
-            count += words_in(re.sub(r'<[^>]*>', ' ', token.content))
+            # Comments hide inside the block, up to their end or the end of the block. Text after them shows.
+            visible = re.sub(r'<!--.*?(?:-->|\Z)', ' ', token.content, flags=re.DOTALL)
+            count += words_in(re.sub(r'<[^>]*>', ' ', visible))
     return count
 
 
