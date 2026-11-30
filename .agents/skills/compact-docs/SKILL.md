@@ -152,7 +152,10 @@ that inbound anchors use. Commit each plan on its own:
           target, anchor = unquote(parts.path), unquote(parts.fragment)
           base = Path.cwd() if target.startswith('/') else source.parent
           path = (base / target.lstrip('/')).resolve() if target else source.resolve()
-          if not path.is_relative_to(Path.cwd()) or not path.exists():
+          if not path.is_relative_to(Path.cwd()):
+              print(f'{name}: outside the repository {target}')
+              failures += 1
+          elif not path.exists():
               print(f'{name}: missing {target}')
               failures += 1
           elif anchor and path.suffix == '.md' and anchor not in anchors(path):

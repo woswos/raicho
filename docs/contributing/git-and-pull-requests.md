@@ -18,7 +18,7 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 - Review the full relevant diff and stage exact paths within the approved scope.
   Do not use blanket `git add -A`. Before committing, review the staged names
   with `git diff --cached --stat` and run `git diff --cached --check`. Both are
-  read-only and also run for a plain commit request, which reports a failure
+  read-only and also run for a plain commit request. Report a failure there
   instead of fixing it.
 - Push only when the user asks, when an invoked skill's documented steps push,
   or when [review findings](workflow.md#review-findings) authorize the push.
