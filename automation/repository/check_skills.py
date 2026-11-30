@@ -5,34 +5,42 @@ frontmatter, so each skill is a flat directory with one SKILL.md whose name
 matches the directory.
 """
 
-import json
 import re
 import sys
 from pathlib import Path
+
+import yaml
 
 from automation.paths import REPOSITORY_ROOT
 
 SKILL_NAME = r'[a-z0-9]+(?:-[a-z0-9]+)*'
 
 
-def scalar(value):
-    value = value.strip()
-    if not value:
-        raise ValueError('empty scalar')
-    if value.startswith('"'):
-        parsed = json.loads(value)
-        if not isinstance(parsed, str):
-            raise ValueError('expected a quoted string')
-        return parsed
-    if value.startswith("'"):
-        if not re.fullmatch(r"'(?:[^']|'')*'", value):
-            raise ValueError('malformed single-quoted scalar')
-        return value[1:-1].replace("''", "'")
-    if value[0] in '|>!&*[]{},#%@`' or ': ' in value or ' #' in value:
-        raise ValueError('unsupported YAML syntax, use a quoted single-line scalar')
-    if value in {'null', 'true', 'false', '~'} or re.fullmatch(r'[-+]?\d+(?:\.\d+)?', value):
+def frontmatter_value(node):
+    # Agent loaders read these fields with simpler parsers, so only single-line plain or quoted strings pass.
+    if not isinstance(node, yaml.ScalarNode) or node.style not in (None, "'", '"'):
+        raise ValueError('use a plain or quoted single-line scalar')
+    if node.start_mark.line != node.end_mark.line:
+        raise ValueError('use a single-line scalar')
+    if node.tag != 'tag:yaml.org,2002:str':
         raise ValueError('expected a string scalar')
-    return value
+    return node.value
+
+
+def read_frontmatter(text):
+    try:
+        root = yaml.compose(text)
+    except yaml.YAMLError as error:
+        raise ValueError(f'invalid YAML frontmatter: {error}') from None
+    if not isinstance(root, yaml.MappingNode) or root.flow_style:
+        raise ValueError('frontmatter must be a block mapping')
+    metadata = {}
+    for key, value in root.value:
+        name = key.value if isinstance(key, yaml.ScalarNode) else None
+        if name not in ('name', 'description') or name in metadata:
+            raise ValueError('unsupported or duplicate frontmatter field')
+        metadata[name] = frontmatter_value(value)
+    return metadata
 
 
 def inspect_skill(directory):
@@ -51,14 +59,7 @@ def inspect_skill(directory):
         closing = lines.index('---', 1)
     except ValueError:
         raise ValueError('missing YAML frontmatter closing delimiter') from None
-    metadata = {}
-    for line in lines[1:closing]:
-        if not line.strip():
-            continue
-        match = re.fullmatch(r'(name|description):(?: (.*))?', line)
-        if not match or match[1] in metadata:
-            raise ValueError('unsupported or duplicate frontmatter field')
-        metadata[match[1]] = scalar(match[2] or '')
+    metadata = read_frontmatter('\n'.join(lines[1:closing]))
     if metadata.get('name') != directory.name:
         raise ValueError('frontmatter name must match directory')
     if not metadata.get('description', '').strip():
