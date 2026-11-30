@@ -253,6 +253,15 @@ digit, or underscore, such as bullet markers, do not count either. Link text,
 image alt text, and code do. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
 asks for about 300.
 
+The diff may change at most 1,500 lines, counted as added plus deleted lines
+from `git diff --numstat` between the merge base and the head. Binary files,
+`Cargo.lock`, `package-lock.json`, `automation/tooling/requirements.txt`, and
+files named `*_generated.*` do not count. A larger pull request needs the
+`large-pull-request` label and a standalone `Size:` line with a reason, read
+like the `Design:` line. The guard notes a count above the 600 line target
+without failing. The [size rule](../contributing/git-and-pull-requests.md#pull-request-size)
+explains the numbers. Without a comparison base the local guard skips the count.
+
 ## Automated review
 
 CodeRabbit and Kilo review pull requests outside CI. `.coderabbit.yaml` turns on
@@ -286,6 +295,7 @@ template therefore leaves the placeholder out. The
 | `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.             |
 | `skip-coverage-check` | Skips only the coverage job.                                                                      |
 | `skip-changelog`      | Skips the changelog entry check. Does not skip design, build, or test checks.                     |
+| `large-pull-request`  | Allows a diff above 1,500 lines when the description has a `Size:` line with a reason.            |
 
 ## Skipped jobs
 

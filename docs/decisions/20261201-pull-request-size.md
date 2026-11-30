@@ -1,0 +1,35 @@
+# Limit pull request size
+
+- Status: accepted
+- Date: 2026-12-01
+- Deciders: Barkin Simsek
+
+## Context
+
+- **Cost.** From #19 to #38, counting added plus deleted lines without
+  lockfiles and generated files, pull requests under 600 lines drew 0 to 8
+  review threads and at most 7 CodeRabbit reviews. Those above 2,000 lines drew
+  7 to 84 threads, and #27, #33, and #37 needed 27 to 29 CodeRabbit reviews.
+- **Other causes.** #24 (833 lines) and #35 (275 lines of process prose) also
+  took many rounds, so size explains most but not all of the cost.
+- **Exceptions.** #25 changed 1,618 lines around generated protocol code and
+  needed 4 reviews. Some changes cannot be split.
+
+## Decision
+
+- **Target.** A pull request aims for about 600 changed lines.
+- **Limit.** The pull request guard fails above 1,500 changed lines. It counts
+  added plus deleted lines between the merge base and the head, and skips
+  binary files, lockfiles, the hashed tooling requirements, and files named
+  `*_generated.*`.
+- **Escape.** The `large-pull-request` label with a standalone `Size:` line
+  that gives the reason lets a larger change pass.
+
+## Consequences
+
+- At 1,500 lines the guard would have stopped 8 of the 17 pull requests from
+  #19 to #38, including 5 of the 7 that drew 18 or more CodeRabbit reviews.
+- Large work lands as stacks, which the stacked pull request rules already
+  cover.
+- Generated files that do not end in `_generated` count until they are named
+  that way or added to the guard's list.
