@@ -30,7 +30,7 @@ amend or supersede it, and theirs in turn. For each chain and each plan, count
 its words and its inbound references:
 
 ```bash
-git grep -n -F "<filename>" -- ':!<path of that file>'
+git grep --untracked -n -F "<filename>" -- ':!<path of that file>'
 ```
 
 List the record and plan paths that open pull requests name. The filter
@@ -102,7 +102,7 @@ the collapsed stage uses, moving it below the plan's last stage. Commit each pla
 
 ## Step 5: verify
 
-- **No dangling names.** `git grep -n -F "<removed filename>" -- ':!<new record>'`
+- **No dangling names.** `git grep --untracked -n -F "<removed filename>" -- ':!<new record>'`
   prints nothing for each removed record. The new record names them on
   purpose.
 - **Links and anchors.** Every relative Markdown link and image resolves to a
@@ -167,9 +167,12 @@ the collapsed stage uses, moving it below the plan's last stage. Commit each pla
           elif kind == 'image' and not path.is_file():
               print(f'{name}: image is not a file {target}')
               failures += 1
-          elif anchor and path.suffix == '.md' and anchor not in anchors(path):
-              print(f'{name}: missing anchor {target}#{anchor}')
-              failures += 1
+          elif anchor:
+              # GitHub shows a directory's README, so an anchor on a directory link points into it.
+              document = path / 'README.md' if path.is_dir() else path
+              if document.suffix == '.md' and (not document.is_file() or anchor not in anchors(document)):
+                  print(f'{name}: missing anchor {target}#{anchor}')
+                  failures += 1
   raise SystemExit(1 if failures else 0)
   EOF
   )

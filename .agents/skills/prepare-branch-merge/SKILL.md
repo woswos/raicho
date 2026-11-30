@@ -418,9 +418,11 @@ Both loops apply a round's fixes the same way:
    push is needed.
 
 2. Run the check from item 1 again and continue only on `unchanged`. Then push
-   with `git push origin "HEAD:refs/heads/$HEAD"`. The plain push refuses to
-   rewrite the triaged commits, and the repeated check catches a head that
-   moved while the fixes were made.
+   with `git push --force-with-lease="refs/heads/$HEAD:$HEAD_SHA" origin "HEAD:refs/heads/$HEAD"`.
+   The lease accepts the push only while the remote branch still equals
+   `HEAD_SHA`, so it rejects a rewind or a divergent update after the check.
+   The fixes still sit on top of `HEAD_SHA`, so the push never rewrites the
+   triaged commits.
 3. Write each reply to `../reply.md`, next to the clone, then post it on the
    inline thread from either reviewer with
    `timeout 60 gh api repos/$REPO/pulls/$PR/comments/<id>/replies -F body=@../reply.md`.
