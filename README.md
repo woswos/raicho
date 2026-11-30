@@ -79,8 +79,8 @@ Make builds the tooling image and runs each target inside it. The image provides
 the language tools and Python test fixtures, so host language toolchains are not
 required, and it does not start runtime services. The tooling image installs
 x86-64 binaries, so its Compose file pins `linux/amd64`. On another
-architecture, Docker needs emulation, such as QEMU, to build and run it,
-which is slow and not tested.
+architecture, building and running it needs Docker emulation through QEMU.
+That path is slow and not tested.
 
 See [build, test, and generate](docs/reference/build-test-generate.md) for
 formatting, additional checks, and Git worktree setup.
