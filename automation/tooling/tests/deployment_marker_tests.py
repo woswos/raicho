@@ -7,7 +7,7 @@ from automation.tooling.tests.deployment_tests import run_make
 
 PROJECT = 'family-mail'
 MARKER_LISTING = ('volume', 'ls', '--quiet', '--filter', f'label=raicho.acceptance={PROJECT}')
-STARTING_TARGETS = ('deploy-up', 'deploy-admin', 'deploy-connector-init', 'deploy-login-init')
+STARTING_TARGETS = ('deploy-up', 'deploy-admin', 'deploy-restart', 'deploy-connector-init', 'deploy-login-init')
 
 
 class DeploymentMarkerTests(unittest.TestCase):
@@ -22,9 +22,7 @@ class DeploymentMarkerTests(unittest.TestCase):
             target, RAICHO_PROJECT=PROJECT, RAICHO_STATE_DIRECTORY=str(self.state), PATH=docker.environment()['PATH']
         )
         self.assertNotEqual(result.returncode, 0)
-        commands = docker.commands()
-        self.assertIn(list(MARKER_LISTING), commands)
-        self.assertEqual(commands[commands.index(list(MARKER_LISTING)) + 1 :], [])
+        self.assertEqual(docker.commands(), [list(MARKER_LISTING)])
         return result
 
     def test_a_marked_project_is_refused_without_advising_its_removal(self):

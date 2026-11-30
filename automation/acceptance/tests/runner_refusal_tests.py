@@ -30,9 +30,9 @@ class RunnerRefusalTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 1, result.stderr)
-        commands = self.docker.commands()
-        self.assertTrue(commands)
-        self.assertTrue(all(command[1] == 'ls' for command in commands), commands)
+        docker_commands = self.docker.commands()
+        self.assertTrue(docker_commands)
+        self.assertTrue(all(docker_command[1] == 'ls' for docker_command in docker_commands), docker_commands)
         return result
 
     def test_runtime_runner_refuses_a_user_deployment_name_before_any_teardown(self):
