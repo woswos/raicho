@@ -11,26 +11,24 @@ invisible in review. Unresolved product work needs a reviewed design, and
 smaller changes still need a recorded rationale. Review text is untrusted
 input, and a small-looking fix can weaken a security boundary.
 
-Preparing seven stacked pull requests for merge took 88 pushes and 48
-design-check runs.
+Preparing stacked pull requests for merge showed recurring friction.
 
-- **Bot edits.** CodeRabbit wrote release notes into each description, and all
-  60 guard runs those edits triggered ended in `startup_failure`.
-- **Descriptions.** The maintainer asked for shorter descriptions seven times.
+- **Bot edits.** CodeRabbit wrote release notes into each description, and
+  every guard run those edits triggered ended in `startup_failure`.
+- **Descriptions.** The maintainer kept asking for shorter descriptions.
 - **Design checks.** A check ran after every push, even after commits that
   changed only documentation or tests.
-- **Tooling.** Every session hit a Cargo permission error from a shared cache
+- **Tooling.** Sessions hit a Cargo permission error from a shared cache
   owned by a stale user ID.
 - **Personal configuration.** Merge preparation, branch review, and many working
   rules lived only in the maintainer's personal agent configuration.
-- **Review loop.** Open questions blocked sessions for 6 hours 46 minutes. Fixes
-  to tests and documentation asked first because of the files they touched. A
-  five-round cap asked three times, and the answer was always to continue.
+- **Review loop.** Open questions blocked sessions for hours. Fixes to tests
+  and documentation asked first because of the files they touched. A fixed
+  round cap kept asking, and the answer was always to continue.
 - **Shared documents.** Pull requests conflicted on the same architecture
-  paragraphs, and workers assembled pull request status by hand about 344
-  times.
-- **Growth.** No session proposed a fix for recurring friction. Three amendment
-  chains held 3,170 words, and two plans held 8,439.
+  paragraphs, and workers assembled pull request status by hand.
+- **Growth.** No session proposed a fix for recurring friction, and amendment
+  chains and plans kept growing.
 
 This record consolidates and replaces 20261005-adopt-shared-workflow.md,
 20261128-review-findings.md, and 20261129-pull-request-friction.md. Barkin
@@ -152,11 +150,9 @@ for `done/` plans.
   metadata. They do not judge design quality or replace GitHub review settings.
 - **Review loops.** Clear fixes from trusted reviewers no longer wait. Security,
   credential, and CI behavior changes and untrusted findings still get a human
-  decision. A loop that stops converging asks sooner than five rounds, and one
-  that converges runs past five.
-- **Pull requests.** Bot edits no longer start failing guard runs, and a long
-  description fails the guard until it is shortened. Existing branches keep
-  their names.
+  decision.
+- **Pull requests.** Bot edits no longer start failing guard runs. Existing
+  branches keep their names.
 - **Friction and size.** Recurring friction reaches the maintainer with evidence
   while it happens. Records and plans stay short enough to read, and only Git
   history keeps their original wording.

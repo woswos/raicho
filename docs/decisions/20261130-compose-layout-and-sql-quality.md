@@ -18,11 +18,7 @@ in several languages.
   language chosen by history ran in the wrong image.
 - **Test tooling.** Python fixture servers need tools that production images
   must not carry, and nothing measured whether changes were tested.
-- **SQL.** SQL lived in Rust strings without syntax or style checks. The
-  maintainer approved the SQL checks and their validation directly. They shipped
-  in one implementation pull request, with the
-  [foundation runtime](20261130-foundation-runtime-stack.md) as prerequisite
-  commits and without a separate design pull request.
+- **SQL.** SQL lived in Rust strings without syntax or style checks.
 
 This record consolidates 20261018-compose-layout-and-sql-quality.md and
 20261026-repository-layout.md, which it replaces. Barkin Simsek approved the
@@ -92,8 +88,8 @@ ships unbundled `tsc` output, which must keep relative imports.
 
 ### Tooling image
 
-One development image in `automation/tooling/` runs every check locally and in
-CI. It also packages the Python mocks and drivers from component `tests/`
+The [code-quality tooling image](20261130-containerized-code-quality.md) in
+`automation/tooling/` also packages the Python mocks and drivers from component `tests/`
 directories with their hash-locked dependencies, for fixture unit tests, mock
 services, and the mail test extension build. Separate containers remain where
 tests need independent processes or failure injection. Mail compatibility uses
@@ -164,5 +160,4 @@ the gate only on pull requests. The `design`, `skip-test`, and
   Formatting is explicit and writable only through the format service. SQLFluff
   validates syntax and conventions, while the server's SQLite tests own database
   behavior. Tool upgrades require a dependency-lock refresh and an image
-  rebuild. The SQL checks change no mail ownership, database schema, or
-  extension behavior.
+  rebuild.

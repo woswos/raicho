@@ -47,7 +47,8 @@ consolidation on 2026-11-30.
   login. Last use is written at most every 5 minutes.
 - **Limit.** At most 32 sessions exist, so a new login removes the oldest.
 - **Ending.** Logout deletes its session, and `revoke` deletes all of them.
-- **Throttle.** Failed logins pass through one in-memory throttle, and one
+- **Throttle.** Failed logins share one in-memory counter. Five failures within
+  a minute block every login until the oldest failure is a minute old. One
   password hash runs at a time.
 
 ### Origin and cookies
@@ -81,9 +82,8 @@ consolidation on 2026-11-30.
 
 ## Consequences
 
-- **Operations.** Setting or resetting the password needs host access and a
-  brief stop of the Raicho service. Thunderbird keeps its connection to the
-  providers meanwhile, and the connector reconnects once Raicho restarts.
+- **Operations.** Setting or resetting the password needs host access. The
+  connector reconnects once Raicho restarts.
 - **Database copies.** A database copy cannot replay a session, because it
   holds only token digests.
 - **Cross-site requests.** The origin check and `SameSite=Strict` replace a
@@ -92,9 +92,7 @@ consolidation on 2026-11-30.
   origin.
 - **Later options.** Built-in TLS, password changes in the browser, and a
   sign-out-everywhere button remain possible later.
-- **Lockout.** Failed logins share one counter, so five failures within a
-  minute block every login, the correct password among them, until the oldest
-  failure is a minute old. Anyone who can reach the origin can hold the owner
-  out for a minute at a time. That is accepted while the origin is
+- **Lockout.** The throttle blocks the correct password too, so anyone who can
+  reach the origin can hold the owner out for a minute at a time. That is accepted while the origin is
   loopback-only, and a remote deployment needs per-source throttling at its
   reverse proxy.

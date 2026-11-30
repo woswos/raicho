@@ -14,9 +14,8 @@ on 2026-11-30.
 - **Cancelled jobs.** On cancellation the runner sends SIGINT and then SIGTERM
   only to the entry shell of the running step. The acceptance runner below it
   never receives a signal and runs until the orphan sweep kills it at the end
-  of the job, so its trap never runs. On 2026-10-27 two cancelled runs left
-  connector deployments and credential state directories that the runner
-  cannot delete on the self-hosted runner's Docker host.
+  of the job, so its trap never runs. Cancelled runs left connector
+  deployments and credential state directories behind.
 - **Rejected options.** Running the runner with `exec` does not help, because
   its trap waits for a Docker command that can run for ten minutes, and GitHub
   kills the process tree ten seconds after the first signal. An `always()` step
@@ -100,9 +99,7 @@ on 2026-11-30.
     networks. Before removing anything, check with `docker inspect` which
     containers mount those volumes or attach to those networks, and remove only
     containers that belong to the acceptance run.
-- **New runners.** A new acceptance runner must call `record_project` before
-  creating Docker resources, give the project label to every container, volume,
-  and network it creates outside Compose, and call `unmark_project` after a
-  successful teardown. Otherwise cleanup misses its leftovers, or `make clean`
+- **New runners.** A new acceptance runner must follow the record, marker, and
+  label rules above. Otherwise cleanup misses its leftovers, or `make clean`
   finds a marker with nothing else left. The workflow tests check that its CI
   step uses `setsid` and the shared record.

@@ -11,12 +11,10 @@ lifecycle experiment. The reviewed third-party Thunderbird images bundled older
 application releases, so the maintainer requested an independently maintained
 image.
 
-- **Builds.** A later measurement found duplicate dependency copies in the local
-  Cargo cache and no caching in CI. Different Cargo selections resolved
-  different dependency features. Clippy used its own target directory, each
-  integration test file linked its own binary, and the deploy image recompiled
-  every dependency on any source or commit change. SQLx's compile-time macros
-  built a second copy of SQLite for a single `migrate!` call.
+- **Builds.** Local builds compiled duplicate dependency copies, and CI cached
+  nothing. Clippy used its own target directory, each integration test file
+  linked its own binary, the deploy image recompiled every dependency on any
+  source or commit change, and SQLx's macros built a second copy of SQLite.
 - **Runners.** The self-hosted runner was removed. GitHub-hosted runners start
   empty, so without a layer cache every job would rebuild its images.
 - **Administration.** Native viewers such as TigerVNC `vncviewer` speak plain RFB
@@ -34,9 +32,8 @@ on 2026-11-30.
 - **Server.** Axum 0.8.9, Tokio 1.53.3, and tower-http 0.7.1 with the existing
   Rust toolchain. Cargo.lock is committed, and builds use locked dependencies.
 - **Browser client.** TypeScript compiled with the existing TypeScript
-  toolchain. It started as a framework-neutral diagnostics page, and the
-  [browser UI framework decision](20261103-browser-ui-framework.md) later chose
-  Preact.
+  toolchain, with Preact as the
+  [browser UI framework decision](20261103-browser-ui-framework.md) chose.
 
 ### SQLite
 
@@ -55,7 +52,7 @@ on 2026-11-30.
 
 ### Thunderbird image
 
-- **Base.** Our own image from digest-pinned Debian Bookworm slim, not derived
+- **Base.** The project's own image from digest-pinned Debian Bookworm slim, not derived
   from a third-party Thunderbird image.
 - **Contents.** The checksum-verified official Thunderbird 153.5.0 ESR archive,
   an internal X display, a small window manager, and opt-in administration
@@ -168,12 +165,11 @@ Three rules trade coverage on pull requests for time:
 - **Administration.** Administrators can use a native viewer as well as a
   browser. Neither port has a password, so both must stay on host loopback.
   Viewing from another computer needs an SSH tunnel or a desktop session on the
-  deployment computer. The runtime acceptance check covers both ports. They are
+  deployment computer. The runtime acceptance check proves that both ports are
   published only on loopback, unreachable from Raicho by Thunderbird's container
   addresses, and closed after the override is removed. A second deployment on
   the same host needs its own `RAICHO_VNC_PORT`.
-- **Builds.** A source edit relinks two test binaries instead of one per file.
-  A new commit recompiles only the workspace crates in the deploy image. New
+- **Builds.** A new commit recompiles only the workspace crates in the deploy image. New
   server tests are modules of an existing test binary. New workspace targets
   need a placeholder in the deploy Dockerfile. Nothing sweeps old Cargo
   artifacts automatically. `make clean` resets the named cache volume.

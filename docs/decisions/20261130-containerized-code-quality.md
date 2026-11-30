@@ -9,10 +9,8 @@
 Contributors and CI need the same checks for the repository guards, the
 JavaScript showcase, the accepted Rust and TypeScript foundation, and the
 Markdown that holds most of the repository's rules, without installing each
-language toolchain on the host. While nothing checked Markdown, review rounds
-found its structure defects by hand, such as code fences that did not close,
-stray blank lines, and unaligned tables. The description guard and the
-`compact-docs` link checker each needed CommonMark rules written by hand.
+language toolchain on the host. Markdown structure defects reached review,
+and two repository tools parsed Markdown by hand.
 
 This record consolidates and replaces 20261018-containerized-code-quality.md
 and 20261130-markdown-quality.md. Barkin Simsek approved the consolidation on
@@ -50,5 +48,4 @@ and 20261130-markdown-quality.md. Barkin Simsek approved the consolidation on
   Tool versions and configurations stay with the image and lockfiles.
 - **Markdown.** Markdown defects fail `make lint` locally and in CI instead of
   reaching review. Tables are aligned, and list continuation lines take
-  Prettier's indentation. Adopting the formatter changed 19 files without
-  changing how any of them renders.
+  Prettier's indentation.
