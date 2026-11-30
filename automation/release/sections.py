@@ -37,6 +37,14 @@ def written_sections(written):
     return preamble, kinds, others
 
 
+def joined(entries):
+    # A bullet continues the list above it. Any other block needs a blank line, or it joins the block before it.
+    text = entries[0]
+    for entry in entries[1:]:
+        text += ('\n' if entry.startswith('- ') else '\n\n') + entry
+    return text
+
+
 def release_section(written, parsed):
     preamble, kinds, others = written_sections(written)
     blocks = ['\n'.join(preamble)]
@@ -44,6 +52,6 @@ def release_section(written, parsed):
         entries = ['\n'.join(lines).strip('\n') for lines in kinds[kind]]
         entries = [entry for entry in entries if entry] + (parsed.get(kind) or [])
         if entries:
-            blocks.append(f'### {kind}\n\n' + '\n'.join(entries))
+            blocks.append(f'### {kind}\n\n' + joined(entries))
     blocks.extend('\n'.join(lines) for lines in others)
     return '\n\n'.join(block.strip('\n') for block in blocks if block.strip('\n'))

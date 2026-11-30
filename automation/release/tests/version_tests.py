@@ -197,6 +197,13 @@ class ChangelogTests(GuardTestCase):
             release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
         )
 
+    def test_release_section_keeps_a_blank_line_before_a_written_block_that_is_not_a_bullet(self):
+        written = '### Fixed\n\nExplanation.\n\n### Fixed\n\n    sample()\n\n### Fixed\n\n- Bullet.'
+        self.assertEqual(
+            release_section(written, {'Fixed': ['- Collected fix. (#5)']}),
+            '### Fixed\n\nExplanation.\n\n    sample()\n- Bullet.\n- Collected fix. (#5)',
+        )
+
     def test_release_section_joins_repeated_written_headings(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'
         self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.')
