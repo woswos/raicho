@@ -43,7 +43,8 @@ def counted_words(description):
         elif token.type in {'fence', 'code_block'}:
             count += words_in(token.content)
         elif token.type == 'html_block':
-            # Comments hide inside the block, up to their end or the end of the block. Text after them shows.
+            # shortcut: an unclosed comment hides text only to the end of its block here, while a browser
+            # hides everything up to the next -->. That only overcounts. Track comments across blocks if it matters.
             visible = re.sub(r'<!--.*?(?:-->|\Z)', ' ', token.content, flags=re.DOTALL)
             count += words_in(re.sub(r'<[^>]*>', ' ', visible))
     return count
