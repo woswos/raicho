@@ -78,10 +78,9 @@ make lint test
 Make builds the tooling image and runs each target inside it. The image provides
 the language tools and Python test fixtures, so host language toolchains are not
 required, and it does not start runtime services. The tooling image installs
-x86-64 binaries and sets no platform, so build and run it on an x86-64 host.
-On another architecture it has to be built and run as `linux/amd64`, for
-example with `DOCKER_DEFAULT_PLATFORM=linux/amd64` and Docker's emulation,
-which is not tested.
+x86-64 binaries, so its Compose file pins `linux/amd64`. On another
+architecture, Docker needs emulation, such as QEMU, to build and run it,
+which is slow and not tested.
 
 See [build, test, and generate](docs/reference/build-test-generate.md) for
 formatting, additional checks, and Git worktree setup.
