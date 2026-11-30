@@ -48,6 +48,12 @@ cut with an error that names the heading, because
 joining free text with collected bullets can change what it means. Text a
 bullet holds, such as a nested list or a fenced example, is fine.
 
+A merged description stays a release note until the next cut, so an entry
+must still hold when that release ships. When a later pull request makes an
+entry wrong, also edit the merged description that holds it, or move the
+corrected entry to `CHANGELOG.md` and label the old pull request
+`skip-changelog`.
+
 Anything an operator can notice needs an entry. The changelog guard,
 `automation/repository/check_changelog.py`, treats these paths as shipping:
 
