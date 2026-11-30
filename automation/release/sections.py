@@ -1,10 +1,14 @@
 """Merge the written changelog entries with the entries collected from pull requests.
 
-It parses the written body with markdown-it-py, because only a Markdown parse
-tells a kind heading from the same text inside a fence, an indented code block,
-or a list item. The release workflows install the parser for this module, and
-the rest of the release code stays on the standard library.
+Joining arbitrary Markdown under one heading can change what it means, so a
+kind section of the written body may hold only bullets, and anything else stops
+the cut. It parses the body with markdown-it-py, because only a Markdown parse
+tells a kind heading or a bullet from the same text inside a fence, an indented
+code block, or a list item. The release workflows install the parser for this
+module, and the rest of the release code stays on the standard library.
 """
+
+from itertools import pairwise
 
 from markdown_it import MarkdownIt
 
@@ -13,45 +17,39 @@ from automation.release.changelog import KIND_HEADING, KINDS
 PARSER = MarkdownIt('commonmark')
 
 
-def heading_lines(written):
-    tokens = PARSER.parse(written)
-    return {token.map[0] for token in tokens if token.type == 'heading_open' and token.tag == 'h3' and token.level == 0}
+def bullets(kind, lines, blocks):
+    for block in blocks:
+        if block.type != 'bullet_list_open':
+            found = lines[block.map[0]].strip()
+            raise ValueError(
+                f'CHANGELOG.md: "### {kind}" under [Unreleased] may hold only bullets, so move or reword: {found}'
+            )
+    return '\n'.join(lines[blocks[0].map[0] : blocks[-1].map[1]]).strip('\n') if blocks else ''
 
 
 def written_sections(written):
-    headings = heading_lines(written)
-    preamble = []
+    lines = written.split('\n')
+    blocks = [token for token in PARSER.parse(written) if token.level == 0 and token.map]
+    headings = [block.map[0] for block in blocks if block.type == 'heading_open' and block.tag == 'h3']
     kinds = {kind: [] for kind in KINDS}
     others = []
-    lines = preamble
-    for number, line in enumerate(written.split('\n')):
-        match = KIND_HEADING.match(line.strip()) if number in headings else None
+    for start, end in pairwise([*headings, len(lines)]):
+        match = KIND_HEADING.match(lines[start].strip())
         if match:
-            lines = []
-            kinds[match.group(1)].append(lines)
-        elif number in headings:
-            lines = [line]
-            others.append(lines)
+            inside = [block for block in blocks if start < block.map[0] < end]
+            kinds[match.group(1)].append(bullets(match.group(1), lines, inside))
         else:
-            lines.append(line)
+            others.append('\n'.join(lines[start:end]))
+    preamble = '\n'.join(lines[: headings[0]] if headings else lines)
     return preamble, kinds, others
-
-
-def joined(entries):
-    # A bullet continues the list above it. Any other block needs a blank line, or it joins the block before it.
-    text = entries[0]
-    for entry in entries[1:]:
-        text += ('\n' if entry.startswith('- ') else '\n\n') + entry
-    return text
 
 
 def release_section(written, parsed):
     preamble, kinds, others = written_sections(written)
-    blocks = ['\n'.join(preamble)]
+    sections = [preamble]
     for kind in KINDS:
-        entries = ['\n'.join(lines).strip('\n') for lines in kinds[kind]]
-        entries = [entry for entry in entries if entry] + (parsed.get(kind) or [])
+        entries = [entry for entry in kinds[kind] if entry] + (parsed.get(kind) or [])
         if entries:
-            blocks.append(f'### {kind}\n\n' + joined(entries))
-    blocks.extend('\n'.join(lines) for lines in others)
-    return '\n\n'.join(block.strip('\n') for block in blocks if block.strip('\n'))
+            sections.append(f'### {kind}\n\n' + '\n'.join(entries))
+    sections.extend(others)
+    return '\n\n'.join(section.strip('\n') for section in sections if section.strip('\n'))

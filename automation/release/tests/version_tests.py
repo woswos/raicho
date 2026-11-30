@@ -177,31 +177,33 @@ class ChangelogTests(GuardTestCase):
             '### Security\n\n- Hand security.\n\n### Notes\n\nFree text.',
         )
 
-    def test_release_section_keeps_headings_inside_fences_as_content(self):
-        written = '### Fixed\n\n- Parse this:\n\n  ```markdown\n  ### Changed\n  ```\n\n~~~\n### Added\n~~~'
+    def test_release_section_keeps_what_a_bullet_holds(self):
+        written = '### Fixed\n\n- Parse this:\n\n  ```markdown\n  ### Changed\n  ```\n\n  - Nested.\n* Other marker.'
         self.assertEqual(
             release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
         )
 
-    def test_release_section_reads_a_one_line_code_span_as_text(self):
-        written = '### Added\n\n```example```\n\n### Fixed\n\n- Hand fixed.'
-        self.assertEqual(
-            release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
-        )
+    def test_release_section_refuses_anything_but_bullets_under_a_kind(self):
+        refused = {
+            'paragraph': '### Fixed\n\nExplanation.',
+            'paragraph before the list': '### Fixed\n\nExplanation.\n\n- Bullet.',
+            'one-line code span': '### Fixed\n\n```example```',
+            'fence': '### Fixed\n\n- Bullet.\n\n~~~\n### Added\n~~~',
+            'indented code after the list': '### Fixed\n\n- First.\n\n### Fixed\n\n    sample()',
+            'indented code alone': '### Fixed\n\n    sample()',
+            'subsection': '### Fixed\n\n- A.\n\n#### Known limitations\n\n- Still slow.',
+            'ordered list': '### Fixed\n\n1. First.',
+            'comment': '### Fixed\n\n<!-- note -->\n\n- Bullet.',
+        }
+        for name, written in refused.items():
+            with self.subTest(name), self.assertRaisesRegex(ValueError, 'CHANGELOG.md: "### Fixed" .* only bullets'):
+                release_section(written, {'Fixed': ['- Collected fix. (#5)']})
 
-    def test_release_section_reads_indented_code_and_list_content_as_text(self):
-        written = (
-            '### Added\n\nExample:\n\n    ```\n    ### Changed\n\n- Item\n\n  ### Removed\n\n### Fixed\n\n- Hand fixed.'
-        )
-        self.assertEqual(
-            release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
-        )
-
-    def test_release_section_keeps_a_blank_line_before_a_written_block_that_is_not_a_bullet(self):
-        written = '### Fixed\n\nExplanation.\n\n### Fixed\n\n    sample()\n\n### Fixed\n\n- Bullet.'
+    def test_release_section_leaves_text_outside_kind_sections_alone(self):
+        written = 'Intro.\n\n    ### Fixed\n\n### Notes\n\nText.\n\n    sample()\n\n### Fixed\n\n- Bullet.'
         self.assertEqual(
             release_section(written, {'Fixed': ['- Collected fix. (#5)']}),
-            '### Fixed\n\nExplanation.\n\n    sample()\n- Bullet.\n- Collected fix. (#5)',
+            'Intro.\n\n    ### Fixed\n\n### Fixed\n\n- Bullet.\n- Collected fix. (#5)\n\n### Notes\n\nText.\n\n    sample()',
         )
 
     def test_release_section_joins_repeated_written_headings(self):

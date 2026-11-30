@@ -37,7 +37,11 @@ with `TODO:` are ignored.
 
 Each entry goes in exactly one of those two places. The release cut joins the
 `CHANGELOG.md` entries with the entries collected from merged descriptions, and
-merges entries of the same kind under one heading.
+merges entries of the same kind under one heading. Under a kind heading,
+`## [Unreleased]` may hold only bullets. A paragraph, a subheading, or a code
+block there stops the cut with an error that names the heading, because
+joining free text with collected bullets can change what it means. Text a
+bullet holds, such as a nested list or a fenced example, is fine.
 
 Anything an operator can notice needs an entry. The changelog guard,
 `automation/repository/check_changelog.py`, treats these paths as shipping:
