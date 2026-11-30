@@ -38,7 +38,7 @@ def import_lines(text):
     return [
         line
         for token in PARSER.parse(text)
-        if token.type == 'paragraph_open'
+        if token.type in ('paragraph_open', 'heading_open')
         for line in lines[token.map[0] : token.map[1]]
         if line.startswith('@')
     ]

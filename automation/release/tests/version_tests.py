@@ -295,7 +295,11 @@ Free text is not an entry.
 
     def test_release_section_outdents_each_list_of_a_section_on_its_own(self):
         written = '### Fixed\n\n   - First.\n\n* Second.\n  * Child.'
-        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n* Second.\n  * Child.')
+        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n\n* Second.\n  * Child.')
+
+    def test_release_section_outdents_each_item_and_keeps_a_loose_list(self):
+        written = '### Fixed\n\n   - First.\n- Second.\n  - Child.\n\n- Third.'
+        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.\n  - Child.\n\n- Third.')
 
     def test_release_section_joins_repeated_written_headings(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'

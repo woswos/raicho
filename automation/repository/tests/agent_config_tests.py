@@ -70,6 +70,14 @@ class AgentConfigTests(GuardTestCase):
             handle.write('\nSee `docs/missing.md#section` and `docs/contributing/workflow.md#plan`.\n')
         self.assertEqual(check_agent_config(repo.root), ['missing instruction file: docs/missing.md'])
 
+    def test_imports_under_a_rule_line_are_still_followed(self):
+        repo = self.instructions()
+        path = repo.root / 'AGENTS.md'
+        text = path.read_text()
+        self.assertIn('@docs/reference/architecture.md\n', text)
+        path.write_text(text.replace('@docs/reference/architecture.md\n', '@docs/reference/architecture.md\n---\n'))
+        self.assertEqual(check_agent_config(repo.root), [])
+
     def test_import_inside_an_imported_paragraph_is_followed(self):
         repo = self.instructions()
         repo.write('docs/reference/architecture.md', 'Also read:\n@extra.md\n')

@@ -13,8 +13,9 @@ from itertools import pairwise
 from automation.release.changelog import KINDS, PARSER, outdented, source_lines, top_headings
 
 
-def bullets(kind, lines, start, end, blocks):
-    lists = [block for block in blocks if block.type == 'bullet_list_open' and start < block.map[0] < end]
+def bullets(kind, lines, start, end, tokens):
+    inside = [token for token in tokens if token.map and start < token.map[0] < end]
+    lists = [token for token in inside if token.level == 0 and token.type == 'bullet_list_open']
     listed = {number for block in lists for number in range(*block.map)}
     # A link reference definition leaves no block, so every line is checked, not every block.
     for number in range(start + 1, end):
@@ -23,20 +24,21 @@ def bullets(kind, lines, start, end, blocks):
             raise ValueError(
                 f'CHANGELOG.md: "### {kind}" under [Unreleased] may hold only bullets, so move or reword: {found}'
             )
-    return '\n'.join('\n'.join(outdented(lines[slice(*block.map)])).strip('\n') for block in lists)
+    # Items of one list may sit at different margins, so each moves to the margin on its own.
+    items = [token for token in inside if token.level == 1 and token.type == 'list_item_open']
+    return '\n'.join(line for item in items for line in outdented(lines[slice(*item.map)])).strip('\n')
 
 
 def written_sections(written):
     lines = source_lines(written)
     tokens = PARSER.parse(written)
-    blocks = [token for token in tokens if token.level == 0 and token.map]
     headings = {start: title for start, body, title in top_headings(tokens, 'h3')}
     kinds = {kind: [] for kind in KINDS}
     others = []
     for start, end in pairwise([*headings, len(lines)]):
         kind = headings[start]
         if kind in KINDS:
-            kinds[kind].append(bullets(kind, lines, start, end, blocks))
+            kinds[kind].append(bullets(kind, lines, start, end, tokens))
         else:
             others.append('\n'.join(lines[start:end]))
     preamble = '\n'.join(lines[: min(headings, default=len(lines))])
