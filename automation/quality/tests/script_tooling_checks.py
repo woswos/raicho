@@ -41,6 +41,16 @@ class ScriptToolingChecks(ProjectFixture):
         self.write('example.py', 'import os\n')
         self.check('lint-python', successful=False, diagnostic='F401')
 
+    def test_lint_rejects_single_letter_names(self):
+        self.write('tool.bash', '#!/usr/bin/env bash\nfor ITEM in "${@}"; do\n    echo "${ITEM}"\ndone\n')
+        self.write('example.py', 'answer = 1\n')
+        self.check('lint-bash')
+        self.check('lint-python')
+        self.write('tool.bash', '#!/usr/bin/env bash\nfor X in "${@}"; do\n    echo "${X}"\ndone\n')
+        self.write('example.py', 'answer = [value for value, x in [(1, 2)]]\n')
+        self.check('lint-bash', successful=False, diagnostic='tool.bash:2: X')
+        self.check('lint-python', successful=False, diagnostic='example.py:1: x')
+
 
 if __name__ == '__main__':
     unittest.main()

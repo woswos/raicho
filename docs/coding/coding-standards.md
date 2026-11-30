@@ -17,7 +17,8 @@ words of an all-lowercase identifier correctly rather than relying only on
 camelCase boundaries. Never use
 single-letter names. The rule covers loop counters, error values, and
 temporaries, for example `index` not `i` and `error` not `e`. A bare `_` for a value that is
-never read is not a name.
+never read is not a name. `make lint` enforces the rule in every language, as
+[single-letter names](linting-and-formatting.md#single-letter-names) describes.
 Use `referenceURI` in existing JavaScript lower-camel identifiers, `ReferenceURI`
 for exported PascalCase names, and `reference_uri` in Python. Prefer full words
 over unexplained abbreviations, while retaining standard protocol acronyms.

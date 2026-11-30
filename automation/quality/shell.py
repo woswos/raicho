@@ -2,6 +2,7 @@ import shlex
 
 from automation.paths import REPOSITORY_ROOT
 from automation.quality.files import bash_files, regular_file, require_tools, run
+from automation.quality.short_names import check_bash
 
 
 def shfmt_options():
@@ -21,6 +22,7 @@ def shell(root, files, action):
             ['shellcheck', '--rcfile', REPOSITORY_ROOT / '.shellcheckrc', *sources],
             root,
         )
+        check_bash(root, sources)
     else:
         mode = '--write' if action == 'format' else '--diff'
         run(['shfmt', '--list', mode, *shfmt_options(), *sources], root)

@@ -1,6 +1,7 @@
 from automation.output import quiet
 from automation.paths import REPOSITORY_ROOT
 from automation.quality.files import require_tools, run
+from automation.quality.short_names import check_python
 
 
 def python(root, files, action):
@@ -11,6 +12,7 @@ def python(root, files, action):
     configuration = ['--config', REPOSITORY_ROOT / 'pyproject.toml']
     if action == 'lint':
         run(['ruff', 'check', *quiet('--quiet'), *configuration, *sources], root)
+        check_python(root, sources)
     elif action == 'format':
         run(
             [

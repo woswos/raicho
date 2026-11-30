@@ -51,6 +51,22 @@ ignore personal/nested configurations, and fail on parsing errors. Checks do
 not connect to a database. SQLFluff syntax checks complement SQLite behavior
 tests rather than proving query execution or migration safety.
 
+### Single-letter names
+
+The [naming rule](coding-standards.md#naming-and-structure) allows no
+single-letter names, and every language check enforces it:
+
+- **Rust.** Clippy's `min_ident_chars` lint is an error for every workspace
+  member, and `clippy.toml` removes its default exceptions such as `i` and `x`.
+- **JavaScript and TypeScript.** ESLint's `id-length` rule allows only `_`, and
+  `@typescript-eslint/naming-convention` rejects single-letter type parameters.
+- **SQL.** SQLFluff's `AL06` rule needs aliases of at least two characters.
+- **Python and Bash.** `automation/quality/short_names.py` runs after Ruff and
+  ShellCheck, because neither has a rule for name length. It reads Python's own
+  syntax tree and shfmt's `--to-json` tree for Bash. It covers assignments,
+  parameters, loop and function names, and the names that `read`, `mapfile`,
+  `readarray`, `getopts`, and `printf -v` bind.
+
 ## Scope and enforcement
 
 `make lint-repo` runs every module in `REPOSITORY_CHECKS` in `automation/tooling/container.mk`, locally and in CI,

@@ -60,6 +60,8 @@ class QualityTargetTests(unittest.TestCase):
                     self.subTest(check=check.__name__, verbose=verbose),
                     mock.patch.dict(os.environ, {'VERBOSE': verbose}),
                     mock.patch.object(module, 'run') as run,
+                    # The sources do not exist, so the syntax-tree name check cannot read them.
+                    mock.patch.object(python, 'check_python'),
                 ):
                     check(Path('/workspace'), sources, action)
                     self.assertEqual(any(flag in call.args[0] for call in run.call_args_list), present)
