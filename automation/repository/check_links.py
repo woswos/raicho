@@ -1,4 +1,4 @@
-"""Fail when a relative Markdown link or image points at nothing.
+"""Fail when a relative link or image in a Markdown file points at nothing.
 
 GitHub renders a broken link without complaint, and documents move and headings
 change wording, so every relative destination must resolve to a file inside the
@@ -8,6 +8,7 @@ repository and every anchor to a heading of its target.
 import re
 import subprocess
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
@@ -50,13 +51,41 @@ def anchors(tokens):
     return found
 
 
+class HtmlDestinations(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.found = []
+
+    def handle_starttag(self, tag, attrs):
+        for name, value in attrs:
+            if name == 'href':
+                self.found.append(('link', value or ''))
+            elif name == 'src':
+                self.found.append(('image', value or ''))
+            elif name == 'srcset':
+                # Each candidate is a URL followed by an optional width or density.
+                candidates = [candidate.split() for candidate in (value or '').split(',')]
+                self.found.extend(('image', candidate[0]) for candidate in candidates if candidate)
+
+
+def html_destinations(markup):
+    parser = HtmlDestinations()
+    parser.feed(markup)
+    parser.close()
+    return parser.found
+
+
 def destinations(tokens):
     for token in tokens:
+        if token.type == 'html_block':
+            yield from html_destinations(token.content)
         for child in token.children or []:
             if child.type == 'link_open':
                 yield 'link', child.attrGet('href') or ''
             elif child.type == 'image':
                 yield 'image', child.attrGet('src') or ''
+            elif child.type == 'html_inline':
+                yield from html_destinations(child.content)
 
 
 def link_failure(root, source, kind, destination, cache):

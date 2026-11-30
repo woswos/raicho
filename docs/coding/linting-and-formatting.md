@@ -76,8 +76,9 @@ guards.
   rules ignore.
 - **`automation.repository.check_skills`.** Each shared skill follows the
   [skill rules](../contributing/documentation-organisation.md#skills).
-- **`automation.repository.check_links`.** Every relative Markdown link and image in tracked and non-ignored untracked
-  `.md` files resolves to a file, and every `#anchor` to a heading.
+- **`automation.repository.check_links`.** Every relative link and image in tracked and non-ignored untracked `.md`
+  files resolves to a file, and every `#anchor` to a heading. It reads Markdown syntax and the `href`, `src`, and
+  `srcset` attributes of raw HTML.
 - **`automation.repository.check_decision_records`.** Each dated record has Status, Date, and Deciders lines, its Date
   equals the filename date, its Status uses the template vocabulary, and every record named after `amended by` or
   `superseded by` exists. The [decision guide](../decisions/README.md) states the rules.

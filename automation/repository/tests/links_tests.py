@@ -53,6 +53,31 @@ class LinkTests(GuardTestCase):
             ['docs/source.md: image is not a file images'],
         )
 
+    def test_raw_html_links_and_images_resolve(self):
+        files = {'assets/logo.svg': '<svg/>\n', 'assets/dark.svg': '<svg/>\n'}
+        text = (
+            '<p align="center">\n  <picture>\n'
+            '    <source media="(prefers-color-scheme: dark)" srcset="../assets/dark.svg 2x, ../assets/logo.svg">\n'
+            '    <img src="../assets/logo.svg" alt="Logo">\n  </picture>\n</p>\n\n'
+            '# Source\n\nInline <a href="#source">self</a> and <a href="https://example.com/x">site</a>.\n'
+        )
+        self.assertEqual(self.links(text, files), [])
+
+    def test_broken_raw_html_destinations_fail(self):
+        text = (
+            '<p>\n  <source srcset="missing-dark.svg 2x, missing-light.svg">\n  <img src="missing.svg">\n</p>\n\n'
+            '# Source\n\nInline <a href="#absent">self</a>.\n'
+        )
+        self.assertEqual(
+            self.links(text),
+            [
+                'docs/source.md: missing missing-dark.svg',
+                'docs/source.md: missing missing-light.svg',
+                'docs/source.md: missing missing.svg',
+                'docs/source.md: missing anchor #absent',
+            ],
+        )
+
     def test_external_destinations_are_ignored(self):
         text = '[Site](https://example.com/missing.md#absent) [Mail](mailto:someone@example.com)\n'
         self.assertEqual(self.links(text), [])
