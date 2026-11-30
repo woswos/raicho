@@ -344,9 +344,9 @@ which builds a `raicho-runtime-...` project with the test overlay, checks startu
 persistence across recreation, administrative isolation, and readiness while
 Thunderbird is stopped, then removes the project. It uses `COMPOSE_PROJECT_NAME`
 when set, as CI does, and refuses the `raicho` project and any project that already
-has Docker resources without the acceptance marker. A marked project passes, so
-two runs started under the same explicit name share one project, and the first
-to finish removes it from under the other.
+has Docker resources without the acceptance marker. The runner accepts a project
+that already carries the marker, so two runs started under the same explicit
+name share one project, and the first to finish removes it from under the other.
 [Connector acceptance](connector-acceptance.md) describes the connector,
 credential, and browsing runners, and the
 [compatibility matrix](mail-api-compatibility.md#running-the-experiment) the mail

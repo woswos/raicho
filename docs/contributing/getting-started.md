@@ -36,7 +36,7 @@ a repository skill, must respect
 Install Docker with Compose and GNU Make, and clone the repository with Git.
 The tooling image installs x86-64 binaries, so its Compose file pins
 `linux/amd64`. On another architecture, such as ARM, building and running it
-needs Docker emulation through QEMU. That path is slow and not tested.
+needs Docker's amd64 emulation. That path is slow and not tested.
 Language tools run inside the pinned tooling image, which Make builds and runs for
 each target. Versions and commands are recorded in
 [build, test, and generate](../reference/build-test-generate.md).
