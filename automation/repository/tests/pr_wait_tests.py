@@ -159,6 +159,19 @@ class CodeRabbitTests(unittest.TestCase):
         self.assertEqual(self.wait(timeline), 'verdict: rate limited')
         self.assertEqual(timeline.sleeps, [60])
 
+    def test_a_review_submitted_during_a_poll_wins_over_a_rate_limit_reply(self):
+        endpoints = []
+
+        def pages(endpoint):
+            endpoints.append(endpoint)
+            if endpoint.endswith('/reviews'):
+                return [review(12, 'APPROVED', '2026-11-30T10:05:00Z')] if endpoints.count(endpoint) > 1 else []
+            return [comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE)]
+
+        with mock.patch.object(pr_wait, 'all_pages', pages):
+            verdict = pr_wait.wait_for_coderabbit('33', SINCE, sleep=lambda seconds: None)
+        self.assertEqual(verdict, 'verdict: 12 APPROVED')
+
     def test_a_decided_review_wins_over_finished_and_rate_limit_replies(self):
         timeline = Timeline(
             {

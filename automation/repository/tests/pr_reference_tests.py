@@ -62,6 +62,12 @@ class PullRequestReferenceTests(GuardTestCase):
         result = self.check_reference(repo, environment, description)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_link_and_image_syntax_stays_in_the_reference(self):
+        self.assertEqual(
+            description_references(f'Design: [{DESIGN}](missing.md)\nDecision: ![{DECISION}](picture.png)'),
+            [('Design', f'[{DESIGN}](missing.md)'), ('Decision', f'![{DECISION}](picture.png)')],
+        )
+
     def test_only_top_level_paragraph_lines_are_references(self):
         ignored = {
             'fence': f'```markdown\nDesign: {DESIGN}\n```',

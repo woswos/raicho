@@ -71,9 +71,18 @@ def changed_paths(context, root):
 def visible_text(inline):
     # Rebuild the paragraph from its parsed pieces, so a comment is dropped by its token and not by its text.
     parts = []
+    destination = ''
     for child in inline.children:
         if child.type in ('softbreak', 'hardbreak'):
             parts.append('\n')
+        elif child.type == 'link_open':
+            # A link or an image keeps its syntax, so the path check rejects it instead of reading its label.
+            destination = child.attrGet('href') or ''
+            parts.append('[')
+        elif child.type == 'link_close':
+            parts.append(f']({destination})')
+        elif child.type == 'image':
+            parts.append(f'![{child.content}]({child.attrGet("src") or ""})')
         elif child.type == 'html_inline':
             parts.append('' if child.content.startswith('<!--') else child.content)
         elif child.type == 'code_inline':

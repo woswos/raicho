@@ -52,17 +52,21 @@ def coderabbit_verdict(number, since):
     if verdicts:
         return f'{verdicts[-1]["id"]} {verdicts[-1]["state"]}'
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
-    if any(comment['updated_at'] > since and 'Full review finished' in (comment['body'] or '') for comment in comments):
-        # CodeRabbit can submit its review between the two listings, so read the reviews again.
-        reviews = coderabbit_reviews(number, since)
-        latest = (decided(reviews) or reviews)[-1:]
-        return f'{latest[0]["id"]} {latest[0]["state"]}' if latest else 'finished without a review'
-    if any(
+    finished = any(
+        comment['updated_at'] > since and 'Full review finished' in (comment['body'] or '') for comment in comments
+    )
+    limited = any(
         comment['created_at'] >= since and re.search('rate limit', comment['body'] or '', re.IGNORECASE)
         for comment in comments
-    ):
-        return 'rate limited'
-    return None
+    )
+    if not finished and not limited:
+        return None
+    # CodeRabbit can submit its review between the two listings, so read the reviews again.
+    reviews = coderabbit_reviews(number, since)
+    latest = (decided(reviews) or (reviews if finished else []))[-1:]
+    if latest:
+        return f'{latest[0]["id"]} {latest[0]["state"]}'
+    return 'finished without a review' if finished else 'rate limited'
 
 
 def wait_for_coderabbit(number, since, polls=60, interval=60, sleep=time.sleep):
