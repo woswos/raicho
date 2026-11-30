@@ -270,6 +270,15 @@ class SummarizeTests(unittest.TestCase):
         self.assertIn('Kilo: review did not finish, covers the head', report)
         self.assertNotIn('1 Issue Found', report)
 
+    def test_an_unfinished_kilo_review_ignores_a_quoted_status(self):
+        data = collected()
+        data['comments'][0]['body'] = (
+            '<!-- kilo-review -->\n## Code Review Summary\n\n'
+            '**This review did not finish.** Your provider rejected the request.\n\n'
+            'An earlier note quoted `**Status:** No Issues Found` and the words Previous Review Summaries.\n'
+        )
+        self.assertIn('Kilo: review did not finish, covers the head', '\n'.join(summarize(data)))
+
     def test_missing_reviewers_and_stale_kilo(self):
         data = collected()
         data['reviews'] = []

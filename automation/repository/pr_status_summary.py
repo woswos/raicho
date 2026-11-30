@@ -91,12 +91,12 @@ def kilo_line(comments, pushed_at):
         return 'Kilo: no summary'
     latest = max(summaries, key=lambda comment: comment['updated_at'])
     # Kilo keeps older summaries below the current one, so their status lines describe earlier commits.
-    current = latest['body'].split('Previous Review Summaries', 1)[0]
-    match = re.search(r'\*\*Status:\*\*\s*([^\n]+)', current)
-    if match:
-        status = match[1].replace('**', '').strip()
-    elif 'This review did not finish' in current:
+    current = re.split(r'^Previous Review Summaries', latest['body'], maxsplit=1, flags=re.MULTILINE)[0]
+    match = re.search(r'^\*\*Status:\*\*\s*([^\n]+)', current, re.MULTILINE)
+    if re.search(r'^\*\*This review did not finish\.\*\*', current, re.MULTILINE):
         status = 'review did not finish'
+    elif match:
+        status = match[1].replace('**', '').strip()
     else:
         status = 'no status line'
     if pushed_at is None:
