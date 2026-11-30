@@ -273,7 +273,8 @@ prints:
 - **`verdict: <review id> <STATE>`.** The review with that id is the verdict.
   Read its body as [findings](#findings) describes.
 - **`verdict: finished without a review`.** CodeRabbit finished and submitted no
-  review. Treat it like a `COMMENTED` review with nothing actionable.
+  review. Treat it like a `COMMENTED` review with nothing actionable. There is
+  no review body to read, so skip that lookup in [findings](#findings).
 - **`verdict: rate limited`.** Read the wait that CodeRabbit's rate-limit reply
   names. When it is 60 minutes or less, wait that long in the background, then
   return to the CodeRabbit request. The retry does not count as a round. When
@@ -316,9 +317,11 @@ complete does it read the most recently updated summary. Act on the last line it
 - **`kilo: none`.** Kilo's check on the head did not complete. See below.
 
 Kilo often finishes while CI runs, so this wait can end at once. After
-`kilo: none`, Kilo did not start on its own. Ask
-the user to start a Kilo review of the pull request from Kilo's dashboard, and
-run the wait again after they confirm. Each Kilo review spends Kilo credits,
+`kilo: none`, read the `Kilo Code Review` line among the checks that
+`make pr-status PR="$PR"` prints. When it reads `pending`, Kilo is still
+reviewing, so run the wait again. When the check is absent, Kilo did not start
+on its own. Ask the user to start a Kilo review of the pull request from
+Kilo's dashboard, and run the wait again after they confirm. Each Kilo review spends Kilo credits,
 which is one more reason for the single push per round below.
 
 ### Findings

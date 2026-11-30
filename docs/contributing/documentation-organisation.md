@@ -58,6 +58,7 @@ names with prefixes.
 Documentation scope and completion checks are part of the
 [implementation workflow](workflow.md#documentation-with-implementation).
 Broken links and instructions that contradict the repository are defects.
-`make lint-repo` checks relative links and their anchors. Use
+`make lint-repo` checks relative links, and anchors on Markdown targets, within
+the [scope of the link guard](../coding/linting-and-formatting.md#scope-and-enforcement). Use
 `execute-doc-housekeeping` to reconcile the rest. ADR lifecycle rules live in the
 [decision guide](../decisions/README.md).

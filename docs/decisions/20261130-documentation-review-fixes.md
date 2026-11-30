@@ -35,8 +35,8 @@ This record amends `20261130-adopt-shared-workflow`,
 ## Decision
 
 - **Link guard.** `automation.repository.check_links` runs under
-  `make lint-repo` and fails on a relative link, image, or anchor that does
-  not resolve, as
+  `make lint-repo` and fails on a relative link or image that does not
+  resolve, or an anchor on a Markdown target that names no heading, as
   [linting and formatting](../coding/linting-and-formatting.md#scope-and-enforcement)
   describes. It parses with markdown-it-py, and the `compact-docs` skill no
   longer carries its own script.
@@ -89,9 +89,9 @@ This record amends `20261130-adopt-shared-workflow`,
 
 - **Broken links fail locally and in CI.** A document move must repoint its
   inbound links in the same change.
-- **A missing or wrong status marker fails `make lint-repo`** when it names a
-  record that does not exist. Whether a later record amends an earlier one is
-  still a review judgment.
+- **A status marker that names a record that does not exist fails
+  `make lint-repo`.** A missing marker does not, so review still has to catch a
+  record that a later one amends.
 - **Agents load about 680 fewer words every session** and must open the
   on-demand document before acting on a review finding.
 - **A skipped job counts as passed.** A pull request with a skip label or a

@@ -161,8 +161,9 @@ rebuilds cold and saves again.
 unless named otherwise:
 
 - **AGENTS references.** `AGENTS.md` must `@`-load the working agreement,
-  workflow, key conventions, coding principles, and architecture documents, and
-  every Markdown path it cites must be a regular file.
+  workflow, key conventions, coding principles, and architecture documents.
+  Every Markdown path with a directory part that it cites in a code span must
+  be a regular file. A bare filename, such as `SKILL.md`, is not checked.
 - **Names.** Directory names, documentation and source filenames, and database
   schema names. Dated plans must be directly in `docs/planning/active/` or
   `docs/planning/done/`, and dated decision records directly in
@@ -180,8 +181,9 @@ unless named otherwise:
 - **Product version.** `automation.release.version` checks the declared product
   version and the extension manifests that share it.
 
-Documentation checks include tracked and untracked non-ignored documentation,
-including tracked paths missing from the worktree. A missing cited instruction
+The naming guards cover tracked and untracked non-ignored documentation,
+including tracked paths missing from the worktree. The link guard reads only
+the files present in the worktree. A missing cited instruction
 file or malformed configuration fails the job. `make test-python` runs the
 guards' policy tests, including changelog guard regressions, with every other
 Python unit suite described in the
