@@ -125,6 +125,12 @@ class ChangelogTests(GuardTestCase):
             {'Fixed': ['- The diagnostics page shows the build commit\n  after the version. (#15)']},
         )
 
+    def test_description_comment_is_dropped_outside_a_bullet_and_kept_inside(self):
+        description = '## Changelog\n\n### Fixed\n\n<!-- for reviewers -->\n\n- The crash is gone. <!-- kept -->\n'
+        self.assertEqual(
+            parse_description_entries(description, 7), {'Fixed': ['- The crash is gone. <!-- kept --> (#7)']}
+        )
+
     def test_description_entry_holds_its_whole_list_item(self):
         description = """## Changelog
 
