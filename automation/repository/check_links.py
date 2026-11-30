@@ -51,6 +51,23 @@ def anchors(tokens):
     return found
 
 
+def srcset_urls(value):
+    # A URL may hold commas. A candidate ends at a comma that closes the URL token or sits in its descriptor.
+    urls = []
+    in_descriptor = False
+    for token in value.split():
+        if in_descriptor:
+            comma, token = token.partition(',')[1:]
+            in_descriptor = not comma
+            if not token:
+                continue
+        url = token.rstrip(',')
+        if url:
+            urls.append(url)
+        in_descriptor = bool(url) and not token.endswith(',')
+    return urls
+
+
 class HtmlDestinations(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -63,9 +80,7 @@ class HtmlDestinations(HTMLParser):
             elif name == 'src':
                 self.found.append(('image', value or ''))
             elif name == 'srcset':
-                # Each candidate is a URL followed by an optional width or density.
-                candidates = [candidate.split() for candidate in (value or '').split(',')]
-                self.found.extend(('image', candidate[0]) for candidate in candidates if candidate)
+                self.found.extend(('image', url) for url in srcset_urls(value or ''))
 
 
 def html_destinations(markup):

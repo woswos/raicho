@@ -63,6 +63,15 @@ class LinkTests(GuardTestCase):
         )
         self.assertEqual(self.links(text, files), [])
 
+    def test_srcset_urls_keep_their_commas(self):
+        files = {'docs/images/a,b.png': 'image\n', 'docs/images/c.png': 'image\n'}
+        text = '<source srcset="images/a,b.png 1x">\n<source srcset="images/c.png 1x,images/a,b.png">\n\n# Source\n'
+        self.assertEqual(self.links(text, files), [])
+        self.assertEqual(
+            self.links('<source srcset="images/a,b.png 1x, images/c.png 2x">\n\n# Source\n'),
+            ['docs/source.md: missing images/a,b.png', 'docs/source.md: missing images/c.png'],
+        )
+
     def test_broken_raw_html_destinations_fail(self):
         text = (
             '<p>\n  <source srcset="missing-dark.svg 2x, missing-light.svg">\n  <img src="missing.svg">\n</p>\n\n'
