@@ -66,7 +66,9 @@ tooling image, and shared test fixtures. Protocol generation belongs to
 
 Make is the developer interface, with the verbs `test`, `lint`, `format`,
 `generate`, `coverage`, `acceptance`, `deploy`, and `clean` over finer component
-targets. On the host it builds the tooling image and runs each target inside it.
+targets. On the host it builds the tooling image and runs the container targets
+inside it. Host targets, such as `images`, `clean`, and the acceptance and
+`deploy-` targets, run directly on the host.
 Targets that change files use the writable service with the caller's UID and
 GID. Inside the image it invokes Python modules from the repository root with
 `python3 -B -m`, and Bash or JavaScript entry points by path, without thin
