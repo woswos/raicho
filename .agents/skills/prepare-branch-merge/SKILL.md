@@ -224,7 +224,9 @@ First read the CodeRabbit line of `make pr-status PR="$PR"`. When it reads
 `CodeRabbit: CHANGES_REQUESTED on <commit>, the head, <time>`, CodeRabbit's own
 review already covers the current head. Skip the request and the wait, and take
 that review as the round's verdict. A second request for the same head only
-spends allowance. Its id is that of the latest `coderabbitai[bot]` review in
+spends allowance. CodeRabbit pauses its own reviews after several reviewed
+pushes. Its check on the head then reads `skipped` with "Review paused", no
+verdict covers the head, and the request below is needed. Its id is that of the latest `coderabbitai[bot]` review in
 `timeout 60 gh api repos/$REPO/pulls/$PR/reviews --paginate` whose `state` is
 not `COMMENTED` and whose `commit_id` equals `HEAD_SHA`.
 
