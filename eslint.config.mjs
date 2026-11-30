@@ -24,6 +24,13 @@ export default defineConfig(
     extends: [javascript.configs.recommended],
   },
   {
+    // The naming rule allows no single-letter names. A bare _ marks a value that is never read.
+    files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'],
+    rules: {
+      'id-length': ['error', { min: 2, exceptions: ['_'] }],
+    },
+  },
+  {
     files: ['assets/brand/showcase/*.js'],
     languageOptions: {
       sourceType: 'script',
@@ -44,6 +51,13 @@ export default defineConfig(
         projectService: true,
         tsconfigRootDir: process.cwd(),
       },
+    },
+    rules: {
+      // id-length does not check type parameters.
+      '@typescript-eslint/naming-convention': [
+        'error',
+        { selector: 'typeParameter', format: null, custom: { regex: '^.$', match: false } },
+      ],
     },
   },
   {

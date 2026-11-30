@@ -9,6 +9,10 @@ class SqlToolingChecks(ProjectFixture):
         self.check_runner('lint-sql')
         self.check_runner('format-check-sql')
 
+    def test_single_letter_aliases_fail(self):
+        self.write('query.sql', 'SELECT s.name FROM settings AS s;\n')
+        self.check_runner('lint-sql', successful=False, diagnostic='AL06')
+
     def test_parse_errors_fail_without_rewriting_sources(self):
         source = self.write('invalid.sql', 'SELECT FROM;\n')
         original = source.read_bytes()

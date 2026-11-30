@@ -8,6 +8,10 @@ edition = "2024"
 rust-version = "1.99.1"
 license = "MIT"
 
+# The naming rule allows no single-letter names. clippy.toml removes the default exceptions.
+[workspace.lints.clippy]
+min_ident_chars = "deny"
+
 [workspace.dependencies]
 argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "password-hash"] }
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "tokio"] }

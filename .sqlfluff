@@ -32,3 +32,7 @@ preferred_quoted_literal_style = single_quotes
 
 [sqlfluff:rules:convention.casting_style]
 preferred_type_casting_style = cast
+
+# The naming rule allows no single-letter names.
+[sqlfluff:rules:aliasing.length]
+min_alias_length = 2

@@ -82,6 +82,13 @@ class ToolingChecks(ProjectFixture):
         path.write_text('export const answer: any = 42;\n')
         self.check('lint-typescript', successful=False, diagnostic='no-explicit-any')
 
+    def test_single_letter_names_fail_typescript_lint(self):
+        path = self.typescript_project()
+        path.write_text('export const x = 42;\n')
+        self.check('lint-typescript', successful=False, diagnostic='id-length')
+        path.write_text('export function identity<T>(value: T): T {\n  return value;\n}\n')
+        self.check('lint-typescript', successful=False, diagnostic='naming-convention')
+
     def test_excluded_nested_typescript_does_not_silently_pass(self):
         self.typescript_project(include=['src/example.ts'])
         self.write('src/nested/excluded.ts', 'export const answer: number = "wrong";\n')
