@@ -165,7 +165,7 @@ and validation. Claim only validation that ran on these commits. After a
 rebase, say that earlier runs predate it. Keep the template's sections.
 
 - Stay within the [word budget](../../../docs/contributing/git-and-pull-requests.md#pull-requests).
-  The pull request guard fails above 350 words.
+  The pull request guard fails above 400 words.
 - Keep only the latest design-check verdict in Validation.
 
 Apply the result with `timeout 60 gh pr edit "$PR" --body-file ../pr-body.md`. A body edit

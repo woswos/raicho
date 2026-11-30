@@ -83,7 +83,7 @@ class PullRequestGuardLengthTests(GuardTestCase):
             },
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('description has 351 words', result.stderr)
+        self.assertIn('description has 401 words', result.stderr)
 
 
 if __name__ == '__main__':

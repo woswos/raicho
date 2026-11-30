@@ -1,4 +1,4 @@
-<!-- Replace the Design path with the approved plan already on the PR base. For standalone work, replace it with a Decision line naming an ADR in this PR. Delivery policy is in docs/contributing/workflow.md and docs/reference/ci-cd.md. Keep the description within about 300 words, not counting comments, Changelog, and Checklist. The PR guard fails above 350. -->
+<!-- Replace the Design path with the approved plan already on the PR base. For standalone work, replace it with a Decision line naming an ADR in this PR. Delivery policy is in docs/contributing/workflow.md and docs/reference/ci-cd.md. Keep the description within about 300 words, not counting comments, Changelog, and Checklist. The PR guard fails above 400. -->
 
 ## Description
 

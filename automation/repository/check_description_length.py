@@ -6,7 +6,7 @@ the template fills them and their length is fixed by policy, not prose.
 
 import re
 
-MAXIMUM_WORDS = 350
+MAXIMUM_WORDS = 400
 EXCLUDED_SECTIONS = {'changelog', 'checklist'}
 # CommonMark: a backtick fence's info string has no backticks, and a closing fence has nothing after its marker.
 OPENING_FENCE = re.compile(r' {0,3}(`{3,}(?=[^`]*$)|~{3,})')

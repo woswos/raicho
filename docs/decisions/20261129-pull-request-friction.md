@@ -47,7 +47,7 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   `reviews.high_level_summary` and moves the summary into the walkthrough
   comment.
 - A description stays within about 300 words, not counting HTML comments and
-  the Changelog and Checklist sections. The pull request guard fails above 350 words. Validation
+  the Changelog and Checklist sections. The pull request guard fails above 400 words. Validation
   keeps only the latest design-check verdict.
 - The design check runs on the current head before each review request. A
   rerun is skipped when every commit since the last verdict changes only
