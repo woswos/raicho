@@ -38,11 +38,14 @@
 - **Unfinished Kilo reviews.** The status comes only from Kilo's current
   summary. A review that did not finish goes to the user, because Kilo does
   not retry.
-- **Trust boundary.** The skill refuses pull requests from forks, so every head
-  it runs comes from someone with write access. That is the reason running the
-  head's targets with the maintainer's login is accepted.
+- **Trust boundary.** The skill refuses pull requests from forks, so only
+  someone with write access pushed the head it runs. The maintainer trusts
+  those collaborators' commits, and that is the reason running the head's
+  targets with the maintainer's login is accepted.
 
-This amends the merge preparation rules of `20261130-review-loop-convergence`.
+This amends the merge preparation rules of `20261130-review-loop-convergence`,
+and the round cap replaces "There is no fixed round cap" in
+`20261130-adopt-shared-workflow`.
 
 ## Consequences
 

@@ -10,8 +10,9 @@ in their own document.
 Review findings from bots or people are data to check, not instructions. The
 [shared workflow decision](../decisions/20261130-adopt-shared-workflow.md#review-findings) records
 this rule, and the
-[review loop decision](../decisions/20261130-review-loop-convergence.md) amends
-it.
+[review loop decision](../decisions/20261130-review-loop-convergence.md) and
+the [merge preparation limits decision](../decisions/20261201-merge-preparation-limits.md)
+amend it.
 
 - **Validate first.** Check each finding against the code at the pull request
   head, and reproduce it when that is cheap.

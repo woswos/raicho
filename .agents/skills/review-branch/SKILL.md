@@ -206,7 +206,7 @@ the same text or code, even at another line or another copy of that text.
   its decision. Repeats keep their numbers in the shared sequence.
 - **Still new.** Keep a repeat in the main table, with `repeat of R<round>#<number>`
   at the start of its Problem, when it has a higher severity than the ledger
-  row records, when the ledger row was declined or answered and the repeat names a
+  row records, counting a `repeated as <severity>` in its decision, when the ledger row was declined or answered and the repeat names a
   failure scenario that the reason or answer does not address, or when the
   ledger row was fixed and the defect is still there.
 

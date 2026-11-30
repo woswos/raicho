@@ -38,9 +38,6 @@ Rules for every step:
 
 ## Step 1: preflight
 
-Run these two commands in the user's checkout, which they only read, because
-the clone does not exist yet:
-
 ```bash
 PR=<number>
 REPO=$(timeout 60 gh repo view --json nameWithOwner -q .nameWithOwner)
@@ -51,7 +48,8 @@ Stop if the pull request is merged or closed. Stop too when
 `isCrossRepository` is true. The steps below work on `origin`, and the head
 branch of a fork is not there. The refusal is also the trust boundary: the
 loop runs the head's `make` targets on the host with the maintainer's `gh`
-login, which is safe only for a head that someone with write access pushed.
+login, which is safe only for a head that the maintainer trusts as their own
+collaborators' work, because only someone with write access pushed it.
 Save the body as `pr-body.md` in the scratchpad.
 Clone the local checkout into the scratchpad, point the clone's `origin` at the
 real remote URL, fetch, and run `git checkout -q --detach "origin/$HEAD"`.
@@ -96,7 +94,8 @@ and wait for approval. When the same files conflict in several commits,
 folding the pull request's commits into fewer ones is a proposal that needs
 approval too. Thread replies name commits, so after a fold post one pull
 request comment that maps each old commit a reply names to the new commit
-that holds its change, as `git range-diff` shows.
+that holds its change, as `git range-diff` shows. Approving the fold approves
+that comment too.
 
 Verify the result:
 
@@ -194,7 +193,8 @@ passed on the head. Each round:
    `fixed in <commit>` when the answer leads to a fix. When a
    repeat is parked or answered, update every earlier row in its repeat chain
    as well. When an answered row returns with only a higher severity, write
-   `answer kept, repeated as <severity>` in the repeat's decision cell. Record the user's answers there when they arrive.
+   `answer kept, repeated as <severity>` in the repeat's decision cell.
+   Record the user's answers there when they arrive.
 5. When the round has fixes, apply them in one push as
    [applying fixes](#applying-fixes) describes, then return to Step 3 for CI on
    the new head. Otherwise check the exit below.
@@ -202,14 +202,16 @@ passed on the head. Each round:
 Leave the loop when both hold: no parked question waits for the user, and a
 run on the current head has nothing above nit in its main table or among the
 Repeats rows that item 3 triages as new, or only such rows that were declined
-for a concrete reason or that the user chose to keep. Keep the nits, the
+for a concrete reason, that the user chose to keep, or whose answer item 2
+kept. Keep the nits, the
 declines, and the repeats for the report. Skip a run only when the head has not
 changed since the last one. Check this exit before the stop triggers. The
 [stop triggers](#stop-triggers) apply here too, with two differences:
 
 - **Shrinking.** Count the rows above nit in the main table, rows marked
   `repeat of` among them, together with the Repeats rows that item 3 triages
-  as new. Compare that set with the round before. The findings do not shrink
+  as new, without the rows whose answer item 2 kept. Compare that set with
+  the round before. The findings do not shrink
   when its count does not fall, or when blockers and majors remain and their
   number does not fall. Nits and the other Repeats rows do not count.
 - **Repeats.** Rows in the Repeats table and main-table rows marked
@@ -335,8 +337,7 @@ Act on the last line it prints:
 - **`verdict: rate limited`.** Read the wait that CodeRabbit's rate-limit reply
   names. When it is 60 minutes or less, wait in the background for that long
   or for 15 minutes, whichever is longer, then return to the CodeRabbit
-  request. Earlier retries after only the named wait were limited again. The
-  retry does not count as a round. When the named wait is longer than 60
+  request. The retry does not count as a round. When the named wait is longer than 60
   minutes, report it and ask the user how to go on.
 - **`verdict: none`.** No verdict arrived. Report and ask whether to keep
   waiting.
@@ -415,7 +416,7 @@ Collect the findings:
   marked "Unverified finding". Like outside-diff items, they have no thread, so
   answer them in the next full review request.
 - **Kilo summary.** `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .body`. Read
-  its status line and the issues it lists.
+  the status line and the issues above `Previous Review Summaries` only.
 - **Kilo inline comments.** The same pull request comments, filtered to
   `kilo-code-bot[bot]` and `updated_at >= PUSHED`.
 - **Threads and decision.** A fresh `make pr-status` snapshot, taken after
@@ -434,9 +435,10 @@ stays kept, even though its scenario still fails. Park a repeat of an answered
 row that raises such a scenario, and ask before triage.
 Answer each dropped finding with the fixing commit or the user's answer: on its
 thread, then resolve the thread. When it has no thread, answer it in the next
-full review request, or in a pull request comment before the loop exits. Record this loop's declines, the user's answers, and kept answers in
-the ledger too, as item 4 of
-[the internal loop](#step-4-internal-review-loop) does.
+full review request, or in a pull request comment before the loop exits.
+Record this loop's declines, the user's answers, and kept answers in the
+ledger too, as item 4 of [the internal loop](#step-4-internal-review-loop)
+does.
 
 Leave the loop when all of these hold:
 
@@ -496,12 +498,15 @@ same code needs a third fix. Stop and ask too when a round leaves nothing to
 fix while the exit conditions are unmet, such as a declined thread that the
 reviewer has not accepted. Stop and ask too after five completed CodeRabbit
 full reviews of the pull request without an approval. Count the
-`@coderabbitai full review` comments on the pull request that CodeRabbit did
-not answer with a rate limit, including those of earlier sessions. Offer to
-post the approve comment, to run one more round, or to stop. A top-level
-`@coderabbitai approve` comment, which
+`@coderabbitai full review` requests on the pull request, including those of
+earlier sessions, that CodeRabbit answered with a review or a "Full review
+finished" reply. A rate-limited request or one that ended in `verdict: none`
+does not count, and an approval that a later push dismissed does not reset
+the count. Offer to post the approve comment, to run one more round, or to
+stop. A top-level `@coderabbitai approve` comment, which
 [automated review](../../../docs/reference/ci-cd.md#automated-review)
-describes, is one choice to offer the user at either stop. Never post it
+describes, is one choice to offer the user at the nothing-to-fix stop and at
+the five-review stop. Never post it
 without the user's explicit go. Otherwise keep looping. The
 [internal review loop](#step-4-internal-review-loop) counts rows and handles
 repeats its own way.
