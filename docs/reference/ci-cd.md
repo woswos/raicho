@@ -181,9 +181,9 @@ The guard reads PR metadata from GitHub's event JSON as data. It uses explicit
 base/head commit hashes, not the synthetic merge commit at `GITHUB_SHA`.
 A full checkout supplies those objects, including fork history. The job runs
 `python3 -B -m automation.repository.check_pr` with the runner's Python 3.13, because
-the guard needs only Python, Git, and markdown-it-py, and a tooling image build
-would dominate its runtime. It installs markdown-it-py and mdurl with the hashes
-pinned in `automation/tooling/requirements.txt`. `make lint-pr` runs the same module in the tooling image. Body, labels, and commit IDs are parsed as data and
+the guard needs only Python, Git, and the hashed markdown-it-py wheels from
+`automation/tooling/requirements.txt`, and a tooling image build would dominate
+its runtime. `make lint-pr` runs the same module in the tooling image. Body, labels, and commit IDs are parsed as data and
 never interpolated into shell commands. The changed-path
 comparison uses `base...head`, disables rename detection to inspect both sides
 of moves, and includes deletions. Missing or invalid context fails closed.
@@ -210,11 +210,12 @@ User-visible changes also need a changelog entry in the description or in
 [versioning](versioning.md). Without a comparison base the local guard skips
 that check and says so.
 
-The description may hold at most 400 words. HTML comments and the `## Changelog`
-and `## Checklist` sections do not count, up to the next level-one or level-two
-heading. The guard finds headings, code, and comments with markdown-it-py's
-CommonMark parser. Nor do tokens without a letter, digit, or
-underscore, such as bullet markers. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
+The description may hold at most 400 words, counted from markdown-it-py's
+CommonMark parse. HTML comments do not count, and neither does a top-level
+`## Changelog` or `## Checklist` section, up to the next top-level level-one or
+level-two heading. Link destinations, HTML tags, and tokens without a letter,
+digit, or underscore, such as bullet markers, do not count either. Link text,
+image alt text, and code do. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
 asks for about 300.
 
 ## Automated review

@@ -11,7 +11,7 @@ from markdown_it import MarkdownIt
 MAXIMUM_WORDS = 400
 EXCLUDED_SECTIONS = {'changelog', 'checklist'}
 SECTION_LEVELS = {'h1', 'h2'}
-INLINE_TEXT = {'text', 'code_inline'}
+INLINE_TEXT = {'text', 'code_inline', 'image'}
 INLINE_BREAKS = {'softbreak', 'hardbreak', 'html_inline'}
 
 
@@ -30,20 +30,22 @@ def inline_text(token):
 
 
 def counted_words(description):
-    tokens = MarkdownIt('commonmark').parse(description)
+    # GitHub hides comments wherever they are, including inside HTML blocks, and shows text after their end.
+    visible = re.sub(r'<!--.*?(?:-->|\Z)', ' ', description, flags=re.DOTALL)
+    tokens = MarkdownIt('commonmark').parse(visible)
     count = 0
     excluded = False
     for index, token in enumerate(tokens):
-        if token.type == 'heading_open' and token.tag in SECTION_LEVELS:
-            excluded = inline_text(tokens[index + 1]).strip().lower() in EXCLUDED_SECTIONS
+        if token.type == 'heading_open' and token.tag in SECTION_LEVELS and token.level == 0:
+            excluded = inline_text(tokens[index + 1]).lower() in EXCLUDED_SECTIONS
         elif excluded:
             continue
         elif token.type == 'inline':
             count += words_in(inline_text(token))
         elif token.type in {'fence', 'code_block'}:
             count += words_in(token.content)
-        elif token.type == 'html_block' and not token.content.lstrip().startswith('<!--'):
-            count += words_in(token.content)
+        elif token.type == 'html_block':
+            count += words_in(re.sub(r'<[^>]*>', ' ', token.content))
     return count
 
 

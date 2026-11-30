@@ -130,23 +130,23 @@ The [tooling Dockerfile](../../automation/tooling/Dockerfile) pins each source
 image by digest, and the typos release archive and OSV-Scanner binary by SHA-256. It installs Debian
 Bookworm support packages from the `20261018T000000Z` snapshot.
 
-| Tool                              | Version          |
-| --------------------------------- | ---------------- |
-| Python                            | 3.13.16          |
-| Node.js                           | 24.22.0          |
-| npm                               | 11.19.1          |
-| Rust, Clippy, rustfmt, LLVM tools | 1.99.1 toolchain |
-| Ruff                              | 0.16.8           |
-| ShellCheck                        | 0.11.0           |
-| shfmt                             | 3.14.1           |
-| typos                             | 1.51.1           |
-| OSV-Scanner                       | 2.7.0            |
-| SQLFluff                          | 4.4.0            |
-| coverage.py                       | 7.16.2           |
-| diff-cover                        | 10.6.0           |
-| websockify (test fixtures)        | 0.13.0           |
-| markdown-it-py (PR guard)         | 4.3.0            |
-| mdurl (PR guard)                  | 0.1.2            |
+| Tool                                | Version          |
+| ----------------------------------- | ---------------- |
+| Python                              | 3.13.16          |
+| Node.js                             | 24.22.0          |
+| npm                                 | 11.19.1          |
+| Rust, Clippy, rustfmt, LLVM tools   | 1.99.1 toolchain |
+| Ruff                                | 0.16.8           |
+| ShellCheck                          | 0.11.0           |
+| shfmt                               | 3.14.1           |
+| typos                               | 1.51.1           |
+| OSV-Scanner                         | 2.7.0            |
+| SQLFluff                            | 4.4.0            |
+| coverage.py                         | 7.16.2           |
+| diff-cover                          | 10.6.0           |
+| websockify (test fixtures)          | 0.13.0           |
+| markdown-it-py (pull request guard) | 4.3.0            |
+| mdurl (pull request guard)          | 0.1.2            |
 
 Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.

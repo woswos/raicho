@@ -63,6 +63,17 @@ class CountedWordsTests(unittest.TestCase):
         self.assertEqual(counted_words(f'Some text\nChangelog\n---\n{words(5)}\n'), 8)
         self.assertEqual(counted_words(f'- Updated the\nChangelog\n---\n{words(5)}\n'), 8)
 
+    def test_headings_inside_quotes_and_lists_keep_the_section(self):
+        self.assertEqual(counted_words(f'## Description\n\n> ## Checklist\n\n{words(500)}\n'), 502)
+        self.assertEqual(counted_words(f'## Changelog\n\n- ## Fixed\n\n{words(500)}\n'), 0)
+
+    def test_comments_are_removed_wherever_they_appear(self):
+        self.assertEqual(counted_words(f'<!--\nhidden\n--> {words(5)}\n'), 5)
+        self.assertEqual(counted_words(f'<details>\n<!-- {words(500)} -->\n</details>\n'), 0)
+
+    def test_image_alt_text_counts(self):
+        self.assertEqual(counted_words('![alt words here](y.png)\n'), 3)
+
     def test_an_indented_heading_is_code(self):
         self.assertEqual(counted_words(f'## Validation\n\n    ## Changelog\n\n{words(5)}\n'), 7)
 
