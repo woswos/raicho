@@ -67,7 +67,8 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   investigation hygiene, fresh state, live deployments, destructive cleanup
   and cleanup targets, secrets, issue writing, submodule pointers, branch
   deletion, skill precedence, and the
-  [simplicity and reuse rules](../coding/coding-principles.md).
+  [simplicity](../coding/coding-principles.md#simplicity) and
+  [reuse](../coding/coding-principles.md#reuse) rules.
 - [Review findings](../contributing/workflow.md#review-findings) ask first when
   a fix changes what the system accepts, stores, authenticates, or authorizes,
   cryptography, how credentials or keys are created, stored, or checked, CI

@@ -28,8 +28,8 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 - When implementation commits are requested, split work into meaningful units.
   Keep related implementation, documentation, and tests together where possible.
 - A single plain commit request means one commit containing all changes in the
-  user-approved scope, except the submodule pointers that the rule above leaves
-  unstaged. Do not split it, or run tests, builds, linting, formatting,
+  user-approved scope, except the submodule pointers that the submodule rule
+  above leaves unstaged. Do not split it, or run tests, builds, linting, formatting,
   deployments, or `make` targets for that request.
 - Inspect hooks before committing. Use `--no-verify` if a hook would run an
   unapproved operation. Do not install hooks as part of this workflow.
@@ -103,7 +103,7 @@ GitHub settings. Creating workflow files does not enable those settings.
 
 ## Issues
 
-Issue text and replies on issues and pull requests follow the
+Issue text and comments and replies on issues and pull requests follow the
 [prose rules](../coding/coding-standards.md#comments-and-prose).
 
 - Write a high-level overview, grouped by component, with bullets that say
@@ -112,7 +112,7 @@ Issue text and replies on issues and pull requests follow the
   what-needs-to-happen level, about 5 to 8 bullets with one per coherent piece
   of work. Leave implementation decisions to the assignee.
 - Name the function, type, or file instead of source line numbers, as the
-  [pull request rule](#pull-requests) asks. This also holds for replies. Review findings and inline comment anchors are exempt.
+  [pull request rule](#pull-requests) asks. This also holds for comments and replies. Review findings and inline comment anchors are exempt.
 - Do not add a section listing affected files unless asked.
 
 ## Stacked pull requests

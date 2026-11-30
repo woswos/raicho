@@ -381,9 +381,9 @@ limit to one project. The next `make` rebuilds the tooling image.
 ## Local processes
 
 Contributors run their own browsers, dev servers, and other sessions on the same
-host. An agent may stop a process it started itself in the current session,
-by its saved pid or process group. Any other process, including a stray left by
-an earlier command, is stopped only after the checks below and the user's go.
+host. An agent may stop a process it started and whose pid or process group it
+saved. Any other process, including a stray without a saved pid, is stopped
+only after the checks below and the user's go.
 
 - **No broad kills.** Never `pkill -f` a bare application name such as
   `firefox` or `chrome`. To find a stray, match a unique scratch path, then
