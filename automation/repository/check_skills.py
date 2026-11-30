@@ -52,9 +52,9 @@ def read_frontmatter(text):
         raise ValueError('frontmatter must be a plain block mapping')
     lines = text.split('\n')
     metadata = {}
-    for key, value in zip(body[::2], body[1::2], strict=False):
+    for key, value in zip(body[::2], body[1::2], strict=True):
         name = key.value if isinstance(key, yaml.ScalarEvent) and key.style is None and not key.anchor else None
-        if name not in ('name', 'description') or name in metadata or key.tag:
+        if name not in ('name', 'description') or name in metadata or key.tag or key.start_mark.column:
             raise ValueError('unsupported or duplicate frontmatter field')
         if lines[key.end_mark.line][key.end_mark.column : key.end_mark.column + 1] != ':':
             raise ValueError('put the colon right after the field name')
