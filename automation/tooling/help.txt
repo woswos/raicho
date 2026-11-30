@@ -84,13 +84,13 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
 # Deployment
 Deployment targets run on a Linux Docker host. Each acts on one deployment,
 chosen by RAICHO_PROJECT, then COMPOSE_PROJECT_NAME, then "raicho".
+Targets that start services refuse a project an acceptance run marked.
 RAICHO_PORT (8080), RAICHO_ADMIN_PORT (6080), and RAICHO_VNC_PORT (5900) set
 loopback ports. RAICHO_PUBLIC_ORIGIN names the browser address. VERBOSE=1 also shows Docker progress.
 
   make deploy-up      Build the runtime images (make images), then run
                       docker compose up -d --wait. Starts or upgrades the
                       deployment and prints the origin Raicho serves.
-                      Refuses a project that an acceptance run marked.
   make deploy-admin   deploy-up plus compose.admin.yaml, which opens the
                       Thunderbird desktop in a browser on 127.0.0.1:6080 and
                       to VNC viewers on 127.0.0.1:5900. Run

@@ -21,7 +21,8 @@ DEPLOYMENT_ENV_FILE ?= $(REPOSITORY_ROOT).env
 # make clean removes every project with the acceptance marker, which a failed acceptance teardown leaves behind.
 REFUSE_MARKED_PROJECT := MARKER="$$(docker volume ls --quiet --filter label=raicho.acceptance=$(QUOTED_PROJECT))" && \
     if [ -n "$${MARKER}" ]; then \
-        echo $(QUOTED_PROJECT)' carries the raicho.acceptance marker of an acceptance run; run make clean or choose another project' >&2; \
+        printf '%s carries the raicho.acceptance marker volume %s_acceptance, and make clean removes such a project. Remove that volume first only if this deployment is yours.\n' \
+            $(QUOTED_PROJECT) $(QUOTED_PROJECT) >&2; \
         exit 1; \
     fi
 
@@ -64,7 +65,9 @@ deploy-clean: tooling-image
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)automation/tooling/deploy_clean.bash
 
 $(filter deploy-connector-%,$(DEPLOYMENT_TARGETS)): images
+	@$(REFUSE_MARKED_PROJECT)
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)deploy/credentials/connector.bash $(@:deploy-connector-%=%)
 
 $(filter deploy-login-%,$(DEPLOYMENT_TARGETS)): images
+	@$(REFUSE_MARKED_PROJECT)
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)deploy/credentials/login.bash $(@:deploy-login-%=%)
