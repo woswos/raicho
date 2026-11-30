@@ -9,10 +9,10 @@ read messages, download attachments, and search, all through Thunderbird. The
 browser shows a message as plain text or as sanitized HTML that cannot run
 scripts or load remote content. Attachments stream to the browser within a size
 limit, and search finds messages through Thunderbird's query with its declared
-limitations. Raicho still stores no
-mail. Stage 4 is done when the six slices below have shipped, the reading suite
-in the [acceptance record](../../reference/connector-acceptance.md) passes
-against fictional GreenMail mail, and the
+limitations. Raicho still stores no mail. Stage 4 is done when the six slices
+below have shipped, the extended browsing suite in the
+[acceptance record](../../reference/connector-acceptance.md) passes against
+fictional GreenMail mail, and the
 [compatibility matrix](../../reference/mail-api-compatibility.md) records the
 measured Thunderbird behavior behind every limit.
 
@@ -29,22 +29,20 @@ measured Thunderbird behavior behind every limit.
   covers every API below. Stage 4 adds no permission and no native prompt.
 - **Brand.** The reading pane follows the showcase layout in
   `assets/brand/showcase/inbox.html` and the tokens in `assets/brand/tokens.css`.
-- **Ownership.** Bodies and attachments exist only in request buffers on their
-  way to the browser. No route caches them, and no log line carries them.
 
 ### Thunderbird evidence
 
-The documentation for the pinned ESR Manifest V2 channel lists the APIs:
-`messages.getFull`, `listInlineTextParts`, `listAttachments`,
-`getAttachmentFile`, `query`, `continueList`, `abortList`, and
-`messengerUtilities.convertToPlainText`. Reading the source of the pinned
+The documentation for the pinned Extended Support Release (ESR) Manifest V2
+channel lists the APIs: `messages.getFull`, `listInlineTextParts`,
+`listAttachments`, `getAttachmentFile`, `query`, `continueList`, `abortList`,
+and `messengerUtilities.convertToPlainText`. Reading the source of the pinned
 Thunderbird 153.5.0 ESR (build `20261013011825`) answered what the
 documentation leaves open:
 
 - **Whole messages in memory.** Every body or attachment read streams the
   complete raw message into one string before parsing.
   `getAttachmentFile` then copies the attachment into a `File`. Memory grows
-  with message size, so attachments need a size limit.
+  with message size, so reads need size limits and a concurrency budget.
 - **Read timeout.** Thunderbird fails a message stream that has not started
   after 20 seconds. Raicho's request deadline is 15 seconds, so a slow read
   reaches Raicho as a timeout first.
@@ -58,11 +56,12 @@ documentation leaves open:
   order, not date order.
 - **Partial messages.** A headers-only message (POP3 partial download) has no
   body parts.
-
-Protocol strings forbid C0 control characters, so body text, which contains
-line breaks, travels base64-encoded like attachment bytes. Slice 1 records
-these facts in the compatibility matrix as source inspection and replaces each
-with a measurement where its probe covers it.
+- **Line breaks.** Protocol strings forbid C0 control characters, so body
+  text, which contains line breaks, travels base64-encoded like attachment
+  bytes.
+- **Evidence kind.** Slice 1 records these facts in the compatibility matrix as
+  source inspection and replaces each with a measurement where its probe covers
+  it.
 
 ### Content transfer
 
@@ -74,24 +73,35 @@ with a measurement where its probe covers it.
 - **Chunks.** Each chunk carries at most 32 KiB of raw bytes as base64, which
   stays well under the 64 KiB frame limit. The limit lives in
   `protocol/limits.json`.
-- **Cursors.** Transfer cursors count toward the adapter's open-list budget and
-  idle expiry, but an active transfer is never evicted to make room. An open
-  past the budget answers `busy`. A transfer reads from the snapshot taken when
-  it opened, so a message move after that does not change the bytes already
-  promised.
 - **Offsets.** Each `read_transfer` names the offset it expects. A mismatch
   fails the transfer, so a lost or repeated chunk cannot corrupt the content.
 - **One chunk in flight.** The server keeps one outstanding chunk per transfer.
   `shortcut: one chunk per round trip, pipeline chunks when measured downloads are too slow.`
-- **Raw message limit.** Thunderbird loads the whole raw message for every
-  read, so the adapter checks the message size from `messages.get` first. A
-  message above the raw limit returns its headers and a `too_large` notice
-  without a body read. The limit is 40 MiB, enough for a 25 MiB attachment
-  after base64 encoding, and slice 1 measures that Thunderbird can read a
-  message of that size.
-- **Reads in flight.** Thunderbird keeps reading after Raicho cancels a request.
-  Body and attachment budgets therefore count Thunderbird reads until their
-  promise settles, not only open transfers.
+- **Transfer budget.** At most six transfers exist per session, four for bodies
+  and two for attachments. They have their own budget, separate from the 16
+  open lists, so a download never evicts a mailbox or search cursor and a list
+  never evicts a transfer. An open past the budget answers `busy`.
+- **Reads in flight.** Thunderbird keeps reading after Raicho cancels a
+  request. Each budget therefore counts a Thunderbird read until its promise
+  settles, not only open transfers.
+- **Orphaned transfers.** A transfer that no pull has touched for 30 seconds,
+  two request deadlines, closes in the adapter. The server sends
+  `close_transfer` for a transfer cursor that arrives in a reply it ignores
+  because the request timed out or was cancelled. Every route that opens a
+  transfer holds a guard that closes it when the HTTP handler is dropped.
+- **Snapshot.** A transfer reads from the snapshot taken when it opened, so a
+  message move after that does not change the bytes already promised.
+- **Raw message limit.** The adapter checks the message size from
+  `messages.get` before any read. A message above 40 MiB returns its headers
+  and a `too_large` notice without a body read. 40 MiB fits a 25 MiB
+  attachment after base64 encoding, and slice 1 measures that Thunderbird can
+  read a message of that size.
+- **Extension send queue.** Two chunk replies already exceed the extension's
+  current stall rule, which reconnects whenever the socket buffers more than
+  `maximum_control_bytes`. Its ordered queue therefore holds the next frame
+  while the socket buffers more than `maximum_control_bytes`, and it reconnects
+  only when the buffer does not drain below that within the 5-second write
+  bound. The content transfer decision records this change to the stage 3 rule.
 - **Versions.** Each feature slice that adds operations bumps
   `protocol_version` once. Both images ship from one commit, as the
   [version policy](../../decisions/20261026-thunderbird-connector.md#versioning)
@@ -101,16 +111,21 @@ with a measurement where its probe covers it.
 
 - **Operation.** `read_message` takes a message handle and a body kind, `plain`
   or `html`. The reply carries the subject, author, To and Cc recipients, date,
-  a transfer for the requested body, whether an HTML part exists, the attachment
-  list with attachment handles, and notices for a partial message, failed
-  decryption, or a message above the raw limit. The message route asks for
-  `plain`, and the document route asks for `html`, so both arrive in protocol
-  version 3.
+  a transfer for the requested body, the HTML state (`none`, `available`, or
+  `too_large`), the attachment list with attachment handles, and notices for a
+  partial message, failed decryption, or a message above the raw limit.
+- **Why one operation.** The message route asks for `plain`, and the document
+  route asks for `html`. Both kinds ship in protocol version 3 with slice 2, so
+  slice 3 needs no extension change or protocol bump.
+- **Cost of two reads.** An HTML message takes two Thunderbird reads, one per
+  route, because nothing caches the body between them. The view retries a
+  `busy` read once before it reports the failure.
 - **Reply budget.** Recipients and attachments fill the reply up to a byte
   budget 4 KiB below the frame limit, as stage 3 pages do, and set `truncated`
   flags for the rest.
-- **Reads per session.** At most four body reads run in Thunderbird at once.
-  Another read answers `busy`.
+- **Attachment handles.** An attachment handle records its account, folder, and
+  message. The adapter's folder, account, and message forget paths remove it,
+  so a moved or deleted message answers `stale_handle` for its attachments too.
 - **Body selection.** The adapter takes the first inline `text/plain` and the
   first inline `text/html` part from `listInlineTextParts`. When only HTML
   exists, the plain text comes from `convertToPlainText`. Further inline text
@@ -118,39 +133,48 @@ with a measurement where its probe covers it.
   Thunderbird returns them.
 - **Body limit.** Each body part is limited to 2 MiB of UTF-8. A larger plain
   part arrives cut at a code point boundary with a truncation notice. A larger
-  HTML part is not rendered, and the view falls back to plain text.
+  HTML part reports `too_large`, and the view shows plain text.
 - **Browser route.** `GET /api/mail/messages/{message}` returns the header
-  fields, the plain text, the HTML flag, attachment metadata, and notices as a
+  fields, the plain text, the HTML state, attachment metadata, and notices as a
   document in `protocol/schema/api.schema.json`. Plain text renders as escaped
-  JSX text with preserved line breaks.
+  JSX text with preserved line breaks. HEAD answers 405, as on the stage 3
+  routes, so it never starts a Thunderbird read.
 - **Staleness.** A moved or deleted message answers `stale_handle`, and the view
   says so instead of showing another message. With Thunderbird disconnected, the
-  open message stays visible and is marked stale. Logout clears it.
+  open message stays visible and is marked stale.
 
 ### HTML rendering
 
-The maintainer chose server-side sanitization in a sandboxed document. Two
-layers protect the client. The sanitizer and the frame sandbox each stop
-scripts. The document policy blocks every remote load. That also covers loads
-from CSS, which the sanitizer does not parse.
-
-- **Sanitizer.** The server sanitizes with [ammonia](https://github.com/rust-ammonia/ammonia),
-  which parses with html5ever. Scripts, frames, objects, embeds, forms, event
-  attributes, and `javascript:` URLs are removed. Inline `style` attributes and
-  `<style>` elements stay for fidelity, so `<style>` is taken out of ammonia's
-  default list of tags whose content it drops. Links keep `http`, `https`, and
-  `mailto` targets and open in a new browsing context with
-  `rel="noopener noreferrer"`.
-- **Images.** Remote and `cid:` references in `src`, `srcset`, `<picture>`
-  sources, and the `background` attribute become text placeholders that keep
-  the alternative text. `data:` images within the body limit stay.
+- **Layers.** The maintainer chose server-side sanitization in a sandboxed
+  document. The sanitizer and the frame sandbox each stop scripts. The document
+  policy blocks every remote load, also from CSS, which the sanitizer does not
+  parse.
+- **Sanitizer.** The server sanitizes with ammonia, which parses with
+  html5ever, inside `spawn_blocking`, so a large document never stalls other
+  routes. Scripts, frames, objects, embeds, forms, `<svg>`, `<math>`, image
+  maps, event attributes, and `javascript:` URLs are removed. Inline `style`
+  attributes and `<style>` elements stay for fidelity, so `<style>` is taken
+  out of ammonia's default list of tags whose content it drops.
+- **Links.** Links keep `http`, `https`, and `mailto` targets. The sanitizer
+  drops any author `target` and sets `target="_blank"` with
+  `rel="noopener noreferrer"`, so no link navigates the frame itself.
+- **Images.** An attribute filter turns remote and `cid:` references in `src`,
+  `srcset`, `<picture>` sources, and the `background` attribute into text
+  placeholders that keep the alternative text. `data:` images within the body
+  limit stay, and `data:` links do not.
 - **Document route.** `GET /api/mail/messages/{message}/document` returns the
-  sanitized HTML with its own policy:
+  sanitized HTML as `text/html; charset=utf-8` with its own policy:
   `sandbox allow-popups allow-popups-to-escape-sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`.
-  It also sends `no-store`, `nosniff`, and `no-referrer`. Every other route
-  keeps the current policy and `frame-ancestors 'none'`. The global header
-  layer in `server/src/http.rs` overrides the policy on every response today,
-  so slice 3 applies it to every route except the document route.
+  It also sends `no-store`, `nosniff`, `no-referrer`, and
+  `X-DNS-Prefetch-Control: off`, because the policy does not cover DNS
+  prefetch of link hosts. HEAD answers 405.
+- **Document errors.** A stale, busy, failed, or too-large read returns a fixed
+  error document under the same policy, which the frame shows. The message
+  route's HTML state lets the view choose plain text before it loads the frame.
+- **Other routes.** Every other route keeps the current policy and
+  `frame-ancestors 'none'`. The global header layer in `server/src/http.rs`
+  overrides the policy on every response today, so slice 3 applies it to every
+  route except the document route.
 - **Frame.** The reading pane loads the route in an `<iframe>` with the same
   `sandbox` tokens and a title. Without `allow-scripts` or `allow-same-origin`,
   the document runs no script and cannot reach the application's origin,
@@ -175,53 +199,61 @@ Rejected options:
 
 - **Operation.** `open_attachment` takes an attachment handle and returns its
   name, content type, size, and a transfer cursor. The adapter reads it with
-  `getAttachmentFile`.
+  `getAttachmentFile` within the attachment share of the transfer budget.
 - **Limit.** An attachment above 25 MiB fails with `too_large` before its
-  transfer opens. The server also stops a transfer whose decoded bytes pass that
-  limit. At most two attachment reads or transfers run per connector session,
-  counted until Thunderbird's read settles. Together with the raw message limit
-  this bounds the adapter's attachment memory. A third download answers `busy`,
-  which the route returns as 503 and the view reports as "Too many downloads,
-  try again shortly".
+  transfer opens. The browser API gains a `too_large` error code with status
+  413, so the view can tell it from a backend fault. The view also disables the
+  download of an attachment whose listed size is above the limit.
 - **Download route.** `GET /api/mail/attachments/{attachment}` streams chunks
   into the response as they arrive, with no disk spool. `Content-Length` comes
   from the opened file's size. Every download is sent as
-  `application/octet-stream` with `Content-Disposition: attachment`, an RFC 6266
-  `filename*` and an ASCII `filename` fallback, `nosniff`, a `sandbox` policy,
-  and `no-store`, so no attachment renders inside Raicho's origin.
+  `application/octet-stream` with `Content-Disposition: attachment`, `nosniff`,
+  a `sandbox` policy, and `no-store`, so no attachment renders inside Raicho's
+  origin. HEAD answers 405.
+- **Download mechanism.** The view starts each download as a plain link
+  navigation, so the browser streams it to disk and offers its own cancel. A
+  `busy`, `too_large`, or failed response appears as a failed download in the
+  browser.
 - **File names.** Path separators, C0 and C1 controls, and bidirectional
   controls are removed from file names in the download header and in the
-  attachment list.
-- **Cancellation and failure.** When the browser aborts the download, the server
-  drops the stream and closes the transfer. A transfer that fails midway aborts
-  the response body with an error, so the connection resets and the browser
-  reports a failed download instead of a short file.
+  attachment list. The header carries an RFC 6266 `filename*` and an ASCII
+  `filename` fallback whose quotation marks and backslashes are replaced. Names
+  are cut to 255 bytes, and an empty name becomes `attachment`.
+- **Integrity.** The server counts the bytes it streams. A transfer that ends
+  with a count other than the opened size, or that fails midway, aborts the
+  response body with an error, so the connection resets and the browser reports
+  a failed download instead of a short file.
+- **Cancellation.** When the browser aborts the download, the server drops the
+  stream, and the route's guard closes the transfer.
 
 ### Search
 
-Search runs through `messages.query`, as the foundation plan requires, and
-keeps Thunderbird's matching. The maintainer deferred case-insensitive search on
-2026-12-01, because Thunderbird 153.5.0 offers no such option and matching in
-the adapter would change the foundation plan's ownership rule.
-
-- **Operation.** `search_messages` takes a scope, one field, and a query of at
-  most 256 code points. A scope is a mailbox handle, an account handle, or every
+- **Matching.** Search runs through `messages.query`, as the foundation plan
+  requires, and keeps Thunderbird's case-sensitive matching. The maintainer
+  deferred case-insensitive search on 2026-12-01. Subject and message text match
+  as substrings. Author and recipients go through Thunderbird's address
+  parsing, and slice 1 measures their case behavior. The view states the
+  matching rule next to the search field.
+- **Operation.** `search_messages` takes a scope, one field, and a query of 1 to
+  256 code points. A scope is a mailbox handle, an account handle, or every
   account. The field is subject, author, recipients, or message text, and each
   maps to the `queryInfo` member of the same meaning. Thunderbird combines
   members with AND, so one field per search keeps the result what the view
   says.
+- **Query validation.** The route rejects a query with C0 control characters
+  or unpaired surrogates, or outside the length bounds, as `invalid_request`
+  before encoding it. Such text would otherwise make the extension reject the
+  frame and end the session.
 - **Folders.** The adapter passes an explicit list of real folders to
   `messages.query` with `includeSubFolders` off. Saved-search, unified, and tag
   folders are left out, as stage 3 leaves them out of mailbox lists, so no
   message appears twice.
-- **Matching.** Subject and message text match case-sensitively as substrings.
-  Author and recipients go through Thunderbird's address parsing, and slice 1
-  measures their case behavior. The view states the matching rule next to the
-  search field.
-- **Message text.** Message-text search is limited to the mailbox scope.
-  Thunderbird streams and parses every message it checks, one at a time, so its
-  cost grows with the mailbox size. The raw message limit does not apply inside
-  that scan, because Thunderbird runs it.
+- **Message text.** Message-text search is limited to the mailbox scope, and
+  one runs per session at a time. Thunderbird streams and parses every message
+  it checks, one at a time, so its cost grows with the mailbox size. The raw
+  message limit does not apply inside that scan, because Thunderbird runs it.
+- **New searches.** A new search closes the session's previous search cursor,
+  and the adapter stops its Thunderbird list with `abortList`.
 - **Pages.** The adapter starts the query with `returnMessageListId`, so the
   first reply does not wait for a full page. Results reuse summary pages under
   the stage 3 byte budget, `continue_list`, and `close_list`. The adapter
@@ -230,48 +262,44 @@ the adapter would change the foundation plan's ownership rule.
   Thunderbird call that is still running when the budget ends is not abandoned.
   The next `continue_list` awaits it. The browser continues automatically while
   pages are empty, for at most two minutes, then offers to keep searching.
-- **Order.** Results arrive in Thunderbird's folder order, not by date. The view
-  says so.
-- **Browser route.** `POST /api/mail/search` takes the scope and query as a
-  JSON body, so the query never appears in a URL or a reverse proxy access log.
-  The origin guard already covers POST, and the body fits the 8 KiB limit. It
-  returns a summary page with a server-held cursor, which the existing
+- **Staleness.** A search cursor keeps its folder set. A rename, move, or
+  deletion of any folder in that set ends it with `stale_cursor`, and message
+  moves and deletions drop results as they do in stage 3 lists.
+- **Order.** The view says that results follow Thunderbird's folder order.
+- **Browser route.** `POST /api/mail/search` takes the scope, field, and query
+  as a JSON body, so the query never appears in a URL or a reverse proxy access
+  log. The origin guard already covers POST, and the body fits the 8 KiB limit.
+  It returns a summary page with a server-held cursor, which the existing
   `/api/mail/cursors/{cursor}` route continues.
 
 ### Privacy and limits
 
-- **No persistence.** No route caches bodies, documents, or attachments. Sensitive
-  responses carry `Cache-Control: no-store`. The browser keeps mail only in
-  memory and clears it at logout.
+- **No persistence.** Bodies and attachments exist only in request buffers on
+  their way to the browser. No route caches bodies, documents, or attachments,
+  and sensitive responses carry `Cache-Control: no-store`. The browser keeps
+  mail only in memory and clears it at logout.
 - **Logs.** Search queries, subjects, file names, and content never reach logs.
-- **Declared limitations.** Encrypted messages show what Thunderbird decrypts
-  and a notice when it cannot. Partial messages show headers only. Inline `cid:`
+- **Declared limitations.** This list is what the view and the acceptance record
+  state to the user. Encrypted messages show what Thunderbird decrypts and a
+  notice when it cannot. Partial messages show headers only. Inline `cid:`
   images, remote content, further inline text parts, case-insensitive search,
   and date-ordered search results are not available in stage 4.
 
 ## Documentation impact
 
-- **Slice 1.** The [compatibility matrix](../../reference/mail-api-compatibility.md)
-  gains the source-inspection facts, the reading probe results, and the search
-  semantics. Two new decision records cover rendering and content
-  transfer. The transfer record states that it amends the
-  [request decision](../../decisions/20261103-connector-requests.md). The
-  [build reference](../../reference/build-test-generate.md) describes any new
-  runner scenario.
-- **Slices 2 to 5.** Each updates the [connector contract](../../reference/connector-contract.md)
-  for its operations and limits, the [runtime reference](../../reference/runtime.md)
-  for its routes and headers, the current state in
-  [architecture](../../reference/architecture.md), and the status lines in
-  `README.md` and `AGENTS.md`. Slice 2 rewrites the contract's opening, which
-  says bodies and attachments do not belong in it. Slice 3 records the ammonia
-  dependency in the rendering decision, passes `make audit`, and updates
-  [project structure](../../reference/project-structure.md) if the sanitizer
-  becomes its own module. Slice 4 adds reverse proxy buffering and timeout
-  guidance for streamed downloads to the
-  [browser login procedure](../../operations/browser-login.md).
-- **Slice 6.** The [acceptance record](../../reference/connector-acceptance.md),
-  the [CI reference](../../reference/ci-cd.md), and the foundation plan's stage 4
-  outcome line. The final commit moves this plan to `docs/planning/done/`.
+Each slice's Documentation line below names the documents it changes. These
+rules apply to every slice:
+
+- **Current state.** A slice that adds behavior updates the current state, the
+  target architecture sentence about missing bodies and search, and the
+  "Implemented" status bullet in [architecture](../../reference/architecture.md).
+  It also updates the status lines in `README.md` and `AGENTS.md`, the
+  "not implemented" sentence in the [local runtime procedure](../../operations/local-runtime.md),
+  and the limits sentence in the [acceptance record](../../reference/connector-acceptance.md).
+- **Protocol and routes.** A slice that adds operations updates the
+  [connector contract](../../reference/connector-contract.md). A slice that adds
+  routes updates the route list, the error table, and the production extension
+  paragraph in the [runtime reference](../../reference/runtime.md).
 - **Verification.** Every slice checks its documents against the final
   implementation and runs `make lint-repo`, which checks local links and
   decision record headers.
@@ -283,8 +311,7 @@ The maintainer settled the design questions on 2026-12-01:
 - **Rendering.** Server-side sanitization in a sandboxed document.
 - **Remote content.** Always blocked in stage 4.
 - **Inline `cid:` images.** A placeholder in stage 4.
-- **Case.** Search keeps Thunderbird's case-sensitive matching. Case-insensitive
-  search is deferred.
+- **Case.** Case-insensitive search is deferred.
 - **Message text search.** One mailbox at a time.
 - **Limits.** 25 MiB per attachment, 2 MiB per body part, and 40 MiB per raw
   message.
@@ -298,7 +325,9 @@ Slice 1 must still answer these before the dependent slices start:
 - **Attachment cost.** How long and how much memory do 1, 10, and 25 MiB
   attachments take in `getAttachmentFile`, and a body read of the same
   messages? If 25 MiB cannot finish inside the request deadline, slice 4 lowers
-  the limit and the plan records why. The same runs set the raw message limit.
+  the limit and the plan records why.
+- **Peak memory.** What is Thunderbird's peak memory with every transfer budget
+  full and a message-text scan running, compared with the container's memory?
 - **MIME shapes.** What do `listInlineTextParts` and `listAttachments` return
   for `multipart/alternative`, `multipart/related` with `cid:` images, nested
   `message/rfc822`, and ISO-8859-1 or quoted-printable bodies?
@@ -313,20 +342,21 @@ design.
 
 ## Stages
 
-Each slice is one stacked draft pull request with tests written before the
-behavior, a working tree, and a review checkpoint. Application tests and
-deployments run only with the maintainer's approval of each command.
+Each slice is one stacked draft pull request that ends in a working tree and a
+review checkpoint.
 
 - [ ] Slice 1: Reading gate.
       Add a reading scenario to the mail probe and its driver. It seeds
       fictional messages with the MIME shapes above, attachments of 1, 10, and
-      25 MiB, one message above the 40 MiB raw limit, and two accounts, then
-      records reads, timings, and query pages.
-      Record the source-inspection facts and the measured results in the
+      25 MiB, one message above the 40 MiB raw limit, and two accounts. It
+      records reads, timings, query pages, and peak memory with every budget
+      full. Record the source-inspection facts and the measured results in the
       compatibility matrix, marked by evidence kind. Add the rendering and
       content transfer decision records.
-      Documentation: compatibility matrix, the two decision records, and the
-      build reference when the runner gains an option.
+      Documentation: compatibility matrix, the two decision records, the
+      request decision's Status line as amended by the transfer record, the
+      foundation plan's open questions marked resolved by those records, and
+      the build reference for the reading scenario.
       Testing: probe unit tests, driver tests, and the unattended runner, which
       CI already runs.
       Quality gate: `make lint`, `make test-mailprobe`, `make test-python`, and
@@ -335,18 +365,25 @@ deployments run only with the maintainer's approval of each command.
 - [ ] Slice 2: Plain-text reading.
       Protocol version 3 with `read_message` for both body kinds,
       `read_transfer`, and `close_transfer`, shared fixtures, and regenerated
-      bindings. The adapter reads bodies within the raw limit and the read
-      budget, and issues attachment handles. The server reassembles body
-      transfers within the 2 MiB limit, validates UTF-8, and serves the message
-      route. The reading pane shows headers, plain text, and notices, with a
-      back button at narrow widths.
-      Documentation: connector contract, runtime reference, architecture,
-      `README.md`, and `AGENTS.md`.
+      bindings. The adapter reads bodies within the raw limit and the transfer
+      budget, issues attachment handles, and expires idle transfers. The
+      extension send queue waits for its socket to drain. The server
+      reassembles body transfers within the 2 MiB limit, validates UTF-8 across
+      chunk boundaries, closes ignored and dropped transfers, and serves the
+      message route. The reading pane shows headers, plain text, and notices,
+      with a back button at narrow widths.
+      Documentation: connector contract with its opening rewritten, since it
+      says bodies do not belong in it, runtime reference, architecture, local
+      runtime procedure, acceptance record limits, `README.md`, and `AGENTS.md`.
       Testing: decoder fixtures for the new frames and a reply at the byte
-      budget, adapter tests with a mock Thunderbird API for body selection,
-      truncation, the raw limit, the read budget, partial messages, stale
-      handles, offset mismatch, and cancellation, server route tests against the
-      mock backend, and web tests for the view's states.
+      budget. Adapter tests with a mock Thunderbird API for body selection,
+      truncation, the raw limit, the transfer budget counted until reads
+      settle, idle expiry, attachment handle invalidation, partial messages,
+      stale handles, offset mismatch, cancellation, and two concurrent chunk
+      replies under the send queue. Connector backend tests for the pull loop:
+      offsets, base64, the 2 MiB cap, UTF-8 across chunks, and closes on failure
+      and drop. Route tests against the mock backend, HEAD included, and web
+      tests for the view's states.
       Quality gate: `make lint`, `make check-protocol`, `make test-protocol`,
       `make test-server`, `make test-extension`, `make test-web`,
       `make acceptance-browsing` to show that both images still agree, and
@@ -354,49 +391,64 @@ deployments run only with the maintainer's approval of each command.
       of the first readable message.
 - [ ] Slice 3: Sanitized HTML.
       Add ammonia, the sanitizer module, and the document route with its
-      headers. The reading pane loads it in the sandboxed frame and offers the
-      plain-text view.
+      headers and error document. The reading pane loads it in the sandboxed
+      frame and offers the plain-text view.
       Documentation: runtime reference, architecture, the rendering decision
-      record, `README.md`, and `AGENTS.md`.
+      record with the ammonia dependency, [project structure](../../reference/project-structure.md)
+      for the sanitizer module, `README.md`, and `AGENTS.md`.
       Testing: a malicious HTML corpus with scripts, event attributes,
-      `javascript:` and `data:` links, forms, frames, SVG scripts, CSS `url()`
-      and `@import`, meta refresh, and remote and `cid:` images in `src`,
-      `srcset`, `<picture>`, and `background`. Server tests assert the sanitized
-      output, the document route's own policy, and the unchanged policy on every
-      other route. Browser inspection confirms that no script runs and that no
-      request leaves for a remote host, even from CSS.
+      `javascript:` and `data:` links, author `target` attributes, image maps,
+      forms, frames, `<svg>` and `<math>` with `<style>` namespace confusion,
+      CSS `url()` and `@import`, meta refresh, a deeply nested 2 MiB document,
+      and remote and `cid:` images in `src`, `srcset`, `<picture>`, and
+      `background`. Server tests assert the sanitized output, that sanitizing
+      it again changes nothing, that no kept `<style>` text contains `</style`,
+      the document route's own headers and charset, its error document, and the
+      unchanged policy on every other route. Browser inspection confirms that
+      no script runs and that the network panel shows no request to a remote
+      host. DNS prefetch rests on the header test, because the panel does not
+      show it.
       Quality gate: `make lint`, `make test-server`, `make test-web`,
       `make audit`, and browser inspection with accessibility checks for the
       frame title and keyboard focus. Stop for review of rendering and privacy.
 - [ ] Slice 4: Attachments.
       Protocol version 4 with `open_attachment`. The adapter reads attachments
-      within the limit and the per-session transfer budget. The server streams
-      the download route and closes transfers on abort. The reading pane lists
-      attachments with name, type, and size.
+      within the limit and the attachment share of the transfer budget. The
+      browser API gains `too_large`. The server streams the download route,
+      checks the byte count, and closes transfers on abort. The reading pane
+      lists attachments with name, type, and size.
       Documentation: connector contract, runtime reference, architecture,
+      acceptance record limits, compatibility matrix with the measured 25 MiB
+      transfer time, reverse proxy buffering and timeout guidance for streamed
+      downloads in the [browser login procedure](../../operations/browser-login.md),
       `README.md`, and `AGENTS.md`.
-      Testing: adapter tests for the limit, the budget counted until reads
-      settle, non-eviction, and cancellation, server tests for streaming,
-      `Content-Length`, a failure that resets the connection, abort, file name
-      cleaning with a right-to-left override name, and headers, and web tests
-      for the attachment list and the `busy` message.
+      Testing: adapter tests for the limit, the budget, and cancellation.
+      Connector backend tests for the attachment pull loop. Route tests for
+      streaming, `Content-Length`, a short count and a midway failure that reset
+      the connection, abort, HEAD, the `too_large` status, and file name
+      cleaning with a right-to-left override name, quotation marks, a long
+      name, and an empty name. Web tests for the attachment list and the
+      disabled download above the limit.
       Quality gate: `make lint`, `make check-protocol`, `make test-protocol`,
       `make test-server`, `make test-extension`, `make test-web`,
       `make acceptance-browsing`, and a browser download check that records the
       25 MiB transfer time. Stop for review of transfer behavior.
 - [ ] Slice 5: Search.
       Protocol version 5 with `search_messages`. The adapter builds the folder
-      list, maps the field to `messages.query`, and pages within its budget.
-      The server adds the search route with server-held cursors. The view adds
-      a search field, a scope choice, a field choice with message text only in
-      mailbox scope, and the matching, order, and limitation notes.
+      list, maps the field to `messages.query`, pages within its budget, and
+      aborts a replaced search. The server adds the search route with query
+      validation and server-held cursors. The view adds a search field, a scope
+      choice, a field choice with message text only in mailbox scope, and the
+      matching, order, and limitation notes.
       Documentation: connector contract, runtime reference, architecture,
-      compatibility matrix for measured search behavior, `README.md`, and
-      `AGENTS.md`.
+      acceptance record limits, compatibility matrix for measured search
+      behavior, `README.md`, and `AGENTS.md`.
       Testing: adapter tests for the field mapping, folder exclusion, the
-      mailbox-only message-text rule, empty pages, stale cursors after folder events, and cancellation, server
-      tests for the route and cursor ownership, and web tests for automatic
-      continuation and its two-minute limit.
+      mailbox-only and one-at-a-time message-text rules, `abortList` on a new
+      search, empty pages, stale cursors after events on any folder in the set,
+      and cancellation. Route tests for query validation with C0 controls,
+      unpaired surrogates, and empty and long queries, and for cursor ownership.
+      Web tests for automatic continuation and its two-minute limit.
       Quality gate: `make lint`, `make check-protocol`, `make test-protocol`,
       `make test-server`, `make test-extension`, `make test-web`,
       `make acceptance-browsing`, and browser inspection. Stop for review of
@@ -405,11 +457,13 @@ deployments run only with the maintainer's approval of each command.
       Extend the browsing acceptance suite with reading, HTML, attachment, and
       search scenarios against fictional GreenMail mail in two accounts. Check
       `no-store` headers, the absence of mail in SQLite, logs, and browser
-      storage, a stale message after a move in the desktop, and cancellation of
-      a large download. Add its CI step and record the stage 4 outcome.
-      Documentation: acceptance record, CI reference, architecture, the
-      foundation plan's stage 4 outcome line, and the move of this plan to
-      `docs/planning/done/`.
+      storage, a stale message after the test driver moves it over IMAP in a
+      folder where Thunderbird holds an idle connection, and cancellation of a
+      large download. Add its CI step and record the stage 4 outcome.
+      Documentation: acceptance record, [CI reference](../../reference/ci-cd.md),
+      architecture, the foundation plan's stage 4 outcome line, and the move of
+      this plan to `docs/planning/done/` with its relative links and the
+      foundation plan's link to it updated.
       Testing: the extended acceptance suite locally and in CI.
       Quality gate: `make lint`, `make test`, and `make acceptance-browsing`.
       Stop for review of usable read and search workflows and privacy behavior.
@@ -418,18 +472,11 @@ deployments run only with the maintainer's approval of each command.
 
 - **This design.** `make lint-repo` and `git diff --check`. CI runs the
   repository and pull request guards.
-- **Source checks.** `make lint` and `make test` cover formatting, generated
-  protocol drift, Rust, TypeScript, and Python suites in the tooling image.
-- **Protocol.** `make check-protocol` and `make test-protocol` compare generated
-  bindings and run the shared fixtures in both languages.
-- **Thunderbird evidence.** `make acceptance-mail` runs the unattended probe
-  scenarios. Slice 1 adds the reading scenario to them.
-- **End to end.** `make acceptance-browsing` runs the production stack against
-  GreenMail. Slices that bump the protocol run it to show that both images still
-  agree, and slice 6 extends it.
+- **Implementation slices.** Each slice's quality gate lists its commands.
+  Application tests and deployments run only with the maintainer's approval of
+  each command.
 - **Coverage.** CI's patch coverage gate requires 90% of changed executable
   lines in every implementation slice.
-- **Dependencies.** `make audit` checks the ammonia addition in slice 3.
 
 ## Notes
 
