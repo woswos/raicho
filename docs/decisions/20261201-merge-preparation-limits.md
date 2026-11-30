@@ -34,7 +34,8 @@
 - **Answered findings.** A repeat of a finding the maintainer answered reopens
   it only with a failure scenario the answer did not address. A higher severity
   alone keeps the answer, and the ledger and the final report show the new
-  severity. The shrink trigger's count of blockers and majors is unchanged.
+  severity. The shrink trigger still counts blockers and majors, without rows
+  whose answer was kept.
 - **Unfinished Kilo reviews.** The status comes only from Kilo's current
   summary. A review that did not finish goes to the user, because Kilo does
   not retry.

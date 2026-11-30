@@ -94,8 +94,8 @@ and wait for approval. When the same files conflict in several commits,
 folding the pull request's commits into fewer ones is a proposal that needs
 approval too. Thread replies name commits, so after a fold post one pull
 request comment that maps each old commit a reply names to the new commit
-that holds its change, as `git range-diff` shows. Approving the fold approves
-that comment too.
+that holds its change, as `git range-diff` shows. Put the drafted comment in
+the fold proposal, so approving the fold approves that text too.
 
 Verify the result:
 
@@ -193,7 +193,8 @@ passed on the head. Each round:
    `fixed in <commit>` when the answer leads to a fix. When a
    repeat is parked or answered, update every earlier row in its repeat chain
    as well. When an answered row returns with only a higher severity, write
-   `answer kept, repeated as <severity>` in the repeat's decision cell.
+   `answer kept, repeated as <severity>` in the decision cell of the repeat
+   and of every earlier row in its repeat chain.
    Record the user's answers there when they arrive.
 5. When the round has fixes, apply them in one push as
    [applying fixes](#applying-fixes) describes, then return to Step 3 for CI on
@@ -378,8 +379,10 @@ that check began counts. Act on the last line it prints:
   Kilo keeps its older summaries below `Previous Review Summaries`, so read the
   status only above that line. When that part says "This review did not
   finish", for example because Kilo's provider rejected the request, Kilo does
-  not retry. Ask the user to rerun the review from Kilo's dashboard, and run
-  the wait again after they confirm.
+  not retry. Note that summary's `updated_at`, and ask the user to rerun the
+  review from Kilo's dashboard. After they confirm, run the wait again until
+  it returns a summary that Kilo updated after the noted time, because the
+  rerun's check can start after the wait does.
 - **`kilo: none`.** Kilo's check on the head did not complete in time, or it
   completed and no summary was updated since it began. See below.
 
@@ -498,16 +501,15 @@ same code needs a third fix. Stop and ask too when a round leaves nothing to
 fix while the exit conditions are unmet, such as a declined thread that the
 reviewer has not accepted. Stop and ask too after five completed CodeRabbit
 full reviews of the pull request without an approval. Count the
-`@coderabbitai full review` requests on the pull request, including those of
-earlier sessions, that CodeRabbit answered with a review or a "Full review
+`@coderabbitai full review` requests that the maintainer or this skill
+posted on the pull request, including those of earlier sessions, that
+CodeRabbit answered with a review or a "Full review
 finished" reply. A rate-limited request or one that ended in `verdict: none`
 does not count, and an approval that a later push dismissed does not reset
-the count. Offer to post the approve comment, to run one more round, or to
-stop. A top-level `@coderabbitai approve` comment, which
-[automated review](../../../docs/reference/ci-cd.md#automated-review)
-describes, is one choice to offer the user at the nothing-to-fix stop and at
-the five-review stop. Never post it
-without the user's explicit go. Otherwise keep looping. The
+the count. Offer to run one more round or to stop. At this stop and at the
+nothing-to-fix stop, also offer a top-level `@coderabbitai approve` comment,
+which [automated review](../../../docs/reference/ci-cd.md#automated-review)
+describes. Never post it without the user's explicit go. Otherwise keep looping. The
 [internal review loop](#step-4-internal-review-loop) counts rows and handles
 repeats its own way.
 
