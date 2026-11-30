@@ -71,6 +71,8 @@ class CodeRabbitTests(unittest.TestCase):
             review(2, 'APPROVED', SINCE),
             review(3, 'COMMENTED', '2026-11-30T10:01:00Z'),
             review(4, 'APPROVED', '2026-11-30T10:01:00Z', author='someone'),
+            review(5, 'DISMISSED', '2026-11-30T10:02:00Z'),
+            {'id': 6, 'state': 'APPROVED', 'submitted_at': '2026-11-30T10:03:00Z', 'user': None},
         ]
         timeline = Timeline(
             {'reviews': ignored},

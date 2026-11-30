@@ -62,7 +62,7 @@ def check_decision_records(root):
     try:
         names = markdown_names(root, str(DECISIONS))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        return [str(error)]
+        return [f'cannot list decision records: {error}']
     failures = []
     for name in names:
         path = Path(name)

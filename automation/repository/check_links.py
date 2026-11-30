@@ -118,7 +118,7 @@ def check_links(root):
     try:
         names = markdown_names(root)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        return [str(error)]
+        return [f'cannot list Markdown files: {error}']
     cache = {}
     failures = []
     for name in names:

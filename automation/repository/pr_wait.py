@@ -10,8 +10,9 @@ import time
 from datetime import datetime
 
 from automation.repository.pr_status import REPOSITORY, all_pages, gh, pushed_at
-from automation.repository.pr_status_summary import CODERABBIT, KILO, KILO_MARKER
+from automation.repository.pr_status_summary import CODERABBIT, KILO, KILO_MARKER, login
 
+VERDICTS = ('APPROVED', 'CHANGES_REQUESTED')
 TIME_FORMAT = '%Y-%m-%dT%H:%M:%SZ'
 USAGES = {
     'coderabbit': (
@@ -22,7 +23,7 @@ USAGES = {
 
 
 def authored(author, items):
-    return [item for item in items if item['user']['login'] == author]
+    return [item for item in items if login(item) == author]
 
 
 def poll(check, polls, interval, sleep):
@@ -42,7 +43,7 @@ def coderabbit_reviews(number, since):
 
 def coderabbit_verdict(number, since):
     reviews = coderabbit_reviews(number, since)
-    decided = [review for review in reviews if review['state'] != 'COMMENTED']
+    decided = [review for review in reviews if review['state'] in VERDICTS]
     if decided:
         return f'{decided[-1]["id"]} {decided[-1]["state"]}'
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
