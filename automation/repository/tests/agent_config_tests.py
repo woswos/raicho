@@ -58,6 +58,18 @@ class AgentConfigTests(GuardTestCase):
             handle.write('\n    @docs/indented-import.md\n\n- @docs/listed-import.md\n')
         self.assertEqual(check_agent_config(repo.root), [])
 
+    def test_import_on_a_list_item_continuation_line_is_followed(self):
+        repo = self.instructions()
+        with (repo.root / 'AGENTS.md').open('a') as handle:
+            handle.write('\n- Also load\n@docs/missing-from-a-list.md\n')
+        self.assertIn('missing instruction file: docs/missing-from-a-list.md', check_agent_config(repo.root))
+
+    def test_citation_with_a_fragment_is_checked(self):
+        repo = self.instructions()
+        with (repo.root / 'AGENTS.md').open('a') as handle:
+            handle.write('\nSee `docs/missing.md#section` and `docs/contributing/workflow.md#plan`.\n')
+        self.assertEqual(check_agent_config(repo.root), ['missing instruction file: docs/missing.md'])
+
     def test_import_inside_an_imported_paragraph_is_followed(self):
         repo = self.instructions()
         repo.write('docs/reference/architecture.md', 'Also read:\n@extra.md\n')

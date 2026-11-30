@@ -38,7 +38,7 @@ def import_lines(text):
     return [
         line
         for token in PARSER.parse(text)
-        if token.level == 0 and token.type == 'paragraph_open'
+        if token.type == 'paragraph_open'
         for line in lines[token.map[0] : token.map[1]]
         if line.startswith('@')
     ]
@@ -46,7 +46,8 @@ def import_lines(text):
 
 def citation_failures(root):
     failures = []
-    for cited in cited_paths((root / 'AGENTS.md').read_text()):
+    for citation in cited_paths((root / 'AGENTS.md').read_text()):
+        cited = citation.partition('#')[0]
         if '/' not in cited or not cited.endswith('.md'):
             continue
         candidate = Path(cited)
