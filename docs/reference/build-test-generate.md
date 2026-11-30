@@ -428,7 +428,7 @@ when fewer than 90 percent of the changed, measured lines are covered, and lists
 the uncovered lines. The threshold is `fail_under` under `[tool.diff_cover]` in
 `pyproject.toml`. The comparison base is the PR base from the GitHub event or
 `PR_BASE_SHA`, otherwise the merge base with `origin/main`. Uncommitted changes
-count. The [patch coverage decision](../decisions/20261026-repository-layout.md#patch-coverage)
+count. The [patch coverage decision](../decisions/20261130-compose-layout-and-sql-quality.md#patch-coverage)
 records the tool choices.
 
 ## Benchmarks

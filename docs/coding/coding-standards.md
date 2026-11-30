@@ -31,7 +31,7 @@ or `extension/build.mjs`. Their locations follow the
 Python modules that run inside containers are packages too, such as
 `deploy/thunderbird/policy.py` and `mailprobe/tests/probe/driver.py`, so the same
 rule applies there. See the [helper naming decision](../decisions/20261026-naming-conventions.md#helper-files)
-and the [repository layout decision](../decisions/20261026-repository-layout.md).
+and the [repository layout decision](../decisions/20261130-compose-layout-and-sql-quality.md).
 Document filenames follow
 [documentation organisation](../contributing/documentation-organisation.md#naming).
 

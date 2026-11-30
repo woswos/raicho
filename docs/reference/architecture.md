@@ -75,12 +75,12 @@ from that target.
   acceptance, and shared development commands live in responsibility-based
   `automation/` packages, while protocol generation belongs to
   `protocol/generator/`. The
-  [shared test image decision](../decisions/20261026-repository-layout.md#tooling-image)
+  [shared test image decision](../decisions/20261130-compose-layout-and-sql-quality.md#tooling-image)
   records that boundary. Fixtures and runtime tests live beside their owning
   components, as described in [project structure](project-structure.md#test-code).
 - **SQL.** SQLFluff checks standalone production SQL embedded into the Rust
   executable, using the same tooling image locally and in CI. See the
-  [Compose and SQL decision](../decisions/20261018-compose-layout-and-sql-quality.md).
+  [Compose and SQL decision](../decisions/20261130-compose-layout-and-sql-quality.md).
 
 ```mermaid
 flowchart LR

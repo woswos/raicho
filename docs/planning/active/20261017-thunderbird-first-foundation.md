@@ -93,7 +93,7 @@ as later stages add code. Shared development commands and their support modules
 are grouped under `automation/`. Component-specific builders and tests remain
 with their sources, each deployed service's recipe, runtime code, and operational
 helpers under `deploy/`, and protocol generation under `protocol/generator/`.
-On 2026-10-26 the [repository layout decision](../../decisions/20261026-repository-layout.md)
+On 2026-10-26 the [repository layout decision](../../decisions/20261130-compose-layout-and-sql-quality.md)
 replaced the stage 1 split between `containers/`, `runtime/`, and `compose/`.
 
 ### Approved stage 1 implementation
@@ -170,7 +170,7 @@ Repository integrity checks never skip because of a label.
 
 ## Notes
 
-- 2026-10-26 coverage: `make coverage` measures Rust, TypeScript, and Python in the tooling image, and `make check-patch-coverage` enforces the 90% gate above in a PR-only CI job. The [patch coverage decision](../../decisions/20261026-repository-layout.md#patch-coverage) records the tools and exclusions. Against `main`, the connector pull request covered 90% of its changed, measured lines.
+- 2026-10-26 coverage: `make coverage` measures Rust, TypeScript, and Python in the tooling image, and `make check-patch-coverage` enforces the 90% gate above in a PR-only CI job. The [patch coverage decision](../../decisions/20261130-compose-layout-and-sql-quality.md#patch-coverage) records the tools and exclusions. Against `main`, the connector pull request covered 90% of its changed, measured lines.
 
 - 2026-10-26 architecture review, guidance for stage 3: route mail commands over the authenticated session channel through a request channel attached to the active connection, so HTTP handlers can send a request and await its reply without owning the socket. Add a Thunderbird adapter layer in the extension that keeps Thunderbird objects behind the backend contract. Design the command messages in `protocol/schema/` and the browser mail API next to the [status contract](../../decisions/20261026-protocol-contracts.md#status-api). Treat the mail probe's dispatcher and command session as evidence about Thunderbird's APIs, not as code to promote, because they use an unauthenticated test protocol. None of this is built before stage 3, because nothing would use it yet.
 

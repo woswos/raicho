@@ -314,7 +314,7 @@ synchronization dependency or establish a general background discovery strategy.
 - Review follow-up: the lifecycle fixture was removed after production
   acceptance gained the runtime policy, profile persistence, and same-profile
   upgrade checks. Its results remain in the section above.
-- Fixture follow-up: the [shared test image decision](../../decisions/20261026-repository-layout.md#tooling-image)
+- Fixture follow-up: the [shared test image decision](../../decisions/20261130-compose-layout-and-sql-quality.md#tooling-image)
   replaces the dedicated mail-probe image recipe. Python fixture sources now live
   under `tests/`, and their helpers use the same tooling image as language checks.
 - Publication integration: merged main's product-versioning work from PR #3.

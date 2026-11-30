@@ -29,9 +29,9 @@ outside this work.
 ## Stages
 
 - [x] Stage 1: Group Compose files.
-      Outcome: shipped in #1 (`eae671b`), choices in the [Compose and SQL decision](../../decisions/20261018-compose-layout-and-sql-quality.md), and #5 later moved the files under the [repository layout decision](../../decisions/20261026-repository-layout.md).
+      Outcome: shipped in #1 (`eae671b`), choices in the [Compose and SQL decision](../../decisions/20261130-compose-layout-and-sql-quality.md), and #5 later moved the files under the [repository layout decision](../../decisions/20261130-compose-layout-and-sql-quality.md).
 - [x] Stage 2: Add SQL linting and formatting.
-      Outcome: shipped in #1 (`eae671b`), choices in the [Compose and SQL decision](../../decisions/20261018-compose-layout-and-sql-quality.md).
+      Outcome: shipped in #1 (`eae671b`), choices in the [Compose and SQL decision](../../decisions/20261130-compose-layout-and-sql-quality.md).
 
 ## Validation
 
@@ -56,6 +56,6 @@ test project's resources. The CI lint job uses the same aggregate targets.
 ## Notes
 
 - [Foundation plan](../active/20261017-thunderbird-first-foundation.md): prerequisite runtime.
-- [Compose and SQL decision](../../decisions/20261018-compose-layout-and-sql-quality.md): accepted choices.
+- [Compose and SQL decision](../../decisions/20261130-compose-layout-and-sql-quality.md): accepted choices.
 - [SQLFluff](https://pypi.org/project/sqlfluff/4.4.0/): selected release.
 - [SQLFluff CLI](https://docs.sqlfluff.com/en/stable/reference/cli/): check and format behavior.
