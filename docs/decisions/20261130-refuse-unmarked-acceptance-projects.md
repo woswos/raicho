@@ -24,8 +24,10 @@
 - **Guard.** `record_project` lists the project's resources before it writes
   the record entry or the marker. It refuses the project when a container,
   volume, or network carries the project's Compose label, or when a volume or
-  network name starts with `<project>_`. Compose adopts such a volume or network
-  even without its label. A failed listing also refuses the project.
+  network name contains `<project>_`. Compose adopts a volume or network named
+  `<project>_<name>` even without its label. Docker's name filter matches any
+  part of a name, so the guard can refuse more names than it needs to. A failed
+  listing also refuses the project.
 - **Interrupted runs.** A project that already carries the marker passes the
   guard, so a rerun under the same name removes what an interrupted run left.
 - **One place.** Every runner marks its project only through `record_project`,
@@ -41,12 +43,15 @@
   started by hand under the same name after the check, while the run holds the
   name, is not protected. Only an explicit runtime project name makes this
   possible.
+- **Cancelled guard.** The runner writes its record entry only after the
+  guard. A CI step cancelled while the guard lists resources leaves the runner
+  unrecorded, so the cleanup step cannot stop it. The orphan sweep at the end
+  of the job still kills it.
 - **Older markers.** The guard trusts a marker that a run placed before this
   change. Such a project was already marked for `make clean`, so trusting it
   adds no exposure.
-- **Older leftovers.** `make clean` removes acceptance state directories and
-  images named `raicho-<suite>-<timestamp>-<number>` by their names, with or
-  without a marker. The manual procedure in the earlier record therefore covers only
+- **Older leftovers.** `make clean` removes state directories named
+  `raicho-<suite>.XXXXXXXX` and images named
+  `raicho-<suite>-<timestamp>-<number>` by their names, with or without a
+  marker. The manual procedure in the earlier record therefore covers only
   containers, volumes, and networks.
-- **Partial setup.** A credential runner that refuses its generated name leaves
-  an empty state directory, which `make clean` removes.
