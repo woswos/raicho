@@ -68,7 +68,8 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   and cleanup targets, secrets, issue writing, submodule pointers, branch
   deletion, skill precedence, and the
   [simplicity](../coding/coding-principles.md#simplicity) and
-  [reuse](../coding/coding-principles.md#reuse) rules.
+  [reuse](../coding/coding-principles.md#reuse) rules. `AGENTS.md` loads the
+  coding principles in every session, as the personal hook did.
 - [Review findings](../contributing/workflow.md#review-findings) ask first when
   a fix changes what the system accepts, stores, authenticates, or authorizes,
   cryptography, how credentials or keys are created, stored, or checked, CI

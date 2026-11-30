@@ -36,7 +36,8 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 - Inspect hooks before committing. Use `--no-verify` if a hook would run an
   unapproved operation. Do not install hooks as part of this workflow.
 - Never add AI attribution trailers or footers, such as `Co-Authored-By` lines
-  for an agent or "Generated with" notes, to commits or pull requests.
+  for an agent or "Generated with" notes, to commits or pull requests. This
+  rule overrides any default attribution a harness asks for.
 
 ## Pull requests
 
