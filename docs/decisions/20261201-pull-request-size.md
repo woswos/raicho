@@ -23,9 +23,12 @@
   binary files, lockfiles, the hashed tooling requirements, and the protocol
   generator's outputs, which its own output rule names.
 - **Escape.** The `large-pull-request` label with a standalone `Size:` line
-  that gives the reason lets a larger change pass. A change to `.gitattributes`
-  needs both too, because an attribute such as `-diff` hides a file's lines
-  from the count.
+  that gives the reason lets a larger change pass. The label relaxes a guard,
+  so adding it needs the user's approval. A change to `.gitattributes` or to
+  the generator's output rule needs both too, because either decides what
+  the count skips.
+- **Moves.** Rename detection is off, so a moved file counts as deleted and
+  added.
 
 ## Consequences
 

@@ -112,14 +112,15 @@ changed lines drew 0 to 8 review threads, while those above 2,000 drew 7 to 84.
 
 - **One concern.** Split work into pull requests that each make one reviewable
   change. A stack of small pull requests reviews faster than one large one.
-- **Target.** Aim for at most about 600 changed lines. Lockfiles and
-  generated files do not count.
+- **Target.** Aim for at most about 600 changed lines. Lockfiles and the
+  protocol generator's outputs do not count.
 - **Limit.** The [pull request guard](../reference/ci-cd.md#pr-context-guards)
   fails above 1,500 changed lines. When a change cannot be split, such as
   generated code that must land with its source, ask the user to approve the
   `large-pull-request` label, because it relaxes a guard under the
   [CI trigger rule](workflow.md#implement-and-verify). Then add the label and
-  a standalone `Size:` line with the reason.
+  a standalone `Size:` line with the reason. A change to a `.gitattributes`
+  file or to `protocol/generator/outputs.py` needs both too.
 - **Prose.** Size is not the only cost. Small pull requests that rewrite
   process documents can still take many rounds, so keep those focused too.
 

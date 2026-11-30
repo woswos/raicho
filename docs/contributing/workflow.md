@@ -99,8 +99,8 @@ request is only to commit.
   approved commits is not a separate trigger, and neither is a description edit
   that this workflow or an invoked skill calls for, or the `design` label on a
   pull request that holds only planning documents. Any other label change that
-  skips or restores jobs or checks, such as a `skip-` label, needs explicit
-  approval. Read-only CI and
+  skips or restores jobs or checks, such as a `skip-` label, or that relaxes a
+  guard, such as `large-pull-request`, needs explicit approval. Read-only CI and
   pull request queries, such as `make pr-status`, `gh run view`, and
   `gh pr view`, need no approval. The user's invocation of a skill whose
   documented steps push or request bot reviews approves those steps for that

@@ -260,7 +260,9 @@ the protocol generator's outputs do not count. Those are the files that
 `protocol/generator/outputs.py` names as generated in its output folders. A larger pull request needs the
 `large-pull-request` label and a standalone `Size:` line with a reason, read
 like the `Design:` line. So does a change to any `.gitattributes` file,
-because an attribute such as `-diff` makes Git count a file as binary. The
+because an attribute such as `-diff` makes Git count a file as binary, and a
+change to `protocol/generator/outputs.py`, whose rule names the skipped
+generated files. The
 guard notes a count above the 600 line target without failing. Rename
 detection is off, so a moved file counts as deleted and added. The
 [size rule](../contributing/git-and-pull-requests.md#pull-request-size)
