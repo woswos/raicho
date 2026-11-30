@@ -160,7 +160,8 @@ persistence are defined in [architecture](architecture.md).
 ## Test code
 
 Keep tests, mocks, fixture controllers, and profile setup with their owning
-component, in its `tests/` subtree. Do not create a repository-root test tree.
+component, in its `tests/` subtree. Rust unit tests that sit beside their code
+in `src/` are the exception. Do not create a repository-root test tree.
 Automation tests live in the owning package's `tests/` subtree, and tests of the
 root `automation/` modules live in `automation/tests/`. Changelog guard
 regressions belong in `automation/repository/tests/`, beside the other PR policy
