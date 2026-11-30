@@ -67,6 +67,12 @@ class LinkTests(GuardTestCase):
     def test_fragment_matches_a_heading_in_any_letter_case(self):
         self.assertEqual(self.links('# Source\n\n[Jump](#SOURCE)\n'), [])
 
+    def test_fragment_on_a_file_that_is_not_markdown_is_not_read(self):
+        repo = self.repo()
+        repo.write('docs/source.md', '[Manual](manual.pdf#page=2) [Missing](missing.md)\n')
+        (repo.root / 'docs/manual.pdf').write_bytes(b'\xff\xfe\x00binary')
+        self.assertEqual(check_links(repo.root), ['docs/source.md: missing missing.md'])
+
     def test_image_that_is_a_directory_fails(self):
         files = {'docs/images/README.md': '# Images\n'}
         self.assertEqual(

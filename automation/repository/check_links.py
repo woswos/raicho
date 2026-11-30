@@ -130,8 +130,9 @@ def link_failure(root, source, kind, destination, cache):
         # GitHub shows a directory's README, so an anchor on a directory link points into it.
         document = path / 'README.md' if path.is_dir() else path
         # GitHub lowercases the fragment before it looks for the heading.
-        known = anchors(parse(cache, document)) if document.is_file() else set()
-        if document.suffix == '.md' and anchor.lower() not in known:
+        if document.suffix == '.md' and (
+            not document.is_file() or anchor.lower() not in anchors(parse(cache, document))
+        ):
             return f'missing anchor {target}#{anchor}'
     return None
 

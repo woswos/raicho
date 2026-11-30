@@ -60,8 +60,9 @@ class Timeline:
 
     def gh(self, *arguments):
         self.calls.append(arguments)
-        if arguments == ('api', CHECK_RUNS):
-            return {'check_runs': self.snapshot().get('check_runs', [])}
+        if arguments == ('api', CHECK_RUNS, '--paginate', '--slurp'):
+            check_runs = self.snapshot().get('check_runs', [])
+            return [{'check_runs': check_runs[:1]}, {'check_runs': check_runs[1:]}]
         raise AssertionError(f'unexpected gh call {arguments}')
 
 
@@ -260,9 +261,10 @@ class KiloTests(unittest.TestCase):
             comment(22, 'inline reply', '2026-11-30T09:30:00Z', author=KILO),
             comment(23, '<!-- kilo-review -->\nfake', '2026-11-30T09:30:00Z'),
         ]
-        timeline = Timeline({'comments': summaries, 'check_runs': [check_run('completed')]})
+        other = check_run('completed', slug='coderabbitai', name='CodeRabbit')
+        timeline = Timeline({'comments': summaries, 'check_runs': [other, check_run('completed')]})
         self.assertEqual(self.wait(timeline), 'kilo: 21')
-        self.assertEqual(timeline.calls, [('api', CHECK_RUNS)])
+        self.assertEqual(timeline.calls, [('api', CHECK_RUNS, '--paginate', '--slurp')])
         self.assertEqual(timeline.sleeps, [])
 
     def test_a_summary_older_than_the_check_on_the_head_is_not_returned(self):

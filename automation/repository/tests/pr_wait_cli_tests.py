@@ -74,16 +74,18 @@ class CommandLineTests(unittest.TestCase):
                 Response(
                     (CHECK_RUNS,),
                     output=json.dumps(
-                        {
-                            'check_runs': [
-                                {
-                                    'status': 'completed',
-                                    'head_sha': HEAD,
-                                    'started_at': '2026-11-29T00:00:00Z',
-                                    'app': {'slug': 'kilo-code-bot'},
-                                }
-                            ]
-                        }
+                        [
+                            {
+                                'check_runs': [
+                                    {
+                                        'status': 'completed',
+                                        'head_sha': HEAD,
+                                        'started_at': '2026-11-29T00:00:00Z',
+                                        'app': {'slug': 'kilo-code-bot'},
+                                    }
+                                ]
+                            }
+                        ]
                     ),
                 ),
                 Response((f'{REPOSITORY}/issues/33/comments',), output=json.dumps([comments])),

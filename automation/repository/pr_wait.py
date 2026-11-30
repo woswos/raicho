@@ -79,10 +79,11 @@ def wait_for_coderabbit(number, since, head, polls=60, interval=60, sleep=time.s
 
 
 def kilo_check_start(head):
-    check_runs = gh('api', f'{REPOSITORY}/commits/{head}/check-runs?per_page=100')['check_runs']
+    pages = gh('api', f'{REPOSITORY}/commits/{head}/check-runs?per_page=100', '--paginate', '--slurp')
     starts = [
         check_run['started_at']
-        for check_run in check_runs
+        for page in pages
+        for check_run in page['check_runs']
         if (check_run.get('app') or {}).get('slug') == KILO_APP
         and check_run.get('head_sha') == head
         and check_run.get('status') == 'completed'
