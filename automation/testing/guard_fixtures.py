@@ -98,6 +98,10 @@ class GuardTestCase(unittest.TestCase):
                 directory / name,
                 ignore=shutil.ignore_patterns('tests', '__pycache__'),
             )
+        # The size guard reads the generator's output names, so the guards need that module too.
+        (repo.root / 'protocol' / 'generator').mkdir(parents=True, exist_ok=True)
+        for name in ('protocol/__init__.py', 'protocol/generator/__init__.py', 'protocol/generator/outputs.py'):
+            shutil.copy2(REPOSITORY_ROOT / name, repo.root / name)
 
     def run_guard_cli(self, repo, script, extra, directory, arguments=()):
         command = ['python3', '-B', '-m', module_name(script), *arguments]

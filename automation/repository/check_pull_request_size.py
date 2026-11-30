@@ -1,7 +1,7 @@
 """Fail when a pull request changes more lines than one review can cover.
 
-Lockfiles and generated files do not count, because reviewers check their
-sources instead. A larger change needs the large-pull-request label and a
+Lockfiles and the protocol generator's outputs do not count, because reviewers
+check their sources instead. A larger change needs the large-pull-request label and a
 Size: line in the description that says why it cannot be split. Attributes
 such as -diff make Git print a file as binary, so a change to .gitattributes
 needs the label too.
@@ -9,15 +9,22 @@ needs the label too.
 
 import os
 import re
+from pathlib import PurePosixPath
 
 from automation.repository.pr_context import description_references, git_output
+from protocol.generator.outputs import DESTINATIONS, GENERATED_NAME
 
 TARGET_LINES = 600
 MAXIMUM_LINES = 1500
 LARGE_LABEL = 'large-pull-request'
-UNCOUNTED = re.compile(
-    r'(?:^|/)(?:Cargo\.lock|package-lock\.json)$|_generated(?:\.\w+)+$|^automation/tooling/requirements\.txt$'
-)
+LOCKFILES = re.compile(r'(?:^|/)(?:Cargo\.lock|package-lock\.json)$|^automation/tooling/requirements\.txt$')
+GENERATED_FOLDERS = {str(folder) for folder in DESTINATIONS.values()}
+
+
+def uncounted(name):
+    path = PurePosixPath(name)
+    generated = str(path.parent) in GENERATED_FOLDERS and GENERATED_NAME.fullmatch(path.name)
+    return bool(generated or LOCKFILES.search(name))
 
 
 def counted_lines(context, root):
@@ -32,7 +39,7 @@ def counted_lines(context, root):
         name = os.fsdecode(path)
         attributes = attributes or name.rsplit('/', 1)[-1] == '.gitattributes'
         # Git prints a dash for each count of a binary file.
-        if added == b'-' or UNCOUNTED.search(name):
+        if added == b'-' or uncounted(name):
             continue
         total += int(added) + int(deleted)
     return total, attributes

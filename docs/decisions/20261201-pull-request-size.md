@@ -20,8 +20,8 @@
 - **Target.** A pull request aims for about 600 changed lines.
 - **Limit.** The pull request guard fails above 1,500 changed lines. It counts
   added plus deleted lines between the merge base and the head, and skips
-  binary files, lockfiles, the hashed tooling requirements, and files named
-  `*_generated.*`.
+  binary files, lockfiles, the hashed tooling requirements, and the protocol
+  generator's outputs, which its own output rule names.
 - **Escape.** The `large-pull-request` label with a standalone `Size:` line
   that gives the reason lets a larger change pass. A change to `.gitattributes`
   needs both too, because an attribute such as `-diff` hides a file's lines
@@ -34,5 +34,5 @@
   reviews.
 - Large work lands as stacks, which the stacked pull request rules already
   cover.
-- Generated files that do not end in `_generated` count until they are named
-  that way or added to the guard's list.
+- Other generated files count until the generator's output rule or the
+  guard's lockfile list names them.

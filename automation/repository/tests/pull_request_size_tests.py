@@ -42,6 +42,12 @@ class PullRequestSizeTests(GuardTestCase):
         repo, context = self.context(changes)
         self.assertEqual(check_pull_request_size(context, repo.root), 10)
 
+    def test_generated_names_outside_the_generator_folders_count(self):
+        changes = {'server/src/handlers_generated.rs': lines(1000), 'web/src/api_generated.ts': lines(2000)}
+        repo, context = self.context({**changes, 'protocol/rust/src/notes_generated.md': lines(501)})
+        with self.assertRaisesRegex(ValueError, '1501 changed lines'):
+            check_pull_request_size(context, repo.root)
+
     def test_a_similar_name_still_counts(self):
         repo, context = self.context({'docs/notes_generated_by_hand.md': lines(1501)})
         with self.assertRaisesRegex(ValueError, '1501 changed lines'):

@@ -256,7 +256,8 @@ asks for about 300.
 The diff may change at most 1,500 lines, counted as added plus deleted lines
 from `git diff --numstat` between the merge base and the head. Binary files,
 `Cargo.lock`, `package-lock.json`, `automation/tooling/requirements.txt`, and
-files named `*_generated.*` do not count. A larger pull request needs the
+the protocol generator's outputs do not count. Those are the files that
+`protocol/generator/outputs.py` names as generated in its output folders. A larger pull request needs the
 `large-pull-request` label and a standalone `Size:` line with a reason, read
 like the `Design:` line. So does a change to any `.gitattributes` file,
 because an attribute such as `-diff` makes Git count a file as binary. The
