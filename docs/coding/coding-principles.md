@@ -19,7 +19,9 @@ when a requirement calls for it.
   ask about the rest. When the user asks for the full version, build it without
   arguing again. A shortcut never leaves a caller, test, or fixture unfinished.
 - **Checks.** Non-trivial logic, such as a branch, loop, parser, or security
-  path, leaves the smallest runnable check that fails when the logic breaks.
+  path, leaves the smallest runnable check that fails when the logic breaks: an
+  assertion-based self-check or one small test in the owning suite. Add no new
+  framework or fixture unless asked. A trivial one-liner needs no test.
 - **Never cut.** Validation at trust boundaries, error handling that prevents
   data loss, security, and accessibility stay, however small the change.
 - **Need first.** Before anything else, ask whether the change needs to exist.
@@ -40,8 +42,11 @@ Keep private mail and credentials out of diagnostics.
 
 Take the first option that fully works: what the repository already has, then
 the standard library or platform, then an installed dependency, and only then
-the minimum new code. Follow established local patterns. Never add a
-dependency for a few lines. Justify a new one and prefer maintained projects
+the minimum new code. Platform features come before code, such as a native
+`<input type="date">` over a picker library, CSS over JavaScript, or a database
+constraint over application code. A one-liner that needs decoding is not short.
+When two options both work, take the higher one and move on. Follow
+established local patterns. Never add a dependency for a few lines. Justify a new one and prefer maintained projects
 with an established community. Decompose behavior into focused functions and
 design boundaries for testing. Never depend on a sibling checkout
 path, such as a `../other-repository` reference. CI and fresh clones lack it.

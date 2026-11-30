@@ -16,8 +16,10 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 - Use concise Conventional Commits with an imperative subject. There is no
   fixed subject length. Wrap an optional explanatory body at approximately 72
   columns.
-- Never stage submodule pointer changes unless asked. Submodules that the
-  approved change itself adds or bumps are exempt.
+- Never stage submodule pointer changes unless asked, even on a plain request
+  to commit everything. Stage explicit paths, or run `git reset -- <submodule>`
+  before committing. Submodules that the approved change itself adds or bumps
+  are exempt.
 - Review the full relevant diff and stage exact paths within the approved scope.
   Do not use blanket `git add -A`. Before committing, review the staged names
   with `git diff --cached --stat` and run `git diff --cached --check`. Both are
@@ -58,7 +60,8 @@ reach `main`, and say so in the pull request. Rebasing a branch onto its updated
 base is not such a rewrite.
 
 Write descriptions in a natural engineer voice, as if explaining the change to a
-teammate, not as a formal report. Follow
+teammate, not as a formal report. No marketing tone and no robotic
+restatements. Follow
 [prose conventions](../coding/coding-standards.md).
 
 - **Order.** Lead with the observed symptom. Then give the root cause and why
