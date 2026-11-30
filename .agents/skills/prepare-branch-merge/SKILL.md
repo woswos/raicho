@@ -154,8 +154,9 @@ passed on the head. Each round:
    [review findings](../../../docs/contributing/review-and-maintenance.md#review-findings).
    Park the ones that need approval and ask them together at the end of the
    round. Before triaging a row, check it against the ledger. A row that
-   repeats a declined row, or an answered row with a higher severity or a
-   failure scenario the answer did not address, is parked for the user. A row
+   repeats a declined row the user has not answered, or an answered row with a
+   higher severity or a failure scenario the answer did not address, is parked
+   for the user. A row
    that repeats a parked row joins that question.
 3. Triage the Repeats table. Check each row against the ledger row it cites,
    with the conditions in
