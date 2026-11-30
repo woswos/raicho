@@ -268,10 +268,12 @@ round.
 
 Each full review spends CodeRabbit's included allowance, which counts review
 attempts over the past seven days. A large pull request runs it out within a
-few rounds. Request a full review only once per round, after all of that
-round's fixes have landed and CI has passed. Do not request one for a push
-that only fixes wording, nits, or a documentation reply. Carry that push into
-the next round's review instead.
+few rounds. Each round requests one full review, at its start, on a head where
+CI passed. When a round's findings call only for wording, nit, or
+documentation-reply fixes, push them and request one last full review, because
+the exit needs an approval on the current head. Do not request a review for a
+push that does not end a round, such as a fix to a Kilo comment that arrives
+while CodeRabbit is still reviewing. Push it with the round's other fixes.
 
 ### Kilo
 
@@ -431,4 +433,5 @@ Both loops apply a round's fixes the same way:
 4. Refresh the description when the commits or validation changed (Step 5).
 5. Return to Step 3 for CI on the new head, then to the loop the fixes came
    from. In Step 7, Kilo reviews the new head on its own, and the next round
-   starts with the design check and a CodeRabbit full review.
+   starts with the design check and a CodeRabbit full review, as
+   [CodeRabbit](#coderabbit) describes.
