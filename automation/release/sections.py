@@ -10,7 +10,7 @@ code block, or a list item. It shares the parser and the heading reader of
 
 from itertools import pairwise
 
-from automation.release.changelog import KINDS, PARSER, source_lines, top_headings
+from automation.release.changelog import KINDS, PARSER, outdented, source_lines, top_headings
 
 
 def bullets(kind, lines, start, end, blocks):
@@ -23,7 +23,7 @@ def bullets(kind, lines, start, end, blocks):
             raise ValueError(
                 f'CHANGELOG.md: "### {kind}" under [Unreleased] may hold only bullets, so move or reword: {found}'
             )
-    return '\n'.join(lines[lists[0].map[0] : lists[-1].map[1]]).strip('\n') if lists else ''
+    return '\n'.join(outdented(lines[lists[0].map[0] : lists[-1].map[1]])).strip('\n') if lists else ''
 
 
 def written_sections(written):

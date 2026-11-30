@@ -131,6 +131,17 @@ class ChangelogTests(GuardTestCase):
             parse_description_entries(description, 7), {'Fixed': ['- The crash is gone. <!-- kept --> (#7)']}
         )
 
+    def test_description_suffix_follows_the_lead_text_of_an_outdented_entry(self):
+        description = (
+            '## Changelog\n\n### Fixed\n\n'
+            '  - The crash is gone,\n    for good:\n\n    ```text\n    trace\n    ```\n'
+            '  - ```text\n    no lead text\n    ```\n'
+        )
+        self.assertEqual(
+            parse_description_entries(description, 7),
+            {'Fixed': ['- The crash is gone,\n  for good: (#7)\n\n  ```text\n  trace\n  ```']},
+        )
+
     def test_description_entry_holds_its_whole_list_item(self):
         description = """## Changelog
 
@@ -163,9 +174,9 @@ Free text is not an entry.
         self.assertEqual(
             parse_description_entries(description, '7'),
             {
-                'Added': ['- Real.\n  - TODO: a nested placeholder stays. (#7)'],
+                'Added': ['- Real. (#7)\n  - TODO: a nested placeholder stays.'],
                 'Fixed': [
-                    '- The page loads.\n\n  It no longer blanks.\n\n  - Nested detail. (#7)',
+                    '- The page loads. (#7)\n\n  It no longer blanks.\n\n  - Nested detail.',
                     '* Other marker. (#7)',
                 ],
             },
@@ -264,6 +275,10 @@ Free text is not an entry.
             release_section(written, {'Fixed': ['- Collected fix. (#5)']}),
             'Intro.\n\n    ### Fixed\n\n### Fixed\n\n- Bullet.\n- Collected fix. (#5)\n\n### Notes\n\nText.\n\n    sample()',
         )
+
+    def test_release_section_outdents_each_written_list(self):
+        written = '### Fixed\n\n- First.\n\n### Fixed\n\n  - Second.\n    - Child.'
+        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.\n  - Child.')
 
     def test_release_section_joins_repeated_written_headings(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'

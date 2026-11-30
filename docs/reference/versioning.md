@@ -31,8 +31,9 @@ until a release dates them.
 A pull request can instead put its entries in a `## Changelog` section of its
 description. Use one of these headings: Added, Changed, Deprecated, Removed,
 Fixed, Security. A bullet under that heading becomes the release note, with
-the pull request number appended when the release is cut. A bullet carries
-everything its list item holds, such as a nested list or a second paragraph.
+the pull request number added after its first paragraph when the release is
+cut. A bullet carries everything its list item holds, such as a nested list or
+a second paragraph, and must start with text.
 HTML comments outside bullets, a heading that lists several kinds separated by
 `|`, a bullet that starts with `TODO:`, and anything else that is not a bullet
 are ignored. A comment written inside a bullet stays part of that entry, so

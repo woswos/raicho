@@ -26,6 +26,12 @@ def top_headings(tokens, tag):
     ]
 
 
+def outdented(lines):
+    # A list may sit up to three spaces in. Entries from different lists join at the margin, or one nests in another.
+    indent = len(lines[0]) - len(lines[0].lstrip(' '))
+    return [line[min(indent, len(line) - len(line.lstrip(' '))) :] for line in lines]
+
+
 def section_body(text, marker):
     headings = top_headings(PARSER.parse(text), 'h2')
     start = next((line for line, title in headings if marker in title), None)
@@ -68,11 +74,14 @@ def parse_description_entries(description, number=None):
         elif token.level == 0 and token.type in ('bullet_list_open', 'ordered_list_open'):
             bullets = token.type == 'bullet_list_open'
         elif token.level == 1 and token.type == 'list_item_open' and bullets and kind:
-            first = tokens[index + 1]
-            if first.type == 'paragraph_open' and tokens[index + 2].content.startswith('TODO:'):
+            lead = tokens[index + 1]
+            if lead.type != 'paragraph_open' or tokens[index + 2].content.startswith('TODO:'):
                 continue
-            entry = '\n'.join(lines[token.map[0] : token.map[1]]).rstrip()
-            entries[kind].append(f'{entry}{suffix}')
+            item = outdented(lines[token.map[0] : token.map[1]])
+            # The number follows the lead text, because the item may end inside a code block.
+            last = lead.map[1] - token.map[0] - 1
+            item[last] = f'{item[last].rstrip()}{suffix}'
+            entries[kind].append('\n'.join(item).rstrip())
     return {name: items for name, items in entries.items() if items}
 
 
