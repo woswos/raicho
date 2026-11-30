@@ -43,15 +43,21 @@ def password():
     return (STATE / 'password').read_text().strip()
 
 
+def backend_status():
+    """Returns the connector status, or None while Raicho cannot be reached."""
+    try:
+        return Browser().get('/api/status')[1]['backend']
+    except (urllib.error.URLError, ConnectionError):
+        return None
+
+
 def connection():
     """Waits for a heartbeating connector and returns its generation."""
 
     def connected():
-        try:
-            status = Browser().get('/api/status')[1]
-        except (urllib.error.URLError, ConnectionError):
+        backend = backend_status()
+        if backend is None:
             return None
-        backend = status['backend']
         return backend['generation'] if backend['status'] == 'connected' and backend['heartbeat_count'] else None
 
     return wait_until(connected, 'Thunderbird did not connect')
@@ -135,6 +141,22 @@ def browse():
     print(f'Browsed {len(summaries)} summaries in {len(pages)} pages with two sessions')
 
 
+def disconnected():
+    state = load()
+
+    def stopped():
+        backend = backend_status()
+        return True if backend is not None and backend['status'] == 'disconnected' else None
+
+    wait_until(stopped, 'Raicho did not report the stopped Thunderbird as disconnected')
+    browser = Browser(cookie=state['session'])
+    assert browser.get('/api/session')[0] == 200, 'A disconnected Thunderbird ended the browser session'
+    for path in ('/api/mail/accounts', f'/api/mail/mailboxes/{quote(state["mailbox"]["id"])}/messages'):
+        status, document, _ = browser.get(path)
+        assert (status, document) == (503, {'error': 'backend_disconnected'}), (path, status, document)
+    print('A stopped Thunderbird showed as disconnected, and mail routes answered backend_disconnected')
+
+
 def stale():
     state = load()
     wait_until(lambda: connection() != state['generation'] or None, 'Thunderbird did not reconnect')
@@ -179,6 +201,7 @@ def privacy():
 PHASES = {
     'seed': seed,
     'browse': browse,
+    'disconnected': disconnected,
     'stale': stale,
     'persisted': persisted,
     'revoked': revoked,

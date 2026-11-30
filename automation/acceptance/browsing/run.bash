@@ -43,11 +43,13 @@ bash deploy/credentials/connector.bash init
 docker volume rm "${RAICHO_PROJECT}_thunderbird-data" >/dev/null
 login init
 browser browse
-"${COMPOSE[@]}" restart thunderbird
+"${COMPOSE[@]}" stop thunderbird
+browser disconnected
+"${COMPOSE[@]}" start thunderbird
 browser stale
 "${COMPOSE[@]}" restart raicho
 browser persisted
 login revoke
 browser revoked
 "${COMPOSE[@]}" logs --no-color raicho gateway | browser privacy
-echo 'Browsing passed: login, sessions, pagination, stale handles, restarts, revocation, and privacy'
+echo 'Browsing passed: login, sessions, pagination, disconnection, stale handles, restarts, revocation, and privacy'

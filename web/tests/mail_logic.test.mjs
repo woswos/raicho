@@ -9,6 +9,7 @@ const load = (name) => import(pathToFileURL(resolve(outputDirectory, name)).href
 const { mailboxTree } = await load('mailbox_tree.js');
 const { appendSummaries, longDate, shortDate } = await load('summaries.js');
 const { failureMessage, failureState, signOutError } = await load('failures.js');
+const { connectionBanner, connectionChange } = await load('connection_view.js');
 
 test('special mailboxes come first and children follow their parents', () => {
   const tree = mailboxTree([
@@ -118,4 +119,38 @@ test('sign-out ends only when the server confirms the session is gone', () => {
     assert.doesNotMatch(message, /still signed in/u, JSON.stringify(failure));
     assert.match(message, /could not confirm sign-out/u, JSON.stringify(failure));
   }
+});
+
+test('only a reconnect or a first connection after failed accounts reloads the mail view', () => {
+  for (const accountsFailed of [false, true]) {
+    assert.equal(connectionChange(false, true, accountsFailed), 'reconnected', String(accountsFailed));
+    for (const [previous, current] of [
+      [true, false],
+      [false, false],
+      [true, true],
+      [undefined, false],
+    ]) {
+      assert.equal(
+        connectionChange(previous, current, accountsFailed),
+        'none',
+        `${String(previous)} to ${String(current)}`,
+      );
+    }
+  }
+  assert.equal(connectionChange(undefined, true, true), 'retry');
+  assert.equal(connectionChange(undefined, true, false), 'none');
+});
+
+test('the banner warns while disconnected and confirms the reload after a reconnect', () => {
+  for (const reconnected of [false, true]) {
+    const banner = connectionBanner(false, reconnected);
+    assert.match(banner, /not connected/u, String(reconnected));
+    assert.match(banner, /out of date/u, String(reconnected));
+  }
+  const reloaded = connectionBanner(true, true);
+  assert.match(reloaded, /reconnected/u);
+  assert.match(reloaded, /reloaded/u);
+  assert.equal(connectionBanner(true, false), undefined);
+  assert.equal(connectionBanner(undefined, false), undefined);
+  assert.equal(connectionBanner(undefined, true), undefined);
 });
