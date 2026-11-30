@@ -35,15 +35,14 @@ This record amends `20261130-adopt-shared-workflow`,
 ## Decision
 
 - **Link guard.** `automation.repository.check_links` runs under
-  `make lint-repo`. Every relative link and image in a Markdown file must
-  resolve to a file in the repository, and every anchor to a heading. That
-  covers Markdown syntax and the `href`, `src`, and `srcset` attributes of raw
-  HTML. It parses with markdown-it-py, and the `compact-docs` skill no longer
-  carries its own script.
+  `make lint-repo` and fails on a relative link, image, or anchor that does
+  not resolve, as
+  [linting and formatting](../coding/linting-and-formatting.md#scope-and-enforcement)
+  describes. It parses with markdown-it-py, and the `compact-docs` skill no
+  longer carries its own script.
 - **Record guard.** `automation.repository.check_decision_records` runs under
-  `make lint-repo`. A dated record needs Status, Date, and Deciders lines, a
-  Date equal to its filename date, a Status from the template vocabulary, and
-  existing files for every record its Status names.
+  `make lint-repo` and checks the header rules of the
+  [decision guide](README.md#conventions).
 - **Immutability.** Accepted records change only in status and links.
   Compaction removes whole replaced records and never edits a surviving one. A
   consolidated record is dated by its consolidation and names the files it

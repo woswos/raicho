@@ -33,6 +33,5 @@ The always-loaded workflow covers planning, implementation, and documentation up
 - Formatters and linters: `docs/coding/linting-and-formatting.md`
 - Shared skills `compact-docs`, `execute-doc-housekeeping`, `execute-plan-stage`, `prepare-branch-merge`,
   `review-branch`, `review-plan-doc`, `verify-against-design`, `write-evergreen-doc`, and `write-plan-doc`: when the
-  harness does not list them, read `SKILL.md` in the skill's directory under `.agents/skills/`. They take precedence
-  over personal skills with the same name or trigger, as
-  [precedence](docs/contributing/working-agreement.md#precedence) states.
+  harness does not list them, read `SKILL.md` in the skill's directory under `.agents/skills/`.
+  [Precedence](docs/contributing/working-agreement.md#precedence) covers personal skills with the same name.
