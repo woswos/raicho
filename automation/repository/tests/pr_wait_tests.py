@@ -303,6 +303,12 @@ class KiloTests(unittest.TestCase):
         self.assertEqual(self.wait(timeline), 'kilo: 21')
         self.assertEqual(timeline.sleeps, [60])
 
+    def test_a_queued_rerun_without_a_start_time_keeps_the_wait_going(self):
+        failed = comment(21, '<!-- kilo-review -->\nThis review did not finish.', PUSHED, '2026-11-30T09:20:00Z', KILO)
+        queued = check_run('queued', started=None)
+        timeline = Timeline({'comments': [failed], 'check_runs': [check_run('completed'), queued]})
+        self.assertEqual(self.wait(timeline, polls=2, interval=5), 'kilo: none')
+
     def test_no_summary_after_thirty_polls_a_minute_apart(self):
         timeline = Timeline({'check_runs': [check_run('completed')]})
         self.assertEqual(self.wait(timeline), 'kilo: none')

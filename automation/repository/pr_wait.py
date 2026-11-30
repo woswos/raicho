@@ -84,15 +84,12 @@ def kilo_check_start(head):
         check_run
         for page in pages
         for check_run in page['check_runs']
-        if (check_run.get('app') or {}).get('slug') == KILO_APP
-        and check_run.get('head_sha') == head
-        and check_run.get('started_at')
+        if (check_run.get('app') or {}).get('slug') == KILO_APP and check_run.get('head_sha') == head
     ]
-    # A rerun starts a new check run, so an earlier completed run must not stand for it.
-    latest = max(runs, key=lambda check_run: check_run['started_at'], default=None)
-    if latest is None or latest.get('status') != 'completed':
+    # A rerun starts a new check run, which may be queued without a start time, so any open run means a review is running.
+    if not runs or any(check_run.get('status') != 'completed' or not check_run.get('started_at') for check_run in runs):
         return None
-    return latest['started_at']
+    return max(check_run['started_at'] for check_run in runs)
 
 
 def kilo_summary(number, head):
