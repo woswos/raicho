@@ -14,7 +14,8 @@ pass referenced in the `write-plan-doc` skill.
 1. Read the target `docs/planning/active/<YYYYMMDD>-<slug>.md`. If the user did
    not name one and several exist, ask which.
 2. Verify the plan structure matches the `write-plan-doc` template: Goal,
-   Approach, Documentation impact, Open questions, Stages (ordered checklist), Notes.
+   Approach, Documentation impact, Open questions, Stages (ordered checklist),
+   Validation, Notes.
 3. Review the plan adversarially across six areas:
    - **Problem understanding**: is the goal clear? Root causes or symptoms?
      Assumptions stated and valid?

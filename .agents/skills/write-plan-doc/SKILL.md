@@ -32,6 +32,10 @@ Skip for small, obvious changes, just plan inline and implement after approval.
    `review-plan-doc` skill) and surface risks, missing stages, ordering
    problems, and whether business value is front-loaded. Fold approved fixes in.
 5. Present the plan to the user and get explicit approval before any code.
+6. Open the `design` pull request as
+   [pull requests](../../../docs/contributing/git-and-pull-requests.md#pull-requests)
+   describes, with only the dated planning documents in it. Implementation
+   starts after it merges.
 
 ## Document structure
 
@@ -62,6 +66,9 @@ Skip for small, obvious changes, just plan inline and implement after approval.
     - Testing: explicit tests or manual verification steps
     - Quality gate: linting, type checking, or build validation as applicable
     - A stopping point for review before proceeding to the next stage
+
+    ## Validation
+    The commands that check each stage, and what each one covers.
 
     ## Notes
     Links to related PRs, design docs, deep-dive docs.
