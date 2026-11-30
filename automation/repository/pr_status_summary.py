@@ -90,8 +90,15 @@ def kilo_line(comments, pushed_at):
     if not summaries:
         return 'Kilo: no summary'
     latest = max(summaries, key=lambda comment: comment['updated_at'])
-    match = re.search(r'\*\*Status:\*\*\s*([^\n]+)', latest['body'])
-    status = match[1].replace('**', '').strip() if match else 'no status line'
+    # Kilo keeps older summaries below the current one, so their status lines describe earlier commits.
+    current = latest['body'].split('Previous Review Summaries', 1)[0]
+    match = re.search(r'\*\*Status:\*\*\s*([^\n]+)', current)
+    if match:
+        status = match[1].replace('**', '').strip()
+    elif 'This review did not finish' in current:
+        status = 'review did not finish'
+    else:
+        status = 'no status line'
     if pushed_at is None:
         coverage = 'head push time unknown'
     else:

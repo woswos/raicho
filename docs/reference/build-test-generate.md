@@ -258,7 +258,9 @@ and `python3`. Every call is a read-only query.
 - **Threads.** Unresolved review threads with their path, author, link, and
   thread ID.
 - **Reviewers.** The latest CodeRabbit verdict and the commit it covers, and
-  Kilo's status line with whether it covers the latest push.
+  Kilo's status line with whether it covers the latest push. The status comes
+  from Kilo's current summary only, and reads `review did not finish` when Kilo
+  stopped without one.
 
 Two more read-only host targets in `automation/repository/pr_wait.py` wait for
 the review bots. They need the same `gh` and `python3`, poll once a minute, and

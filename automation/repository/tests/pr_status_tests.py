@@ -257,6 +257,19 @@ class SummarizeTests(unittest.TestCase):
         data['comments'][0]['updated_at'] = data['pushed_at']
         self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', '\n'.join(summarize(data)))
 
+    def test_an_unfinished_kilo_review_ignores_older_snapshots(self):
+        data = collected()
+        data['comments'][0]['body'] = (
+            '<!-- kilo-review -->\n## Code Review Summary\n\n'
+            '**This review did not finish.** Your provider rejected the request. Kilo does not retry automatically.\n\n'
+            'Previous Review Summaries (2 snapshots, latest commit c9a234b)\n\n'
+            '### Previous review (commit c9a234b)\n\n'
+            '**Status:** 1 Issue Found | **Recommendation:** Address before merge\n'
+        )
+        report = '\n'.join(summarize(data))
+        self.assertIn('Kilo: review did not finish, covers the head', report)
+        self.assertNotIn('1 Issue Found', report)
+
     def test_missing_reviewers_and_stale_kilo(self):
         data = collected()
         data['reviews'] = []
