@@ -287,6 +287,17 @@ class KiloTests(unittest.TestCase):
         self.assertEqual(timeline.sleeps, [60])
         self.assertEqual(timeline.endpoints, [f'{REPOSITORY}/issues/33/comments'])
 
+    def test_a_rerun_in_progress_waits_for_its_own_summary(self):
+        failed = comment(21, '<!-- kilo-review -->\nThis review did not finish.', PUSHED, '2026-11-30T09:20:00Z', KILO)
+        rerun = check_run('in_progress', started='2026-11-30T10:00:00Z')
+        finished = comment(21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, '2026-11-30T10:05:00Z', KILO)
+        timeline = Timeline(
+            {'comments': [failed], 'check_runs': [check_run('completed'), rerun]},
+            {'comments': [finished], 'check_runs': [check_run('completed'), check_run('completed', started=rerun['started_at'])]},
+        )
+        self.assertEqual(self.wait(timeline), 'kilo: 21')
+        self.assertEqual(timeline.sleeps, [60])
+
     def test_no_summary_after_thirty_polls_a_minute_apart(self):
         timeline = Timeline({'check_runs': [check_run('completed')]})
         self.assertEqual(self.wait(timeline), 'kilo: none')
