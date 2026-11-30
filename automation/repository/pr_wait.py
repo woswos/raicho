@@ -59,13 +59,10 @@ def coderabbit_verdict(number, since, head):
     if verdicts:
         return f'{verdicts[-1]["id"]} {verdicts[-1]["state"]}'
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
-    finished = any(
-        comment['updated_at'] > since and 'Full review finished' in (comment['body'] or '') for comment in comments
-    )
-    limited = any(
-        comment['created_at'] >= since and re.search('rate limit', comment['body'] or '', re.IGNORECASE)
-        for comment in comments
-    )
+    # A reply names no commit. One created at or after the request answers that request, and an earlier one does not.
+    replies = [comment['body'] or '' for comment in comments if comment['created_at'] >= since]
+    finished = any('Full review finished' in reply for reply in replies)
+    limited = any(re.search('rate limit', reply, re.IGNORECASE) for reply in replies)
     if not finished and not limited:
         return None
     # CodeRabbit can submit its review between the two listings, so read the reviews again.
@@ -81,20 +78,26 @@ def wait_for_coderabbit(number, since, head, polls=60, interval=60, sleep=time.s
     return f'verdict: {verdict or "none"}'
 
 
-def kilo_checked(head):
+def kilo_check_start(head):
     check_runs = gh('api', f'{REPOSITORY}/commits/{head}/check-runs?per_page=100')['check_runs']
-    return any(
-        (check_run.get('app') or {}).get('slug') == KILO_APP
+    starts = [
+        check_run['started_at']
+        for check_run in check_runs
+        if (check_run.get('app') or {}).get('slug') == KILO_APP
         and check_run.get('head_sha') == head
         and check_run.get('status') == 'completed'
-        for check_run in check_runs
-    )
+        and check_run.get('started_at')
+    ]
+    return max(starts, default=None)
 
 
 def kilo_summary(number, head):
-    if not kilo_checked(head):
+    started = kilo_check_start(head)
+    if started is None:
         return None
-    summaries = kilo_summaries(all_pages(f'{REPOSITORY}/issues/{number}/comments'))
+    # The summary is one comment that Kilo edits, so only an edit since the check on the head began covers the head.
+    comments = kilo_summaries(all_pages(f'{REPOSITORY}/issues/{number}/comments'))
+    summaries = [comment for comment in comments if comment['updated_at'] >= started]
     return str(max(summaries, key=lambda comment: comment['updated_at'])['id']) if summaries else None
 
 

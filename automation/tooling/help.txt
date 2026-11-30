@@ -77,7 +77,8 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
   make pr-wait-kilo PR=N HEAD_SHA=C
                       Poll once a minute, up to 30 times, until Kilo's check
                       on the full commit hash C is complete, then print the
-                      Kilo summary comment of pull request N, or none.
+                      Kilo summary comment of pull request N if Kilo updated
+                      it since that check began, or none.
                       Read-only. Needs gh and python3.
 
 # Deployment

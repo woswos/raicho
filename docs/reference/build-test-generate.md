@@ -262,13 +262,14 @@ print exactly one final line.
 - **CodeRabbit.**
   `make pr-wait-coderabbit PR=<number> SINCE=<UTC timestamp> HEAD_SHA=<full commit hash>`,
   with a timestamp such as `2026-11-30T10:00:00Z`, polls at most 60 times for a
-  verdict after `SINCE`. It counts only reviews of that commit. It prints
+  verdict after `SINCE`. It counts only reviews of that commit, and only
+  replies that CodeRabbit created at or after `SINCE`. It prints
   `verdict: <review id> <STATE>`, `verdict: finished without a review`,
   `verdict: rate limited`, or `verdict: none`.
 - **Kilo.** `make pr-wait-kilo PR=<number> HEAD_SHA=<full commit hash>` polls
   at most 30 times until Kilo's check run on that commit is complete, then
-  reads the most recently updated Kilo summary. It prints `kilo: <comment id>`
-  or `kilo: none`.
+  reads the Kilo summary if it was updated since that check began. It prints
+  `kilo: <comment id>` or `kilo: none`.
 
 ## Application tooling
 

@@ -267,8 +267,9 @@ It polls once a minute, at most 60 times, and counts only reviews whose
 `commit_id` equals `HEAD_SHA`. CodeRabbit's thread replies arrive as
 `COMMENTED` reviews, so they do not end the wait. A full review with nothing
 actionable can finish as a `COMMENTED` review, and CodeRabbit then updates its
-reply to the request to say "Full review finished". Act on the last line it
-prints:
+reply to the request to say "Full review finished". A reply counts only when
+CodeRabbit created it at or after `SINCE`, because a reply names no commit.
+Act on the last line it prints:
 
 - **`verdict: <review id> <STATE>`.** The review with that id is the verdict.
   Read its body as [findings](#findings) describes.
@@ -311,11 +312,12 @@ make pr-wait-kilo PR="$PR" HEAD_SHA="$HEAD_SHA"
 The summary text does not reliably name the commit it reviewed, so the wait is
 bound to Kilo's check run on the head. It polls once a minute, at most 30
 times. Only once the check run of the `kilo-code-bot` app on `HEAD_SHA` is
-complete does it read the most recently updated summary. Act on the last line it prints:
+complete does it read the summary, and only a summary that Kilo updated since
+that check began counts. Act on the last line it prints:
 
 - **`kilo: <comment id>`.** That comment is the summary. Set `KILO` to the id.
 - **`kilo: none`.** Kilo's check on the head did not complete in time, or it
-  completed and no summary comment exists. See below.
+  completed and no summary was updated since it began. See below.
 
 Kilo often finishes while CI runs, so this wait can end at once. After
 `kilo: none`, read the `Kilo Code Review` line among the checks that

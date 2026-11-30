@@ -23,8 +23,8 @@ def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD):
     }
 
 
-def check_run(status, slug='kilo-code-bot', name='Kilo Code Review', head=HEAD):
-    return {'name': name, 'status': status, 'head_sha': head, 'app': {'slug': slug}}
+def check_run(status, slug='kilo-code-bot', name='Kilo Code Review', head=HEAD, started='2026-11-30T09:15:00Z'):
+    return {'name': name, 'status': status, 'head_sha': head, 'started_at': started, 'app': {'slug': slug}}
 
 
 def comment(identifier, body, created_at, updated_at=None, author=CODERABBIT):
@@ -178,6 +178,13 @@ class CodeRabbitTests(unittest.TestCase):
         timeline = Timeline({'comments': [comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z')]})
         self.assertEqual(self.wait(timeline), 'verdict: finished without a review')
 
+    def test_a_reply_to_an_earlier_request_does_not_end_the_wait(self):
+        earlier = [
+            comment(30, 'Full review finished.', '2026-11-30T09:59:59Z', '2026-11-30T10:06:00Z'),
+            comment(31, 'Rate limit exceeded.', '2026-11-30T09:59:59Z', '2026-11-30T10:06:00Z'),
+        ]
+        self.assertEqual(self.wait(Timeline({'comments': earlier}), polls=2, interval=5), 'verdict: none')
+
     def test_an_older_finished_reply_does_not_end_the_wait(self):
         timeline = Timeline({'comments': [comment(30, 'Full review finished.', '2026-11-29T08:00:00Z')]})
         self.assertEqual(self.wait(timeline, polls=2, interval=5), 'verdict: none')
@@ -257,6 +264,11 @@ class KiloTests(unittest.TestCase):
         self.assertEqual(self.wait(timeline), 'kilo: 21')
         self.assertEqual(timeline.calls, [('api', CHECK_RUNS)])
         self.assertEqual(timeline.sleeps, [])
+
+    def test_a_summary_older_than_the_check_on_the_head_is_not_returned(self):
+        older = comment(20, '<!-- kilo-review -->\nolder', '2026-11-29T09:00:00Z', '2026-11-30T09:14:59Z', author=KILO)
+        timeline = Timeline({'comments': [older], 'check_runs': [check_run('completed')]})
+        self.assertEqual(self.wait(timeline, polls=2, interval=5), 'kilo: none')
 
     def test_a_summary_updated_after_the_push_waits_for_the_check_on_the_head(self):
         stale = comment(21, '<!-- kilo-review -->\nReviewed at `c67d507`', PUSHED, '2026-11-30T09:20:00Z', KILO)
