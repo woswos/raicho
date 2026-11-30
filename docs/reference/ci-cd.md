@@ -169,8 +169,8 @@ unless named otherwise:
   `docs/decisions/`.
 - **Skill metadata.** Each skill in `.agents/skills/` is a directory holding
   only `SKILL.md`, whose front matter names the directory and has a description.
-- **Markdown links.** Every relative link and image resolves to a file, and
-  every `#anchor` to a heading.
+- **Markdown links.** Every relative link resolves to a file or a directory in
+  the repository, every image to a file, and every `#anchor` to a heading.
 - **Decision record headers.** Each dated record has Status, Date, and Deciders
   lines, its Date equals the filename date prefix, its Status uses the template
   vocabulary, and every record it names after `amended by` or `superseded by`

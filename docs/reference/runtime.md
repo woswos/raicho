@@ -75,10 +75,12 @@ no data or secret mounts, and no published port.
 | `raicho`      | `raicho-data`      | `/var/lib/raicho`                            |
 | `thunderbird` | `thunderbird-data` | `/config`, with profile at `/config/profile` |
 
-The runtime Compose project defaults to `raicho`. Override it with `RAICHO_PROJECT`
-or `COMPOSE_PROJECT_NAME` for each additional deployment, along with distinct host
-ports, in the order that [credential setup](../operations/connector-credentials.md#setup-and-commands)
-describes. Compose prefixes volume names with the project name. Neither service
+The runtime Compose project defaults to `raicho`. Each additional deployment
+needs its own project name and distinct host ports. The `deploy-` Make targets
+read `RAICHO_PROJECT`, then `COMPOSE_PROJECT_NAME`, as
+[credential setup](../operations/connector-credentials.md#setup-and-commands)
+describes. A direct `docker compose` command ignores `RAICHO_PROJECT` and needs
+`-p <name>` or `COMPOSE_PROJECT_NAME`. Compose prefixes volume names with the project name. Neither service
 mounts the other's data. Both run as UID/GID 10001, with read-only roots and
 temporary storage in `/tmp`. New named volumes inherit the image directory ownership. SQLite and
 Thunderbird profiles require local filesystems and exclusive instance ownership.

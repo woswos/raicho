@@ -113,7 +113,7 @@ the collapsed stage uses, moving it below the plan's last stage. Commit each pla
   prints nothing for each removed record. The new record names them on
   purpose.
 - **Repository checks.** `make lint-repo`, which also checks that every
-  relative Markdown link and image resolves to a file and every anchor to a
+  relative Markdown link and image resolves and every anchor names a
   heading, `make lint-spelling`, `make lint-markdown`, and
   `make format-check-markdown`.
 - **Size.** Rerun Step 1 and report the words before and after.

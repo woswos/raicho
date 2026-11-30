@@ -214,8 +214,10 @@ round when Step 6 set it. Each round reviews the current head with two reviewers
 CodeRabbit reviews on its own when a pull request is marked ready and on each
 push, and the skill can request a full review. Kilo reviews every push on its
 own. Run both waits below in the background at the same time. A round ends
-when both have reported on the current head. From the second round on, run the [design check](#design-check)
-before the CodeRabbit request.
+when both have reported on the current head. Whenever the head has changed
+since the last [design check](#design-check), run it on the new head before
+the CodeRabbit request and before taking a standing verdict, unless the skip
+rule applies.
 
 ### CodeRabbit
 
@@ -355,6 +357,8 @@ Leave the loop when all of these hold:
 - Nothing new is actionable.
 - The latest run of each workflow on the current head passed, read after both
   reviewer waits because a description edit starts a new guard run.
+- The design verdict in Validation names the current head, or the skip rule
+  kept an earlier one, or the description has no `Design:` line.
 - Kilo's status for the current head reads `No Issues Found`, or each issue it
   lists was declined, or was deferred after CodeRabbit's approval because it is
   not a failing check or a correctness or security defect.

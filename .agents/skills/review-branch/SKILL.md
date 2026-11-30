@@ -89,11 +89,12 @@ only, do not edit". Ask for one line per finding:
 `path:line: <blocker|major|minor|nit>: <problem>. <fix>.` Give every reviewer
 the severity scale:
 
-- `blocker`: wrong output, crash, security hole, or data loss on a path that
-  ordinary use reaches.
+- `blocker`: a crash, a security hole, data loss, or materially wrong output
+  on a path that ordinary use reaches.
 - `major`: the same harm only on an edge case or under a race, or a leak, a
   performance cliff, or a missing guard.
-- `minor`: convention violation, dead code, needless complexity.
+- `minor`: convention violation, dead code, needless complexity, or wrong
+  output with low impact, such as formatting.
 - `nit`: style, naming, micro-performance.
 
 ## Conventions reviewer
