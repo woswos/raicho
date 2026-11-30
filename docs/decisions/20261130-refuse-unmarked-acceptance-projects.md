@@ -36,9 +36,10 @@
 - **Deployments.** The marker stays after a failed teardown until a rerun or
   `make clean` removes the project. The deployment targets take their project
   from `RAICHO_PROJECT`, then from `COMPOSE_PROJECT_NAME`, which the runtime
-  runner also reads. `make deploy-up`, `make deploy-admin`, and the
-  `deploy-connector-` and `deploy-login-` targets start services, so they
-  refuse a project that carries the marker. The refusal names the marker volume
+  runner also reads. `make deploy-up`, `make deploy-admin`,
+  `make deploy-restart`, and the `deploy-connector-` and `deploy-login-`
+  targets start services, so they refuse a project that carries the marker
+  before they build anything. The refusal names the marker volume
   and does not suggest `make clean`, which would remove the deployment. A
   failed listing also refuses the start.
 

@@ -33,7 +33,8 @@ make deploy-up
 `deploy-up` builds the runtime images, then runs `docker compose up -d --wait`.
 It refuses a project that carries the `raicho.acceptance` marker of an
 interrupted acceptance run, because `make clean` removes such a project. The
-`deploy-admin`, `deploy-connector-`, and `deploy-login-` targets refuse it too.
+`deploy-admin`, `deploy-restart`, `deploy-connector-`, and `deploy-login-`
+targets refuse it too.
 Open <http://localhost:8080>, the default `RAICHO_PUBLIC_ORIGIN`. Expect a ready
 application and an unconfigured Thunderbird connector. No viewer is needed to
 start Thunderbird. Set the browser password with the
