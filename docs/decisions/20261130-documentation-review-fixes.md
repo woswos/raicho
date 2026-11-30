@@ -44,7 +44,8 @@ This record amends `20261130-adopt-shared-workflow`,
   `make lint-repo` and checks the header rules of the
   [decision guide](README.md#conventions).
 - **Immutability.** Accepted records change only in status and links.
-  Compaction removes whole replaced records and never edits a surviving one. A
+  Compaction removes whole replaced records, and a surviving record still
+  changes only in status and links. A
   consolidated record is dated by its consolidation and names the files it
   replaced. The maintainer granted a one-time exception to correct the Deciders
   line of four records to the decider's name.

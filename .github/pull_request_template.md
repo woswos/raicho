@@ -20,7 +20,7 @@ Design: docs/planning/active/YYYYMMDD-slug.md
 
 ## Checklist
 
-- [ ] The design is already merged, or the Decision line names an existing or new decision record.
+- [ ] The design is already merged, or the Decision line names an existing or new decision record, or the change is Markdown-only or carries `skip-design-check` with its reason.
 - [ ] Tests or the plan's explicit asset/documentation checks cover the change.
 - [ ] Any design deviation is recorded in the planning document.
 - [ ] Architecture documentation reflects any changed subsystem connections.

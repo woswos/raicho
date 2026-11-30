@@ -1,6 +1,6 @@
 ---
 name: write-plan-doc
-description: Write a staged planning document for a change that needs a design pull request, before implementation. Produces docs/planning/active/YYYYMMDD-slug.md with a goal, approach, open questions, and an ordered checklist of stages. Trigger when the user wants to plan an epic, write a planning/design doc, or scope multi-session work before coding.
+description: Write a staged planning document for a change that needs a design pull request, before implementation. Produces docs/planning/active/YYYYMMDD-slug.md with a goal, approach, open questions, and an ordered checklist of stages. Trigger when the user asks to plan a change that meets the design-first threshold in docs/contributing/workflow.md.
 ---
 
 # write-plan-doc

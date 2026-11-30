@@ -15,7 +15,8 @@ defines why these are the durable project record.
 - Accepted records are immutable. Only their status and links change. The
   Deciders line may be corrected only with the maintainer's explicit exception.
   [Compaction](../contributing/review-and-maintenance.md#compaction) removes
-  whole replaced records and never edits a surviving one.
+  whole replaced records, and a surviving record changes only in its status
+  and links, such as a link that pointed at a removed record.
 - To change a decision, write a new ADR and mark the old one
   ``superseded by `YYYYMMDD-slug` ``. When the new ADR replaces only part of the
   old one, mark the old one ``accepted, amended by `YYYYMMDD-slug` `` instead.
