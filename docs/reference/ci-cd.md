@@ -203,7 +203,10 @@ comparison uses `base...head`, disables rename detection to inspect both sides
 of moves, and includes deletions. Missing or invalid context fails closed.
 
 The description must contain exactly one standalone `Design:` or `Decision:`
-line when a reference is required. Fenced examples and HTML comments are ignored.
+line when a reference is required. The guard reads the description with
+markdown-it-py and counts only lines of top-level paragraphs, after it removes
+inline HTML comments. Lines in code blocks, HTML comments, list items, and
+block quotes do not count.
 
 - `Design: docs/planning/active/YYYYMMDD-slug.md` must name a regular Markdown
   file already present at the base commit. A `done/` path is also valid when that
@@ -312,10 +315,10 @@ The workflow skips a push whose head commit message starts with
 confirmation text is `MAJOR`, supplied as data through an environment variable.
 The job accepts only dispatches targeting `main` and explicitly checks out `main`.
 
-Both workflows install the hashed markdown-it-py wheels from
-`automation/tooling/requirements.txt` before the cut, because
-`automation/release/sections.py` parses the written changelog entries to merge
-them with the collected ones.
+All three release workflows install the hashed markdown-it-py wheels from
+`automation/tooling/requirements.txt` before they run the release code,
+because that code reads the changelog and pull request descriptions through
+the parser.
 
 [release.yml](../../.github/workflows/release.yml) runs on `v*` tags and
 publishes that version's changelog section as GitHub release notes. It does

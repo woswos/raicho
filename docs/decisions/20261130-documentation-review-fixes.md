@@ -68,14 +68,15 @@ This record amends `20261130-adopt-shared-workflow`,
 - **Automation first.** A step or check that code can do belongs in a guard, a
   Make target, or a script, and tools read Markdown with a parser instead of
   patterns, as the [coding principles](../coding/coding-principles.md#automation)
-  state.
+  state. The release code, the pull request reference reader, and the `AGENTS.md`
+  reference guard read Markdown through markdown-it-py.
 - **Documentation reviewer.** `review-branch` gains a documentation dimension.
 - **Skill examples.** The `add-*` skill `examples` rule is removed, because no
   such skill exists.
 - **Release notes.** The release cut merges entries of the same kind from both
   sources under one heading. An entry belongs in exactly one of the two places.
-  The merge parses the written entries with markdown-it-py, which the two
-  workflows that cut a release install from the hashed tooling lock. A kind
+  The merge parses the written entries with markdown-it-py, which all three
+  release workflows install from the hashed tooling lock. A kind
   section of the written body may hold only bullets, and anything else stops
   the cut, because joining free text with bullets can change its meaning.
 - **Repository settings.** The labels `skip-design-check`, `skip-test`, and

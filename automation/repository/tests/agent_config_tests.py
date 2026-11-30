@@ -51,6 +51,18 @@ class AgentConfigTests(GuardTestCase):
         failures = check_agent_config(repo.root)
         self.assertIn('instruction reference escapes repository: ../outside.md', failures)
 
+    def test_code_blocks_hold_no_imports_or_citations(self):
+        repo = self.instructions()
+        with (repo.root / 'AGENTS.md').open('a') as handle:
+            handle.write('\n```markdown\n@docs/missing-import.md\n- `docs/missing-citation.md`\n```\n')
+            handle.write('\n    @docs/indented-import.md\n\n- @docs/listed-import.md\n')
+        self.assertEqual(check_agent_config(repo.root), [])
+
+    def test_import_inside_an_imported_paragraph_is_followed(self):
+        repo = self.instructions()
+        repo.write('docs/reference/architecture.md', 'Also read:\n@extra.md\n')
+        self.assertIn('missing instruction file: docs/reference/extra.md', check_agent_config(repo.root))
+
     def test_malformed_skill_fails(self):
         repo = self.repo()
         repo.write('.agents/skills/example/SKILL.md', 'hello\n')

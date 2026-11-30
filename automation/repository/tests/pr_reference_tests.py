@@ -1,3 +1,4 @@
+from automation.repository.pr_context import description_references
 from automation.testing.guard_fixtures import GuardTestCase
 
 DESIGN = 'docs/planning/active/20261018-test-design.md'
@@ -60,6 +61,23 @@ class PullRequestReferenceTests(GuardTestCase):
         )
         result = self.check_reference(repo, environment, description)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_only_top_level_paragraph_lines_are_references(self):
+        ignored = {
+            'fence': f'```markdown\nDesign: {DESIGN}\n```',
+            'indented code': f'Intro.\n\n    Design: {DESIGN}',
+            'comment block': f'<!--\nDesign: {DESIGN}\n-->',
+            'inline comment': f'See the notes <!--\nDesign: {DESIGN}\n--> here.',
+            'list item': f'- Item.\n  Design: {DESIGN}',
+            'block quote': f'> Quote.\n>\n> Design: {DESIGN}',
+        }
+        for name, description in ignored.items():
+            with self.subTest(name):
+                self.assertEqual(description_references(description), [])
+        self.assertEqual(
+            description_references(f'Intro.\nDesign: {DESIGN} <!-- the plan -->\nDecision:   {DECISION}'),
+            [('Design', DESIGN), ('Decision', DECISION)],
+        )
 
     def test_multiple_standalone_references_are_rejected(self):
         repo, environment = self.pull_request({**CODE_CHANGE, DECISION: '# Decision\n'}, {DESIGN: '# Design\n'})
