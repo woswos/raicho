@@ -16,30 +16,46 @@ from automation.paths import REPOSITORY_ROOT
 SKILL_NAME = r'[a-z0-9]+(?:-[a-z0-9]+)*'
 
 
-def frontmatter_value(node):
+STRING_TAG = 'tag:yaml.org,2002:str'
+# A YAML 1.2 loader reads these plain values as numbers, booleans, or null, while PyYAML's 1.1 resolver may not.
+CORE_SCHEMA_VALUE = re.compile(
+    r'[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?|0o[0-7]+|0x[0-9a-fA-F]+'
+    r'|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN)|null|Null|NULL|~|true|True|TRUE|false|False|FALSE'
+)
+
+
+def frontmatter_value(key, value, lines):
     # Agent loaders read these fields with simpler parsers, so only single-line plain or quoted strings pass.
-    if not isinstance(node, yaml.ScalarNode) or node.style not in (None, "'", '"'):
-        raise ValueError('use a plain or quoted single-line scalar')
-    if node.start_mark.line != node.end_mark.line:
-        raise ValueError('use a single-line scalar')
-    if node.tag != 'tag:yaml.org,2002:str':
-        raise ValueError('expected a string scalar')
-    return node.value
+    if not isinstance(value, yaml.ScalarEvent) or value.anchor or value.tag or value.style not in (None, "'", '"'):
+        raise ValueError('use a plain or quoted single-line scalar without anchors or tags')
+    if not key.start_mark.line == value.start_mark.line == value.end_mark.line:
+        raise ValueError('put the value on one line with its key')
+    if lines[value.end_mark.line][value.end_mark.column :].strip():
+        raise ValueError('remove the comment after the value')
+    if value.style is None:
+        resolved = yaml.resolver.Resolver().resolve(yaml.ScalarNode, value.value, (True, False))
+        if resolved != STRING_TAG or CORE_SCHEMA_VALUE.fullmatch(value.value):
+            raise ValueError('expected a string scalar')
+    return value.value
 
 
 def read_frontmatter(text):
     try:
-        root = yaml.compose(text)
+        events = list(yaml.parse(text, Loader=yaml.SafeLoader))
     except yaml.YAMLError as error:
         raise ValueError(f'invalid YAML frontmatter: {error}') from None
-    if not isinstance(root, yaml.MappingNode) or root.flow_style:
+    body = events[3:-3]
+    if len(events) < 6 or not isinstance(events[2], yaml.MappingStartEvent) or events[2].flow_style:
         raise ValueError('frontmatter must be a block mapping')
+    lines = text.split('\n')
     metadata = {}
-    for key, value in root.value:
-        name = key.value if isinstance(key, yaml.ScalarNode) else None
-        if name not in ('name', 'description') or name in metadata:
+    for key, value in zip(body[::2], body[1::2], strict=False):
+        name = key.value if isinstance(key, yaml.ScalarEvent) and key.style is None and not key.anchor else None
+        if name not in ('name', 'description') or name in metadata or key.tag:
             raise ValueError('unsupported or duplicate frontmatter field')
-        metadata[name] = frontmatter_value(value)
+        metadata[name] = frontmatter_value(key, value, lines)
+    if len(body) % 2:
+        raise ValueError('frontmatter must be a block mapping')
     return metadata
 
 

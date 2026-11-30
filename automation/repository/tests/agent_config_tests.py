@@ -100,7 +100,7 @@ class AgentConfigTests(GuardTestCase):
         accepted = (
             'name: example\ndescription: Review things.\n',
             'name: \'example\'\ndescription: "Review: things."\n',
-            'name: example\n\ndescription: Review things. # reviewers read this\n',
+            '# reviewers read this\nname: example\n\ndescription: Review things.\n',
         )
         for frontmatter in accepted:
             with self.subTest(frontmatter=frontmatter):
@@ -117,6 +117,16 @@ class AgentConfigTests(GuardTestCase):
             '{name: example, description: Review things.}\n',
             'name: other\ndescription: Review things.\n',
             'name: example\ndescription: ""\n',
+            'name: example\ndescription: Review things. # note\n',
+            'name: &skill example\ndescription: Review things.\n',
+            'name: &skill example\ndescription: *skill\n',
+            'name: example\ndescription: !!str yes\n',
+            'name: example\ndescription:\n  Review things.\n',
+            '"name": example\ndescription: Review things.\n',
+            'name: example\ndescription: 1e3\n',
+            'name: example\ndescription: 0o17\n',
+            'name: example\ndescription: -.5\n',
+            'name: example\ndescription: ' + '[' * 5000 + ']' * 5000 + '\n',
         )
         for frontmatter in rejected:
             with self.subTest(frontmatter=frontmatter):

@@ -234,6 +234,7 @@ Bookworm support packages from the `20261018T000000Z` snapshot.
 | diff-cover                          | 10.6.0           |
 | websockify (test fixtures)          | 0.13.0           |
 | markdown-it-py (guards and release) | 4.3.0            |
+| PyYAML (skill guard)                | 6.0.3            |
 | mdurl (guards and release)          | 0.1.2            |
 
 Python tooling dependencies and their wheel hashes are locked in
