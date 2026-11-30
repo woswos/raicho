@@ -48,7 +48,7 @@ def read_frontmatter(text):
     body = events[3:-3]
     if len(events) < 6 or len(body) % 2 or not isinstance(events[2], yaml.MappingStartEvent):
         raise ValueError('frontmatter must be a block mapping')
-    if events[2].flow_style or events[2].tag or events[2].anchor or events[1].explicit:
+    if events[2].flow_style or events[2].tag or events[2].anchor or events[1].explicit or events[-2].explicit:
         raise ValueError('frontmatter must be a plain block mapping')
     lines = text.split('\n')
     metadata = {}
@@ -56,6 +56,8 @@ def read_frontmatter(text):
         name = key.value if isinstance(key, yaml.ScalarEvent) and key.style is None and not key.anchor else None
         if name not in ('name', 'description') or name in metadata or key.tag:
             raise ValueError('unsupported or duplicate frontmatter field')
+        if lines[key.end_mark.line][key.end_mark.column : key.end_mark.column + 1] != ':':
+            raise ValueError('put the colon right after the field name')
         metadata[name] = frontmatter_value(key, value, lines)
     return metadata
 

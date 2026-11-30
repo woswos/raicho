@@ -129,6 +129,8 @@ class AgentConfigTests(GuardTestCase):
             'name: example\ndescription: ' + '[' * 5000 + ']' * 5000 + '\n',
             '!skill\nname: example\ndescription: Review things.\n',
             '&root\nname: example\ndescription: Review things.\n',
+            'name: example\ndescription: Review things.\n...\n',
+            'name : example\ndescription: Review things.\n',
         )
         for frontmatter in rejected:
             with self.subTest(frontmatter=frontmatter):
