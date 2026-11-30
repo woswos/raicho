@@ -114,7 +114,7 @@ def date_changelog(original, version, today, section):
     lines = source_lines(original)
     if lines[-1] == '':
         lines.pop()
-    following = next((line for line, body, title in headings if line > start and title.startswith('[')), len(lines))
+    following = next((line for line, body, title in headings if line > start), len(lines))
     preamble = '\n'.join(lines[:start]).rstrip('\n')
     body = section.strip('\n')
     heading = f'## [Unreleased]\n\n## [{version}] - {today}'

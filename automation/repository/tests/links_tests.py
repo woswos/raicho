@@ -32,6 +32,14 @@ class LinkTests(GuardTestCase):
             ['docs/source.md: missing anchor target.md#absent'],
         )
 
+    def test_heading_slug_keeps_combining_marks(self):
+        files = {'docs/target.md': '# Target\n\n## Cafe\u0301 & bar_1\n'}
+        self.assertEqual(self.links('[Accent](target.md#cafe%CC%81--bar_1)\n', files), [])
+        self.assertEqual(
+            self.links('[Plain](target.md#cafe--bar_1)\n', files),
+            ['docs/source.md: missing anchor target.md#cafe--bar_1'],
+        )
+
     def test_repeated_heading_slugs_are_numbered(self):
         files = {'docs/target.md': '# Target\n\n## Setup\n\n## Setup\n'}
         self.assertEqual(self.links('[Second](target.md#setup-1)\n', files), [])

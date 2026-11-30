@@ -5,9 +5,9 @@ change wording, so every relative destination must resolve to a file inside the
 repository and every anchor to a heading of its target.
 """
 
-import re
 import subprocess
 import sys
+import unicodedata
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -34,7 +34,13 @@ def heading_text(token):
 
 
 def slug(heading):
-    return re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
+    # GitHub drops punctuation and symbols and keeps letters, digits, and the marks that combine with them.
+    kept = (
+        character
+        for character in heading.strip().lower()
+        if character in '-_ ' or unicodedata.category(character)[0] in 'LMN'
+    )
+    return ''.join(kept).replace(' ', '-')
 
 
 def anchors(tokens):

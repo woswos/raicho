@@ -182,6 +182,14 @@ Free text is not an entry.
             },
         )
 
+    def test_dated_changelog_keeps_a_section_that_follows_unreleased(self):
+        original = '# Changelog\n\n## [Unreleased]\n\n- Old bullet.\n\nNotes\n-----\n\nKept.\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n'
+        self.assertEqual(
+            date_changelog(original, '0.1.1', '2026-12-01', '### Fixed\n\n- New.'),
+            '# Changelog\n\n## [Unreleased]\n\n## [0.1.1] - 2026-12-01\n\n### Fixed\n\n- New.\n\n'
+            'Notes\n-----\n\nKept.\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n',
+        )
+
     def test_section_body_starts_after_a_two_line_heading(self):
         text = '[Unreleased]\n------------\n\n[0.1.0] - 2026-01-01\n--------------------\n\n- Old.\n'
         self.assertEqual(unreleased_body(text), '')
