@@ -127,7 +127,9 @@ Generated contract outputs remain under formatting and generation-drift checks.
 ESLint ignores the generated validators, `*validator_generated.js`, entirely.
 Hand-written contract files retain normal checks.
 Regenerate these files instead of editing them. Rust wire types omit `Debug` to
-avoid accidental credential formatting. See the [contract reference](../reference/connector-contract.md).
+avoid accidental credential formatting. The generator also gives typify's
+single-letter parameters full names, and it fails on a single-letter name it has
+no replacement for. See the [contract reference](../reference/connector-contract.md).
 
 `format-check` never rewrites sources. `format` is an explicit writable command
 using the caller's UID/GID. CI runs checks without automatic fixes. SQL format

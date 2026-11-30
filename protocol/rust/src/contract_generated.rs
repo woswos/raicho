@@ -47,13 +47,15 @@ impl ::std::convert::TryFrom<::std::string::String> for AccountName {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AccountName {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`AccountsResult`
@@ -70,9 +72,9 @@ pub enum AccountsResultKind {
     Accounts,
 }
 impl ::std::fmt::Display for AccountsResultKind {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Accounts => f.write_str("accounts"),
+            Self::Accounts => formatter.write_str("accounts"),
         }
     }
 }
@@ -156,13 +158,15 @@ impl ::std::convert::TryFrom<::std::string::String> for AuthenticateBackendKind 
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AuthenticateBackendKind {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`AuthenticateBackendVersion`
@@ -210,13 +214,15 @@ impl ::std::convert::TryFrom<::std::string::String> for AuthenticateBackendVersi
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AuthenticateBackendVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`AuthenticateConnectorVersion`
@@ -264,13 +270,15 @@ impl ::std::convert::TryFrom<::std::string::String> for AuthenticateConnectorVer
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AuthenticateConnectorVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`AuthenticateProtocolVersion`
@@ -299,12 +307,12 @@ impl ::std::convert::TryFrom<i64> for AuthenticateProtocolVersion {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AuthenticateProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         Self::try_from(<i64>::deserialize(deserializer)?)
-            .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error| <Deserializer::Error as ::serde::de::Error>::custom(error.to_string()))
     }
 }
 ///`AuthenticateType`
@@ -314,9 +322,9 @@ pub enum AuthenticateType {
     Authenticate,
 }
 impl ::std::fmt::Display for AuthenticateType {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Authenticate => f.write_str("authenticate"),
+            Self::Authenticate => formatter.write_str("authenticate"),
         }
     }
 }
@@ -378,12 +386,12 @@ impl ::std::convert::TryFrom<i64> for CancelProtocolVersion {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for CancelProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         Self::try_from(<i64>::deserialize(deserializer)?)
-            .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error| <Deserializer::Error as ::serde::de::Error>::custom(error.to_string()))
     }
 }
 ///`CancelType`
@@ -393,9 +401,9 @@ pub enum CancelType {
     Cancel,
 }
 impl ::std::fmt::Display for CancelType {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Cancel => f.write_str("cancel"),
+            Self::Cancel => formatter.write_str("cancel"),
         }
     }
 }
@@ -475,12 +483,12 @@ impl ::std::convert::TryFrom<i64> for ChallengeProtocolVersion {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for ChallengeProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         Self::try_from(<i64>::deserialize(deserializer)?)
-            .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error| <Deserializer::Error as ::serde::de::Error>::custom(error.to_string()))
     }
 }
 ///`ChallengeType`
@@ -490,9 +498,9 @@ pub enum ChallengeType {
     Challenge,
 }
 impl ::std::fmt::Display for ChallengeType {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Challenge => f.write_str("challenge"),
+            Self::Challenge => formatter.write_str("challenge"),
         }
     }
 }
@@ -531,9 +539,9 @@ pub enum CloseListName {
     CloseList,
 }
 impl ::std::fmt::Display for CloseListName {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::CloseList => f.write_str("close_list"),
+            Self::CloseList => formatter.write_str("close_list"),
         }
     }
 }
@@ -571,9 +579,9 @@ pub enum ClosedResultKind {
     Closed,
 }
 impl ::std::fmt::Display for ClosedResultKind {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Closed => f.write_str("closed"),
+            Self::Closed => formatter.write_str("closed"),
         }
     }
 }
@@ -671,9 +679,9 @@ pub enum ContinueListName {
     ContinueList,
 }
 impl ::std::fmt::Display for ContinueListName {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::ContinueList => f.write_str("continue_list"),
+            Self::ContinueList => formatter.write_str("continue_list"),
         }
     }
 }
@@ -712,9 +720,9 @@ pub enum FailedResultKind {
     Error,
 }
 impl ::std::fmt::Display for FailedResultKind {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Error => f.write_str("error"),
+            Self::Error => formatter.write_str("error"),
         }
     }
 }
@@ -784,13 +792,15 @@ impl ::std::convert::TryFrom<::std::string::String> for Generation {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for Generation {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`Handle`
@@ -838,13 +848,15 @@ impl ::std::convert::TryFrom<::std::string::String> for Handle {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for Handle {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`Identity`
@@ -895,13 +907,15 @@ impl ::std::convert::TryFrom<::std::string::String> for IdentityEmail {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for IdentityEmail {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`IdentityName`
@@ -941,13 +955,15 @@ impl ::std::convert::TryFrom<::std::string::String> for IdentityName {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for IdentityName {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`ListAccounts`
@@ -963,9 +979,9 @@ pub enum ListAccountsName {
     ListAccounts,
 }
 impl ::std::fmt::Display for ListAccountsName {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::ListAccounts => f.write_str("list_accounts"),
+            Self::ListAccounts => formatter.write_str("list_accounts"),
         }
     }
 }
@@ -1004,9 +1020,9 @@ pub enum ListMailboxesName {
     ListMailboxes,
 }
 impl ::std::fmt::Display for ListMailboxesName {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::ListMailboxes => f.write_str("list_mailboxes"),
+            Self::ListMailboxes => formatter.write_str("list_mailboxes"),
         }
     }
 }
@@ -1045,9 +1061,9 @@ pub enum ListMessagesName {
     ListMessages,
 }
 impl ::std::fmt::Display for ListMessagesName {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::ListMessages => f.write_str("list_messages"),
+            Self::ListMessages => formatter.write_str("list_messages"),
         }
     }
 }
@@ -1091,15 +1107,15 @@ pub enum MailError {
     Failed,
 }
 impl ::std::fmt::Display for MailError {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::InvalidRequest => f.write_str("invalid_request"),
-            Self::StaleHandle => f.write_str("stale_handle"),
-            Self::StaleCursor => f.write_str("stale_cursor"),
-            Self::Unsupported => f.write_str("unsupported"),
-            Self::Busy => f.write_str("busy"),
-            Self::TooLarge => f.write_str("too_large"),
-            Self::Failed => f.write_str("failed"),
+            Self::InvalidRequest => formatter.write_str("invalid_request"),
+            Self::StaleHandle => formatter.write_str("stale_handle"),
+            Self::StaleCursor => formatter.write_str("stale_cursor"),
+            Self::Unsupported => formatter.write_str("unsupported"),
+            Self::Busy => formatter.write_str("busy"),
+            Self::TooLarge => formatter.write_str("too_large"),
+            Self::Failed => formatter.write_str("failed"),
         }
     }
 }
@@ -1181,13 +1197,15 @@ impl ::std::convert::TryFrom<::std::string::String> for MailboxName {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MailboxName {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`MailboxRole`
@@ -1211,16 +1229,16 @@ pub enum MailboxRole {
     Outbox,
 }
 impl ::std::fmt::Display for MailboxRole {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Inbox => f.write_str("inbox"),
-            Self::Drafts => f.write_str("drafts"),
-            Self::Sent => f.write_str("sent"),
-            Self::Trash => f.write_str("trash"),
-            Self::Archive => f.write_str("archive"),
-            Self::Junk => f.write_str("junk"),
-            Self::Templates => f.write_str("templates"),
-            Self::Outbox => f.write_str("outbox"),
+            Self::Inbox => formatter.write_str("inbox"),
+            Self::Drafts => formatter.write_str("drafts"),
+            Self::Sent => formatter.write_str("sent"),
+            Self::Trash => formatter.write_str("trash"),
+            Self::Archive => formatter.write_str("archive"),
+            Self::Junk => formatter.write_str("junk"),
+            Self::Templates => formatter.write_str("templates"),
+            Self::Outbox => formatter.write_str("outbox"),
         }
     }
 }
@@ -1268,9 +1286,9 @@ pub enum MailboxesResultKind {
     Mailboxes,
 }
 impl ::std::fmt::Display for MailboxesResultKind {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Mailboxes => f.write_str("mailboxes"),
+            Self::Mailboxes => formatter.write_str("mailboxes"),
         }
     }
 }
@@ -1344,13 +1362,15 @@ impl ::std::convert::TryFrom<::std::string::String> for MessageSummaryAuthor {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageSummaryAuthor {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`MessageSummaryDate`
@@ -1399,13 +1419,15 @@ impl ::std::convert::TryFrom<::std::string::String> for MessageSummaryDate {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageSummaryDate {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`MessageSummaryRecipients`
@@ -1445,13 +1467,15 @@ impl ::std::convert::TryFrom<::std::string::String> for MessageSummaryRecipients
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageSummaryRecipients {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`MessageSummarySubject`
@@ -1491,13 +1515,15 @@ impl ::std::convert::TryFrom<::std::string::String> for MessageSummarySubject {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageSummarySubject {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`MessagesResult`
@@ -1516,9 +1542,9 @@ pub enum MessagesResultKind {
     Messages,
 }
 impl ::std::fmt::Display for MessagesResultKind {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Messages => f.write_str("messages"),
+            Self::Messages => formatter.write_str("messages"),
         }
     }
 }
@@ -1588,13 +1614,15 @@ impl ::std::convert::TryFrom<::std::string::String> for Nonce {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for Nonce {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`Operation`
@@ -1704,12 +1732,12 @@ impl ::std::convert::TryFrom<i64> for PingProtocolVersion {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for PingProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         Self::try_from(<i64>::deserialize(deserializer)?)
-            .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error| <Deserializer::Error as ::serde::de::Error>::custom(error.to_string()))
     }
 }
 ///`PingType`
@@ -1719,9 +1747,9 @@ pub enum PingType {
     Ping,
 }
 impl ::std::fmt::Display for PingType {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Ping => f.write_str("ping"),
+            Self::Ping => formatter.write_str("ping"),
         }
     }
 }
@@ -1783,12 +1811,12 @@ impl ::std::convert::TryFrom<i64> for PongProtocolVersion {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for PongProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         Self::try_from(<i64>::deserialize(deserializer)?)
-            .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error| <Deserializer::Error as ::serde::de::Error>::custom(error.to_string()))
     }
 }
 ///`PongType`
@@ -1798,9 +1826,9 @@ pub enum PongType {
     Pong,
 }
 impl ::std::fmt::Display for PongType {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Pong => f.write_str("pong"),
+            Self::Pong => formatter.write_str("pong"),
         }
     }
 }
@@ -1861,17 +1889,17 @@ pub enum ProtocolErrorCode {
     ServerBusy,
 }
 impl ::std::fmt::Display for ProtocolErrorCode {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::AuthenticationFailed => f.write_str("authentication_failed"),
-            Self::IncompatibleVersion => f.write_str("incompatible_version"),
-            Self::InvalidMessage => f.write_str("invalid_message"),
-            Self::MessageTooLarge => f.write_str("message_too_large"),
-            Self::UnexpectedMessage => f.write_str("unexpected_message"),
-            Self::StaleGeneration => f.write_str("stale_generation"),
-            Self::HeartbeatTimeout => f.write_str("heartbeat_timeout"),
-            Self::SessionReplaced => f.write_str("session_replaced"),
-            Self::ServerBusy => f.write_str("server_busy"),
+            Self::AuthenticationFailed => formatter.write_str("authentication_failed"),
+            Self::IncompatibleVersion => formatter.write_str("incompatible_version"),
+            Self::InvalidMessage => formatter.write_str("invalid_message"),
+            Self::MessageTooLarge => formatter.write_str("message_too_large"),
+            Self::UnexpectedMessage => formatter.write_str("unexpected_message"),
+            Self::StaleGeneration => formatter.write_str("stale_generation"),
+            Self::HeartbeatTimeout => formatter.write_str("heartbeat_timeout"),
+            Self::SessionReplaced => formatter.write_str("session_replaced"),
+            Self::ServerBusy => formatter.write_str("server_busy"),
         }
     }
 }
@@ -1930,12 +1958,12 @@ impl ::std::convert::TryFrom<i64> for ProtocolErrorProtocolVersion {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for ProtocolErrorProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         Self::try_from(<i64>::deserialize(deserializer)?)
-            .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error| <Deserializer::Error as ::serde::de::Error>::custom(error.to_string()))
     }
 }
 ///`ProtocolErrorType`
@@ -1945,9 +1973,9 @@ pub enum ProtocolErrorType {
     Error,
 }
 impl ::std::fmt::Display for ProtocolErrorType {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Error => f.write_str("error"),
+            Self::Error => formatter.write_str("error"),
         }
     }
 }
@@ -2010,12 +2038,12 @@ impl ::std::convert::TryFrom<i64> for ReplyProtocolVersion {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for ReplyProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         Self::try_from(<i64>::deserialize(deserializer)?)
-            .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error| <Deserializer::Error as ::serde::de::Error>::custom(error.to_string()))
     }
 }
 ///`ReplyType`
@@ -2025,9 +2053,9 @@ pub enum ReplyType {
     Reply,
 }
 impl ::std::fmt::Display for ReplyType {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Reply => f.write_str("reply"),
+            Self::Reply => formatter.write_str("reply"),
         }
     }
 }
@@ -2085,8 +2113,8 @@ impl ::std::convert::From<::std::num::NonZeroU64> for RequestId {
     }
 }
 impl ::std::fmt::Display for RequestId {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
-        self.0.fmt(f)
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        self.0.fmt(formatter)
     }
 }
 impl ::std::str::FromStr for RequestId {
@@ -2133,12 +2161,12 @@ impl ::std::convert::TryFrom<i64> for RequestProtocolVersion {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for RequestProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         Self::try_from(<i64>::deserialize(deserializer)?)
-            .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error| <Deserializer::Error as ::serde::de::Error>::custom(error.to_string()))
     }
 }
 ///`RequestType`
@@ -2148,9 +2176,9 @@ pub enum RequestType {
     Request,
 }
 impl ::std::fmt::Display for RequestType {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Request => f.write_str("request"),
+            Self::Request => formatter.write_str("request"),
         }
     }
 }
@@ -2220,13 +2248,15 @@ impl ::std::convert::TryFrom<::std::string::String> for Signature {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for Signature {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         ::std::string::String::deserialize(deserializer)?
             .parse()
-            .map_err(|e: self::error::ConversionError| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
     }
 }
 ///`Welcome`
@@ -2266,12 +2296,12 @@ impl ::std::convert::TryFrom<i64> for WelcomeProtocolVersion {
     }
 }
 impl<'de> ::serde::Deserialize<'de> for WelcomeProtocolVersion {
-    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
     where
-        D: ::serde::Deserializer<'de>,
+        Deserializer: ::serde::Deserializer<'de>,
     {
         Self::try_from(<i64>::deserialize(deserializer)?)
-            .map_err(|e| <D::Error as ::serde::de::Error>::custom(e.to_string()))
+            .map_err(|error| <Deserializer::Error as ::serde::de::Error>::custom(error.to_string()))
     }
 }
 ///`WelcomeType`
@@ -2281,9 +2311,9 @@ pub enum WelcomeType {
     Welcome,
 }
 impl ::std::fmt::Display for WelcomeType {
-    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
-            Self::Welcome => f.write_str("welcome"),
+            Self::Welcome => formatter.write_str("welcome"),
         }
     }
 }
@@ -2314,13 +2344,13 @@ pub mod error {
     pub struct ConversionError(::std::borrow::Cow<'static, str>);
     impl ::std::error::Error for ConversionError {}
     impl ::std::fmt::Display for ConversionError {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
-            ::std::fmt::Display::fmt(&self.0, f)
+        fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
+            ::std::fmt::Display::fmt(&self.0, formatter)
         }
     }
     impl ::std::fmt::Debug for ConversionError {
-        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
-            ::std::fmt::Debug::fmt(&self.0, f)
+        fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
+            ::std::fmt::Debug::fmt(&self.0, formatter)
         }
     }
     impl From<&'static str> for ConversionError {
