@@ -421,6 +421,7 @@ Leave the loop when all of these hold:
 
 - CodeRabbit's verdict on the current head is `APPROVED`.
 - No thread is unresolved.
+- No parked question waits for the user.
 - Nothing new is actionable.
 - The latest run of each workflow on the current head passed, read after both
   reviewer waits because a description edit starts a new guard run.
