@@ -26,6 +26,9 @@ stray blank lines, and unaligned tables. The description guard and the
   heading rule. The README may use the HTML elements of its logo block.
 - Font provenance under `assets/brand/fonts/` stays verbatim, outside both
   tools, as `.prettierignore` already keeps it.
+- Repository tools that read Markdown, the description guard and the
+  `compact-docs` link checker, parse it with markdown-it-py instead of by hand.
+  The guard job installs it from the hashed tooling lock.
 
 This amends the Markdown boundary of the
 [code-quality decision](20261018-containerized-code-quality.md).

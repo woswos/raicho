@@ -42,7 +42,7 @@ every record:
 set -o pipefail
 timeout 60 gh api --paginate --slurp 'repos/{owner}/{repo}/pulls?state=open&per_page=100' | jq -r '
     .[][] | .number as $number | (.body // "") | split("\n")[]
-    | select(test("^ {0,3}(Design|Decision):")) | "\($number) \(.)"'
+    | select(test("(Design|Decision):")) | "\($number) \(.)"'
 ```
 
 ## Step 2: propose
@@ -100,60 +100,63 @@ that inbound anchors use. Commit each plan on its own:
 - **No dangling names.** `git grep -n -F "<removed filename>" -- ':!<new record>'`
   prints nothing for each removed record. The new record names them on
   purpose.
-- **Links and anchors.** Every relative Markdown link, inline or a reference
-  definition, resolves to a file, and every anchor to a heading:
+- **Links and anchors.** Every relative Markdown link and image resolves to a
+  file, and every anchor to a heading. The check parses each file with
+  markdown-it-py in the tooling image, so code, titles, angle brackets, and
+  reference definitions follow CommonMark. Run it from the repository root
+  after any `make` container target has built the image:
 
   ```bash
-  python3 -I - <<'EOF'
-  import re, subprocess
+  SCRIPT=$(cat <<'EOF'
+  import re, sys
   from pathlib import Path
+  from urllib.parse import unquote
+  from markdown_it import MarkdownIt
+  parser = MarkdownIt('commonmark')
+  parsed_files = {}
+  def parsed(path):
+      if path not in parsed_files:
+          parsed_files[path] = parser.parse(path.read_text())
+      return parsed_files[path]
+  def plain(token):
+      return ''.join(child.content for child in token.children or [] if child.type in {'text', 'code_inline'})
   def slug(heading):
       return re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
-  def prose(text):
-      # CommonMark fences: a backtick opener has no backtick after it, a closer is a bare marker at least as long.
-      kept, fence = [], None
-      for line in text.splitlines():
-          if fence:
-              marker = re.fullmatch(r' {0,3}(`{3,}|~{3,})[ \t]*', line)
-              if marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence):
-                  fence = None
-          elif marker := re.match(r' {0,3}(`{3,}(?=[^`]*$)|~{3,})', line):
-              fence = marker[1]
-          else:
-              kept.append(line)
-      return kept
   def anchors(path):
       seen, found = {}, set()
-      for line in prose(path.read_text()):
-          if line.startswith('#'):
-              base = slug(re.sub(r'[ \t]+#+[ \t]*$', '', line.lstrip('#')).replace('`', ''))
+      tokens = parsed(path)
+      for index, token in enumerate(tokens):
+          if token.type == 'heading_open':
+              base = slug(plain(tokens[index + 1]))
               found.add(f'{base}-{seen[base]}' if base in seen else base)
               seen[base] = seen.get(base, 0) + 1
       return found
+  def destinations(path):
+      for token in parsed(path):
+          for child in token.children or []:
+              if child.type in {'link_open', 'image'}:
+                  yield child.attrGet('href') or child.attrGet('src') or ''
   failures = 0
-  listed = ['git', 'ls-files', '--cached', '--others', '--exclude-standard', '*.md']
-  for name in subprocess.check_output(listed, text=True).split():
+  for name in sys.argv[1:]:
       source = Path(name)
       if not source.exists():
           continue
-      text = re.sub(r'(`+).+?\1', '', '\n'.join(prose(source.read_text())))
-      inline = re.findall(r'\]\(((?:[^()\s]|\([^()\s]*\))*)\)', text)
-      defined = re.findall(r'(?m)^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*(\S+)', text)
-      for destination in inline + defined:
-          destination = destination.removeprefix('<').removesuffix('>')
+      for destination in destinations(source):
           if re.match(r'[a-z][a-z0-9+.-]*:', destination, re.IGNORECASE):
               continue
-          target, _, anchor = destination.partition('#')
+          target, _, anchor = (unquote(part) for part in destination.partition('#'))
           path = (source.parent / target).resolve() if target else source.resolve()
           if not path.exists():
               print(f'{name}: missing {target}')
               failures += 1
-          elif anchor and path.suffix == '.md':
-              if anchor not in anchors(path):
-                  print(f'{name}: missing anchor {target}#{anchor}')
-                  failures += 1
+          elif anchor and path.suffix == '.md' and anchor not in anchors(path):
+              print(f'{name}: missing anchor {target}#{anchor}')
+              failures += 1
   raise SystemExit(1 if failures else 0)
   EOF
+  )
+  git ls-files -z --cached --others --exclude-standard '*.md' | xargs -0 docker run --rm --network none \
+      -v "$PWD:/workspace:ro" -w /workspace --entrypoint python3 raicho-tools:local -I -c "$SCRIPT"
   ```
 
 - **Repository checks.** `make lint-repo` and `make lint-spelling`.

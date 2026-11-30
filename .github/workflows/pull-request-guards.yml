@@ -23,6 +23,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      # The guard needs only Python and Git, so it skips the tooling image build.
+      # The guard needs only Python, Git, and the Markdown parser, so it skips the tooling image build.
+      - name: Install the Markdown parser
+        run: |
+          grep -E '^(--|markdown-it-py==|mdurl==)' automation/tooling/requirements.txt > "${RUNNER_TEMP}/guard-requirements.txt"
+          python3 -m pip install --quiet --disable-pip-version-check -r "${RUNNER_TEMP}/guard-requirements.txt"
       - name: Check pull request policy
         run: python3 -B -m automation.repository.check_pr

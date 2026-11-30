@@ -1,6 +1,6 @@
 ---
 name: verify-against-design
-description: Check whether an implementation pull request follows its approved design doc. Trigger before each review request on an implementation PR whose description names a Design plan, unless every commit since the last verdict changes only documentation or tests and leaves the named plan unchanged, or when verifying an implementation PR against its plan, checking design adherence, or auditing whether code matches the agreed design before review.
+description: Check whether an implementation pull request follows its approved design doc. Trigger before each review request on an implementation PR whose description names a Design plan, unless the design-first workflow's skip rule in docs/contributing/workflow.md applies, or when verifying an implementation PR against its plan, checking design adherence, or auditing whether code matches the agreed design before review.
 ---
 
 # verify-against-design

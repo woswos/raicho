@@ -27,7 +27,7 @@ else
     rm -f "$LOOKUP_ERRORS"
     exit 1
 fi
-if ! git fetch origin "$TARGET" --quiet; then
+if ! git fetch --quiet origin "+refs/heads/$TARGET:refs/remotes/origin/$TARGET"; then
     echo "fetch of $TARGET failed" >&2
     exit 1
 fi

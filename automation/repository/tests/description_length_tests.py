@@ -55,6 +55,17 @@ class CountedWordsTests(unittest.TestCase):
     def test_a_rule_after_a_list_item_is_not_a_heading(self):
         self.assertEqual(counted_words(f'## Changelog\n\n- fixed\n---\n{words(5)}\n'), 0)
 
+    def test_rules_after_deeper_headings_and_breaks_keep_the_section(self):
+        self.assertEqual(counted_words(f'## Changelog\n\n### Fixed\n---\n- {words(5)}\n'), 0)
+        self.assertEqual(counted_words(f'## Changelog\n\n***\n===\n{words(5)}\n'), 0)
+
+    def test_a_setext_heading_takes_its_whole_paragraph(self):
+        self.assertEqual(counted_words(f'Some text\nChangelog\n---\n{words(5)}\n'), 8)
+        self.assertEqual(counted_words(f'- Updated the\nChangelog\n---\n{words(5)}\n'), 8)
+
+    def test_an_indented_heading_is_code(self):
+        self.assertEqual(counted_words(f'## Validation\n\n    ## Changelog\n\n{words(5)}\n'), 7)
+
 
 class DescriptionLengthTests(unittest.TestCase):
     def test_accepts_the_maximum(self):
@@ -83,7 +94,7 @@ class PullRequestGuardLengthTests(GuardTestCase):
             },
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('description has 401 words', result.stderr)
+        self.assertIn(f'description has {MAXIMUM_WORDS + 1} words', result.stderr)
 
 
 if __name__ == '__main__':

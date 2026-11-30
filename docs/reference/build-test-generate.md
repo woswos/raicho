@@ -141,10 +141,10 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
   ```
 
   When `RAICHO_CACHE_DIRECTORY` is set, the cache is that folder instead.
-  Repair it the same way with the folder in place of the volume:
+  Export it in this shell first, then repair only its Cargo folders:
 
   ```bash
-  docker run --rm --network none --user 0:0 -v "$RAICHO_CACHE_DIRECTORY:/cache" --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache
+  docker run --rm --network none --user 0:0 --mount type=bind,source="$(realpath "$RAICHO_CACHE_DIRECTORY")",target=/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target
   ```
 
   Removing the volume with `docker volume rm raicho-tools_cache` also works, and
@@ -392,7 +392,8 @@ host, so agents stop only what they started.
   when possible, or loop over `pgrep -f "<pattern>"` with the `/proc` check.
 - **Dev servers.** Start one with
   `setsid sh -c 'echo "$$" > "$1"; shift; exec "$@"' sh <scratch>/server.pid <command> > <scratch>/server.log 2>&1 < /dev/null &`
-  and stop it with `kill -- -"$(cat <scratch>/server.pid)"`. The shell writes
+  and stop it with `kill -- -"$(cat <scratch>/server.pid)"` once the pid file is
+  not empty and `/proc/<pid>/cmdline` still names the server. The shell writes
   its own pid, which stays the session leader through `exec`, so the file is
   right whether or not job control is on. Killing only the parent leaks forked
   children that hold ports.

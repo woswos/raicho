@@ -181,8 +181,9 @@ The guard reads PR metadata from GitHub's event JSON as data. It uses explicit
 base/head commit hashes, not the synthetic merge commit at `GITHUB_SHA`.
 A full checkout supplies those objects, including fork history. The job runs
 `python3 -B -m automation.repository.check_pr` with the runner's Python 3.13, because
-the guard needs only Python and Git and a tooling image build would dominate its
-runtime. `make lint-pr` runs the same module in the tooling image. Body, labels, and commit IDs are parsed as data and
+the guard needs only Python, Git, and markdown-it-py, and a tooling image build
+would dominate its runtime. It installs markdown-it-py and mdurl with the hashes
+pinned in `automation/tooling/requirements.txt`. `make lint-pr` runs the same module in the tooling image. Body, labels, and commit IDs are parsed as data and
 never interpolated into shell commands. The changed-path
 comparison uses `base...head`, disables rename detection to inspect both sides
 of moves, and includes deletions. Missing or invalid context fails closed.
@@ -211,7 +212,8 @@ that check and says so.
 
 The description may hold at most 400 words. HTML comments and the `## Changelog`
 and `## Checklist` sections do not count, up to the next level-one or level-two
-heading outside a code fence. Nor do tokens without a letter, digit, or
+heading. The guard finds headings, code, and comments with markdown-it-py's
+CommonMark parser. Nor do tokens without a letter, digit, or
 underscore, such as bullet markers. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
 asks for about 300.
 
