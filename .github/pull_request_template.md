@@ -1,4 +1,4 @@
-<!-- Replace the Design path with the approved plan already on the PR base. For standalone work, replace it with a Decision line naming an ADR in this PR. Delivery policy is in docs/contributing/workflow.md and docs/reference/ci-cd.md. Keep the description within about 300 words, not counting comments, Changelog, and Checklist. The PR guard fails above 400. -->
+<!-- Replace the Design path with the approved plan already on the PR base. For standalone work, replace it with a Decision line naming an existing or new decision record. Delivery policy is in docs/contributing/workflow.md and docs/reference/ci-cd.md. Keep the description within about 300 words, not counting comments, Changelog, and Checklist. The PR guard fails above 400. -->
 
 ## Description
 
@@ -20,7 +20,7 @@ Design: docs/planning/active/YYYYMMDD-slug.md
 
 ## Checklist
 
-- [ ] The design is already merged, or the decision record is included in this PR.
+- [ ] The design is already merged, or the Decision line names an existing or new decision record.
 - [ ] Tests or the plan's explicit asset/documentation checks cover the change.
 - [ ] Any design deviation is recorded in the planning document.
 - [ ] Architecture documentation reflects any changed subsystem connections.

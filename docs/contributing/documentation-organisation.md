@@ -14,7 +14,7 @@ without loading them.
 - `docs/planning/active/`: in-flight staged plans.
 - `docs/planning/done/`: completed plans, moved with their final implementation.
 - `docs/decisions/`: durable [decision records](../decisions/README.md).
-- `docs/operations/`: operational procedures, created when first needed.
+- `docs/operations/`: operational procedures and runbooks.
 - `docs/raicho/`: customer-facing content, created when first needed.
 - `assets/brand/`: existing identity sources, provenance, and visual guidance.
 
@@ -31,7 +31,7 @@ of the relevant plan, or in a decision record.
 ## Naming
 
 Use lowercase `kebab-slug.md` filenames. Plans and ADRs use a `YYYYMMDD-` creation
-or acceptance date prefix. `README.md`, `CHANGELOG.md`, `AGENTS.md`, `LICENSE`,
+or acceptance date prefix. `README.md`, `CHANGELOG.md`, `AGENTS.md`, `LICENSE.md`,
 and skill entry points named `SKILL.md` retain their canonical names.
 `template.md` is allowed in planning and decision directories.
 
@@ -50,17 +50,14 @@ non-empty single-line `description`. Use plain or quoted single-line YAML scalar
 Skill names use lowercase kebab-case: letters and digits in words separated by
 one hyphen, such as `write-plan-doc` and `execute-plan-stage`. The frontmatter
 `name` equals the directory name. The skill guard under `make lint-repo`
-enforces both, and the directory guard applies the same pattern.
-
-Only `add-*` scaffolding skills, such as `add-endpoint`, carry an `examples` list
-of one to three existing repository file paths. Each example is also cited in
-the skill body. Add such skills only once recurring patterns exist. Group related
+enforces both, and the directory guard applies the same pattern. Group related
 names with prefixes.
 
 ## Maintenance
 
 Documentation scope and completion checks are part of the
 [implementation workflow](workflow.md#documentation-with-implementation).
-Broken links and instructions that contradict the repository are defects. Use
-`execute-doc-housekeeping` to reconcile them. ADR lifecycle rules live in the
+Broken links and instructions that contradict the repository are defects.
+`make lint-repo` checks relative links and their anchors. Use
+`execute-doc-housekeeping` to reconcile the rest. ADR lifecycle rules live in the
 [decision guide](../decisions/README.md).

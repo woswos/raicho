@@ -58,8 +58,9 @@ Prefer a Git submodule with a relative URL.
 Give each rule one source. Generate vocabularies and limits that several
 languages share from `protocol/`, pin shared algorithms with one test vector
 that every implementation runs, and keep a single implementation of each
-validation rule. Operational commands run from runtime images. The tooling
-image is for development and tests only.
+validation rule. Credential and login commands run from runtime images. The
+tooling image is for development and tests, and also runs the `deploy-health`
+and `deploy-clean` helpers.
 
 ## Collaboration
 
