@@ -51,7 +51,8 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   keeps only the latest design-check verdict.
 - The design check runs on the current head before each review request. A
   rerun is skipped when every commit since the last verdict changes only
-  documentation or tests and leaves the named plan unchanged.
+  documentation or tests, the `Design:` line names the same plan, and that
+  plan is unchanged.
 - The tooling entrypoint fails early with a repair hint when the Cargo cache is
   not writable by the caller.
 - Branches are named as a camelCase feature name followed by the creation date

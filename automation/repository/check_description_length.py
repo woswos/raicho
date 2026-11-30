@@ -11,7 +11,7 @@ from markdown_it import MarkdownIt
 MAXIMUM_WORDS = 400
 EXCLUDED_SECTIONS = {'changelog', 'checklist'}
 SECTION_LEVELS = {'h1', 'h2'}
-INLINE_TEXT = {'text', 'code_inline', 'image'}
+INLINE_TEXT = {'text', 'code_inline'}
 INLINE_BREAKS = {'softbreak', 'hardbreak', 'html_inline'}
 
 
@@ -24,6 +24,9 @@ def inline_text(token):
     for child in token.children or []:
         if child.type in INLINE_TEXT:
             parts.append(child.content)
+        elif child.type == 'image':
+            # An image's alt text is parsed into children, so a comment inside it is skipped like elsewhere.
+            parts.append(inline_text(child))
         elif child.type in INLINE_BREAKS:
             parts.append(' ')
     return ''.join(parts)

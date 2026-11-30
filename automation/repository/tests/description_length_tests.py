@@ -78,6 +78,9 @@ class CountedWordsTests(unittest.TestCase):
     def test_inline_html_before_a_section_name_keeps_the_section(self):
         self.assertEqual(counted_words(f'## <span></span>Changelog\n\n{words(50)}\n'), 0)
 
+    def test_comments_inside_image_alt_text_do_not_count(self):
+        self.assertEqual(counted_words('![alt <!-- hidden words --> here](y.png)\n'), 2)
+
     def test_image_alt_text_counts(self):
         self.assertEqual(counted_words('![alt words here](y.png)\n'), 3)
 

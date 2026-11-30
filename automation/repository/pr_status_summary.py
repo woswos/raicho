@@ -21,6 +21,16 @@ def ranking_time(check):
     return valid_time(check.get('completedAt')) if check.get('status') == 'COMPLETED' else '~'
 
 
+def job_number(check):
+    # Job ids grow with each run, so they order two runs that share a ranking time.
+    match = re.search(r'/job/(\d+)', check.get('detailsUrl') or '')
+    return int(match[1]) if match else 0
+
+
+def ranking(check):
+    return ranking_time(check), job_number(check)
+
+
 def login(record):
     return (record.get('user') or {}).get('login')
 
@@ -29,7 +39,7 @@ def latest_checks(rollup):
     latest = {}
     for check in rollup:
         key = (check.get('__typename'), check.get('workflowName'), check.get('name') or check.get('context'))
-        if key not in latest or ranking_time(check) >= ranking_time(latest[key]):
+        if key not in latest or ranking(check) >= ranking(latest[key]):
             latest[key] = check
     return list(latest.values())
 
