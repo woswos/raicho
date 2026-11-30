@@ -315,7 +315,7 @@ Collect the findings:
 - **Kilo summary.** `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .body`. Read
   its status line and the issues it lists.
 - **Kilo inline comments.** The same pull request comments, filtered to
-  `kilo-code-bot[bot]` and `updated_at > PUSHED`.
+  `kilo-code-bot[bot]` and `updated_at >= PUSHED`.
 - **Threads and decision.** A fresh `make pr-status` snapshot, taken after
   both reviewers have reported, so threads opened during the round count.
   When its head differs from `HEAD_SHA`, the verdicts describe an older head.
