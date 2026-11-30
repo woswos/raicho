@@ -67,3 +67,50 @@ establish a hosted GitHub Actions result.
   session, so those steps do not each wait a heartbeat interval.
 - The ten-minute observation is bounded evidence for this pinned runtime and
   persistent MV2 background. It is not evidence for MV3 or future releases.
+
+## Production connector
+
+```bash
+make test-server test-extension test-web acceptance-connector
+```
+
+The host runner owns a fresh `raicho-connector-...` deployment and credentials,
+uses the production XPI, and needs no provider accounts. Beyond the
+[scope](#scope) above, it checks these details:
+
+- **Idle observation.** Before the recovery tests it observes one authenticated
+  generation for at least 600 seconds and requires ongoing heartbeat progress. A
+  reconnect, counter reset, or heartbeat stall fails the check.
+  `RAICHO_IDLE_SECONDS` shortens the observation, as CI does on pull requests.
+- **Isolation.** It checks proxy route restrictions, the separate browser
+  listener, and administrative isolation by actual container IP, and checks
+  logs, database contents, and mount boundaries before removing its resources.
+- **Stored data.** It rejects unexpected application tables, and checks the
+  Thunderbird runtime policy and a profile sentinel across restarts.
+- **Upgrade.** It builds the production XPI as version 65535.0.0 into a
+  disposable volume, mounts it over the image's extension directory, and requires
+  the same profile to activate that version and reconnect.
+
+It runs unchanged in CI's `connector-test` job.
+
+## Credential persistence
+
+```bash
+make test-server lint-repo lint-sql format-check-sql acceptance-credentials
+```
+
+The source checks in `server/tests/` cover credential state transitions,
+token-file recovery and safety, and the live connection check. The host runner
+owns a disposable Docker deployment and checks the actual provisioning,
+rotation, revocation, restart, file permissions, and mount boundary. Successful
+provisioning requires a live authenticated heartbeat before it removes the
+previous token file. The [credential runbook](../operations/connector-credentials.md)
+documents the operator commands under `deploy/credentials/` and the recovery
+states. The runner runs unchanged in CI's `credentials-test` job.
+
+## Run times
+
+After cached image builds, the connector runner takes about 14 minutes, ten of
+them its idle observation. The credential runner takes about 5 minutes and the
+mail runner about 2. The runners also run unchanged from a linked worktree, which
+tests a fixed commit while editing continues in another checkout.

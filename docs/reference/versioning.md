@@ -28,22 +28,36 @@ tag exists. With no version tags, the first cut is `0.1.0`.
 `CHANGELOG.md` follows Keep a Changelog. Entries wait under `## [Unreleased]`
 until a release dates them.
 
-A pull request can put the same entries in a `## Changelog` section of its
+A pull request can instead put its entries in a `## Changelog` section of its
 description. Use one of these headings: Added, Changed, Deprecated, Removed,
 Fixed, Security. A bullet under that heading becomes the release note, with
 the pull request number appended when the release is cut. HTML comments,
 a heading that lists several kinds separated by `|`, and a bullet that starts
 with `TODO:` are ignored.
 
-Anything an operator can notice needs an entry in one of those two places.
-That includes the server, its SQL, the browser client, production extension
-manifests and source, production protocol implementations in `protocol/rust/src/`
-and `protocol/typescript/src/`, gateway runtime configuration, and the Raicho,
-Thunderbird, and gateway image recipes, excluding tests. Documentation, repository
-tooling, and tests do not need an entry. The mail probe in `mailprobe/` is a
-test artifact outside these paths, so its manifest and source are exempt.
-The `skip-changelog` label skips the check when a change is genuinely invisible.
-Any update to `CHANGELOG.md` in the same pull request also satisfies the check.
+Each entry goes in exactly one of those two places. The release cut joins the
+`CHANGELOG.md` entries with the entries collected from merged descriptions, and
+merges entries of the same kind under one heading.
+
+Anything an operator can notice needs an entry. The changelog guard,
+`automation/repository/check_changelog.py`, treats these paths as shipping:
+
+- Rust sources in `server/src/` and `protocol/rust/src/`.
+- SQL in `server/queries/` and `server/migrations/`.
+- TypeScript, JavaScript, and CSS in `web/src/`, and HTML, CSS, and SVG in
+  `web/public/`.
+- TypeScript and JavaScript in `protocol/typescript/src/`.
+- Manifests and TypeScript, HTML, and CSS sources under `extension/`.
+- Every file under `deploy/`, which holds the image recipes, runtime code
+  and configuration, and the credential wrapper.
+
+Paths in a `tests/` directory, names ending in `_tests.py` or `_test.rs` or
+containing `.test.`, `.dockerignore` filters, and Markdown files never ship. The
+root Compose files, documentation, repository tooling, and tests need no entry.
+The mail probe in `mailprobe/` is a test artifact outside these paths, so its
+manifest and source are exempt. The `skip-changelog` label skips the check when
+a change is genuinely invisible. Any update to `CHANGELOG.md` in the same pull
+request also satisfies the check.
 
 Write `Unreleased` entries against the last release, not the branch history.
 Describe what an operator gains, loses, or must do differently. Do not record

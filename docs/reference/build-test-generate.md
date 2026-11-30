@@ -6,10 +6,14 @@ procedure is maintained in the [showcase guide](../../assets/brand/showcase/READ
 ## Make
 
 Run Make from the repository root, or with `-f` from anywhere. The host needs
-Docker, Compose, Git, and GNU Make, but no language toolchains. On the host, each
-target first builds the tooling image, which the Docker cache keeps quick when
-nothing changed, then runs the same target inside the tooling container as the
-caller's UID and GID. Targets that write files use the writable `format` service,
+Docker, Compose, Git, and GNU Make, but no language toolchains. On the host, every
+target that the tooling container runs, such as the checks, tests, builds,
+formatters, and generators, first runs `tooling-image`. That target builds the
+tooling image, which the Docker cache keeps quick when nothing changed. Make
+then runs the same target inside the tooling container as the
+caller's UID and GID. `shell`, `deploy-health`, and `deploy-clean` also run
+`tooling-image` first. The other host targets run on the host without it.
+Targets that write files use the writable `format` service,
 so rewritten files keep the caller's ownership. A linked Git worktree gets its
 shared Git metadata mounted read-only at the same absolute path. When
 `GITHUB_EVENT_PATH` is set, as in GitHub Actions, the event JSON is mounted too.
@@ -17,6 +21,16 @@ Inside the tooling container the same targets run directly. The image sets
 `RAICHO_TOOLING_CONTAINER`, which selects that mode.
 `automation/tooling/host.mk` and `automation/tooling/container.mk` hold the two
 modes.
+
+`automation/tooling/deployment.mk` holds the `deploy-` targets, which only the
+host loads. Each acts on one deployment. Its project is `RAICHO_PROJECT`, then
+`COMPOSE_PROJECT_NAME`, then `raicho`, and its state directory is
+`RAICHO_STATE_DIRECTORY`, otherwise `.raicho/<project>` in this checkout. When
+that state directory holds `credentials/`, `deploy-up` and `deploy-admin` add
+`compose.credentials.yaml`. `make help` prints the selected project, state
+directory, enrollment, and address. The [credential](../operations/connector-credentials.md)
+and [login](../operations/browser-login.md) runbooks describe the
+`deploy-connector-` and `deploy-login-` commands.
 
 ```bash
 make lint test
@@ -43,48 +57,10 @@ status. Aggregate targets such as `test` print only their steps' lines.
 `automation/tooling/step.bash` writes these lines, colored when `TERM` names an
 xterm terminal.
 
-| Target                       | Behavior                                                                                                                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `help`                       | Print every target from `automation/tooling/help.txt`, then on the host the selected deployment's project, state directory, enrollment, and address, colored on xterm terminals. The default goal |
-| `test`                       | Every source suite: Python, tooling fixtures, server, web, extension, mail probe, and protocol                                                                                                    |
-| `lint`                       | Repository guards, language linters, spelling, formatting and type checks, and protocol generation drift                                                                                          |
-| `format`                     | Rewrite files in the documented formatting scope                                                                                                                                                  |
-| `generate`                   | Regenerate the committed protocol outputs                                                                                                                                                         |
-| `coverage`                   | Line coverage of the source suites                                                                                                                                                                |
-| `check-patch-coverage`       | Fail when changed lines are below the coverage threshold                                                                                                                                          |
-| `benchmark`                  | Rust benchmarks, each compared with its previous run                                                                                                                                              |
-| `audit`                      | Check every lockfile against known security advisories, with network access                                                                                                                       |
-| `images`                     | Runtime images only                                                                                                                                                                               |
-| `deploy-up`                  | Build the runtime images, then start or upgrade the deployment, on the host                                                                                                                       |
-| `deploy-admin`               | `deploy-up` with the Thunderbird desktop, on the host                                                                                                                                             |
-| `deploy-restart`             | Restart the deployment's containers, or `SERVICE=`, without rebuilding or recreating them, on the host                                                                                            |
-| `deploy-down`                | Stop the deployment and keep its volumes, on the host                                                                                                                                             |
-| `deploy-ps`                  | List the deployment's running containers, on the host                                                                                                                                             |
-| `deploy-health`              | Summarize `/api/status` and the deployed commit against the checkout, on the host. It fails unless the connector is connected                                                                     |
-| `deploy-logs`                | Show the deployment's logs with timestamps, for one `SERVICE=` and with `FOLLOW=1` when set, on the host                                                                                          |
-| `deploy-shell`               | Open `sh` inside the deployment's `SERVICE=`, on the host                                                                                                                                         |
-| `deploy-vnc`                 | Open `vncviewer` on the desktop that `deploy-admin` publishes, on the host                                                                                                                        |
-| `deploy-clean`               | After you confirm, delete the deployment with its volumes and state directory, then run `clean`, on the host                                                                                      |
-| `deploy-connector-<command>` | Build the runtime images, then run that [credential command](../operations/connector-credentials.md), on the host                                                                                 |
-| `deploy-login-<command>`     | Build the runtime images, then run that [login command](../operations/browser-login.md), on the host                                                                                              |
-| `acceptance`                 | Every disposable deployment suite, on the host                                                                                                                                                    |
-| `shell`                      | Open Bash in the read-only `check` tooling container, on the host                                                                                                                                 |
-| `clean`                      | Remove ignored build output, interrupted acceptance runs, and the tooling cache, on the host                                                                                                      |
-| `mrproper`                   | `clean`, plus every Raicho container, network, and image, keeping deployment data, on the host                                                                                                    |
-| `lint-pr`                    | PR metadata, design/decision policy, changelog, and description word limit guard                                                                                                                  |
-| `pr-status`                  | Print the merge readiness of pull request `PR=`, on the host with `gh` and `python3`                                                                                                              |
-
-Component targets run one piece of those. The build and test pieces are
-`build-server`, `build-web`, `build-extension`, `test-server`, `test-web`,
-`test-extension`, `test-mailprobe`, `test-protocol`, `test-python`, and
-`test-tooling`. The lint pieces are `lint-repo`, `lint-bash`, `lint-python`,
-`lint-javascript`, `lint-typescript`, `lint-rust`, `lint-sql`, `lint-markdown`,
-and `lint-spelling`. `format` and `format-check` each have `-bash`, `-python`,
-`-javascript`, `-rust`, `-sql`, and `-markdown` variants, alongside `format-spelling` and `typecheck`. Protocol
-bindings use `generate-protocol` and `check-protocol`.
-The `-javascript` formatting variants also cover TypeScript, JSON, and YAML. The acceptance
-suites run one at a time as `acceptance-runtime`, `acceptance-connector`,
-`acceptance-credentials`, `acceptance-browsing`, and `acceptance-mail`.
+`make help`, the default goal, prints the target catalog from
+`automation/tooling/help.txt`, so this document describes only behavior that the
+catalog leaves out. The `-javascript` formatting variants also cover TypeScript,
+JSON, and YAML.
 
 ## Tooling image
 
@@ -97,8 +73,8 @@ The tooling entrypoint lives at `automation/tooling/entrypoint.bash`.
 The entrypoint also compares `package.json`, `package-lock.json`, `.npmrc`,
 `eslint.config.mjs`, and `automation/tooling/requirements.txt` with the image
 copies. `.npmrc` disables install scripts, audits, and funding messages for every
-`npm ci` in the tooling and runtime images. A mismatch stops the command with a rebuild instruction, preventing stale
-installed dependencies or lint rules. Make on the host rebuilds the image first,
+`npm ci` in the tooling and runtime images. A mismatch stops the command with a rebuild instruction, so stale
+installed dependencies or lint rules never run. Make on the host rebuilds the image first,
 so the mismatch only appears when the container runs without it.
 
 The `check` service mounts the repository read-only. Tool caches and temporary
@@ -110,7 +86,7 @@ as [CI](ci-cd.md#caching) does, `automation/tooling/compose.cache.yaml` binds th
 instead. A relative path resolves from the directory where `make` runs. Nothing
 sweeps old artifacts out of the cache. `make clean` removes the named volume, and
 the next build fills it again. It removes a `RAICHO_CACHE_DIRECTORY` folder only
-when the repository ignores it, as other ignored output; delete any other folder
+when the repository ignores it, as other ignored output. Delete any other folder
 yourself to reset it. Other temporary output lives on each
 container's own `/tmp` and disappears with it. The service does not mount the Docker socket or start
 application services, so Make inside the container never launches nested
@@ -180,7 +156,7 @@ The guards in `automation/repository/` are Python module entry points. Their
 optional repository-root argument defaults to the repository containing the
 script. Explicit roots are normalized to absolute paths from the caller's
 working directory. PR guards resolve a relative `GITHUB_EVENT_PATH` against
-that repository root. The Make targets above remain the normal interface.
+that repository root. The Make targets remain the normal interface.
 See [automation placement](project-structure.md#automation) for the module layout
 and invocation convention.
 
@@ -191,19 +167,19 @@ in `make test-server TEST=heartbeat`. A filter that matches no test fails. Other
 suites ignore it, and tests never see it.
 
 `test-python` runs one `unittest` discovery of `*_tests.py` from the repository
-root, then runs each discovered module in its own worker process, as
-`automation/build/python_suite.py` schedules them. Modules therefore share no interpreter state, and a test
-must not depend on another module's side effects. Discovery enters only Python
+root, then runs the discovered modules across a pool of forked workers, as
+`automation/build/python_suite.py` schedules them. A module can follow another
+in the same worker, so a test must not depend on another module's side effects
+or on their absence. Discovery enters only Python
 packages, so every directory on a test's import path needs an `__init__.py`. The suites cover repository policy including
 changelog guards, quality discovery, extension and mail probe packaging, mail
 probe fixtures, releases, the operational credential wrapper, the Thunderbird
 runtime, protocol generation, and acceptance-driver support.
 
-Rust compilation is checked by Clippy under `lint`. While Rust or TypeScript
-sources are absent, their runners explicitly report not applicable. Once owned
-sources appear, missing tools, manifests, or TypeScript configuration fail.
-Add the application configuration with its first source files. Fixtures in
-`test-tooling` prove runner behavior, not application correctness.
+Rust compilation is checked by Clippy under `lint`. A Rust source outside every
+Cargo manifest, a workspace without `Cargo.lock`, or a TypeScript source outside
+every `tsconfig` project fails the run. Fixtures in `test-tooling` prove runner
+behavior, not application correctness.
 
 For SQL alone, use `make lint-sql format-check-sql` or `make format-sql`. SQL
 checks need no database connection. Applied migration files must retain
@@ -220,9 +196,15 @@ docker compose -f automation/tooling/compose.yaml run --rm format cargo metadata
 
 The exact scope and pins are in
 [linting and formatting](../coding/linting-and-formatting.md). CI never runs
-automatic fixes. Repository integrity checks, `lint-repo` and `test-python`,
-retain standing approval during implementation under
-[workflow](../contributing/workflow.md). A plain commit
+automatic fixes.
+
+### Checks with standing approval
+
+`make lint-repo` and `make test-python` keep standing approval during
+implementation under [workflow](../contributing/workflow.md#implement-and-verify).
+They read the checkout without changing it. On the host both first rebuild the
+shared `raicho-tools:local` tooling image, which other checkouts and worktrees of
+this repository also use. A plain commit
 request does not authorize checks, formatting, or hooks.
 
 ## Dependency audit
@@ -273,13 +255,27 @@ and `python3`. Every call is a read-only query.
 - **Reviewers.** The latest CodeRabbit verdict and the commit it covers, and
   Kilo's status line with whether it covers the latest push.
 
+Two more read-only host targets in `automation/repository/pr_wait.py` wait for
+the review bots. They need the same `gh` and `python3`, poll once a minute, and
+print exactly one final line.
+
+- **CodeRabbit.** `make pr-wait-coderabbit PR=<number> SINCE=<UTC timestamp>`,
+  with a timestamp such as `2026-11-30T10:00:00Z`, polls at most 60 times for a
+  verdict after `SINCE`. It prints `verdict: <review id> <STATE>`,
+  `verdict: finished without a review`, `verdict: rate limited`, or
+  `verdict: none`.
+- **Kilo.** `make pr-wait-kilo PR=<number> HEAD_SHA=<full commit hash>` finds
+  when that head was pushed, then polls at most 30 times for a Kilo summary
+  updated since. It prints `kilo: <comment id>`, `kilo: none`, or
+  `kilo: no push of <sha> found`.
+
 ## Application tooling
 
 ```bash
 make test
 ```
 
-`test` runs every source suite, building what each one needs. `build-server`,
+`test` runs every source suite and builds what each one needs. `build-server`,
 `build-web`, and `build-extension` build one component without testing it. There
 is no aggregate `build` target: `make images` builds the deliverables. The Rust
 build selection and target directory are described below. The browser build uses `tsc`, copies public files and
@@ -291,7 +287,7 @@ uses `extension/build.mjs`. Both run on Node alone. The shared dispatcher remain
 `automation/build/application.py`. All temporary build output stays
 outside the source mount.
 
-Tooling defaults to no Rust debug symbols, keeping the build cache small, and to
+Tooling defaults to no Rust debug symbols, which keeps the build cache small, and to
 incremental compilation, which halves a typical edit and rebuild. CI turns
 incremental output off in `compose.ci.yaml`. These settings affect check containers, not release images. Set
 `CARGO_PROFILE_DEV_DEBUG=2` or `CARGO_PROFILE_TEST_DEBUG=2` before running Make
@@ -332,9 +328,13 @@ turn. `acceptance-runtime` runs `automation/acceptance/runtime/run.bash`,
 which builds a `raicho-runtime-...` project with the test overlay, checks startup,
 persistence across recreation, administrative isolation, and readiness while
 Thunderbird is stopped, then removes the project. It uses `COMPOSE_PROJECT_NAME`
-when set, as CI does, and refuses the `raicho` project. The connector, credential,
-and mail runners are described below. Each suite owns uniquely named resources, so
-the suites can also run concurrently from separate shells.
+when set, as CI does, and refuses the `raicho` project.
+[Connector acceptance](connector-acceptance.md) describes the connector,
+credential, and browsing runners, and the
+[compatibility matrix](mail-api-compatibility.md#running-the-experiment) the mail
+runner. Each suite owns uniquely named resources, so the suites can also run
+concurrently from separate shells or worktrees. A [clean](#clean) on the same
+host removes them all, including runs still in progress.
 
 ## Clean
 
@@ -343,12 +343,16 @@ make clean
 make mrproper
 ```
 
-`clean` runs `automation/tooling/clean.bash` on the host. It removes:
+`clean` runs `automation/tooling/clean.bash` on the host. It checks no liveness
+and acts on the whole host, not only this checkout, so each run needs its own
+approval under the [cleanup rule](../contributing/workflow.md#implement-and-verify).
+It removes:
 
 - Files that the repository's own `.gitignore` files ignore, such as `target/`,
   `dist/`, `node_modules/`, and `__pycache__/`, except `.raicho/`. Files ignored
   only by global or `.git/info/exclude` rules stay.
-- Containers, volumes, and networks of interrupted acceptance projects. Each
+- Containers, volumes, and networks of every marked acceptance project on this
+  host, including one still running in another shell or worktree. Each
   runner marks its project with a `<project>_acceptance` volume labelled
   `raicho.acceptance=<project>`, and `make clean` removes only marked projects, so a
   deployment with a similar name is never touched. The marker goes last, so a failed
@@ -356,8 +360,10 @@ make mrproper
   `raicho-<suite>-<timestamp>-<number>` are removed too.
   CI jobs remove their own projects through
   [acceptance cleanup](ci-cd.md#acceptance-cleanup) instead.
-- Acceptance state directories named `raicho-<suite>.XXXXXXXX` under `TMPDIR` or
-  `/tmp`. Fixture files owned by root are removed through `raicho-tools:local`.
+- Every directory named `raicho-*.????????` under `TMPDIR` or `/tmp` that the
+  caller owns, such as the acceptance state directories, including those of a
+  run still in progress. Fixture files owned by root are removed through
+  `raicho-tools:local`.
 - The `raicho-tools_cache` volume with Cargo's downloads and build output, unless a
   container is using it.
 
@@ -437,7 +443,7 @@ records the tool choices.
 make benchmark
 ```
 
-`benchmark` runs every Rust benchmark target with `cargo bench`, using
+`benchmark` runs every Rust benchmark target with `cargo bench` and
 [Criterion](https://github.com/criterion-rs/criterion.rs) under the
 [benchmark decision](../decisions/20261026-rust-benchmarks.md). Each benchmark
 prints its time range, its change from the previous run, and any outliers.
@@ -470,51 +476,6 @@ tests. The Rust contract and generator tests run with the workspace under
 See the [contract reference](connector-contract.md)
 for sources, parsing rules, and integration responsibilities.
 
-## Credential persistence
-
-```bash
-make test-server lint-repo lint-sql format-check-sql acceptance-credentials
-```
-
-The source checks cover credential state transitions, token-file recovery and
-safety, and the live connection check in `server/tests/`.
-The host runner owns a disposable Docker deployment and checks the actual
-provisioning, rotation, revocation, restart, file permissions, and mount boundary.
-The [credential runbook](../operations/connector-credentials.md) documents the
-operator commands under `deploy/credentials/` and recovery states. Successful
-provisioning requires a live authenticated heartbeat before removing the
-previous token file.
-
-## Production connector
-
-```bash
-make test-server test-extension test-web acceptance-connector
-```
-
-The host runner owns a fresh `raicho-connector-...` deployment and credentials.
-It tests authenticated heartbeat, restart and recreation of all three services,
-network interruption, changed server IP without proxy recreation, rejected proofs,
-proxy route restrictions, the separate browser listener, and administrative
-isolation by actual container IP. It checks logs, database contents, and mount
-boundaries before removing its resources. It uses the production XPI and no
-provider accounts. Before recovery tests it inspects the actual packaged XPI and
-observes one authenticated generation for at least 600 seconds, requiring ongoing
-heartbeat progress. A reconnect, counter reset, or heartbeat stall fails the check.
-Rejected payloads carry fictional mail canaries. The runner checks that those
-canaries and the raw token are absent from logs, diagnostics, and SQLite, and
-rejects unexpected application tables. It checks the Thunderbird runtime policy
-and a profile sentinel across restarts. Finally it builds the production XPI as
-version 65535.0.0 into a disposable volume, mounts it over the image's extension
-directory, and requires the same profile to activate that version and reconnect.
-It runs unchanged in CI's `connector-test` job, and the credential runner in `credentials-test`. See [acceptance evidence](connector-acceptance.md).
-
-The connector runner takes about 14 minutes, ten of them its idle
-observation. `RAICHO_IDLE_SECONDS` shortens that observation, as CI does on PRs. The
-credential runner takes about 5 minutes and the mail runner about 2, after cached
-image builds. Each owns a uniquely named project and networks, so they can run
-concurrently. They run unchanged from a linked worktree, which tests a fixed
-commit while editing continues in another checkout.
-
 ## Extension packaging
 
 ```bash
@@ -540,31 +501,3 @@ python3 -B -m automation.release.cut_release
 
 Authorization follows [workflow](../contributing/workflow.md). CI behavior is
 documented in [CI](ci-cd.md), and runtime details in [runtime](runtime.md).
-
-## Mail API compatibility
-
-```bash
-make test-mailprobe acceptance-mail
-bash mailprobe/tests/check_mail_compatibility.bash --native
-```
-
-The separate `test-mailprobe` target compiles and tests the fixture extension.
-It is not part of `build-extension` and does not change the production XPI. The host runner builds
-temporary tags for the tooling image and the normal Thunderbird image. The
-tooling image runs the controller, SMTP/IMAP fault proxy, and test driver as
-`mailprobe.tests` package modules. Their unit suites run under `test-python`. A one-off tooling service builds the mail test XPI into a
-disposable artifact volume. Thunderbird mounts it read-only over its production
-extension directory, with volume copy-up disabled, and mounts the profile setup
-package read-only under `/opt/fixture/`. Only Thunderbird loads its own NSS library to seed credentials.
-GreenMail retains its pinned upstream image. There is no separate mail-probe
-image recipe. The runner cleans up its own images, containers, networks, and volumes.
-The default run covers drafts and restart. After the scenarios, the runner checks
-fault proxy submission, rejection, lost acknowledgment, and Sent-copy rejection
-against GreenMail from inside the proxy container. `--native` also requires a
-browser on the Linux Docker host for the sending permission and native draft
-checkpoints. The probe modules compile with the shared production configuration
-parser, so the mail probe XPI keeps their `mailprobe/src/` paths. CI's
-`application-test` job tests the probe TypeScript sources, `lint` runs its Python
-suites, and `compatibility-test` runs the unattended experiment. The
-[compatibility matrix](mail-api-compatibility.md#running-the-experiment) records
-limits, results, and the checks that unattended runs skip.

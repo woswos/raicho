@@ -52,7 +52,8 @@ def main():
         DISCOVERED[:] = loader.discover(start, pattern=pattern, top_level_dir='.')
     ran = skipped = 0
     successful = True
-    # Modules run in separate processes, so their tests share no interpreter state.
+    # Each module runs in a forked worker, and a worker runs several modules in turn, so a test must not rely on
+    # state that another module leaves behind.
     # A fork pool starts every worker at once, so it starts no more than there are modules.
     workers = max(1, min(len(DISCOVERED), os.process_cpu_count() or 1))
     with ProcessPoolExecutor(max_workers=workers, mp_context=multiprocessing.get_context('fork')) as pool:

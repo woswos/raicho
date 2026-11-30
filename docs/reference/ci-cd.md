@@ -79,9 +79,9 @@ automation suites, extension packaging, XPI inspection, mail probe fixture
 regressions, secret-file/wrapper verification, Thunderbird process supervision and
 generated-policy tests, and protocol generation regressions run through
 `test-python`, from component-local `tests/` directories.
-The [credential](build-test-generate.md#credential-persistence),
-[production connector](build-test-generate.md#production-connector), and
-[mail compatibility](build-test-generate.md#mail-api-compatibility) runners use
+The [credential](connector-acceptance.md#credential-persistence),
+[production connector](connector-acceptance.md#production-connector), and
+[mail compatibility](mail-api-compatibility.md#running-the-experiment) runners use
 the same commands locally and in their dedicated jobs. Each owns its disposable
 project and traps exit, including failures, to remove its resources. A cancelled
 job never reaches those traps, so its final step removes them instead.
@@ -124,7 +124,8 @@ project's acceptance marker.
 Containers, volumes, and networks that runners create outside Compose carry the
 same label. The step refuses entries outside the disposable project and state
 directory patterns and fails when anything remains. Locally, `make clean`
-removes interrupted acceptance projects that carry the acceptance marker. The [cancel cleanup
+removes every project on the host that carries the acceptance marker, including
+one still running, as [clean](build-test-generate.md#clean) describes. The [cancel cleanup
 decision](../decisions/20261130-acceptance-cleanup-after-cancel.md) explains the
 design.
 
@@ -156,22 +157,37 @@ rebuilds cold and saves again.
 
 ## Repository integrity
 
-`make lint-repo` checks the AGENTS document references, directory names,
-documentation and source filenames, skill metadata/example
-paths, and the declared product version through modules in
-`automation/repository/`. `make test-python` runs their policy tests, including
-changelog guard regressions, with every other Python unit suite described in the
-[command reference](build-test-generate.md#checks-and-formatting). The
-[naming guards](../coding/linting-and-formatting.md#scope-and-enforcement)
-run in the existing `lint` job and are not bypassed by skip labels.
-Documentation checks include tracked and untracked non-ignored
-documentation, including tracked paths missing from the worktree. `AGENTS.md`
-must `@`-load the working agreement, workflow, key conventions, and
-architecture documents, and every Markdown path it cites must be a regular
-file. Dated plans must be directly in `docs/planning/active/` or
-`docs/planning/done/`. Dated decision records must be directly in
-`docs/decisions/`. A missing cited instruction file or malformed configuration
-fails the job.
+`make lint-repo` runs these guards, from modules in `automation/repository/`
+unless named otherwise:
+
+- **AGENTS references.** `AGENTS.md` must `@`-load the working agreement,
+  workflow, key conventions, coding principles, and architecture documents, and
+  every Markdown path it cites must be a regular file.
+- **Names.** Directory names, documentation and source filenames, and database
+  schema names. Dated plans must be directly in `docs/planning/active/` or
+  `docs/planning/done/`, and dated decision records directly in
+  `docs/decisions/`.
+- **Skill metadata.** Each skill in `.agents/skills/` is a directory holding
+  only `SKILL.md`, whose front matter names the directory and has a description.
+- **Markdown links.** Every relative link and image resolves to a file, and
+  every `#anchor` to a heading.
+- **Decision record headers.** Each dated record has Status, Date, and Deciders
+  lines, its Date equals the filename date prefix, its Status uses the template
+  vocabulary, and every record it names after `amended by` or `superseded by`
+  exists.
+- **Product version.** `automation.release.version` checks the declared product
+  version and the extension manifests that share it.
+
+Documentation checks include tracked and untracked non-ignored documentation,
+including tracked paths missing from the worktree. A missing cited instruction
+file or malformed configuration fails the job. `make test-python` runs the
+guards' policy tests, including changelog guard regressions, with every other
+Python unit suite described in the
+[command reference](build-test-generate.md#checks-and-formatting). These guards,
+including the [naming guards](../coding/linting-and-formatting.md#scope-and-enforcement),
+run in the `lint` job and are not bypassed by skip labels. The
+[documentation review decision](../decisions/20261130-documentation-review-fixes.md)
+records why links and decision record headers are guarded.
 
 ## PR context guards
 
@@ -261,17 +277,21 @@ template therefore leaves the placeholder out. The
 Label changes and a change of the PR's base branch rerun only the guard. A label that
 skips or restores other jobs takes effect on the next push. After a retarget, the
 other checks run against the new base when a commit is pushed or the PR is closed and
-reopened; re-running an earlier run reuses its original merge commit.
+reopened. Re-running an earlier run reuses its original merge commit.
 
 The `design` label also skips all five application jobs and the coverage job. Each
 test job builds its own prerequisites. The labels
 do not bypass language linting, guard regression tests, or runner fixtures.
 
-Repository integrity checks never skip because of a label. GitHub labels must
-exist before using them. Workflow files do not create labels, enable required
-checks, or enforce review approval. These are repository settings to configure
-when publication is authorized. PRs can change their own workflow files, so this
-is a contributor workflow check rather than a tamper-proof governance boundary.
+Repository integrity checks never skip because of a label. Every label in the
+table exists on GitHub. Branch protection on `main`, a repository setting rather
+than a workflow file, requires one approving review, resolved conversations, and
+every job of both workflows as a status check: `changes`, `lint`,
+`application-test`, `coverage`, `runtime-test`, `connector-test`,
+`credentials-test`, `compatibility-test`, and `pr-guards`. A job that a draft, a
+label, or a Markdown-only change skips counts as passed. PRs can change their own
+workflow files, so this is a contributor workflow check rather than a
+tamper-proof governance boundary.
 
 Future image-publication checks belong to the
 [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md#future-ci-jobs)
@@ -285,6 +305,8 @@ release, it commits the dated changelog, product version, and updated Cargo
 lockfile, and pushes an annotated `v*` tag. Without that token it records that nothing was
 released. The token must be allowed to push to `main` and to push tags,
 because a push made with the default token does not start another workflow.
+The workflow skips a push whose head commit message starts with
+`chore(release):`, so the release commit it pushes does not start another cut.
 
 [major-release.yml](../../.github/workflows/major-release.yml) is manual. The
 confirmation text is `MAJOR`, supplied as data through an environment variable.
