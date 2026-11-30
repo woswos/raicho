@@ -100,8 +100,8 @@ request is only to commit.
   label edit that this workflow or an invoked skill calls for. Read-only CI and
   pull request queries, such as `make pr-status`, `gh run view`, and
   `gh pr view`, need no approval. The user's invocation of a skill whose
-  documented steps push, request bot reviews, or mark a pull request ready
-  approves those steps for that run.
+  documented steps push or request bot reviews approves those steps for that
+  run. Marking a pull request ready needs the maintainer's invocation.
 - **Data integrity.** Never weaken a validation to make a test pass. A failed
   validation means the data or the code that produced it is wrong. Fix that, or
   ask the owner of the data.

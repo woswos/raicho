@@ -35,9 +35,11 @@ This record amends `20261130-adopt-shared-workflow` and
 ## Decision
 
 - **Link guard.** `automation.repository.check_links` runs under
-  `make lint-repo`. Every relative Markdown link and image must resolve to a
-  file in the repository, and every anchor to a heading. It parses with
-  markdown-it-py, and the `compact-docs` skill no longer carries its own script.
+  `make lint-repo`. Every relative link and image in a Markdown file must
+  resolve to a file in the repository, and every anchor to a heading. That
+  covers Markdown syntax and the `href`, `src`, and `srcset` attributes of raw
+  HTML. It parses with markdown-it-py, and the `compact-docs` skill no longer
+  carries its own script.
 - **Record guard.** `automation.repository.check_decision_records` runs under
   `make lint-repo`. A dated record needs Status, Date, and Deciders lines, a
   Date equal to its filename date, a Status from the template vocabulary, and
@@ -60,6 +62,10 @@ This record amends `20261130-adopt-shared-workflow` and
   the polling loops, with fixed bounds and one result line each.
   `prepare-branch-merge` reads CodeRabbit's standing verdict before it requests
   a review, and runs the design check before it marks a pull request ready.
+- **Defined terms.** "Repository collaborators" means an `authorAssociation`
+  of `OWNER`, `MEMBER`, or `COLLABORATOR`. The process improvement trigger no
+  longer counts "an earlier session's notes", because the repository
+  configures no place for them. A `process` issue is the cross-session record.
 - **Documentation reviewer.** `review-branch` gains a documentation dimension.
 - **Skill examples.** The `add-*` skill `examples` rule is removed, because no
   such skill exists.

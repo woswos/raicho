@@ -17,9 +17,10 @@ defines why these are the durable project record.
   [Compaction](../contributing/review-and-maintenance.md#compaction) removes
   whole replaced records and never edits a surviving one.
 - To change a decision, write a new ADR and mark the old one
-  `superseded by YYYYMMDD-slug`. When the new ADR replaces only part of the old
-  one, mark the old one `accepted, amended by YYYYMMDD-slug` instead. List
-  several amenders with `and`, as in ``accepted, amended by `a` and `b` ``.
+  ``superseded by `YYYYMMDD-slug` ``. When the new ADR replaces only part of the
+  old one, mark the old one ``accepted, amended by `YYYYMMDD-slug` `` instead.
+  List several amenders with `and`, as in ``accepted, amended by `a` and `b` ``.
+  The guard requires the backticks around each record name.
 - `make lint-repo` runs the `check_decision_records` guard. It checks that the
   Status, Date, and Deciders lines exist, that the Date equals the filename
   date, that the Status uses the [template](template.md) vocabulary, and that

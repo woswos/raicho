@@ -224,7 +224,9 @@ First read the CodeRabbit line of `make pr-status PR="$PR"`. When it reads
 `CodeRabbit: CHANGES_REQUESTED on <commit>, the head, <time>`, CodeRabbit's own
 review already covers the current head. Skip the request and the wait, and take
 that review as the round's verdict. A second request for the same head only
-spends allowance.
+spends allowance. Its id is that of the latest `coderabbitai[bot]` review in
+`timeout 60 gh api repos/$REPO/pulls/$PR/reviews --paginate` whose `state` is
+not `COMMENTED` and whose `commit_id` equals `HEAD_SHA`.
 
 Otherwise request a full review once CI has passed on the current head. Stop and report
 on `head lookup failed`. On `moved:`, return to Step 3 for the new head:
@@ -273,8 +275,9 @@ prints:
 
 Each full review spends CodeRabbit's included allowance, which counts review
 attempts over the past seven days. A large pull request runs it out within a
-few rounds. Each round requests one full review, at its start, on a head where
-CI passed. When a round's findings call only for wording, nit, or
+few rounds. Each round requests at most one full review, at its start, on a
+head where CI passed, and none when CodeRabbit's own review already covers
+that head. When a round's findings call only for wording, nit, or
 documentation-reply fixes, push them and request one last full review, because
 the exit needs an approval on the current head. Do not request a review for a
 push that does not end a round, such as a fix to a Kilo comment that arrives

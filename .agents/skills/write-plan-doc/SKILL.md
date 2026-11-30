@@ -1,6 +1,6 @@
 ---
 name: write-plan-doc
-description: Write a staged planning document for a non-trivial feature or epic before implementation. Produces docs/planning/active/YYYYMMDD-slug.md with a goal, approach, open questions, and an ordered checklist of stages. Trigger when the user wants to plan an epic, write a planning/design doc, or scope multi-session work before coding.
+description: Write a staged planning document for a change that needs a design pull request, before implementation. Produces docs/planning/active/YYYYMMDD-slug.md with a goal, approach, open questions, and an ordered checklist of stages. Trigger when the user wants to plan an epic, write a planning/design doc, or scope multi-session work before coding.
 ---
 
 # write-plan-doc
@@ -10,11 +10,13 @@ resets and lets any contributor (or a fresh session) pick up the work.
 
 ## When to use
 
-- The work spans more than one session or one PR.
-- The approach is non-obvious and worth aligning on before code.
-- Several files/packages are affected and order matters.
+Use it when the change needs a design pull request under the
+[design-first threshold](../../../docs/contributing/workflow.md#design-first-delivery):
+it adds a component or subsystem, changes the connector protocol, the browser
+API contract, or the persisted schema, or is planned as more than one
+implementation pull request.
 
-Skip for small, obvious changes, just plan inline and implement after approval.
+Skip it for any other change. Plan inline and implement after approval.
 
 ## Steps
 
