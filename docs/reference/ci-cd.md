@@ -130,7 +130,7 @@ design.
 
 ## Caching
 
-The [runtime stack decision](../decisions/20261130-foundation-runtime-stack.md)
+The [runtime stack decision](../decisions/20261130-foundation-runtime-stack.md#ci)
 records why CI caches as it does.
 
 Every image-building job creates a BuildKit container builder with
@@ -238,7 +238,7 @@ comment instead. A description edit fires the guard's `edited` trigger, and GitH
 ends every guard run that CodeRabbit triggers in `startup_failure` before any job
 starts, while the same workflow at the same head passes for the author. The
 template therefore leaves the placeholder out. The
-[friction decision](../decisions/20261130-adopt-shared-workflow.md) records this.
+[shared workflow decision](../decisions/20261130-adopt-shared-workflow.md#pull-requests) records this.
 
 ## Labels
 
