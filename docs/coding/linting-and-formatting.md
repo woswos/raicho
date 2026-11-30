@@ -62,11 +62,21 @@ single-letter names, and these language checks enforce it:
   `@typescript-eslint/naming-convention` rejects single-letter type parameters.
 - **SQL.** SQLFluff's `AL06` rule needs table aliases of at least two
   characters. No SQLFluff rule covers column aliases, so they stay unchecked.
-- **Python and Bash.** `automation/quality/short_names.py` runs after Ruff and
-  ShellCheck, because neither has a rule for name length. It reads Python's own
-  syntax tree and shfmt's `--to-json` tree for Bash. It covers assignments,
-  parameters, loop and function names, and the names that `read`, `mapfile`,
-  `readarray`, `getopts`, and `printf -v` bind.
+- **Python.** `automation/quality/python_names.py` runs after Ruff, which has
+  no rule for name length, and reads Python's own syntax tree. It covers
+  assignment and attribute targets, parameters, function, class, and type
+  parameter names, import aliases, `except` and `match` captures, and `global`
+  and `nonlocal` names.
+- **Bash.** `automation/quality/shell_names.py` runs after ShellCheck, which has
+  no rule for name length, and reads shfmt's `--to-json` tree. It covers
+  assignments, `local`, `declare`, and `export`, `for` and `select` names,
+  function and `coproc` names, arithmetic assignments, `${NAME:=value}`
+  defaults, and the names that `read`, `mapfile`, `readarray`, `getopts`,
+  `printf -v`, and `wait -p` bind, also behind `builtin` or `command`. A quoted
+  `let` expression is a string in the tree, so it stays unchecked.
+
+The [enforcement decision](../decisions/20261201-enforce-descriptive-names.md)
+records why each check exists.
 
 ## Scope and enforcement
 

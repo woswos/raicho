@@ -2,7 +2,7 @@ import shlex
 
 from automation.paths import REPOSITORY_ROOT
 from automation.quality.files import bash_files, regular_file, require_tools, run
-from automation.quality.short_names import check_bash
+from automation.quality.shell_names import check_bash
 
 
 def shfmt_options():

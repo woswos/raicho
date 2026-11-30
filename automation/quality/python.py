@@ -1,7 +1,7 @@
 from automation.output import quiet
 from automation.paths import REPOSITORY_ROOT
 from automation.quality.files import require_tools, run
-from automation.quality.short_names import check_python
+from automation.quality.python_names import check_python
 
 
 def python(root, files, action):
