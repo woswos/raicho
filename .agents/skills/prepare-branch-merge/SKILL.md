@@ -171,7 +171,8 @@ passed on the head. Each round:
    parked with the round's other questions, so each declined finding reaches
    the user at most once.
 4. Append every row above nit to `review-ledger.md`, with its round and the
-   cells `review-branch` printed: number, severity, location, and problem.
+   cells `review-branch` printed: number, severity, location, and problem. A
+   ledger that does not exist yet has no rows, for every step that reads it.
    Write the decision cell yourself, with its reason, such as
    `fixed in <commit>` once item 5 pushes it, `declined: <reason>`, `parked`,
    `repeat of R<round>#<number>, fix holds`, or the user's answer, followed by
@@ -426,8 +427,9 @@ Leave the loop when all of these hold:
 - The design verdict in Validation names the current head, or the skip rule
   kept an earlier one, or the description has no `Design:` line.
 - Kilo's status for the current head reads `No Issues Found`, or each issue it
-  lists was declined, or was deferred after CodeRabbit's approval because it is
-  not a failing check or a correctness or security defect.
+  lists was declined, was dropped as already fixed, or was deferred after
+  CodeRabbit's approval because it is not a failing check or a correctness or
+  security defect.
 
 Before leaving, apply the repeated-decline rule of the
 [stop triggers](#stop-triggers), so a repeat that needs the user is asked
