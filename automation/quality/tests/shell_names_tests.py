@@ -1,6 +1,9 @@
+import subprocess
 import unittest
+from unittest import mock
 
 from automation.paths import REPOSITORY_ROOT
+from automation.quality import shell_names
 from automation.quality.shell_names import bash_bindings, bash_tree
 from automation.quality.short_names import failures
 
@@ -30,11 +33,16 @@ read -r -p x NAMED
 printf '%s' R
 echo "${Z:-4}" "${K}"
 command -v k
+read "a"
+printf -v 'b' value
+exec {c}>>"${LOCK}"
+printf '%s\n' -v d
+read -r -d '' DELIMITED
 """
 
 
 def names(source):
-    return failures('example.bash', bash_bindings(bash_tree(REPOSITORY_ROOT, source)))
+    return failures('example.bash', bash_bindings(bash_tree(REPOSITORY_ROOT, source, 'example.bash')))
 
 
 class ShellNameTests(unittest.TestCase):
@@ -42,9 +50,16 @@ class ShellNameTests(unittest.TestCase):
         found = names(SOURCE)
         self.assertEqual(
             sorted(line.rsplit(' ', 1)[1] for line in found),
-            sorted('A B C D E F G H I J L M N O P Q S T U V W X Y'.split()),
+            sorted('A B C D E F G H I J L M N O P Q S T U V W X Y a b c'.split()),
         )
         self.assertIn('example.bash:10: L', found)
+
+    def test_shfmt_receives_the_source_name_for_parse_errors(self):
+        result = subprocess.CompletedProcess([], 0, stdout='{}')
+        with mock.patch.object(shell_names, 'run', return_value=result) as run:
+            shell_names.bash_tree(REPOSITORY_ROOT, ':\n', 'tool.bash')
+        arguments = run.call_args.args[0]
+        self.assertEqual(arguments[arguments.index('--filename') + 1], 'tool.bash')
 
     def test_quoted_let_expressions_stay_unchecked(self):
         self.assertEqual(names('let "Y = 1"\n'), [])

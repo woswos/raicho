@@ -1,6 +1,6 @@
 import ast
 
-from automation.quality.short_names import failures, report
+from automation.quality.short_names import check_sources
 
 
 def python_bindings(tree):
@@ -24,7 +24,4 @@ def python_bindings(tree):
 
 
 def check_python(root, sources):
-    found = []
-    for source in sources:
-        found.extend(failures(source, python_bindings(ast.parse((root / source).read_text(), str(source)))))
-    report(found)
+    check_sources(root, sources, lambda source, text: python_bindings(ast.parse(text, str(source))))

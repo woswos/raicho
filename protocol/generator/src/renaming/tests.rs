@@ -18,6 +18,7 @@ fn single_letter_parameters_and_their_uses_get_full_names() {
             where
                 D: ::serde::Deserializer<'de>,
             {
+                check(Self::D);
                 parse(deserializer).map_err(|e: Failure| <D::Error as Custom>::custom(e.to_string()))
             }
             fn fmt(&self, f: &mut Formatter<'_>) -> Result {
@@ -32,6 +33,7 @@ fn single_letter_parameters_and_their_uses_get_full_names() {
         "Deserializer:::serde::Deserializer<'de>",
         "|error:Failure|<Deserializer::ErrorasCustom>::custom(error.to_string()",
         "fnfmt(&self,formatter:&mutFormatter<'_>)",
+        "check(Self::D);",
         "Self::D=>formatter.write_str(\"d\")",
     ] {
         assert!(source.contains(expected), "{expected} is missing from {source}");

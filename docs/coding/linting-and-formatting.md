@@ -65,15 +65,16 @@ single-letter names, and these language checks enforce it:
 - **Python.** `automation/quality/python_names.py` runs after Ruff, which has
   no rule for name length, and reads Python's own syntax tree. It covers
   assignment and attribute targets, parameters, function, class, and type
-  parameter names, import aliases, `except` and `match` captures, and `global`
+  parameter names, imported names and aliases, `except` and `match` captures, and `global`
   and `nonlocal` names.
 - **Bash.** `automation/quality/shell_names.py` runs after ShellCheck, which has
   no rule for name length, and reads shfmt's `--to-json` tree. It covers
   assignments, `local`, `declare`, and `export`, `for` and `select` names,
   function and `coproc` names, arithmetic assignments, `${NAME:=value}`
-  defaults, and the names that `read`, `mapfile`, `readarray`, `getopts`,
-  `printf -v`, and `wait -p` bind, also behind `builtin` or `command`. A quoted
-  `let` expression is a string in the tree, so it stays unchecked.
+  defaults, `{NAME}>file` descriptors, and the names that `read`, `mapfile`,
+  `readarray`, `getopts`, `printf -v`, and `wait -p` bind, quoted or not, also
+  behind `builtin` or `command`. A quoted `let` expression is a string in the
+  tree, so it stays unchecked.
 
 The [enforcement decision](../decisions/20261201-enforce-descriptive-names.md)
 records why each check exists.

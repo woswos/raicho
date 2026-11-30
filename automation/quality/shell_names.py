@@ -1,7 +1,7 @@
 import json
 
 from automation.quality.files import run
-from automation.quality.short_names import failures, report
+from automation.quality.short_names import check_sources
 
 ASSIGNING_OPERATORS = {'=', '+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '&=', '|=', '^=', '++', '--'}
 # `${NAME:=value}` and `${NAME=value}` assign NAME when it is unset.
@@ -13,30 +13,39 @@ BINDING_BUILTINS = {
     'mapfile': (set(), {'d', 'n', 'O', 's', 'u', 'C', 'c'}, slice(None)),
     'readarray': (set(), {'d', 'n', 'O', 's', 'u', 'C', 'c'}, slice(None)),
     'getopts': (set(), set(), slice(1, 2)),
-    'printf': ({'v'}, set(), slice(0, 0)),
-    'wait': ({'p'}, set(), slice(0, 0)),
+    'printf': ({'v'}, set(), None),
+    'wait': ({'p'}, set(), None),
 }
 
 
-def bash_tree(root, text):
-    output = run(['shfmt', '--language-dialect', 'bash', '--to-json'], root, True, text)
+# The file name makes shfmt name the source in a parse error.
+def bash_tree(root, text, name):
+    output = run(['shfmt', '--language-dialect', 'bash', '--filename', str(name), '--to-json'], root, True, text)
     return json.loads(output.stdout)
 
 
+# Quotes change nothing about a name, so a quoted single literal counts as one. shfmt omits an empty Value.
 def literal(word):
     parts = word.get('Parts', []) if isinstance(word, dict) else []
-    if len(parts) == 1 and parts[0].get('Type') == 'Lit':
-        return parts[0]['ValuePos']['Line'], parts[0]['Value']
+    if len(parts) != 1:
+        return None
+    part = parts[0]
+    if part.get('Type') == 'SglQuoted':
+        return part['Left']['Line'], part.get('Value', '')
+    if part.get('Type') == 'DblQuoted' and len(part.get('Parts', [])) == 1:
+        part = part['Parts'][0]
+    if part.get('Type') == 'Lit':
+        return part['ValuePos']['Line'], part.get('Value', '')
     return None
 
 
-def option_bindings(word, words, name_options, value_options):
+def option_bindings(word, remaining, name_options, value_options):
     line, cluster = word
     for position, letter in enumerate(cluster[1:], start=1):
         if letter in name_options or letter in value_options:
             # The rest of the cluster is the value, or else the next argument is.
             attached = cluster[position + 1 :]
-            value = (line, attached) if attached else next(words, None)
+            value = (line, attached) if attached else next(remaining, None)
             if letter in name_options and value:
                 yield value
             return
@@ -62,13 +71,15 @@ def builtin_bindings(arguments):
     remaining = iter(words[1:])
     operands = []
     for word in remaining:
+        # Like Bash, option parsing ends at the first operand or at `--`.
         if word is None or word[1] == '-' or not word[1].startswith('-'):
-            operands.append(word)
+            operands = [word, *remaining]
         elif word[1] == '--':
-            operands.extend(remaining)
+            operands = list(remaining)
         else:
             yield from option_bindings(word, remaining, name_options, value_options)
-    yield from (operand for operand in operands[name_operands] if operand)
+    if name_operands is not None:
+        yield from (operand for operand in operands[name_operands] if operand)
 
 
 def bash_bindings(node):
@@ -83,6 +94,10 @@ def bash_bindings(node):
         yield name['ValuePos']['Line'], name['Value']
     elif node.get('Type') == 'CoprocClause' and literal(name):
         yield literal(name)
+    descriptor = node.get('N')
+    # `{NAME}>file` stores a new file descriptor in NAME.
+    if isinstance(descriptor, dict) and str(descriptor.get('Value', '')).startswith('{'):
+        yield descriptor['ValuePos']['Line'], descriptor['Value'].strip('{}')
     if node.get('Type') in {'BinaryArithm', 'UnaryArithm'} and node.get('Op') in ASSIGNING_OPERATORS:
         target = literal(node.get('X'))
         if target:
@@ -96,7 +111,4 @@ def bash_bindings(node):
 
 
 def check_bash(root, sources):
-    found = []
-    for source in sources:
-        found.extend(failures(source, bash_bindings(bash_tree(root, (root / source).read_text()))))
-    report(found)
+    check_sources(root, sources, lambda source, text: bash_bindings(bash_tree(root, text, source)))

@@ -14,6 +14,10 @@ RUNTIME_PROJECT = 'raicho-runtime-20261201120000-1'
 TEARDOWN = ('down', '--volumes', '--remove-orphans')
 
 
+def is_teardown(command):
+    return set(TEARDOWN) <= set(command)
+
+
 class RunnerCleanupTests(unittest.TestCase):
     """A marker removed before the teardown would hide what a failed teardown left from make clean."""
 
@@ -59,11 +63,11 @@ class RunnerCleanupTests(unittest.TestCase):
         return commands, marker[-1].removesuffix('_acceptance')
 
     def assert_marker_removed_after_teardown(self, commands, project):
-        teardown = next(index for index, command in enumerate(commands) if set(TEARDOWN) <= set(command))
+        teardown = next(index for index, command in enumerate(commands) if is_teardown(command))
         self.assertLess(teardown, commands.index(['volume', 'rm', f'{project}_acceptance']))
 
     def assert_marker_kept(self, commands, project):
-        self.assertTrue(any(set(TEARDOWN) <= set(command) for command in commands))
+        self.assertTrue(any(is_teardown(command) for command in commands))
         self.assertNotIn(['volume', 'rm', f'{project}_acceptance'], commands)
 
     def test_runtime_runner_removes_its_marker_after_the_teardown(self):
