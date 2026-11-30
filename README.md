@@ -77,8 +77,9 @@ make lint test
 
 Make builds the tooling image and runs each target inside it. The image provides
 the language tools and Python test fixtures, so host language toolchains are not
-required, and it does not start runtime services. The tooling image needs an
-x86-64 host.
+required, and it does not start runtime services. The tooling image is built
+for `linux/amd64`, so a host of another architecture needs Docker's emulation
+to run it.
 
 See [build, test, and generate](docs/reference/build-test-generate.md) for
 formatting, additional checks, and Git worktree setup.

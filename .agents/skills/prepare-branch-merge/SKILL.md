@@ -314,14 +314,18 @@ times. Only once the check run of the `kilo-code-bot` app on `HEAD_SHA` is
 complete does it read the most recently updated summary. Act on the last line it prints:
 
 - **`kilo: <comment id>`.** That comment is the summary. Set `KILO` to the id.
-- **`kilo: none`.** Kilo's check on the head did not complete. See below.
+- **`kilo: none`.** Kilo's check on the head did not complete in time, or it
+  completed and no summary comment exists. See below.
 
 Kilo often finishes while CI runs, so this wait can end at once. After
 `kilo: none`, read the `Kilo Code Review` line among the checks that
 `make pr-status PR="$PR"` prints. When it reads `pending`, Kilo is still
 reviewing, so run the wait again. When the check is absent, Kilo did not start
 on its own. Ask the user to start a Kilo review of the pull request from
-Kilo's dashboard, and run the wait again after they confirm. Each Kilo review spends Kilo credits,
+Kilo's dashboard, and run the wait again after they confirm. When the check
+reads `passed` or `failed` and no summary exists, Kilo's result for the head
+cannot be read. Report that and ask the user, because the exit condition on
+Kilo's status stays unmet. Each Kilo review spends Kilo credits,
 which is one more reason for the single push per round below.
 
 ### Findings
