@@ -349,7 +349,8 @@ approval under the [cleanup rule](../contributing/workflow.md#implement-and-veri
 It removes:
 
 - Files that the repository's own `.gitignore` files ignore, such as `target/`,
-  `dist/`, `node_modules/`, and `__pycache__/`, except `.raicho/`. Files ignored
+  `dist/`, `node_modules/`, and `__pycache__/`, except `.raicho/` and the root
+  `.env` file. Files ignored
   only by global or `.git/info/exclude` rules stay.
 - Containers, volumes, and networks of every marked acceptance project on this
   host, including one still running in another shell or worktree. Each
