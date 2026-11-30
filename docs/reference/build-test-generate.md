@@ -274,9 +274,10 @@ print exactly one final line.
   `verdict: <review id> <STATE>`, `verdict: finished without a review`,
   `verdict: rate limited`, or `verdict: none`.
 - **Kilo.** `make pr-wait-kilo PR=<number> HEAD_SHA=<full commit hash>` polls
-  at most 30 times until Kilo's latest check run on that commit is complete,
-  so a rerun in progress keeps it waiting. It then reads the Kilo summary if it
-  was updated since that check began. It prints
+  at most 30 times until every Kilo check run on that commit is complete, so a
+  rerun in progress keeps it waiting. It then reads the Kilo summary if it was
+  updated since the latest check began, and after `AFTER=<UTC time>` when that
+  is set, as after a rerun of an unfinished review. It prints
   `kilo: <comment id>` or `kilo: none`.
 
 ## Application tooling

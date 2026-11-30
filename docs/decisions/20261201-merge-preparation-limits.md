@@ -7,8 +7,9 @@
 ## Context
 
 - **Rate limits.** On #38, CodeRabbit named waits of 10, 3, and 1 minutes,
-  and the retries after 12 and 6 minutes were limited again. Across #35, #37,
-  and #38, both retries made 15 minutes or more after a limit succeeded.
+  and the retries after 12 and 6 minutes were limited again. The two retries
+  made 15 minutes or more after a limit, after 16 minutes on #38 and after 15
+  minutes on #35, both succeeded.
 - **Rounds.** Full reviews that CodeRabbit did not rate-limit numbered 16 on
   #35, 10 on #37, and 6 on #33. #33, #34, and #37 ended with an
   `@coderabbitai approve` comment that the maintainer authorized. Late rounds
@@ -44,7 +45,8 @@
   those collaborators' commits, and that is the reason running the head's
   targets with the maintainer's login is accepted.
 
-This amends the merge preparation rules of `20261130-review-loop-convergence`,
+This amends the review findings and merge preparation rules of
+`20261130-review-loop-convergence`,
 and the round cap replaces "There is no fixed round cap" in
 `20261130-adopt-shared-workflow`.
 

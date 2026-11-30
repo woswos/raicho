@@ -192,9 +192,10 @@ passed on the head. Each round:
    `repeat of R<round>#<number>, fix holds`, or the user's answer, followed by
    `fixed in <commit>` when the answer leads to a fix. When a
    repeat is parked or answered, update every earlier row in its repeat chain
-   as well. When an answered row returns with only a higher severity, write
-   `answer kept, repeated as <severity>` in the decision cell of the repeat
-   and of every earlier row in its repeat chain.
+   as well. When an answered row returns with only a higher severity, append
+   `answer kept, repeated as <severity>` after the answer in the decision cell
+   of the repeat and of every earlier row in its repeat chain, replacing an
+   earlier `repeated as` note.
    Record the user's answers there when they arrive.
 5. When the round has fixes, apply them in one push as
    [applying fixes](#applying-fixes) describes, then return to Step 3 for CI on
@@ -370,21 +371,20 @@ make pr-wait-kilo PR="$PR" HEAD_SHA="$HEAD_SHA"
 ```
 
 The summary text does not reliably name the commit it reviewed, so the wait is
-bound to Kilo's check run on the head. It polls once a minute, at most 30
-times. Only once the check run of the `kilo-code-bot` app on `HEAD_SHA` is
+bound to Kilo's check runs on the head. It polls once a minute, at most 30
+times. Only once every check run of the `kilo-code-bot` app on `HEAD_SHA` is
 complete does it read the summary, and only a summary that Kilo updated since
-that check began counts. Act on the last line it prints:
+the latest of those checks began counts. Act on the last line it prints:
 
 - **`kilo: <comment id>`.** That comment is the summary. Set `KILO` to the id.
   Kilo keeps its older summaries below a `<!-- kilo-review-history -->`
   marker, so read the status only above it. When that part says "This review
   did not finish", the review stopped, for example because Kilo's provider
-  rejected the request. Kilo does not retry it. Note the summary's
-  `updated_at` from `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .updated_at`,
-  and ask the user to rerun the review from Kilo's dashboard. The rerun's
-  check can start after the wait does, so after they confirm, run the wait
-  again, and run it once more while it returns a summary whose `updated_at`
-  is not after the noted time, up to three runs. Then report and ask.
+  rejected the request. Kilo does not retry it. Read the summary's
+  `updated_at` with `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .updated_at`,
+  and ask the user to rerun the review from Kilo's dashboard. After they
+  confirm, run the wait with `AFTER` set to that time, so its polls skip the
+  failed summary until the rerun's check has started and finished.
 - **`kilo: none`.** Kilo's check on the head did not complete in time, or it
   completed and no summary was updated since it began. See below.
 
@@ -496,8 +496,7 @@ dismisses an approval, and spends CodeRabbit and Kilo allowance.
 
 Stop and ask the user when any reviewer repeats a declined finding, unless
 the user answered it for this pull request and the repeat raises no failure
-scenario the answer did not address. When the two
-reviewers' severities cannot be compared, ask. Stop too when a round's findings
+scenario the answer did not address. Stop too when a round's findings
 do not shrink in count or severity compared with the round before, or when the
 same code needs a third fix. Stop and ask too when a round leaves nothing to
 fix while the exit conditions are unmet, such as a declined thread that the
@@ -512,7 +511,7 @@ the count. Offer to run one more round or to stop. At this stop and at the
 nothing-to-fix stop, list the unresolved findings above nit and the open
 reviewer threads, and also offer a top-level `@coderabbitai approve` comment,
 which [automated review](../../../docs/reference/ci-cd.md#automated-review)
-describes. Never post it without the user's explicit go. Otherwise keep looping. The
+describes. Never post it without the maintainer's explicit go. Otherwise keep looping. The
 [internal review loop](#step-4-internal-review-loop) counts rows and handles
 repeats its own way.
 

@@ -34,9 +34,9 @@ amend it.
   removes or weakens a test of any of these, grants agents a new action or
   widens an approval rule in a skill or the workflow, or needs an unapproved
   deployment or CI trigger. Ask too when a reviewer repeats a declined finding
-  that the user has not answered for this pull request, or repeats a finding
-  the user answered with a failure scenario the answer did not address. A
-  higher severity alone keeps the answer. Editing a file
+  that the user has not answered for this pull request, or repeats an answered
+  finding with a failure scenario that the answer did not address. A higher
+  severity alone keeps the answer. Editing a file
   in those areas without such a change, such as a message, documentation, or a
   test that keeps its strength, needs no question.
 - **Park, do not block.** Park a finding that needs the user and finish the
