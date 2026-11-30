@@ -183,6 +183,12 @@ class ChangelogTests(GuardTestCase):
             release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
         )
 
+    def test_release_section_reads_a_one_line_code_span_as_text(self):
+        written = '### Added\n\n```example```\n\n### Fixed\n\n- Hand fixed.'
+        self.assertEqual(
+            release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
+        )
+
     def test_release_section_joins_repeated_written_headings(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'
         self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.')

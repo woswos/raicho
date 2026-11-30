@@ -6,7 +6,8 @@ from automation.release.version import format_version, parse_version
 
 KINDS = ('Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security')
 KIND_HEADING = re.compile(r'^### *(Added|Changed|Deprecated|Removed|Fixed|Security) *$')
-FENCE = re.compile(r'^\s*(`{3,}|~{3,})')
+# A backtick fence cannot hold a backtick after its opening run, so a one-line code span opens nothing.
+FENCE = re.compile(r'^\s*(`{3,}(?=[^`]*$)|~{3,})')
 MINOR_HEADING = re.compile(r'(?m)^### (?:Added|Removed)\s*$')
 
 
