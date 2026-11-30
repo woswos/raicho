@@ -23,6 +23,7 @@ class CleanTests(CleanupFixture):
             self.write(path)
         kept = [
             self.write('.raicho/raicho/credentials/connector.token', 'secret\n'),
+            self.write('.env', 'RAICHO_PORT=8081\n'),
             self.write('notes.txt'),
             self.write('editor.local'),
         ]

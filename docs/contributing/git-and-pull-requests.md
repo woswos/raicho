@@ -26,7 +26,7 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
   read-only and also run for a plain commit request. Report a failure there
   instead of fixing it.
 - Push only when the user asks, when an invoked skill's documented steps push,
-  or when [review findings](workflow.md#review-findings) authorize the push.
+  or when [review findings](review-and-maintenance.md#review-findings) authorize the push.
 - When implementation commits are requested, split work into meaningful units.
   Keep related implementation, documentation, and tests together where possible.
 - A single plain commit request means one commit containing all changes in the
@@ -48,12 +48,12 @@ labels from slash commands in descriptions.
 
 Create both design and implementation PRs as drafts. Convert a PR with
 `gh pr ready` only after the repository maintainer has reviewed it and explicitly
-approved making it ready. Invoking `prepare-branch-merge` on a pull request is
-that approval. Passing CI or an automated review does not authorize that
+approved making it ready. The maintainer's invocation of `prepare-branch-merge`
+on a pull request is that approval. Passing CI or an automated review does not authorize that
 transition.
 
 Add review fixes to a pushed branch as new commits on top, with one push per
-review round. [Review findings](workflow.md#review-findings) says when a fix
+review round. [Review findings](review-and-maintenance.md#review-findings) says when a fix
 needs approval and when to push after an approval.
 Rewrite pushed history
 only for a critical problem, such as a leaked secret or a commit that must never
@@ -95,7 +95,7 @@ The kinds, the `skip-changelog` label, and the version bump rules are in
 [versioning](../reference/versioning.md).
 
 While a pull request is open, keep queued follow-up changes on its branch, even
-unrelated ones, until the maintainer says otherwise. Extend its existing
+unrelated ones, until the user says otherwise. Extend its existing
 changelog section rather than add a second one. After it merges, start a new
 branch and pull request.
 
@@ -135,8 +135,11 @@ Issue text and comments and replies on issues and pull requests follow the
   own commits and keeps one history in the stack.
 - Keep stacked branches linear. Bring base changes in by rebasing, never by
   merging, because a rebase drops merge commits and any change made in them.
-- Release and merge the stack from the bottom up. Push only branches the maintainer
+- Release and merge the stack from the bottom up. Push only branches the user
   releases. When a rebase moved one, push it with
   `--force-with-lease=<branch>:<remote-sha>`, pinned to the remote commit you last
   reviewed, because the bare form compares with the local remote-tracking ref,
-  which a fetch can move. After a merge, rebuild the next branch onto `main`.
+  which a fetch can move. Before a merge, retarget the next pull request to
+  `main`, because the merge deletes its base branch and GitHub closes a pull
+  request whose base branch is deleted. After the merge, rebuild the next branch
+  onto `main`.

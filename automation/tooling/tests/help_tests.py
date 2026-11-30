@@ -42,6 +42,12 @@ class HelpTests(unittest.TestCase):
         self.assertNotIn('\n# ', guide)
         self.assertEqual(docker.commands(), [])
 
+    def test_the_connector_commands_warn_that_they_stop_the_deployment(self):
+        section = ' '.join(make('help').split('\nConnector credentials\n', 1)[1].split('\n\n', 1)[0].split())
+        self.assertIn('Every command stops Raicho and Thunderbird', section)
+        self.assertIn('status and revoke leave them stopped', section)
+        self.assertIn('make deploy-health', section)
+
     def test_the_host_guide_describes_the_selected_deployment(self):
         guide = make('help', COMPOSE_PROJECT_NAME='second', RAICHO_STATE_DIRECTORY=str(self.state), RAICHO_PORT='8081')
         for line in (

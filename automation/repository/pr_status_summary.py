@@ -4,6 +4,7 @@ import re
 
 CODERABBIT = 'coderabbitai[bot]'
 KILO = 'kilo-code-bot[bot]'
+KILO_MARKER = '<!-- kilo-review -->'
 PASSED = {'SUCCESS', 'NEUTRAL'}
 SKIPPED = {'SKIPPED'}
 
@@ -64,7 +65,11 @@ def check_result(check):
 
 
 def coderabbit_line(reviews, head):
-    verdicts = [review for review in reviews if login(review) == CODERABBIT and review['state'] != 'COMMENTED']
+    verdicts = [
+        review
+        for review in reviews
+        if login(review) == CODERABBIT and review['state'] not in ('COMMENTED', 'DISMISSED')
+    ]
     if not verdicts:
         return 'CodeRabbit: no verdict'
     latest = max(verdicts, key=lambda review: review['submitted_at'])
@@ -72,12 +77,16 @@ def coderabbit_line(reviews, head):
     return f'CodeRabbit: {latest["state"]} on {latest["commit_id"][:7]}, {place}, {latest["submitted_at"]}'
 
 
-def kilo_line(comments, pushed_at):
-    summaries = [
+def kilo_summaries(comments):
+    return [
         comment
         for comment in comments
-        if login(comment) == KILO and (comment.get('body') or '').startswith('<!-- kilo-review -->')
+        if login(comment) == KILO and (comment.get('body') or '').startswith(KILO_MARKER)
     ]
+
+
+def kilo_line(comments, pushed_at):
+    summaries = kilo_summaries(comments)
     if not summaries:
         return 'Kilo: no summary'
     latest = max(summaries, key=lambda comment: comment['updated_at'])

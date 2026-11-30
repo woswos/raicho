@@ -3,6 +3,10 @@ import os
 import re
 import subprocess
 
+from markdown_it import MarkdownIt
+
+PARSER = MarkdownIt('commonmark')
+
 
 def git_output(*arguments, root):
     return subprocess.check_output(['git', *arguments], stderr=subprocess.PIPE, cwd=root)
@@ -64,42 +68,40 @@ def changed_paths(context, root):
     return [os.fsdecode(path) for path in output.split(b'\0') if path]
 
 
+def visible_text(inline):
+    # Rebuild the paragraph from its parsed pieces, so a comment is dropped by its token and not by its text.
+    parts = []
+    destination = ''
+    for child in inline.children:
+        if child.type in ('softbreak', 'hardbreak'):
+            parts.append('\n')
+        elif child.type == 'link_open':
+            # A link or an image keeps its syntax, so the path check rejects it instead of reading its label.
+            destination = child.attrGet('href') or ''
+            parts.append('[')
+        elif child.type == 'link_close':
+            parts.append(f']({destination})')
+        elif child.type == 'image':
+            parts.append(f'![{child.content}]({child.attrGet("src") or ""})')
+        elif child.type == 'html_inline':
+            parts.append('' if child.content.startswith('<!--') else child.content)
+        elif child.type == 'code_inline':
+            parts.append(f'{child.markup}{child.content}{child.markup}')
+        else:
+            parts.append(child.content or child.markup)
+    return ''.join(parts)
+
+
 def description_references(description):
     references = []
-    fence = None
-    in_comment = False
-    for line in description.splitlines():
-        if fence:
-            if re.fullmatch(re.escape(fence[0]) + '{' + str(len(fence)) + r',}\s*', line.strip()):
-                fence = None
+    tokens = PARSER.parse(description)
+    for index, token in enumerate(tokens):
+        if token.level != 0 or token.type != 'paragraph_open':
             continue
-        if not in_comment and line.startswith(('    ', '\t')):
-            continue
-        visible = ''
-        remaining = line
-        while remaining:
-            if in_comment:
-                closing = remaining.find('-->')
-                if closing < 0:
-                    break
-                remaining = remaining[closing + 3 :]
-                in_comment = False
-            else:
-                opening = remaining.find('<!--')
-                if opening < 0:
-                    visible += remaining
-                    break
-                visible += remaining[:opening]
-                remaining = remaining[opening + 4 :]
-                in_comment = True
-        stripped = visible.strip()
-        marker = re.match(r'^(`{3,}|~{3,})', stripped)
-        if marker:
-            fence = marker[1]
-            continue
-        match = re.fullmatch(r'(Design|Decision):[ \t]*(.*)', stripped)
-        if match:
-            references.append((match[1], match[2].strip()))
+        for line in visible_text(tokens[index + 1]).split('\n'):
+            match = re.fullmatch(r'(Design|Decision):[ \t]*(.*)', line.strip())
+            if match:
+                references.append((match[1], match[2].strip()))
     return references
 
 

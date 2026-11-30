@@ -24,7 +24,7 @@ The page navigation also opens the inbox concept and launch compositions.
 
 The inbox contains fictional messages. Theme, density, search, folder selection,
 reading, starring, and archiving operate on sample data in memory. Reply and
-compose open a preview dialog; no mail is sent. Reloading resets the demo.
+compose open a preview dialog, and no mail is sent. Reloading resets the demo.
 The mobile folder picker keeps all five folders available.
 
 ## Exports
@@ -53,10 +53,10 @@ both inbox PNGs.
 - Original bird paths and Geologica 580 with `ss01` remain the identity masters.
 - Neutral interface surfaces leave the message content in focus.
 - Vermilion appears on the compose action and selected-message marker.
-- Dark text on vermilion preserves readable button labels; normal body text uses
+- Dark text on vermilion preserves readable button labels. Normal body text uses
   neutral surfaces. Theme colors are prototype values, not new core brand colors.
 - Black and white one-color marks use transparent cutouts. At 16–24 px, expect
-  silhouette recognition; use 32–48 px for more visible detail.
+  silhouette recognition. Use 32–48 px for more visible detail.
 
 These are design concepts, not a shipped email client. The earlier generated
 identity board remains preserved in `references/` as a historical source.

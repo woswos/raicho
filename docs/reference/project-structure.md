@@ -1,7 +1,9 @@
 # Project structure
 
-Raicho contains a runnable diagnostics foundation, an independent Thunderbird
-image, brand assets, and the shared workflow. Mail integration is still planned.
+Raicho contains a containerized foundation with a Rust/SQLite server, a Preact
+browser client, and a Thunderbird image with its packaged extension, alongside
+brand assets and the shared workflow. [Architecture](architecture.md#current-state)
+records what works today.
 
 ```text
 AGENTS.md          Always-loaded instructions and pointers to task-specific docs
@@ -11,7 +13,7 @@ compose*.yaml      Base deployment and its administration, credential, and login
 .github/           Pull request templates and GitHub Actions workflows
 assets/brand/      Production identity masters, fonts, guides, and prototypes
 deploy/            Per-service image recipes, runtime code, configuration, and tests
-server/            Rust diagnostics, SQLite queries, migrations, and tests
+server/            Rust HTTP server, browser login, connector listener, mail routes, SQLite queries, migrations, and tests
 web/               Preact browser client, public files, and behavioral tests
 extension/         Production connector, Thunderbird adapter, packager, and tests
 mailprobe/         Mail API compatibility probe, fixtures, Compose files, and runner
@@ -19,6 +21,7 @@ protocol/          Connector, status, and API schemas, limits, fixtures, generat
 automation/        Development commands and support packages grouped by responsibility
 docs/contributing/ Contribution workflow, working agreements, and project invariants
 docs/reference/    Current structure, tooling, CI, and architecture
+docs/operations/   Runbooks for running a deployment, its connector credentials, and browser login
 docs/coding/       Engineering principles and coding and formatting conventions
 docs/decisions/    Decision records and their template
 docs/planning/     Active and completed staged plans
@@ -84,7 +87,7 @@ Do not add thin compatibility wrappers or restore a flat helper directory.
 
 | Responsibility                                                                                                                | Package                  |
 | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Agent, naming, changelog, and pull request guards, and pull request status                                                    | `automation/repository/` |
+| Agent, naming, link, decision record, changelog, and pull request guards, pull request status, and review waits               | `automation/repository/` |
 | Language linting, formatting, and type checking                                                                               | `automation/quality/`    |
 | Development tooling image, entrypoint, Compose files, Make modes, the target guide, deployment health, step logs, and cleanup | `automation/tooling/`    |
 | Cross-component application build/test dispatch and coverage                                                                  | `automation/build/`      |
@@ -136,9 +139,10 @@ production XPI for the connector acceptance upgrade check, and
 `automation/acceptance/browsing/compose.browsing.yaml` adds GreenMail, the
 fictional Thunderbird profile, and the browsing driver. Compose resolves every
 overlay's paths from the first file, so these overlays use repository-relative
-paths. `automation/tooling/compose.yaml` provides checks and formatting, with
-`automation/tooling/compose.ci.yaml` adding the GitHub event mount when Make sees
-`GITHUB_EVENT_PATH`.
+paths. `automation/tooling/compose.yaml` provides checks and formatting.
+`automation/tooling/compose.ci.yaml` adds the GitHub event mount when Make sees
+`GITHUB_EVENT_PATH`, and `automation/tooling/compose.cache.yaml` binds
+`RAICHO_CACHE_DIRECTORY` at `/cache` when it is set.
 `mailprobe/compose.yaml` runs the separate fictional mail experiment, with
 `mailprobe/compose.admin.yaml` enabling its native UI checks.
 The [runtime guide](../operations/local-runtime.md) and
@@ -156,7 +160,8 @@ persistence are defined in [architecture](architecture.md).
 ## Test code
 
 Keep tests, mocks, fixture controllers, and profile setup with their owning
-component, using its `tests/` subtree. Do not create a repository-root test tree.
+component, in its `tests/` subtree. Rust unit tests that sit beside their code
+in `src/` are the exception. Do not create a repository-root test tree.
 Automation tests live in the owning package's `tests/` subtree, and tests of the
 root `automation/` modules live in `automation/tests/`. Changelog guard
 regressions belong in `automation/repository/tests/`, beside the other PR policy
@@ -208,7 +213,7 @@ The probe's transport tests reuse the extension's WebSocket fixture,
 `extension/tests/probe_fixture.mjs`. `proxy/mail_fixture_integration.py` needs the
 live GreenMail deployment, so the runner runs it inside the proxy container and
 its name stays outside the `*_tests.py` pattern.
-See the [fixture commands](build-test-generate.md#mail-api-compatibility)
+See the [fixture commands](mail-api-compatibility.md#running-the-experiment)
 for the mail test extension and profile mounts.
 
 ## Tooling and image boundaries

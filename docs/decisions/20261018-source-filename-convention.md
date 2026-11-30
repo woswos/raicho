@@ -1,8 +1,8 @@
 # Use consistent source filenames
 
-- Status: accepted
+- Status: accepted, amended by `20261026-naming-conventions`
 - Date: 2026-10-18
-- Deciders: Raicho maintainer
+- Deciders: Barkin Simsek
 
 ## Context
 

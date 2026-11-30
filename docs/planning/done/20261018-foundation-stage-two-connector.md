@@ -311,6 +311,13 @@ synchronization dependency or establish a general background discovery strategy.
 - Review follow-up: the gateway moved to two internal networks so its dynamic
   upstream lookup cannot fall back to outside DNS. See the
   [network decision](../../decisions/20261026-thunderbird-connector.md#network-isolation).
+- Review follow-up: credential and protocol rejection does not stop retries. The
+  connector retries with capped backoff and stops only on an authenticated
+  `session_replaced`. See
+  [frame authentication](../../decisions/20261026-thunderbird-connector.md#frame-authentication).
+- Review follow-up: the Rust decoder does not run `jsonschema` on every frame, and
+  `jsonschema` is a test-only dependency. See
+  [Rust builds](../../decisions/20261130-foundation-runtime-stack.md#rust-builds).
 - Review follow-up: the lifecycle fixture was removed after production
   acceptance gained the runtime policy, profile persistence, and same-profile
   upgrade checks. Its results remain in the section above.

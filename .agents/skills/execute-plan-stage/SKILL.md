@@ -18,19 +18,25 @@ between stages. Pairs with the `write-plan-doc` skill.
    Include its documentation work under the
    [documentation workflow](../../../docs/contributing/workflow.md#documentation-with-implementation).
    Defer anything that belongs to a later stage. Follow
-   `docs/contributing/workflow.md` for what counts as approval.
-4. Verify with the checks named by the stage. `make lint-repo` has standing
-   approval, as `docs/reference/build-test-generate.md` describes it. Follow the same workflow for any
-   other test or deployment command.
+   `docs/contributing/workflow.md` for what counts as approval. Where
+   behavioral tests apply, add the planned tests before the implementation, as
+   [design changes and completion](../../../docs/contributing/workflow.md#design-changes-and-completion)
+   describes.
+4. Verify with the checks named by the stage. `make lint-repo` and
+   `make test-python` have
+   [standing approval](../../../docs/reference/build-test-generate.md#checks-with-standing-approval).
+   Follow the same workflow for any other test or deployment command.
 5. Confirm the stage's documentation verification is complete, then mark the
-   stage `- [x]` and add a one-line debrief under it: what changed,
-   decisions made, anything surprising, follow-ups discovered, and any
-   deviation from the plan with why. If this was the last unchecked stage,
+   stage `- [x]` and add one outcome line under it, in the form that
+   `compact-docs` and the plans use:
+   `Outcome: shipped in #<pull request> (<commit>), evidence in <record>`. Add
+   any deviation from the plan with why, and follow-ups discovered. Fill in the
+   pull request and commit once they exist. If this was the last unchecked stage,
    move the plan from `docs/planning/active/` to `docs/planning/done/` with
    `git mv`, in the same commit as the final stage.
 6. Report what you did and pause before committing or starting the next stage
    unless those actions are already explicitly authorized. Commit an approved
-   stage as one Conventional Commit.
+   stage under the [commit rules](../../../docs/contributing/git-and-pull-requests.md#commits).
 
 ## Conventions
 

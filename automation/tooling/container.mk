@@ -13,7 +13,8 @@ generate: generate-protocol
 
 REPOSITORY_CHECKS := automation.repository.check_agent_config automation.repository.check_doc_naming \
     automation.repository.check_source_naming automation.repository.check_directory_naming \
-    automation.repository.check_schema_naming automation.repository.check_skills automation.release.version
+    automation.repository.check_schema_naming automation.repository.check_skills automation.repository.check_links \
+    automation.repository.check_decision_records automation.release.version
 
 lint-repo:
 	@$(STEP) $@ sh -c 'for check in $(REPOSITORY_CHECKS); do $(PYTHON) -m "$$check" || exit; done'

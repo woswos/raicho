@@ -1,6 +1,6 @@
 ---
 name: write-plan-doc
-description: Write a staged planning document for a non-trivial feature or epic before implementation. Produces docs/planning/active/YYYYMMDD-slug.md with a goal, approach, open questions, and an ordered checklist of stages. Trigger when the user wants to plan an epic, write a planning/design doc, or scope multi-session work before coding.
+description: Write a staged planning document for a change that needs a design pull request, before implementation. Produces docs/planning/active/YYYYMMDD-slug.md with a goal, approach, open questions, and an ordered checklist of stages. Trigger when the user asks to plan a change that meets the design-first threshold in docs/contributing/workflow.md.
 ---
 
 # write-plan-doc
@@ -10,11 +10,13 @@ resets and lets any contributor (or a fresh session) pick up the work.
 
 ## When to use
 
-- The work spans more than one session or one PR.
-- The approach is non-obvious and worth aligning on before code.
-- Several files/packages are affected and order matters.
+Use it when the change needs a design pull request under the
+[design-first threshold](../../../docs/contributing/workflow.md#design-first-delivery):
+it adds a component or subsystem, changes the connector protocol, the browser
+API contract, or the persisted schema, or is planned as more than one
+implementation pull request.
 
-Skip for small, obvious changes, just plan inline and implement after approval.
+Skip it for any other change. Plan inline and implement after approval.
 
 ## Steps
 
@@ -32,6 +34,10 @@ Skip for small, obvious changes, just plan inline and implement after approval.
    `review-plan-doc` skill) and surface risks, missing stages, ordering
    problems, and whether business value is front-loaded. Fold approved fixes in.
 5. Present the plan to the user and get explicit approval before any code.
+6. Open the `design` pull request as
+   [pull requests](../../../docs/contributing/git-and-pull-requests.md#pull-requests)
+   describes, with only the dated planning documents in it. Implementation
+   starts after it merges.
 
 ## Document structure
 
@@ -62,6 +68,9 @@ Skip for small, obvious changes, just plan inline and implement after approval.
     - Testing: explicit tests or manual verification steps
     - Quality gate: linting, type checking, or build validation as applicable
     - A stopping point for review before proceeding to the next stage
+
+    ## Validation
+    The commands that check each stage, and what each one covers.
 
     ## Notes
     Links to related PRs, design docs, deep-dive docs.

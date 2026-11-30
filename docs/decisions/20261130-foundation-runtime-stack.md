@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-30
-- Deciders: project maintainer, Barkin Simsek
+- Deciders: Barkin Simsek
 
 ## Context
 

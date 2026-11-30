@@ -10,12 +10,26 @@ design it references. Advisory and read-only, it prints findings. It does not
 edit code or the plan. This is the verify step of the design-first workflow
 (`docs/contributing/workflow.md`).
 
+Run it in a fresh context without the implementation history, such as a new
+session or a subagent, so the history does not shape the verdict.
+
+## Inputs
+
+All are optional:
+
+- **`PR`**, the pull request number. A detached clone has no current branch to
+  look up, so pass it there.
+- **Design path**, the plan that the `Design:` line names.
+- **Clone path**, the checkout to run Git in. The default is the current
+  directory.
+
 ## Steps
 
-1. Resolve the design doc. Use the path passed as an argument if given.
-   Otherwise read the current branch's PR with
-   `gh pr view --json body,baseRefName,baseRefOid,headRefOid` and parse its
-   standalone `Design:` line. If neither yields a path, ask which design to check.
+1. Resolve the design doc. Use the design path passed as an input if given.
+   Otherwise read the pull request with
+   `gh pr view "$PR" --json body,baseRefName,baseRefOid,headRefOid`, or without
+   `"$PR"` for the current branch's PR, and parse its standalone `Design:` line.
+   If neither yields a path, ask which design to check.
 2. Establish the actual PR base and head commits. Use `origin/main` and `HEAD`
    only for local work without a PR, state the baseline, and verify those refs
    exist. Review a local diff against the PR head before attributing local
@@ -45,7 +59,8 @@ edit code or the plan. This is the verify step of the design-first workflow
 - **Extra scope**, itemised.
 - **Undocumented divergence**, the headline concern.
 - **Documented deviation**, for context.
-- **Verdict**, follows the design / diverges, with the specific gaps.
+- **Verdict**, follows the design / diverges, with the specific gaps and the
+  full head commit it checked, so a later run can tell which commits came after.
 
 ## Conventions
 

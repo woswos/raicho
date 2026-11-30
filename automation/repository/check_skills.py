@@ -1,3 +1,10 @@
+"""Keep shared skills loadable by every agent.
+
+Agents discover a skill by its directory and read only the name and description
+frontmatter, so each skill is a flat directory with one SKILL.md whose name
+matches the directory.
+"""
+
 import json
 import re
 import sys
@@ -28,7 +35,7 @@ def scalar(value):
     return value
 
 
-def inspect_skill(root, directory):
+def inspect_skill(directory):
     if directory.is_symlink() or not directory.is_dir():
         raise ValueError('skills root must contain only regular skill directories')
     if not re.fullmatch(SKILL_NAME, directory.name):
@@ -45,45 +52,17 @@ def inspect_skill(root, directory):
     except ValueError:
         raise ValueError('missing YAML frontmatter closing delimiter') from None
     metadata = {}
-    examples = []
-    reading_examples = False
     for line in lines[1:closing]:
         if not line.strip():
             continue
-        if reading_examples and line.startswith('  - '):
-            examples.append(scalar(line[4:]))
-            continue
-        reading_examples = False
-        match = re.fullmatch(r'(name|description|examples):(?: (.*))?', line)
+        match = re.fullmatch(r'(name|description):(?: (.*))?', line)
         if not match or match[1] in metadata:
             raise ValueError('unsupported or duplicate frontmatter field')
-        key, value = match[1], match[2] or ''
-        if key == 'examples':
-            if value or not directory.name.startswith('add-'):
-                raise ValueError('examples must be a block list on an add-* skill')
-            metadata[key] = examples
-            reading_examples = True
-        else:
-            metadata[key] = scalar(value)
+        metadata[match[1]] = scalar(match[2] or '')
     if metadata.get('name') != directory.name:
         raise ValueError('frontmatter name must match directory')
     if not metadata.get('description', '').strip():
         raise ValueError('description must be a nonempty string')
-    if directory.name.startswith('add-') and not 1 <= len(examples) <= 3:
-        raise ValueError('add-* skills need one to three examples')
-    body = '\n'.join(lines[closing + 1 :])
-    for example in examples:
-        original = root / example
-        target = original.resolve()
-        if (
-            original.is_symlink()
-            or Path(example).is_absolute()
-            or not target.is_relative_to(root)
-            or not target.is_file()
-        ):
-            raise ValueError(f'example is not an existing repository file: {example}')
-        if example not in body:
-            raise ValueError(f'example must be cited in the skill body: {example}')
 
 
 def check_skills(root):
@@ -95,7 +74,7 @@ def check_skills(root):
             failures.append('shared skills directory is empty')
         for directory in directories:
             try:
-                inspect_skill(root, directory)
+                inspect_skill(directory)
             except (OSError, ValueError) as error:
                 failures.append(f'{directory.name}: {error}')
     except OSError as error:

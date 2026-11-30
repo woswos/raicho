@@ -1,8 +1,8 @@
 # Version the product from the changelog
 
-- Status: accepted
+- Status: accepted, amended by `20261130-documentation-review-fixes`
 - Date: 2026-11-30
-- Deciders: Raicho maintainer, Barkin Simsek
+- Deciders: Barkin Simsek
 
 ## Context
 

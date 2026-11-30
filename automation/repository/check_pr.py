@@ -1,3 +1,10 @@
+"""Decide which pull request guards apply, then run them.
+
+The design and skip-design-check labels and Markdown-only changes exempt a
+pull request from the design link, so the exemptions are checked in one place
+before the design link, changelog, and description length guards run.
+"""
+
 import re
 import subprocess
 import sys

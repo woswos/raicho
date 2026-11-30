@@ -10,10 +10,13 @@ GUARDS = (
     'directory_naming',
     'schema_naming',
     'skills',
+    'links',
+    'decision_records',
     'design_link',
     'pr',
 )
 DECISION = 'docs/decisions/20261018-test-decision.md'
+DECISION_TEXT = '# Decision\n\n- Status: accepted\n- Date: 2026-10-18\n- Deciders: Test\n'
 
 
 class GuardCliTests(GuardTestCase):
@@ -24,7 +27,7 @@ class GuardCliTests(GuardTestCase):
             '.agents/skills/test/SKILL.md',
             '---\nname: test\ndescription: Test skill.\n---\n# Test\n',
         )
-        repo.write(DECISION, '# Decision\n')
+        repo.write(DECISION, DECISION_TEXT)
         repo.commit()
         return repo
 
@@ -64,6 +67,8 @@ class GuardCliTests(GuardTestCase):
                 'CREATE TABLE BadName (identifier INTEGER);\n',
             ),
             'skills': ('.agents/skills/test/SKILL.md', '# Missing frontmatter\n'),
+            'links': ('README.md', '[Missing](missing.md)\n'),
+            'decision_records': (DECISION, '# Decision\n'),
             'design_link': None,
             'pr': None,
         }
@@ -86,12 +91,9 @@ class GuardCliTests(GuardTestCase):
         source.write('AGENTS.md', '# Invalid default root\n')
         source.write('docs/Bad Name.md', '# Invalid\n')
         source.write('.agents/skills/test/SKILL.md', '# Missing frontmatter\n')
+        source.write('README.md', '[Missing](missing.md)\n')
+        source.write(DECISION, '# Decision\n')
         caller = self.repo()
-        repo.write(
-            '.agents/skills/add-test/SKILL.md',
-            f'---\nname: add-test\ndescription: Test example.\nexamples:\n  - {DECISION}\n---\nSee `{DECISION}`.\n',
-        )
-        repo.commit()
         environment = {
             'PR_HEAD_SHA': repo.head(),
             'PR_DESCRIPTION': f'Decision: {DECISION}',

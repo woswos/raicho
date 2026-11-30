@@ -1,3 +1,10 @@
+"""Fail when an implementation pull request names no merged design or decision.
+
+The rationale for a change must be reviewable in a committed document. A
+Design: plan must already exist on the target branch, so it is merged before
+the implementation, and a Decision: record must exist at the pull request head.
+"""
+
 import re
 import subprocess
 import sys

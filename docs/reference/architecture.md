@@ -43,7 +43,7 @@ from that target.
   profile. These Python helpers share the development tooling image.
   Thunderbird uses its normal runtime image with read-only mounts for the mail
   test extension and profile setup code.
-- **Production XPI.** The production XPI reads accounts, folders, and message
+- **Production XPI.** The production XPI reads accounts, mailboxes, and message
   summaries but cannot compose, send, or change mail, and it has no probe
   commands. See the [versioned compatibility matrix](mail-api-compatibility.md)
   for observed behavior and the native consent and draft-editing gates.
@@ -79,7 +79,7 @@ from that target.
   records that boundary. Fixtures and runtime tests live beside their owning
   components, as described in [project structure](project-structure.md#test-code).
 - **SQL.** SQLFluff checks standalone production SQL embedded into the Rust
-  executable, using the same tooling image locally and in CI. See the
+  executable, with the same tooling image locally and in CI. See the
   [Compose and SQL decision](../decisions/20261130-compose-layout-and-sql-quality.md).
 
 ```mermaid
@@ -103,17 +103,19 @@ flowchart LR
 
 ## Target architecture
 
-One Rust application server will serve a TypeScript browser client and its API.
-A TypeScript extension inside Thunderbird will connect outbound to that server.
-Docker Compose will run the server and Thunderbird as separate services with
-separate volumes. One person owns each deployment. SQLite will run inside the
-Rust process and store application state in the Raicho volume.
+One Rust application server serves a TypeScript browser client and its API. A
+TypeScript extension inside Thunderbird connects outbound to that server. Docker
+Compose runs the server and Thunderbird as separate services with separate
+volumes. One person owns each deployment. SQLite runs inside the Rust process
+and stores application state in the Raicho volume.
 
 Thunderbird owns messages, accounts, provider credentials, drafts, and filters.
 Raicho keeps login, preferences, and connector credentials in SQLite, and does
 not persist mail or run a second filter engine. The browser talks to a Raicho mail
-contract. Thunderbird-specific objects stay in the extension adapter. The current
-gateway and control transport provide the connection boundary for those future operations.
+contract. Thunderbird-specific objects stay in the extension adapter.
+
+Message bodies, search, mail changes, and compose are still missing. They will
+use the same gateway and control transport as the read-only requests.
 
 The foundation plan holds the target component diagram, storage rules, backup
 requirements, and stage gates. The
@@ -144,15 +146,15 @@ heartbeats, never from a profile file or desktop listener.
   control transport, gateway, and connection diagnostics are implemented. So
   are browser login, the session-protected mail routes, and the Thunderbird
   adapter that answers them.
-- **Tests.** Route tests use a mock backend, and adapter tests use a fake
+- **Tests.** Route tests use a mock backend, and adapter tests use a mock
   Thunderbird API. Browsing acceptance runs the routes, connector, and adapter
   together against fictional GreenMail mail. Dedicated CI jobs run the source
   and unattended acceptance commands described in the
   [acceptance record](connector-acceptance.md).
 - **Showcase.** The static showcase remains a design reference.
 
-Current tooling commands and planned application commands are distinguished in
-[build, test, and generate](build-test-generate.md).
+[Build, test, and generate](build-test-generate.md) describes the development
+commands.
 
 See [project invariants](../contributing/key-conventions.md) and the
 [architecture update rule](../contributing/workflow.md#design-changes-and-completion).

@@ -1,8 +1,6 @@
 # Thunderbird-first foundation
 
-Status: stages 1 and 2 implementation and local Docker acceptance are complete.
-Stage 2 CI integration is configured, with hosted results tracked on its implementation PR.
-Stage 3 implementation and local Docker acceptance are complete and await review.
+Status: stages 1 to 3 are shipped, and the stage list records each outcome.
 Later foundation stages require their own authorization.
 
 The accepted constraints are recorded in the
@@ -21,7 +19,7 @@ Build a browser mail client for one person with multiple accounts, using a Rust 
 - Rust powers the application server, with embedded SQLite for Raicho's operational state. Both the browser client and extension use TypeScript. Docker covers runtime, builds, development tooling, and validation from the beginning.
 - Thunderbird is the primary and foreseeable mail backend. It owns its local stores and communication with upstream providers. Raicho does not become an SMTP/IMAP server or connect independently to those same accounts.
 - Thunderbird owns filters and their execution. Raicho does not copy rule definitions, run a second filter engine, or edit Thunderbird's profile files directly.
-- The repository began with branding, a static fictional-mail showcase, documentation, repository guards, and containerized code-quality tooling. Stage 1 provides the diagnostics runtime and independent Thunderbird image. Stage 2 adds authenticated connection control and separate mail experiments. Reuse the approved identity assets without treating showcase behavior as mail functionality.
+- The repository began with branding, a static fictional-mail showcase, documentation, repository guards, and containerized code-quality tooling. Stage 1 provides the diagnostics runtime and independent Thunderbird image. Stage 2 adds authenticated connection control and separate mail experiments. Stage 3 adds browser login and read-only browsing of accounts, mailboxes, and message summaries. Reuse the approved identity assets without treating showcase behavior as mail functionality.
 
 Shared tooling was brought forward under the [code-quality decision](../../decisions/20261130-containerized-code-quality.md). Its [current commands](../../reference/build-test-generate.md) and [pins](../../coding/linting-and-formatting.md) are maintained alongside the application. Tooling fixtures and runtime acceptance provide separate evidence.
 
@@ -78,7 +76,7 @@ Compose starts `raicho`, `thunderbird`, and the fixed `gateway`. SQLite is embed
 
 Build our own Thunderbird image directly from Debian with the official ESR archive, Xvfb, Openbox, and opt-in noVNC administration. The maintainer chose independent packaging after the image comparison. Pin the base digest, package snapshot, and downloaded archives. Keep the browser desktop for account setup, OAuth prompts, filter editing, and recovery. Publish its port only through an explicit local/admin override. The default user interface is Raicho. Stage 2 packages the extension in this image and verifies policy-based installation and upgrade on a persistent profile.
 
-Stage 1 uses separate Compose bridge networks for Raicho and Thunderbird, both with provider internet access. Review identified that a shared network allowed Raicho to reach Thunderbird's administrative listener despite its loopback host publication. The separation closes that path. Stage 2 preserves this boundary through the fixed gateway and authenticates sessions independently of browser login. Only diagnostics are exposed on loopback. Connector credential provisioning is implemented. Before mail access, implement a single-user login, protected session cookies, and mutation CSRF/origin checks. Document HTTPS through a reverse proxy for remote use. Internal health checks must not depend on Thunderbird being connected.
+Stage 1 uses separate Compose bridge networks for Raicho and Thunderbird, both with provider internet access. Review identified that a shared network allowed Raicho to reach Thunderbird's administrative listener despite its loopback host publication. The separation closes that path. Stage 2 preserves this boundary through the fixed gateway and authenticates sessions independently of browser login. Connector credential provisioning is implemented. Stage 3 added the single-user login, protected session cookies, and origin checks on state changes that mail access needs, as the [browser authentication decision](../../decisions/20261130-browser-authentication.md) records. The [browser login procedure](../../operations/browser-login.md) documents HTTPS through a reverse proxy for remote use. Internal health checks must not depend on Thunderbird being connected.
 
 Graceful shutdown, connection backoff, and reconciliation handle ordinary restarts. Persisted profiles need stopped-profile backup/restore procedures, including external mail directories. Test upgrades with disposable profiles before migration. Do not assume rolling back an image also rolls back profile changes. No existing personal profile is imported or mounted during foundation tests.
 
@@ -118,6 +116,16 @@ Exact commands and runtime settings live in
 profiles, credentials, or provider sends. No commit or push is authorized by
 the stage implementation approval.
 
+## Documentation impact
+
+Each stage updates the documents that describe what it changes, in the same pull request.
+
+- **Every stage.** The current state in [architecture](../../reference/architecture.md), the [runtime reference](../../reference/runtime.md), and the README status note.
+- **Protocol and Thunderbird API changes.** The [connector contract](../../reference/connector-contract.md) and the [compatibility matrix](../../reference/mail-api-compatibility.md).
+- **Operator steps.** The procedures under `docs/operations/`.
+- **Stages 4 to 6.** Each design names its own documents and their verification.
+- **Stage 7.** Reconciles the reference documents and decision records with the implemented behavior.
+
 ## Open questions
 
 - Stage 1 stack choices are resolved in the runtime decision above. ARM64 requires a separately validated packaging route.
@@ -128,7 +136,7 @@ the stage implementation approval.
 
 ## Stages
 
-Each stage includes focused behavioral tests where applicable and ends with a review checkpoint before the next stage. Commands for unimplemented stages remain proposed until their services exist. Stage 1 commands are implemented in the [build reference](../../reference/build-test-generate.md). Use the existing tooling services for language and repository checks, and add application checks to CI in the stage that introduces them. Future build, test, and coverage labels are listed under [Future CI jobs](#future-ci-jobs). Keep test profiles and local mail fixtures isolated from personal accounts.
+Each stage includes focused behavioral tests where applicable and ends with a review checkpoint before the next stage. Commands for unimplemented stages remain proposed until their services exist. Stage 1 commands are implemented in the [build reference](../../reference/build-test-generate.md). Use the existing tooling services for language and repository checks, and add application checks to CI in the stage that introduces them. The test and coverage labels are listed under [Future CI jobs](#future-ci-jobs). Keep test profiles and local mail fixtures isolated from personal accounts.
 
 - [x] Stage 1: Boot the containerized foundation.
       Outcome: shipped in #1 (`eae671b`), evidence in the runtime suite of the [acceptance record](../../reference/connector-acceptance.md#ci-and-reproduction).
@@ -155,16 +163,16 @@ Each stage includes focused behavioral tests where applicable and ends with a re
 
 ## Future CI jobs
 
-Stage 1 implements application build and test jobs with the label behavior
-below. The connector stage adds the patch-coverage gate. Image publication
+Stage 1 implements the application test jobs with the label behavior
+below, without a separate build job. The connector stage adds the patch-coverage gate. Image publication
 remains future work. Changelog releases
 are specified in the [versioning reference](../../reference/versioning.md).
 Use the same commands locally and in CI, and do not add empty jobs.
 
-- `design` pull requests skip future application build, test, coverage, and release jobs. Repository integrity checks still run.
+- `design` pull requests skip the application test, acceptance, and coverage jobs. Repository integrity checks still run, and release workflows do not run on pull requests.
 - `skip-test` skips test jobs and jobs that depend on them.
 - `skip-coverage-check` skips only the patch-coverage gate.
-- Expose patch coverage through `make check-patch-coverage`. Require 90% of changed executable lines, excluding tests, generated files, and vendored code.
+- Expose patch coverage through `make check-patch-coverage`. Require 90% of changed executable lines. The [patch coverage decision](../../decisions/20261130-compose-layout-and-sql-quality.md#patch-coverage) lists what is not measured.
 
 Repository integrity checks never skip because of a label.
 
@@ -187,6 +195,6 @@ Repository integrity checks never skip because of a label.
 - Repository grounding: [architecture](../../reference/architecture.md), [project structure](../../reference/project-structure.md), [delivery workflow](../../contributing/workflow.md), and [brand guide](../../../assets/brand/README.md).
 - Authoritative API references: [supported Thunderbird APIs](https://developer.thunderbird.net/add-ons/mailextensions/supported-webextension-api), [messages and transient IDs](https://webextension-api.thunderbird.net/en/mv3/messages.html), [folder IDs](https://webextension-api.thunderbird.net/en/mv3/folders.html#mailfolderid), [compose API](https://webextension-api.thunderbird.net/en/mv3/compose.html), [Manifest V3 lifecycle](https://developer.thunderbird.net/add-ons/whats-new/manifest-v3), and [extension deployment policies](https://thunderbird.github.io/policy-templates/policies/esr140/#extensionsettings). Recheck against the selected release.
 - Deployment references: [jlesage image](https://github.com/jlesage/docker-thunderbird), [LinuxServer image](https://docs.linuxserver.io/images/docker-thunderbird/), [profile ownership/backups](https://support.mozilla.org/en-US/kb/profiles-where-thunderbird-stores-user-data), [Compose networking](https://docs.docker.com/compose/how-tos/networking/), and [multi-stage builds](https://docs.docker.com/build/building/multi-stage/).
-- Design references: [Axum](https://docs.rs/axum/latest/axum/), [Tokio](https://tokio.rs/tokio/tutorial), [JMAP core](https://www.rfc-editor.org/rfc/rfc8620.html), and [JMAP mail](https://www.rfc-editor.org/rfc/rfc8621.html). These guide the proposed implementation and do not select a frontend framework or require full JMAP support.
+- Design references: [Axum](https://docs.rs/axum/latest/axum/), [Tokio](https://tokio.rs/tokio/tutorial), [JMAP core](https://www.rfc-editor.org/rfc/rfc8620.html), and [JMAP mail](https://www.rfc-editor.org/rfc/rfc8621.html). These guide the implementation and do not require full JMAP support. The [UI framework decision](../../decisions/20261103-browser-ui-framework.md) selects the frontend framework.
 - SQLite references: [deployment suitability](https://sqlite.org/whentouse.html), [consistent backups](https://sqlite.org/backup.html), and [filesystem and journal requirements](https://sqlite.org/howtocorrupt.html). The selected Rust integration must preserve these guarantees.
 - Stage 1 approval includes source checks, application tests, Docker builds, disposable startup/recreation, and browser inspection. The maintainer authorized publication with the Compose/SQL follow-up. Later foundation stages remain subject to stage-specific approval.

@@ -1,21 +1,25 @@
 # Run the local foundation
 
-Use this procedure for diagnostics or disposable development profiles. Mail
-integration and remote authenticated use are not implemented. See the
-[runtime reference](../reference/runtime.md) for configuration and storage.
+Use this procedure for diagnostics or disposable development profiles. Message
+bodies and mail changes are not implemented, as
+[architecture](../reference/architecture.md#current-state) describes. For use from
+another computer, the [login runbook](browser-login.md#origin-and-https) documents
+the reverse proxy procedure. End-to-end verification of remote operation is part of
+the operations work in the
+[foundation plan](../planning/active/20261017-thunderbird-first-foundation.md#stages).
+See the [runtime reference](../reference/runtime.md) for configuration and storage.
 Docker Compose 2.24 or newer is needed for the test override's reset syntax.
 Use Docker Engine 28 or newer for the
 [administrative network boundary](../reference/runtime.md#network-isolation).
 
 The base `compose.yaml` and the operator overlays `compose.admin.yaml`,
 `compose.credentials.yaml`, and `compose.login.yaml` live at the repository root.
-Run the commands below from the repository root. Configuration may come from
-shell variables. If using a repository-root `.env` file, pass `--env-file .env`
-explicitly to Compose, for example:
-
-```bash
-docker compose --env-file .env config --quiet
-```
+Run the commands below from the repository root. Configuration comes from shell
+variables or from a repository-root `.env` file, which Git ignores. Compose reads
+that file on its own for values such as `RAICHO_PORT` and `RAICHO_PUBLIC_ORIGIN`.
+The `deploy-` targets select the project and state directory from shell or Make
+variables only, so a `RAICHO_PROJECT`, `COMPOSE_PROJECT_NAME`, or
+`RAICHO_STATE_DIRECTORY` line in `.env` does not select them.
 
 ## Start and inspect
 
@@ -65,7 +69,10 @@ Once a deployment has a `credentials/` directory in its state directory, the
 `deploy-` targets add `compose.credentials.yaml` and set
 `RAICHO_CREDENTIAL_DIRECTORY` themselves. When running Compose directly instead,
 include both, because recreating Thunderbird without the credentials override
-disables its connector configuration.
+disables its connector configuration. The state directory belongs to one checkout,
+but the project and its volumes are shared by every checkout on the host, so run
+deployment targets from one checkout, as
+[credential setup](connector-credentials.md#setup-and-commands) explains.
 
 `make help` lists the targets that inspect the selected deployment:
 `deploy-ps`, `deploy-health`, `deploy-logs`, and `deploy-shell`. For example,
@@ -81,13 +88,15 @@ make deploy-down
 `make clean` removes development leftovers without stopping this deployment,
 removing its images, or touching its volumes. `make mrproper` also stops and
 removes this deployment's containers and every project image, but keeps its
-volumes and `.raicho/`. Run `make images` before starting it again. See
+volumes and `.raicho/`. See
 [build commands](../reference/build-test-generate.md#clean).
 
 For another deployment, choose its own project name and host ports. Exporting
-`COMPOSE_PROJECT_NAME` keeps subsequent startup, inspection, and shutdown commands
-on the same project. The equivalent `-p` option must be included on every command.
-For example, in a separate shell:
+`RAICHO_PROJECT` or `COMPOSE_PROJECT_NAME` keeps subsequent startup, inspection, and
+shutdown commands on the same project, in the order that
+[credential setup](connector-credentials.md#setup-and-commands) describes. A direct
+Compose command needs the equivalent `-p` option every time. For example, in a
+separate shell:
 
 ```bash
 export COMPOSE_PROJECT_NAME=raicho-second RAICHO_PORT=8081 RAICHO_ADMIN_PORT=6081 RAICHO_VNC_PORT=5901
@@ -123,10 +132,12 @@ make deploy-down
 docker volume rm "${RAICHO_PROJECT:-${COMPOSE_PROJECT_NAME:-raicho}}_raicho-data"
 make deploy-up
 make deploy-connector-init
+make deploy-login-init
 ```
 
-This deletes Raicho's application state, including the connector credential.
-Thunderbird's profile volume is untouched.
+This deletes Raicho's application state: the connector credential, the browser
+password, browser sessions, and the theme preference. Thunderbird's profile volume
+is untouched.
 
 ## Remove a deployment
 
@@ -147,7 +158,8 @@ not owned by you with mode 0700, or holds another deployment's state, and a
 deployment that a credential command is changing. It also refuses a state
 directory without a `project` file that names the selected project. Credential
 commands write that file, so run `make deploy-connector-status` once for a state
-directory created before them. It removes the state directory's contents before
+directory created before them. That command stops Raicho and Thunderbird and leaves
+them stopped. `deploy-clean` removes the state directory's contents before
 the volumes, so a failure keeps the connector token paired with its database. Fix
 the reported problem and run `make deploy-clean` again. The
 [credential runbook](connector-credentials.md) describes the locks it shares with

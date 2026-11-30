@@ -23,6 +23,15 @@ The project is selected by `RAICHO_PROJECT`, then `COMPOSE_PROJECT_NAME`, then
 overridden. It must belong to the invoking host user with mode 0700 and must not
 sit inside another deployment's state directory. The helper writes a `project`
 file naming the project into it and refuses a directory that names another one.
+
+The default state directory belongs to one checkout, but the Compose project and
+its volumes are shared by every checkout and linked worktree on the host. Run the
+deployment targets from the checkout that enrolled the connector, or export
+`RAICHO_STATE_DIRECTORY` as that checkout's absolute state directory path. The
+`deploy-up` and `deploy-admin` targets add `compose.credentials.yaml` only when the
+selected state directory holds `credentials/`, so running them from another
+checkout applies the shared project without that override.
+
 Keep that
 directory and the named database volume paired. Neither `make clean` nor
 `make mrproper` removes either of them, and `make deploy-clean` removes both. The
@@ -41,16 +50,17 @@ make deploy-connector-reactivate
 Every command stops Raicho and Thunderbird. Successful `init`, `rotate`,
 `reactivate`, and `verify` recreate both services and the gateway, wait for
 their health checks, and require an authenticated heartbeat within 90 seconds.
-`status` and
-`revoke` leave them stopped. For a read-only check of a running deployment, use
+They recreate Thunderbird without `compose.admin.yaml`, so run `make deploy-admin`
+again for the administration desktop. `status` and `revoke` leave the services
+stopped. For a read-only check of a running deployment, use
 `make deploy-health` instead. Once the services stop, failures and interrupts
 leave them stopped unless service recreation itself has already begun. Fix the
 reported failure before restarting. A failure before that point, such as a failed
 image build, leaves a running deployment running. A stop that fails partway can
 leave one service stopped and the other running, and running the command again
 resumes the operation.
-The helper holds a deployment operation lock for the entire sequence. SQLite's
-instance lock independently rejects provisioning while another process owns it.
+The helper holds a deployment operation lock for the entire sequence. Raicho's own
+instance lock file independently rejects provisioning while another process owns it.
 Before taking that lock, the helper and `make deploy-clean` check for overlapping
 state directories under one per-user lock in `${TMPDIR:-/tmp}/raicho-state-<uid>/`,
 so run them with the same `TMPDIR`. A command that finds this lock taken fails and
@@ -143,14 +153,13 @@ error, which means another connector with the same token connected after it. The
 [contract](../reference/connector-contract.md#frame-authentication) describes the
 retry rules. The stopped connector stays idle until Thunderbird restarts, and the
 browser client's connection status reports the newer connection. Stop the other
-Thunderbird instance, then restart this one with the credentials override:
+Thunderbird instance, then restart this one in the selected deployment:
 
 ```bash
-docker compose -f compose.yaml -f compose.credentials.yaml restart thunderbird
+make deploy-restart SERVICE=thunderbird
 ```
 
-Set `RAICHO_CREDENTIAL_DIRECTORY` to the deployment's `credentials/` directory
-first, as for administration.
+The restart keeps the container, so its credential mount stays in place.
 
 ## Validation
 

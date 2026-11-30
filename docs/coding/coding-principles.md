@@ -53,13 +53,24 @@ design boundaries for testing. Never depend on a sibling checkout
 path, such as a `../other-repository` reference. CI and fresh clones lack it.
 Prefer a Git submodule with a relative URL.
 
+## Automation
+
+Prefer code over manual steps. When a guard, a Make target, or a script can
+check a rule or do a step, put it there, and have the document or skill name
+the command instead of asking a person or an agent to do it by hand. Read
+structured text, such as Markdown, JSON, YAML, or TOML, with a parser the
+repository already uses, never with patterns or line matching. Repository
+tools read Markdown with markdown-it-py. A reader that still matches lines
+moves to the parser when it is next changed.
+
 ## Consistency
 
 Give each rule one source. Generate vocabularies and limits that several
 languages share from `protocol/`, pin shared algorithms with one test vector
 that every implementation runs, and keep a single implementation of each
-validation rule. Operational commands run from runtime images. The tooling
-image is for development and tests only.
+validation rule. Credential and login commands run from runtime images. The
+tooling image is for development and tests, and also runs the `deploy-health`
+and `deploy-clean` helpers.
 
 ## Collaboration
 

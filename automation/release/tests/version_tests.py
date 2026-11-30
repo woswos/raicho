@@ -9,12 +9,12 @@ from automation.release.changelog import (
     next_version,
     parse_description_entries,
     release_notes,
-    release_section,
     requests_minor,
     unreleased_body,
 )
 from automation.release.cut_release import latest_release
 from automation.release.pull_requests import numbers_in_subject
+from automation.release.sections import release_section
 from automation.release.version import (
     check_product_version,
     parse_version,
@@ -125,6 +125,96 @@ class ChangelogTests(GuardTestCase):
             {'Fixed': ['- The diagnostics page shows the build commit\n  after the version. (#15)']},
         )
 
+    def test_description_comment_is_dropped_outside_a_bullet_and_kept_inside(self):
+        description = '## Changelog\n\n### Fixed\n\n<!-- for reviewers -->\n\n- The crash is gone. <!-- kept -->\n'
+        self.assertEqual(
+            parse_description_entries(description, 7), {'Fixed': ['- The crash is gone. <!-- kept --> (#7)']}
+        )
+
+    def test_description_suffix_follows_the_lead_text(self):
+        description = (
+            '## Changelog\n\n### Fixed\n\n'
+            '- The crash is gone,\n  for good:\n\n  ```make\n  \t@echo ok\n  ```\n'
+            '- ```text\n  no lead text\n  ```\n'
+        )
+        self.assertEqual(
+            parse_description_entries(description, 7),
+            {'Fixed': ['- The crash is gone,\n  for good: (#7)\n\n  ```make\n  \t@echo ok\n  ```']},
+        )
+
+    def test_description_bullet_must_start_at_the_margin(self):
+        description = '## Changelog\n\n### Fixed\n\n  - Indented.\n- At the margin.\n'
+        self.assertEqual(parse_description_entries(description, 7), {'Fixed': ['- At the margin. (#7)']})
+
+    def test_description_collection_ends_at_a_title_heading(self):
+        description = '## Changelog\n\n### Fixed\n\n- The crash is gone.\n\n# Validation\n\n- Ran the tests.\n'
+        self.assertEqual(parse_description_entries(description, 7), {'Fixed': ['- The crash is gone. (#7)']})
+
+    def test_description_entry_holds_its_whole_list_item(self):
+        description = """## Changelog
+
+### Fixed
+
+- The page loads.
+
+  It no longer blanks.
+
+  - Nested detail.
+* Other marker.
+
+Free text is not an entry.
+
+```markdown
+### Added
+
+- Example only.
+```
+
+1. Ordered items are not entries.
+
+### Added
+
+<!-- note -->
+- Real.
+  - TODO: a nested placeholder stays.
+- TODO: skipped.
+"""
+        self.assertEqual(
+            parse_description_entries(description, '7'),
+            {
+                'Added': ['- Real. (#7)\n  - TODO: a nested placeholder stays.'],
+                'Fixed': [
+                    '- The page loads. (#7)\n\n  It no longer blanks.\n\n  - Nested detail.',
+                    '* Other marker. (#7)',
+                ],
+            },
+        )
+
+    def test_dated_changelog_keeps_a_section_that_follows_unreleased(self):
+        original = '# Changelog\n\n## [Unreleased]\n\n- Old bullet.\n\nNotes\n-----\n\nKept.\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n'
+        self.assertEqual(
+            date_changelog(original, '0.1.1', '2026-12-01', '### Fixed\n\n- New.'),
+            '# Changelog\n\n## [Unreleased]\n\n## [0.1.1] - 2026-12-01\n\n### Fixed\n\n- New.\n\n'
+            'Notes\n-----\n\nKept.\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n',
+        )
+
+    def test_section_body_starts_after_a_two_line_heading(self):
+        text = '[Unreleased]\n------------\n\n[0.1.0] - 2026-01-01\n--------------------\n\n- Old.\n'
+        self.assertEqual(unreleased_body(text), '')
+        self.assertEqual(release_notes(text, '0.1.0'), '- Old.\n')
+
+    def test_headings_inside_code_do_not_split_sections(self):
+        text = '## [Unreleased]\n\n### Notes\n\n```\n## [9.9.9]\n```\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n'
+        self.assertEqual(unreleased_body(text), '### Notes\n\n```\n## [9.9.9]\n```')
+        self.assertFalse(requests_minor('```\n### Added\n```', {}))
+        self.assertTrue(requests_minor('### Removed\n\n- A page.', {}))
+        original = '# Changelog\n\n```\n## [Unreleased]\n```\n\n## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n'
+        self.assertEqual(
+            date_changelog(original, '0.2.0', '2026-10-18', '### Fixed\n\n- New.'),
+            '# Changelog\n\n```\n## [Unreleased]\n```\n\n## [Unreleased]\n\n## [0.2.0] - 2026-10-18\n\n'
+            '### Fixed\n\n- New.\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n',
+        )
+
     def test_unreleased_text_stops_at_the_previous_release(self):
         self.assertEqual(
             unreleased_body(CHANGELOG),
@@ -159,6 +249,72 @@ class ChangelogTests(GuardTestCase):
         self.assertIn('- Hand written.', dated)
         self.assertIn('- A new page. (#4)', dated)
         self.assertTrue(dated.endswith('\n'))
+
+    def test_release_section_merges_each_kind_under_one_heading(self):
+        written = '### Added\n\n- Hand added.\n\n### Fixed\n\n- Hand fixed.'
+        parsed = {'Fixed': ['- Collected fix. (#5)'], 'Added': ['- Collected page. (#4)']}
+        self.assertEqual(
+            release_section(written, parsed),
+            '### Added\n\n- Hand added.\n- Collected page. (#4)\n\n### Fixed\n\n- Hand fixed.\n- Collected fix. (#5)',
+        )
+
+    def test_release_section_orders_kinds_and_keeps_other_text(self):
+        written = 'Read the upgrade notes first.\n\n### Security\n\n- Hand security.\n\n### Notes\n\nFree text.'
+        parsed = {'Added': ['- Collected page. (#4)']}
+        self.assertEqual(
+            release_section(written, parsed),
+            'Read the upgrade notes first.\n\n### Added\n\n- Collected page. (#4)\n\n'
+            '### Security\n\n- Hand security.\n\n### Notes\n\nFree text.',
+        )
+
+    def test_release_section_keeps_what_a_bullet_holds(self):
+        written = '### Fixed\n\n- Parse this:\n\n  ```markdown\n  ### Changed\n  ```\n\n  - Nested.\n* Other marker.'
+        self.assertEqual(
+            release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
+        )
+
+    def test_release_section_refuses_anything_but_bullets_under_a_kind(self):
+        refused = {
+            'paragraph': '### Fixed\n\nExplanation.',
+            'paragraph before the list': '### Fixed\n\nExplanation.\n\n- Bullet.',
+            'one-line code span': '### Fixed\n\n```example```',
+            'fence': '### Fixed\n\n- Bullet.\n\n~~~\n### Added\n~~~',
+            'indented code after the list': '### Fixed\n\n- First.\n\n### Fixed\n\n    sample()',
+            'indented code alone': '### Fixed\n\n    sample()',
+            'subsection': '### Fixed\n\n- A.\n\n#### Known limitations\n\n- Still slow.',
+            'ordered list': '### Fixed\n\n1. First.',
+            'comment': '### Fixed\n\n<!-- note -->\n\n- Bullet.',
+            'reference definition': '### Fixed\n\n- See [the report][r].\n\n[r]: https://example.com',
+        }
+        for name, written in refused.items():
+            with self.subTest(name), self.assertRaisesRegex(ValueError, 'CHANGELOG.md: "### Fixed" .* only bullets'):
+                release_section(written, {'Fixed': ['- Collected fix. (#5)']})
+
+    def test_release_section_leaves_text_outside_kind_sections_alone(self):
+        written = 'Intro.\n\n    ### Fixed\n\n### Notes\n\nText.\n\n    sample()\n\n### Fixed\n\n- Bullet.'
+        self.assertEqual(
+            release_section(written, {'Fixed': ['- Collected fix. (#5)']}),
+            'Intro.\n\n    ### Fixed\n\n### Fixed\n\n- Bullet.\n- Collected fix. (#5)\n\n### Notes\n\nText.\n\n    sample()',
+        )
+
+    def test_release_section_refuses_a_bullet_away_from_the_margin(self):
+        refused = {
+            'indented list': '### Fixed\n\n  - Second.\n    - Child.',
+            'one indented item': '### Fixed\n\n   - First.\n- Second.',
+            'tab after an indented marker': '### Fixed\n\n   -\tFirst.',
+        }
+        for name, written in refused.items():
+            with self.subTest(name), self.assertRaisesRegex(ValueError, 'CHANGELOG.md: "### Fixed" .* left margin'):
+                release_section(written, {})
+
+    def test_release_section_keeps_written_bullets_as_they_are(self):
+        written = '### Fixed\n\n- First.\n\n- Example:\n\n  ```make\n  \t@echo ok\n  ```\n* Other.\n\t- Child.'
+        self.assertEqual(release_section(written, {'Fixed': ['- New. (#5)']}), f'{written}\n- New. (#5)')
+
+    def test_release_section_joins_repeated_written_headings(self):
+        written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'
+        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.')
+        self.assertEqual(release_section('', {}), '')
 
     def test_highest_tag_wins_over_tag_order(self):
         repo = self.repo()

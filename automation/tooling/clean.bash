@@ -18,7 +18,8 @@ remove_ignored_output() {
         git ls-files -z --others --ignored --directory --exclude-per-directory=.gitignore
     )
     for IGNORED_PATH in "${IGNORED[@]}"; do
-        if [[ ${IGNORED_PATH} == .raicho/* ]]; then
+        # Deployment state and the local Compose settings are ignored files that no build can regenerate.
+        if [[ ${IGNORED_PATH} == .raicho/* || ${IGNORED_PATH} == .env ]]; then
             continue
         fi
         rm -rf -- "${IGNORED_PATH}"

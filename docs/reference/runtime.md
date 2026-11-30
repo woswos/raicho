@@ -43,7 +43,7 @@ their use.
 | `verify --token-file PATH`                         | Succeeds only when `PATH` holds the active credential                                          |
 | `reactivate --token-file PATH`                     | Enrolls a new token after revocation                                                           |
 | `revoke`                                           | Revokes the credential                                                                         |
-| `status`                                           | Prints `unconfigured`, `active`, or `revoked`                                                  |
+| `status`                                           | Prints `connector: <state>`, where the state is `unconfigured`, `active`, or `revoked`         |
 | `wait`                                             | Waits up to 90 seconds for an authenticated connection with a heartbeat                        |
 | `files init\|rotate\|reactivate DIRECTORY`         | Prepares a pending token and prints `pending`, or prints `current` when no new token is needed |
 | `files publish DIRECTORY`                          | Makes the pending token current and keeps any old one as previous                              |
@@ -75,9 +75,12 @@ no data or secret mounts, and no published port.
 | `raicho`      | `raicho-data`      | `/var/lib/raicho`                            |
 | `thunderbird` | `thunderbird-data` | `/config`, with profile at `/config/profile` |
 
-The runtime Compose project defaults to `raicho`. Override it with `-p` or
-`COMPOSE_PROJECT_NAME` for each additional deployment, along with distinct host
-ports. Compose prefixes volume names with the project name. Neither service
+The runtime Compose project defaults to `raicho`. Each additional deployment
+needs its own project name and distinct host ports. The `deploy-` Make targets
+read `RAICHO_PROJECT`, then `COMPOSE_PROJECT_NAME`, as
+[credential setup](../operations/connector-credentials.md#setup-and-commands)
+describes. A direct `docker compose` command ignores `RAICHO_PROJECT` and needs
+`-p <name>` or `COMPOSE_PROJECT_NAME`. Compose prefixes volume names with the project name. Neither service
 mounts the other's data. Both run as UID/GID 10001, with read-only roots and
 temporary storage in `/tmp`. New named volumes inherit the image directory ownership. SQLite and
 Thunderbird profiles require local filesystems and exclusive instance ownership.
@@ -163,7 +166,20 @@ content type, or it fails with `invalid_request`. Sign-in and preference writes 
 at most 8 KiB of body, and a larger body fails with `invalid_request`, as does a mail
 route path that is not UTF-8.
 [`protocol/schema/api.schema.json`](../../protocol/schema/api.schema.json) defines
-every document these routes return, and errors carry an enumerated code.
+every document these routes return, and errors carry an enumerated code in the
+body `{"error":"<code>"}` with this HTTP status:
+
+| Code                                                                                | Status |
+| ----------------------------------------------------------------------------------- | ------ |
+| `invalid_request`                                                                   | 400    |
+| `unauthenticated`, `invalid_password`                                               | 401    |
+| `forbidden_origin`                                                                  | 403    |
+| `stale_handle`, `stale_cursor`                                                      | 409    |
+| `unsupported`                                                                       | 422    |
+| `rate_limited`, with `Retry-After` in seconds                                       | 429    |
+| `backend_failed`                                                                    | 502    |
+| `login_unconfigured`, `storage_unavailable`, `backend_disconnected`, `backend_busy` | 503    |
+| `backend_timeout`                                                                   | 504    |
 
 The production mail backend sends each mail request to the connected extension,
 as the [connector contract](connector-contract.md#requests) describes. Route tests
@@ -189,8 +205,10 @@ default 5900, for native viewers. This administrative interface has no applicati
 authentication or VNC password. Keep it local, close it by recreating Thunderbird
 without the override, and use the Raicho page for diagnostics. The
 [administration decision](../decisions/20261130-foundation-runtime-stack.md#administration) records
-the second port. Remote deployment is planned in the
-[foundation plan](../planning/active/20261017-thunderbird-first-foundation.md).
+the second port. For use from another computer, the
+[login runbook](../operations/browser-login.md#origin-and-https) documents the reverse
+proxy procedure. End-to-end verification of remote operation is part of the operations
+work in the [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md#stages).
 
 ## Extension installation
 
@@ -227,7 +245,7 @@ and uses the `storage`, `accountsRead`, and `messagesRead` permissions. Its
 persistent background authenticates, answers heartbeat, and lists accounts,
 mailboxes, and message summaries for read-only requests. It has no compose, send,
 move, or delete permission. No probe code enters the production XPI. The
-[production connector check](build-test-generate.md#production-connector) covers
+[production connector check](connector-acceptance.md#production-connector) covers
 installation, managed policy, restart, and a same-profile upgrade.
 
 ## Network isolation

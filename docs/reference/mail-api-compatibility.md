@@ -68,7 +68,7 @@ boundary. This deployment is not a production mail backend or connector protocol
 Inspection of `ext-messages.js` inside the pinned Thunderbird `omni.ja` explains
 the empty save result. `MsgOperationWrapper` collects saved Message-IDs and
 `msgsClassified` notifications separately. Its return value includes only saved
-messages classified before the operation promise resolves, filtering missing
+messages classified before the operation promise resolves. It filters missing
 headers without turning a successful save into an error. The fixture therefore
 checks settled Thunderbird queries and independent IMAP evidence. It must not
 automatically repeat a save merely because the returned header list is empty.
@@ -166,18 +166,44 @@ This is bounded experimental evidence, not a universal delivery guarantee.
 ## Running the experiment
 
 The [host runner](../../mailprobe/tests/check_mail_compatibility.bash) orchestrates
-Docker builds, uniquely named disposable services, and cleanup. Its commands are in
-[build, test, and generate](build-test-generate.md#mail-api-compatibility).
+Docker builds, uniquely named disposable services, and cleanup:
 
-The default run covers unattended draft checks. The native run adds the desktop
-permission checkpoint, sending scenarios, and native draft interoperability.
-Grant `messages.send` through Thunderbird's permission UI when prompted. The
-native flow is interactive and is not evidence of unattended permission granting.
-No real account, personal profile, or provider credential belongs in either run.
+```bash
+make test-mailprobe acceptance-mail
+bash mailprobe/tests/check_mail_compatibility.bash --native
+```
 
-CI runs probe source tests and the default unattended runner, including the
-synchronization scenario. It explicitly skips consent-dependent delivery, native
-editing, and interactive fault checks.
+- **Fixture extension.** `test-mailprobe` compiles and tests the fixture
+  extension. It is not part of `build-extension` and does not change the
+  production XPI. The probe modules compile with the shared production
+  configuration parser, so the mail probe XPI keeps their `mailprobe/src/` paths.
+- **Images.** The runner builds temporary tags for the tooling image and the
+  normal Thunderbird image. GreenMail keeps its pinned upstream image, and there
+  is no separate mail probe image recipe. The tooling image runs the controller,
+  SMTP/IMAP fault proxy, and test driver as `mailprobe.tests` package modules,
+  whose unit suites run under `test-python`.
+- **Mounts.** A one-off tooling service builds the mail test XPI into a
+  disposable artifact volume. Thunderbird mounts it read-only over its
+  production extension directory, with volume copy-up disabled, and mounts the
+  profile setup package read-only under `/opt/fixture/`. Only Thunderbird loads
+  its own NSS library to seed credentials.
+- **Cleanup.** The runner removes its own images, containers, networks, and
+  volumes.
+
+The default run covers unattended draft checks and restart. After the scenarios,
+the runner checks fault proxy submission, rejection, lost acknowledgment, and
+Sent-copy rejection against GreenMail from inside the proxy container. The native
+run adds the desktop permission checkpoint, sending scenarios, and native draft
+interoperability, and needs a browser on the Linux Docker host for those
+checkpoints. Grant `messages.send` through Thunderbird's permission UI when
+prompted. The native flow is interactive and is not evidence of unattended
+permission granting. No real account, personal profile, or provider credential
+belongs in either run.
+
+CI's `application-test` job tests the probe TypeScript sources, `lint` runs its
+Python suites, and `compatibility-test` runs the default unattended runner,
+including the synchronization scenario. CI explicitly skips consent-dependent
+delivery, native editing, and interactive fault checks.
 Their observations above remain the separately recorded manual evidence. Some
 unattended runs find every restarted draft before the folder-selection fallback,
 so that synchronization dependency is intermittent rather than resolved. The

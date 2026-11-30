@@ -11,25 +11,26 @@ The [Compose and SQL decision](../decisions/20261130-compose-layout-and-sql-qual
 extends that tooling to SQLite source, and the
 [spell-checking decision](../decisions/20261026-spell-checking.md) adds typos.
 
-| Language or check | Configuration                                                                                                                                   |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository guards | Python modules in `automation/repository/`, with package-local regression tests                                                                 |
-| Bash              | `bash -n`, ShellCheck with `.shellcheckrc` (braced variables required; SC2236, SC2015, and SC2155 excluded), shfmt with the options in `.shfmt` |
-| Python            | Ruff lint and format with `pyproject.toml`                                                                                                      |
-| JavaScript        | ESLint recommended rules with `eslint.config.mjs`, Prettier with `.prettierrc.json`                                                             |
-| TypeScript        | typescript-eslint typed rules, Prettier, and `tsc --noEmit` with project configuration                                                          |
-| Rust              | Clippy for Cargo targets, rustfmt with edition 2024 from `rustfmt.toml`                                                                         |
-| SQL               | SQLFluff lint and format using the root `.sqlfluff` configuration                                                                               |
-| Spelling          | typos with `.typos.toml`, which lists accepted false positives                                                                                  |
-| Markdown          | markdownlint-cli2 with `.markdownlint-cli2.jsonc`, Prettier with `.prettierrc.json`                                                             |
+| Language or check | Configuration                                                                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository guards | Python modules in `automation/repository/`, with package-local regression tests                                                                      |
+| Bash              | `bash -n`, ShellCheck with `.shellcheckrc` (braced variables required, with SC2236, SC2015, and SC2155 excluded), shfmt with the options in `.shfmt` |
+| Python            | Ruff lint and format with `pyproject.toml`                                                                                                           |
+| JavaScript        | ESLint recommended rules with `eslint.config.mjs`, Prettier with `.prettierrc.json`                                                                  |
+| TypeScript        | typescript-eslint typed rules, Prettier, and `tsc --noEmit` with project configuration                                                               |
+| Rust              | Clippy for Cargo targets, rustfmt with edition 2024 from `rustfmt.toml`                                                                              |
+| SQL               | SQLFluff lint and format using the root `.sqlfluff` configuration                                                                                    |
+| Spelling          | typos with `.typos.toml`, which lists accepted false positives                                                                                       |
+| Markdown          | markdownlint-cli2 with `.markdownlint-cli2.jsonc`, Prettier with `.prettierrc.json`                                                                  |
 
 Every formatter uses 120-column lines: Ruff's `line-length`, Prettier's
 `printWidth`, rustfmt's `max_width`, and SQLFluff's `max_line_length`. The
 protocol generator formats its TypeScript output with the same Prettier
-configuration. Ruff checks `E4`, `E7`, `E9`, `F`, `I`, `UP`, and `B`, targeting
+configuration. Ruff checks `E4`, `E7`, `E9`, `F`, `I`, `UP`, and `B` for
 Python 3.13, and its formatter uses single quotes. Prettier also uses single
 quotes. ESLint treats showcase scripts as browser classic scripts and its own
-configuration as Node code. TypeScript uses project-aware linting without a
+configuration as Node code. In `web/src` it forbids browser storage APIs and raw HTML sinks, as the
+[browser UI framework decision](../decisions/20261103-browser-ui-framework.md) records. TypeScript uses project-aware linting without a
 fallback project. Pyright and mypy are not configured.
 
 Clippy runs `--workspace --all-targets --locked` with
@@ -52,31 +53,47 @@ tests rather than proving query execution or migration safety.
 
 ## Scope and enforcement
 
-`make lint-repo` runs `automation.repository.check_source_naming` locally and in
-CI, and `make test-python` runs its package-local regression tests. It checks the
-[source filename convention](coding-standards.md#source-filenames), including
-HTML and CSS names without adding them to the formatting scope. Renames are
-explicit edits, never formatter fixes.
+`make lint-repo` runs every module in `REPOSITORY_CHECKS` in `automation/tooling/container.mk`, locally and in CI,
+and `make test-python` runs their package-local regression tests. The
+[documentation review decision](../decisions/20261130-documentation-review-fixes.md) added the link and decision record
+guards.
 
-`automation.repository.check_directory_naming` enforces the separate
-[directory convention](coding-standards.md#directory-names). It also runs under
-`make lint-repo`. Its regression tests under `make test-python` cover nested
-paths, reserved paths, ignored and missing files, and CLI root selection. It shares Git discovery and
-the exclusions below with the source filename guard.
+- **`automation.repository.check_agent_config`.** `AGENTS.md` loads the required documents without cycles or paths
+  outside the repository, every Markdown path it cites in backticks is a regular file, and `.agents/skills` is a regular
+  directory.
+- **`automation.repository.check_doc_naming`.** Markdown under `docs/` follows the
+  [documentation naming rules](../contributing/documentation-organisation.md#naming).
+- **`automation.repository.check_source_naming`.** Source files follow the
+  [source filename convention](coding-standards.md#source-filenames), including HTML and CSS names without adding them
+  to the formatting scope. Renames are explicit edits, never formatter fixes.
+- **`automation.repository.check_directory_naming`.** Directories follow the separate
+  [directory convention](coding-standards.md#directory-names). Its regression tests cover nested paths, reserved paths,
+  ignored and missing files, and CLI root selection. It shares Git discovery and the exclusions below with the source
+  filename guard.
+- **`automation.repository.check_schema_naming`.** Database identifiers follow the
+  [database naming convention](coding-standards.md#database-names). It builds the schema from `server/migrations/`
+  with Python's `sqlite3` instead of parsing SQL, so it also covers quoted identifiers that SQLFluff's capitalization
+  rules ignore.
+- **`automation.repository.check_skills`.** Each shared skill follows the
+  [skill rules](../contributing/documentation-organisation.md#skills).
+- **`automation.repository.check_links`.** In tracked and non-ignored untracked `.md` files, every relative link
+  resolves to a file or a directory in the repository, every image to a file, and every `#anchor` on a Markdown
+  target to a heading. It reads Markdown syntax and the `href`, `src`, and `srcset` attributes of raw HTML. It skips
+  symbolic links, `assets/brand/references/`, `assets/brand/fonts/`, and any file under a directory named `.git`,
+  `node_modules`, `target`, `dist`, `vendor`, or `__pycache__`.
+- **`automation.repository.check_decision_records`.** Each dated record has Status, Date, and Deciders lines, its Date
+  equals the filename date, its Status uses the template vocabulary, and every record named after `amended by` or
+  `superseded by` exists. The [decision guide](../decisions/README.md) states the rules.
+- **`automation.release.version`.** The declared product version is valid, and every extension manifest carries it.
 
 Add a new repository guard the same way. Create
 `automation/repository/check_<rule>.py` with an optional repository-root
 argument, `FAIL:` diagnostics on stderr, and exit code 1 on failure. Write its
 tests first in `automation/repository/tests/<rule>_tests.py`, and add the guard
-with a failing case to `GUARDS` in `guard_cli_tests.py`. Run it from `lint-repo`
-in the Makefile, where `test-python` picks up its tests automatically, state the rule in the [coding standards](coding-standards.md),
-describe the guard here, and record a decision.
-
-`automation.repository.check_schema_naming` enforces the
-[database naming convention](coding-standards.md#database-names) under
-`make lint-repo`. It builds the schema from `server/migrations/` with Python's
-`sqlite3` instead of parsing SQL, so it also covers quoted identifiers that
-SQLFluff's capitalization rules ignore.
+with a failing case to `GUARDS` in `guard_cli_tests.py`. Add its module to
+`REPOSITORY_CHECKS` in `automation/tooling/container.mk`, which `lint-repo` runs.
+`test-python` picks up its tests automatically. State the rule in the
+[coding standards](coding-standards.md), describe the guard here, and record a decision.
 
 Check and format commands discover tracked and non-ignored untracked source
 through Git, so their test fixtures initialize a repository. They reject every
@@ -144,8 +161,8 @@ Bookworm support packages from the `20261018T000000Z` snapshot.
 | coverage.py                         | 7.16.2           |
 | diff-cover                          | 10.6.0           |
 | websockify (test fixtures)          | 0.13.0           |
-| markdown-it-py (pull request guard) | 4.3.0            |
-| mdurl (pull request guard)          | 0.1.2            |
+| markdown-it-py (guards and release) | 4.3.0            |
+| mdurl (guards and release)          | 0.1.2            |
 
 Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.
@@ -175,6 +192,7 @@ in `package-lock.json`:
 | json-schema-to-typescript | 16.0.0  |
 | esbuild                   | 0.28.2  |
 | markdownlint-cli2         | 0.24.1  |
+| Preact (browser runtime)  | 10.29.8 |
 
 An `overrides` entry in `package.json` pins minimatch 11.0.3. ESLint,
 `@eslint/config-array`, and typescript-eslint still require minimatch 10, and
@@ -185,8 +203,8 @@ The contract uses typify 0.8.0 for Rust generation,
 jsonschema 0.59.0 in tests that check the decoders and status documents against the
 schemas, and prettyplease 0.3.0 with
 syn 3.0.9 for generated syntax. Exact direct dependencies live in `Cargo.toml`,
-with the graph locked in `Cargo.lock`. Ajv and esbuild run only during generation,
-producing a self-contained extension validator with no runtime compiler.
+with the graph locked in `Cargo.lock`. Ajv and esbuild run only during generation.
+They produce a self-contained extension validator with no runtime compiler.
 
 The public listener uses Axum 0.8.9 without its WebSocket support. The connector
 listener accepts WebSockets with tokio-tungstenite 0.29.0, which its socket tests
@@ -199,7 +217,8 @@ GitHub checkout stays at v7.0.1, pinned to
 v7.1.0, pinned to `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`. Docker's
 setup-buildx-action stays at v4.4.1, pinned to
 `f87e5991a6d7451dcb8d9637bfbc97413f497069`, and bake-action at v7.5.0, pinned to
-`59cb1203cd42bcefd40a1b6d73b589e48c86040e`. The GitHub-hosted
+`59cb1203cd42bcefd40a1b6d73b589e48c86040e`. The cache action stays at v6.1.0, pinned to
+`55cc8345863c7cc4c66a329aec7e433d2d1c52a9`. The GitHub-hosted
 runners provide Docker and Compose, not the language-tool versions. Rebuild the tooling
 image after changing pins, then run the same check suite locally and in CI.
 

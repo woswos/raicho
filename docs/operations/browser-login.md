@@ -33,7 +33,7 @@ Each `make deploy-login-<command>` target runs
 
 The wrapper selects the deployment as the
 [credential commands](connector-credentials.md#setup-and-commands) do, and holds
-the same state directory lock. Raicho holds SQLite's instance lock, so the wrapper
+the same state directory lock. Raicho holds its own instance lock file, so the wrapper
 stops it for the command. It restarts Raicho only when Raicho was running before,
 also after a failed or interrupted command. If stopping Raicho fails, it skips
 the command and still restarts Raicho. It exits with the status of the stop or the

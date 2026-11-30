@@ -1,8 +1,18 @@
+"""Fail when AGENTS.md stops loading the always-loaded rules.
+
+Agents see only what AGENTS.md imports or cites, so a missing import, an import
+cycle, or a citation of a moved file silently drops a rule from every session.
+"""
+
 import re
 import sys
 from pathlib import Path
 
+from markdown_it import MarkdownIt
+
 from automation.paths import REPOSITORY_ROOT
+
+PARSER = MarkdownIt('commonmark')
 
 REQUIRED_IMPORTS = (
     'docs/contributing/working-agreement.md',
@@ -13,9 +23,31 @@ REQUIRED_IMPORTS = (
 )
 
 
+def cited_paths(text):
+    return [
+        child.content
+        for token in PARSER.parse(text)
+        if token.type == 'inline'
+        for child in token.children
+        if child.type == 'code_inline'
+    ]
+
+
+def import_lines(text):
+    lines = re.split(r'\r\n?|\n', text)
+    return [
+        line
+        for token in PARSER.parse(text)
+        if token.type in ('paragraph_open', 'heading_open')
+        for line in lines[token.map[0] : token.map[1]]
+        if line.startswith('@')
+    ]
+
+
 def citation_failures(root):
     failures = []
-    for cited in re.findall(r'`([^`\n]+)`', (root / 'AGENTS.md').read_text()):
+    for citation in cited_paths((root / 'AGENTS.md').read_text()):
+        cited = citation.partition('#')[0]
         if '/' not in cited or not cited.endswith('.md'):
             continue
         candidate = Path(cited)
@@ -48,9 +80,7 @@ def check_agent_config(root):
         if not path.is_file():
             failures.append(f'missing instruction file: {path.relative_to(root)}')
             return
-        for line in path.read_text().splitlines():
-            if not line.startswith('@'):
-                continue
+        for line in import_lines(path.read_text()):
             target = (path.parent / line[1:]).resolve()
             if not target.is_relative_to(root):
                 failures.append(f'instruction reference escapes repository: {line}')

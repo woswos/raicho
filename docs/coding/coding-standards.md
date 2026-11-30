@@ -3,8 +3,10 @@
 These rules apply to the application, static showcase, and repository tooling.
 The [foundation decision](../decisions/20261017-thunderbird-first-foundation.md)
 selects Rust for the server and TypeScript for the browser client and Thunderbird
-extension. The diagnostics server uses Axum/Tokio and SQLx, while the browser
-uses ordinary TypeScript ES modules. See
+extension. The server uses Axum/Tokio and SQLx. The browser client uses Preact
+components written in TSX, as the
+[browser UI framework decision](../decisions/20261103-browser-ui-framework.md)
+records. See
 [architecture](../reference/architecture.md) for the accepted direction and
 implementation status.
 
@@ -76,7 +78,7 @@ existing naming conventions. See the
 ## Directory names
 
 Use ASCII lowercase letters and digits only for every owned directory name
-inside the repository, matching `[a-z0-9]+`. Join words without separators,
+inside the repository, so each name matches `[a-z0-9]+`. Join words without separators,
 such as `mailprobe`. This includes source, documentation,
 and asset directories. Skill directories use kebab-case instead, as the
 [skill rules](../contributing/documentation-organisation.md#skills) define.
@@ -94,11 +96,11 @@ records the rationale and migration.
 ## Database names
 
 Name every table, column, index, view, and trigger in lowercase `snake_case`:
-lowercase letters and digits in words separated by one underscore, starting with
-a letter, such as `connector_credentials.stored_key`. Never quote an identifier
+lowercase letters and digits in words separated by one underscore, with a
+letter first, such as `connector_credentials.stored_key`. Never quote an identifier
 to admit spaces, capitals, or a leading digit. `make lint-repo` applies
 `server/migrations/` in order to an in-memory SQLite database and checks every
-name the migrations introduce, attributing each failure to its migration.
+name the migrations introduce. Each failure names the migration that introduced it.
 SQLite's own `sqlite_` objects and the SQLx `_sqlx_migrations` table are not
 created by migrations and are outside the rule. See the
 [database naming decision](../decisions/20261026-naming-conventions.md#database-identifiers).
@@ -123,7 +125,8 @@ comments and replies on issues and pull requests follows these rules. Syntax ins
   headings, titles, and sentences.
 - **Abbreviations.** Spell them out in prose, such as repository rather than
   repo. Keep established technical and product names, such as HTTP, CI, and
-  GitHub. When it is unclear whether a technical acronym counts, ask.
+  GitHub. "PR" (pull request) and "ADR" (architecture decision record) are
+  also allowed. When it is unclear whether a technical acronym counts, ask.
 
 ## Current language idioms
 
@@ -155,10 +158,18 @@ time with `include_str!`. Keep migration SQL in `server/migrations/` and preserv
 the [migration invariants](../reference/runtime.md#sqlite-initialization-and-migrations).
 Use the [SQL tooling conventions](linting-and-formatting.md) for style.
 
-Browser TypeScript uses strict checking and explicit `.js` imports for emitted
-ES modules. Validate JSON at the boundary, render status with DOM text APIs,
-and bound asynchronous polling. Test pure behavior with Node's built-in runner.
-Select a UI framework only with the stage that requires it.
+Browser TypeScript in `web/src/` uses strict checking and explicit `.js`
+imports for emitted ES modules. Write views as Preact components in TSX.
+Validate JSON at the boundary and bound asynchronous
+polling. ESLint enforces two rules there:
+
+- **No browser storage.** Mail must not persist in the browser, so the client
+  never uses `localStorage`, `sessionStorage`, IndexedDB, or the cache APIs.
+- **No raw HTML.** Render mail text as JSX text, which Preact escapes. Never
+  use `dangerouslySetInnerHTML`, `innerHTML`, `document.write`, or another raw
+  HTML sink.
+
+Test logic modules with Node's built-in runner.
 
 ## Error messages
 

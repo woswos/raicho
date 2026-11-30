@@ -1,6 +1,6 @@
 # Adopt the shared development workflow
 
-- Status: accepted
+- Status: accepted, amended by `20261130-documentation-review-fixes`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 
@@ -68,7 +68,7 @@ Simsek approved the consolidation on 2026-11-30.
 
 ### Review findings
 
-The [review findings](../contributing/workflow.md#review-findings) rule holds
+The [review findings](../contributing/review-and-maintenance.md#review-findings) rule holds
 the full text.
 
 - **Act without asking** on a finding from a repository collaborator,
@@ -132,13 +132,13 @@ Validation keeps only the latest verdict.
 
 ### Process improvements
 
-Agents propose [process improvements](../contributing/workflow.md#process-improvements)
+Agents propose [process improvements](../contributing/review-and-maintenance.md#process-improvements)
 when friction repeats. They raise each proposal at a natural break, and it never
 blocks work. Approved proposals become GitHub issues labelled `process`.
 
 ### Compaction
 
-`compact-docs` [compacts](../contributing/workflow.md#compaction) records and
+`compact-docs` [compacts](../contributing/review-and-maintenance.md#compaction) records and
 plans on approval. An amendment chain becomes one consolidated record, and the
 records it replaces are removed with every link moved. Finished plan stages in
 `active/` and `done/` collapse in place to one-line outcomes. This relaxes the
