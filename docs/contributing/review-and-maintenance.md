@@ -83,6 +83,8 @@ needs approval.
 - **Open pull requests.** A record or plan that an open pull request names in
   its `Design:` or `Decision:` line, or changes in its diff, is not removed or
   renamed.
-- **Nothing lost.** A consolidated record or collapsed stage keeps every
-  reason, consequence, and stated limit that the current decision still needs,
-  and states only what the code still does.
+- **Nothing lost.** A consolidated record keeps every reason, consequence, and
+  stated limit of the records it replaces that no later record replaced, and
+  a statement that the code and reference documents no longer support goes to
+  the user instead of being rewritten. A collapsed stage keeps its stated
+  limits.
