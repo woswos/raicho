@@ -56,6 +56,19 @@ Research unfamiliar subsystems before implementing them. Capture reusable
 findings with `write-evergreen-doc` in the canonical documentation location.
 Distinguish existing behavior from proposed behavior.
 
+- **Gateway probes.** A proxy or gateway that reports "request granted" says
+  nothing about the target. Never use `nc` or `curl` through the gateway as a
+  reachability test. Trust only a real protocol reply, and run the same probe
+  against a host that does not exist as a control first. The
+  [network isolation](../reference/runtime.md#network-isolation) section
+  describes the gateway.
+- **Log retention.** A pattern missing from logs may only have rotated out.
+  Check the oldest retained entry before claiming that something started on a
+  given date.
+- **Deployed state.** Before trusting a claim about deployed code, check both
+  the files on disk and the image or package state. A hand-copied fix shows in
+  one but not the other.
+
 ## Implement and verify
 
 Use `execute-plan-stage` for one approved stage at a time. Follow the stage
@@ -87,6 +100,18 @@ request is only to commit.
 - **Right checkout.** Before trusting a green local result, confirm that the
   build used this checkout. Worktrees share the tooling cache and image names,
   so a build can compile another checkout of the repository.
+- **Live deployments.** Treat a deployment that holds a real Thunderbird
+  profile as production. Ask before each command, including read-only ones,
+  rather than once per session. Prefer copying artifacts out and analyzing them
+  locally. Run approved non-trivial work under `nice -n 19 ionice -c3`.
+- **Destructive cleanup.** Before deleting records, files, or threads in bulk,
+  list their identifiers with timestamps and previews, check for children that
+  the deletion would also remove, and get confirmation. Remove empty
+  directories with `rmdir`, and keep tool-managed dot directories and
+  `.gitkeep` placeholders.
+- **Secrets.** Never ask for or repeat a password, token, or key in a
+  conversation. For a credential step, give the user the exact local command,
+  such as a `make deploy-login-<command>` target, and let them run it.
 
 ## Review findings
 

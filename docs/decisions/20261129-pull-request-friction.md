@@ -63,7 +63,9 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
   [adoption decision](20261005-adopt-shared-workflow.md).
 - The repository documents now state the working rules the stack relied on:
   queued requests, CI trigger approval, validation and failure triage, pull
-  request voice and attribution, prose and naming, and local process safety.
+  request voice and attribution, prose and naming, local process safety,
+  investigation hygiene, live deployments, destructive cleanup, secrets, issue
+  writing, and the code rules for scope, moved code, and shortcuts.
 - [Review findings](../contributing/workflow.md#review-findings) ask first when
   a fix changes what the system accepts, stores, authenticates, or authorizes,
   cryptography, how credentials or keys are created, stored, or checked, CI

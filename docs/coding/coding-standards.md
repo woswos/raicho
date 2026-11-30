@@ -121,7 +121,7 @@ rules. Syntax inside code and commands is exempt.
   headings, titles, and sentences.
 - **Abbreviations.** Spell them out in prose, such as repository rather than
   repo. Keep established technical and product names, such as HTTP, CI, and
-  GitHub.
+  GitHub. When it is unclear whether a technical acronym counts, ask.
 
 ## Current language idioms
 

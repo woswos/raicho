@@ -26,7 +26,10 @@ docs/planning/     Active and completed staged plans
 
 ## Placement rules
 
-Use these locations when adding files or moving existing code:
+Use these locations when adding files or moving existing code. When a move
+relocates a service input, such as a recipe, filter, or configuration file,
+prove that its bytes, configuration syntax, deployed destination, image build,
+and runtime user and group are unchanged.
 
 | Material                                                                                 | Location                                                  |
 | ---------------------------------------------------------------------------------------- | --------------------------------------------------------- |

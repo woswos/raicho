@@ -16,7 +16,10 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 - Use concise Conventional Commits with an imperative subject. Wrap an optional
   explanatory body at approximately 72 columns.
 - Review the full relevant diff and stage exact paths within the approved scope.
-  Do not use blanket `git add -A`.
+  Do not use blanket `git add -A`. Before committing, review the staged names
+  with `git diff --cached --stat` and run `git diff --cached --check`.
+- Push only when the user asks, or when an invoked skill's documented steps
+  push.
 - When implementation commits are requested, split work into meaningful units.
   Keep related implementation, documentation, and tests together where possible.
 - A single plain commit request means one commit containing all changes in the
@@ -89,6 +92,18 @@ branch and pull request.
 When a merge and branch deletion are authorized, use `gh pr merge --delete-branch`.
 Repository-wide automatic branch deletion and required checks are separate
 GitHub settings. Creating workflow files does not enable those settings.
+
+## Issues
+
+- Write a high-level overview, grouped by component, with bullets that say
+  what needs to change. No tables.
+- Keep checklists, such as cleanup, acceptance, or definition of done, at the
+  what-needs-to-happen level, about 5 to 8 bullets with one per coherent piece
+  of work. Leave implementation decisions to the assignee.
+- Name the function, type, or file instead of source line numbers. This holds
+  for issues and discussion comments too. Review findings and inline comment
+  anchors are exempt.
+- Do not add a section listing affected files unless asked.
 
 ## Stacked pull requests
 
