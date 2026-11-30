@@ -73,10 +73,11 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       and its state, finished without a review, rate
                       limited, or none. Read-only. Needs gh and python3.
   make pr-wait-kilo PR=N HEAD_SHA=C
-                      Find when commit C was pushed to pull request N, then
-                      poll once a minute, up to 30 times, for a Kilo summary
-                      updated since. Prints one line: the comment, none, or
-                      no push found. Read-only. Needs gh and python3.
+                      Find when the full commit hash C was pushed to pull
+                      request N, then poll once a minute, up to 30 times,
+                      for a Kilo summary updated since. Prints one line:
+                      the comment, none, or no push found. Read-only. Needs
+                      gh and python3.
 
 # Deployment
 Deployment targets run on a Linux Docker host. Each acts on one deployment,

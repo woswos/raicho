@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-from automation.repository import pr_wait
+from automation.repository import pr_status, pr_wait
 from automation.repository.pr_status import REPOSITORY
 
 SINCE = '2026-11-30T10:00:00Z'
@@ -158,7 +158,11 @@ class CodeRabbitTests(unittest.TestCase):
 
 class KiloTests(unittest.TestCase):
     def wait(self, timeline, **bounds):
-        with mock.patch.object(pr_wait, 'all_pages', timeline.pages), mock.patch.object(pr_wait, 'gh', timeline.gh):
+        with (
+            mock.patch.object(pr_wait, 'all_pages', timeline.pages),
+            mock.patch.object(pr_wait, 'gh', timeline.gh),
+            mock.patch.object(pr_status, 'gh', timeline.gh),
+        ):
             return pr_wait.wait_for_kilo('33', HEAD, sleep=timeline.sleep, **bounds)
 
     def activity(self):

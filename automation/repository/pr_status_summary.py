@@ -4,6 +4,7 @@ import re
 
 CODERABBIT = 'coderabbitai[bot]'
 KILO = 'kilo-code-bot[bot]'
+KILO_MARKER = '<!-- kilo-review -->'
 PASSED = {'SUCCESS', 'NEUTRAL'}
 SKIPPED = {'SKIPPED'}
 
@@ -76,7 +77,7 @@ def kilo_line(comments, pushed_at):
     summaries = [
         comment
         for comment in comments
-        if login(comment) == KILO and (comment.get('body') or '').startswith('<!-- kilo-review -->')
+        if login(comment) == KILO and (comment.get('body') or '').startswith(KILO_MARKER)
     ]
     if not summaries:
         return 'Kilo: no summary'

@@ -43,6 +43,11 @@ def all_pages(endpoint):
     return [item for page in gh('api', endpoint, '--paginate', '--slurp') for item in page]
 
 
+def pushed_at(branch, head):
+    activity = gh('api', f'{REPOSITORY}/activity?ref=refs/heads/{quote(branch, safe="")}&per_page=100')
+    return next((event['timestamp'] for event in activity if event.get('after') == head), None)
+
+
 def collect(number):
     pull = gh('pr', 'view', number, '--json', FIELDS)
     head = pull['headRefOid']
@@ -60,8 +65,7 @@ def collect(number):
         '-F',
         f'number={number}',
     )
-    branch = quote(pull['headRefName'], safe='')
-    activity = gh('api', f'{REPOSITORY}/activity?ref=refs/heads/{branch}&per_page=100')
+    pushed = pushed_at(pull['headRefName'], head)
     return {
         'pull': pull,
         'comparison': gh('api', f'{REPOSITORY}/compare/{quote(pull["baseRefName"], safe="")}...{head}'),
@@ -72,7 +76,7 @@ def collect(number):
         ],
         'reviews': all_pages(f'{REPOSITORY}/pulls/{number}/reviews'),
         'comments': all_pages(f'{REPOSITORY}/issues/{number}/comments'),
-        'pushed_at': next((event['timestamp'] for event in activity if event.get('after') == head), None),
+        'pushed_at': pushed,
     }
 
 

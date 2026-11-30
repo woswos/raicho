@@ -8,16 +8,15 @@ import re
 import sys
 import time
 from datetime import datetime
-from urllib.parse import quote
 
-from automation.repository.pr_status import REPOSITORY, all_pages, gh
+from automation.repository.pr_status import REPOSITORY, all_pages, gh, pushed_at
+from automation.repository.pr_status_summary import CODERABBIT, KILO, KILO_MARKER
 
-CODERABBIT = 'coderabbitai[bot]'
-KILO = 'kilo-code-bot[bot]'
-KILO_MARKER = '<!-- kilo-review -->'
 TIME_FORMAT = '%Y-%m-%dT%H:%M:%SZ'
 USAGES = {
-    'coderabbit': 'a pull request number and a UTC time, as in make pr-wait-coderabbit PR=33 SINCE=2026-11-30T10:00:00Z',
+    'coderabbit': (
+        'a pull request number and a UTC time, as in make pr-wait-coderabbit PR=33 SINCE=2026-11-30T10:00:00Z'
+    ),
     'kilo': 'a pull request number and a full 40-character commit, as in make pr-wait-kilo PR=33 HEAD_SHA=<commit>',
 }
 
@@ -42,12 +41,12 @@ def coderabbit_reviews(number, since):
 
 
 def coderabbit_verdict(number, since):
-    decided = [review for review in coderabbit_reviews(number, since) if review['state'] != 'COMMENTED']
+    reviews = coderabbit_reviews(number, since)
+    decided = [review for review in reviews if review['state'] != 'COMMENTED']
     if decided:
         return f'{decided[-1]["id"]} {decided[-1]["state"]}'
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
     if any(comment['updated_at'] > since and 'Full review finished' in (comment['body'] or '') for comment in comments):
-        reviews = coderabbit_reviews(number, since)
         return f'{reviews[-1]["id"]} {reviews[-1]["state"]}' if reviews else 'finished without a review'
     if any(
         comment['created_at'] >= since and re.search('rate limit', comment['body'] or '', re.IGNORECASE)
@@ -68,13 +67,11 @@ def kilo_summary(number, pushed):
         for comment in authored(KILO, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
         if (comment['body'] or '').startswith(KILO_MARKER) and comment['updated_at'] >= pushed
     ]
-    return str(summaries[-1]['id']) if summaries else None
+    return str(max(summaries, key=lambda comment: comment['updated_at'])['id']) if summaries else None
 
 
 def wait_for_kilo(number, head, polls=30, interval=60, sleep=time.sleep):
-    branch = quote(gh('pr', 'view', number, '--json', 'headRefName')['headRefName'], safe='')
-    activity = gh('api', f'{REPOSITORY}/activity?ref=refs/heads/{branch}&per_page=100')
-    pushed = next((event['timestamp'] for event in activity if event.get('after') == head), None)
+    pushed = pushed_at(gh('pr', 'view', number, '--json', 'headRefName')['headRefName'], head)
     if pushed is None:
         return f'kilo: no push of {head} found'
     summary = poll(lambda: kilo_summary(number, pushed), polls, interval, sleep)
