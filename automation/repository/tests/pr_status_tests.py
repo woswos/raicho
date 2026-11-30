@@ -282,6 +282,13 @@ class SummarizeTests(unittest.TestCase):
         )
         self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', report)
 
+    def test_a_quoted_history_marker_does_not_cut_the_current_summary(self):
+        report = self.kilo_status(
+            'An issue quotes `<!-- kilo-review-history -->` inline.\n\n**Status:** 1 Issue Found',
+            '**Status:** No Issues Found | **Recommendation:** Merge',
+        )
+        self.assertIn('Kilo: 1 Issue Found, covers the head', report)
+
     def test_a_quoted_kilo_status_does_not_count(self):
         report = self.kilo_status(
             '**Status:** 1 Issue Found | **Recommendation:** Address before merge\n\n'

@@ -21,7 +21,10 @@ USAGES = {
         'a pull request number, a UTC time, and a full 40-character commit,'
         ' as in make pr-wait-coderabbit PR=33 SINCE=2026-11-30T10:00:00Z HEAD_SHA=<commit>'
     ),
-    'kilo': 'a pull request number and a full 40-character commit, as in make pr-wait-kilo PR=33 HEAD_SHA=<commit>',
+    'kilo': (
+        'a pull request number, a full 40-character commit, and optionally a UTC time,'
+        ' as in make pr-wait-kilo PR=33 HEAD_SHA=<commit> AFTER=2026-11-30T10:00:00Z'
+    ),
 }
 
 
@@ -87,23 +90,27 @@ def kilo_check_start(head):
         if (check_run.get('app') or {}).get('slug') == KILO_APP and check_run.get('head_sha') == head
     ]
     # A rerun starts a new check run, which may be queued without a start time, so any open run means a review is running.
-    if not runs or any(check_run.get('status') != 'completed' or not check_run.get('started_at') for check_run in runs):
+    if any(check_run.get('status') != 'completed' for check_run in runs):
         return None
-    return max(check_run['started_at'] for check_run in runs)
+    return max((check_run['started_at'] for check_run in runs if check_run.get('started_at')), default=None)
 
 
-def kilo_summary(number, head):
+def kilo_summary(number, head, after=None):
     started = kilo_check_start(head)
     if started is None:
         return None
     # The summary is one comment that Kilo edits, so only an edit since the check on the head began covers the head.
     comments = kilo_summaries(all_pages(f'{REPOSITORY}/issues/{number}/comments'))
-    summaries = [comment for comment in comments if comment['updated_at'] >= started]
+    summaries = [
+        comment
+        for comment in comments
+        if comment['updated_at'] >= started and (after is None or comment['updated_at'] > after)
+    ]
     return str(max(summaries, key=lambda comment: comment['updated_at'])['id']) if summaries else None
 
 
-def wait_for_kilo(number, head, polls=30, interval=60, sleep=time.sleep):
-    summary = poll(lambda: kilo_summary(number, head), polls, interval, sleep)
+def wait_for_kilo(number, head, after=None, polls=30, interval=60, sleep=time.sleep):
+    summary = poll(lambda: kilo_summary(number, head, after), polls, interval, sleep)
     return f'kilo: {summary or "none"}'
 
 
@@ -121,8 +128,10 @@ def waiter(arguments):
     command, number, *values = arguments
     if command == 'coderabbit' and len(values) == 2 and is_utc_time(values[0]) and re.fullmatch(COMMIT, values[1]):
         return lambda: wait_for_coderabbit(number, *values)
-    if command == 'kilo' and len(values) == 1 and re.fullmatch(COMMIT, values[0]):
-        return lambda: wait_for_kilo(number, values[0])
+    if command == 'kilo' and len(values) in (1, 2) and re.fullmatch(COMMIT, values[0]):
+        if len(values) == 2 and not is_utc_time(values[1]):
+            return None
+        return lambda: wait_for_kilo(number, *values)
     return None
 
 

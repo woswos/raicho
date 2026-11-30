@@ -66,7 +66,7 @@ pr-wait-coderabbit:
 	@cd $(REPOSITORY_ROOT) && python3 -B -m automation.repository.pr_wait coderabbit $(call shell_quote,$(PR)) $(call shell_quote,$(SINCE)) $(call shell_quote,$(HEAD_SHA))
 
 pr-wait-kilo:
-	@cd $(REPOSITORY_ROOT) && python3 -B -m automation.repository.pr_wait kilo $(call shell_quote,$(PR)) $(call shell_quote,$(HEAD_SHA))
+	@cd $(REPOSITORY_ROOT) && python3 -B -m automation.repository.pr_wait kilo $(call shell_quote,$(PR)) $(call shell_quote,$(HEAD_SHA))$(if $(AFTER), $(call shell_quote,$(AFTER)))
 
 clean:
 	@$(STEP) $@ bash $(REPOSITORY_ROOT)automation/tooling/clean.bash

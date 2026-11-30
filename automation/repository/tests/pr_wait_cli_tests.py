@@ -120,6 +120,7 @@ class CommandLineTests(unittest.TestCase):
             (('coderabbit', '33', SINCE, HEAD[:7]), 'make pr-wait-coderabbit'),
             (('coderabbit', '33', SINCE, HEAD.upper()), 'make pr-wait-coderabbit'),
             (('kilo', '33', HEAD, HEAD), 'make pr-wait-kilo'),
+            (('kilo', '33', HEAD, '2026-11-30 10:00'), 'make pr-wait-kilo'),
             (('kilo', '33', HEAD[:7]), 'make pr-wait-kilo PR=33 HEAD_SHA='),
             (('kilo', '33', HEAD.upper()), 'make pr-wait-kilo'),
             (('kilo', '', HEAD), 'make pr-wait-kilo'),
