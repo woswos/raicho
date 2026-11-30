@@ -135,6 +135,21 @@ def browse():
     print(f'Browsed {len(summaries)} summaries in {len(pages)} pages with two sessions')
 
 
+def disconnected():
+    state = load()
+
+    wait_until(
+        lambda: Browser().get('/api/status')[1]['backend']['status'] == 'disconnected' or None,
+        'Raicho did not report the stopped Thunderbird as disconnected',
+    )
+    browser = Browser(cookie=state['session'])
+    assert browser.get('/api/session')[0] == 200, 'A disconnected Thunderbird ended the browser session'
+    for path in ('/api/mail/accounts', f'/api/mail/mailboxes/{quote(state["mailbox"]["id"])}/messages'):
+        status, document, _ = browser.get(path)
+        assert (status, document) == (503, {'error': 'backend_disconnected'}), (path, status, document)
+    print('A stopped Thunderbird showed as disconnected, and mail routes answered backend_disconnected')
+
+
 def stale():
     state = load()
     wait_until(lambda: connection() != state['generation'] or None, 'Thunderbird did not reconnect')
@@ -179,6 +194,7 @@ def privacy():
 PHASES = {
     'seed': seed,
     'browse': browse,
+    'disconnected': disconnected,
     'stale': stale,
     'persisted': persisted,
     'revoked': revoked,
