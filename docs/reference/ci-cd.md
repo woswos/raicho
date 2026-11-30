@@ -258,7 +258,9 @@ from `git diff --numstat` between the merge base and the head. Binary files,
 `Cargo.lock`, `package-lock.json`, `automation/tooling/requirements.txt`, and
 files named `*_generated.*` do not count. A larger pull request needs the
 `large-pull-request` label and a standalone `Size:` line with a reason, read
-like the `Design:` line. The guard notes a count above the 600 line target
+like the `Design:` line. So does a change to any `.gitattributes` file,
+because an attribute such as `-diff` makes Git count a file as binary. The
+guard notes a count above the 600 line target
 without failing. The [size rule](../contributing/git-and-pull-requests.md#pull-request-size)
 explains the numbers. Without a comparison base the local guard skips the count.
 

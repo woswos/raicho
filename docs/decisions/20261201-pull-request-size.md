@@ -6,9 +6,9 @@
 
 ## Context
 
-- **Cost.** From #19 to #38, counting added plus deleted lines without
-  lockfiles and generated files, pull requests under 600 lines drew 0 to 8
-  review threads and at most 7 CodeRabbit reviews. Those above 2,000 lines drew
+- **Cost.** The counts below are added plus deleted lines from #19 to #38,
+  without lockfiles and generated files. Pull requests under 600 lines drew 0
+  to 8 review threads and at most 7 CodeRabbit reviews. Those above 2,000 lines drew
   7 to 84 threads, and #27, #33, and #37 needed 27 to 29 CodeRabbit reviews.
 - **Other causes.** #24 (833 lines) and #35 (275 lines of process prose) also
   took many rounds, so size explains most but not all of the cost.
@@ -23,7 +23,9 @@
   binary files, lockfiles, the hashed tooling requirements, and files named
   `*_generated.*`.
 - **Escape.** The `large-pull-request` label with a standalone `Size:` line
-  that gives the reason lets a larger change pass.
+  that gives the reason lets a larger change pass. A change to `.gitattributes`
+  needs both too, because an attribute such as `-diff` hides a file's lines
+  from the count.
 
 ## Consequences
 

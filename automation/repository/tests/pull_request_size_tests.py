@@ -43,9 +43,20 @@ class PullRequestSizeTests(GuardTestCase):
         self.assertEqual(check_pull_request_size(context, repo.root), 10)
 
     def test_a_similar_name_still_counts(self):
-        repo, context = self.context({'docs/generated_notes.md': lines(1501)})
+        repo, context = self.context({'docs/notes_generated_by_hand.md': lines(1501)})
         with self.assertRaisesRegex(ValueError, '1501 changed lines'):
             check_pull_request_size(context, repo.root)
+
+    def test_an_attributes_change_needs_the_label(self):
+        changes = {'.gitattributes': '*.md -diff\n', 'docs/notes.md': lines(1501)}
+        repo, context = self.context(changes)
+        with self.assertRaisesRegex(ValueError, 'changes .gitattributes'):
+            check_pull_request_size(context, repo.root)
+
+    def test_an_attributes_change_passes_with_the_label(self):
+        changes = {'docs/.gitattributes': '*.md -diff\n'}
+        repo, context = self.context(changes, 'Size: attributes change.\n', ['large-pull-request'])
+        check_pull_request_size(context, repo.root)
 
     def test_binary_files_do_not_count(self):
         repo, context = self.context({'docs/notes.md': lines(10)})

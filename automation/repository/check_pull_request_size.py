@@ -2,13 +2,15 @@
 
 Lockfiles and generated files do not count, because reviewers check their
 sources instead. A larger change needs the large-pull-request label and a
-Size: line in the description that says why it cannot be split.
+Size: line in the description that says why it cannot be split. Attributes
+such as -diff make Git print a file as binary, so a change to .gitattributes
+needs the label too.
 """
 
 import os
 import re
 
-from automation.repository.pr_context import PARSER, git_output, visible_text
+from automation.repository.pr_context import description_references, git_output
 
 TARGET_LINES = 600
 MAXIMUM_LINES = 1500
@@ -22,41 +24,40 @@ def counted_lines(context, root):
     comparison = f'{context["base"]}...{context["head"]}'
     output = git_output('diff', '--numstat', '-z', '--no-renames', comparison, '--', root=root)
     total = 0
+    attributes = False
     for entry in output.split(b'\0'):
         if not entry:
             continue
         added, deleted, path = entry.split(b'\t', 2)
+        name = os.fsdecode(path)
+        attributes = attributes or name.rsplit('/', 1)[-1] == '.gitattributes'
         # Git prints a dash for each count of a binary file.
-        if added == b'-' or UNCOUNTED.search(os.fsdecode(path)):
+        if added == b'-' or UNCOUNTED.search(name):
             continue
         total += int(added) + int(deleted)
-    return total
+    return total, attributes
 
 
-def size_reason(description):
-    tokens = PARSER.parse(description)
-    for index, token in enumerate(tokens):
-        if token.level != 0 or token.type != 'paragraph_open':
-            continue
-        for line in visible_text(tokens[index + 1]).split('\n'):
-            match = re.fullmatch(r'Size:[ \t]*(.*)', line.strip())
-            if match and match[1].strip():
-                return match[1].strip()
-    return None
+def has_size_reason(description):
+    return any(reason for kind, reason in description_references(description, ('Size',)))
 
 
 def check_pull_request_size(context, root):
     if context['base'] is None:
         print('pull-request-size: skipped, no comparison base')
         return None
-    count = counted_lines(context, root)
-    if count > MAXIMUM_LINES:
+    count, attributes = counted_lines(context, root)
+    if attributes or count > MAXIMUM_LINES:
         if LARGE_LABEL not in context['labels']:
+            if attributes:
+                cause = 'changes .gitattributes, which can hide lines from the count'
+            else:
+                cause = f'has {count} changed lines, above the {MAXIMUM_LINES} line limit'
             raise ValueError(
-                f'{count} changed lines, above the {MAXIMUM_LINES} line limit. Split the pull request, '
+                f'the pull request {cause}. Split it, '
                 f'or add the {LARGE_LABEL} label and a Size: line that says why it cannot be split.'
             )
-        if size_reason(context['description']) is None:
+        if not has_size_reason(context['description']):
             raise ValueError(f'the {LARGE_LABEL} label needs a Size: line that says why the change cannot be split')
         print(f'pull-request-size: {count} changed lines, allowed by the {LARGE_LABEL} label')
         return count
