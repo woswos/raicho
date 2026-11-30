@@ -48,8 +48,8 @@ Stop if the pull request is merged or closed. Stop too when
 `isCrossRepository` is true. The steps below work on `origin`, and the head
 branch of a fork is not there. The refusal is also the trust boundary: the
 loop runs the head's `make` targets on the host with the maintainer's `gh`
-login, which is safe only for a head that the maintainer trusts as their own
-collaborators' work, because only someone with write access pushed it.
+login. Without forks, someone with write access pushed every head, and the
+maintainer trusts those collaborators' work.
 Save the body as `pr-body.md` in the scratchpad.
 Clone the local checkout into the scratchpad, point the clone's `origin` at the
 real remote URL, fetch, and run `git checkout -q --detach "origin/$HEAD"`.
@@ -376,13 +376,15 @@ complete does it read the summary, and only a summary that Kilo updated since
 that check began counts. Act on the last line it prints:
 
 - **`kilo: <comment id>`.** That comment is the summary. Set `KILO` to the id.
-  Kilo keeps its older summaries below `Previous Review Summaries`, so read the
-  status only above that line. When that part says "This review did not
-  finish", for example because Kilo's provider rejected the request, Kilo does
-  not retry. Note that summary's `updated_at`, and ask the user to rerun the
-  review from Kilo's dashboard. After they confirm, run the wait again until
-  it returns a summary that Kilo updated after the noted time, because the
-  rerun's check can start after the wait does.
+  Kilo keeps its older summaries below a `<!-- kilo-review-history -->`
+  marker, so read the status only above it. When that part says "This review
+  did not finish", the review stopped, for example because Kilo's provider
+  rejected the request. Kilo does not retry it. Note the summary's
+  `updated_at` from `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .updated_at`,
+  and ask the user to rerun the review from Kilo's dashboard. The rerun's
+  check can start after the wait does, so after they confirm, run the wait
+  again, and run it once more while it returns a summary whose `updated_at`
+  is not after the noted time, up to three runs. Then report and ask.
 - **`kilo: none`.** Kilo's check on the head did not complete in time, or it
   completed and no summary was updated since it began. See below.
 
@@ -419,7 +421,7 @@ Collect the findings:
   marked "Unverified finding". Like outside-diff items, they have no thread, so
   answer them in the next full review request.
 - **Kilo summary.** `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .body`. Read
-  the status line and the issues above `Previous Review Summaries` only.
+  the status line and the issues above `<!-- kilo-review-history -->` only.
 - **Kilo inline comments.** The same pull request comments, filtered to
   `kilo-code-bot[bot]` and `updated_at >= PUSHED`.
 - **Threads and decision.** A fresh `make pr-status` snapshot, taken after
@@ -507,7 +509,8 @@ CodeRabbit answered with a review or a "Full review
 finished" reply. A rate-limited request or one that ended in `verdict: none`
 does not count, and an approval that a later push dismissed does not reset
 the count. Offer to run one more round or to stop. At this stop and at the
-nothing-to-fix stop, also offer a top-level `@coderabbitai approve` comment,
+nothing-to-fix stop, list the unresolved findings above nit and the open
+reviewer threads, and also offer a top-level `@coderabbitai approve` comment,
 which [automated review](../../../docs/reference/ci-cd.md#automated-review)
 describes. Never post it without the user's explicit go. Otherwise keep looping. The
 [internal review loop](#step-4-internal-review-loop) counts rows and handles
