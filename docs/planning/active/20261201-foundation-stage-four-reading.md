@@ -337,7 +337,7 @@ deployments run only with the maintainer's approval of each command.
       Documentation: connector contract, runtime reference, architecture,
       `README.md`, and `AGENTS.md`.
       Testing: decoder fixtures for the new frames and a reply at the byte
-      budget, adapter tests with a fake Thunderbird API for body selection,
+      budget, adapter tests with a mock Thunderbird API for body selection,
       truncation, the raw limit, the read budget, partial messages, stale
       handles, offset mismatch, and cancellation, server route tests against the
       mock backend, and web tests for the view's states.
