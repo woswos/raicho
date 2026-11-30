@@ -126,8 +126,8 @@ Each produces lcov, and `make coverage` prints the merged result.
 `make check-patch-coverage` runs diff-cover, which the tooling image installs
 with SQLFluff, over those reports against the pull request base. It fails below
 90% of changed, measured lines. Tests, generated files, dependencies,
-acceptance drivers, and the mail probe are not measured. A CI job that runs
-only on pull requests runs the gate. The `design`, `skip-test`, and
+acceptance drivers, and the mail probe are not measured. The coverage job runs
+the gate only on pull requests. The `design`, `skip-test`, and
 `skip-coverage-check` labels each skip it.
 
 ### SQL quality

@@ -28,7 +28,8 @@ on 2026-11-30.
   Compose creates it.
 - **Name matching.** The deployment wrappers accept any lowercase project
   name, so a user deployment such as `raicho-family-mail-1-1` has the same
-  shape as an acceptance project. No name pattern can tell them apart.
+  shape as an acceptance project. When `make clean` matched project names, such
+  a deployment could lose its SQLite volume. No name pattern can tell them apart.
 
 ## Decision
 

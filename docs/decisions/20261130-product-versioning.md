@@ -18,8 +18,8 @@ This record consolidates 20261018-product-versioning.md and
   the kind of change, and a release from `main` only when an operator can
   notice something. Major bumps stay a human decision. The release commit and
   the tag stay separate from any build that publishes artifacts.
-- **Label naming.** Labels that turn checks off, such as `skip-design-check`,
-  `skip-build`, and `skip-test`, use the `skip-` prefix.
+- **Label naming.** Labels that turn checks off, such as `skip-design-check`
+  and `skip-test`, use the `skip-` prefix.
 
 ## Decision
 
@@ -54,4 +54,4 @@ This record consolidates 20261018-product-versioning.md and
   request labeled with the old name no longer skips the check.
 - **Missing section.** A release with no changelog section fails before notes
   are published.
-- **Future work.** Coverage gates and image publication remain future work.
+- **Future work.** Image publication remains future work.
