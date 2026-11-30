@@ -54,6 +54,19 @@ class LinkTests(GuardTestCase):
             ['docs/source.md: outside the repository ../../outside.md'],
         )
 
+    def test_raw_html_destination_ignores_surrounding_whitespace(self):
+        files = {'docs/target.md': '# Target\n'}
+        self.assertEqual(self.links('<a href=" target.md#target ">Target</a> text\n', files), [])
+
+    def test_image_without_a_destination_fails(self):
+        self.assertEqual(
+            self.links('# Source\n\n<img src> <img src="#source">\n'),
+            ['docs/source.md: image has no destination', 'docs/source.md: image has no destination'],
+        )
+
+    def test_fragment_matches_a_heading_in_any_letter_case(self):
+        self.assertEqual(self.links('# Source\n\n[Jump](#SOURCE)\n'), [])
+
     def test_image_that_is_a_directory_fails(self):
         files = {'docs/images/README.md': '# Images\n'}
         self.assertEqual(

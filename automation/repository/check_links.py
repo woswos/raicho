@@ -81,10 +81,12 @@ class HtmlDestinations(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         for name, value in attrs:
+            # HTML ignores whitespace around a URL in an attribute.
+            url = (value or '').strip(' \t\n\f\r')
             if name == 'href':
-                self.found.append(('link', value or ''))
+                self.found.append(('link', url))
             elif name == 'src':
-                self.found.append(('image', value or ''))
+                self.found.append(('image', url))
             elif name == 'srcset':
                 self.found.extend(('image', url) for url in srcset_urls(value or ''))
 
@@ -114,6 +116,8 @@ def link_failure(root, source, kind, destination, cache):
     if parts.scheme or parts.netloc:
         return None
     target, anchor = unquote(parts.path), unquote(parts.fragment)
+    if kind == 'image' and not target:
+        return 'image has no destination'
     base = root if target.startswith('/') else source.parent
     path = (base / target.lstrip('/')).resolve() if target else source
     if not path.is_relative_to(root):
@@ -125,7 +129,9 @@ def link_failure(root, source, kind, destination, cache):
     if anchor:
         # GitHub shows a directory's README, so an anchor on a directory link points into it.
         document = path / 'README.md' if path.is_dir() else path
-        if document.suffix == '.md' and (not document.is_file() or anchor not in anchors(parse(cache, document))):
+        # GitHub lowercases the fragment before it looks for the heading.
+        known = anchors(parse(cache, document)) if document.is_file() else set()
+        if document.suffix == '.md' and anchor.lower() not in known:
             return f'missing anchor {target}#{anchor}'
     return None
 
