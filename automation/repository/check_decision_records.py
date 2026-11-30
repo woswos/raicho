@@ -10,12 +10,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+from markdown_it import MarkdownIt
+
 from automation.paths import REPOSITORY_ROOT
 from automation.repository.check_doc_naming import DATED_NAME, markdown_names
 
 DECISIONS = Path('docs/decisions')
 FIELDS = ('Status', 'Date', 'Deciders')
-FIELD_LINE = re.compile(r'- (Status|Date|Deciders):(.*)')
+FIELD = re.compile(r'(Status|Date|Deciders):(.*)')
+PARSER = MarkdownIt('commonmark')
 NAMED = r'`\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*`'
 STATUS = re.compile(
     rf'proposed|accepted|accepted, amended by {NAMED}(?:(?:, {NAMED})*,? and {NAMED})?|superseded by {NAMED}'
@@ -23,11 +26,12 @@ STATUS = re.compile(
 
 
 def header_fields(text):
+    # The header is the bullet list above the first section, so read its items from the parse.
     fields = {}
-    for line in text.splitlines():
-        if line.startswith('## '):
+    for token in PARSER.parse(text):
+        if token.type == 'heading_open' and token.tag == 'h2':
             break
-        match = FIELD_LINE.fullmatch(line)
+        match = FIELD.fullmatch(token.content) if token.type == 'inline' and token.level == 3 else None
         if match:
             fields.setdefault(match[1], []).append(match[2].strip())
     return fields

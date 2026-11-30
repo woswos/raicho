@@ -65,6 +65,10 @@ This record amends `20261130-adopt-shared-workflow`,
   of `OWNER`, `MEMBER`, or `COLLABORATOR`. The process improvement trigger no
   longer counts "an earlier session's notes", because the repository
   configures no place for them. A `process` issue is the cross-session record.
+- **Automation first.** A step or check that code can do belongs in a guard, a
+  Make target, or a script, and tools read Markdown with a parser instead of
+  patterns, as the [coding principles](../coding/coding-principles.md#automation)
+  state.
 - **Documentation reviewer.** `review-branch` gains a documentation dimension.
 - **Skill examples.** The `add-*` skill `examples` rule is removed, because no
   such skill exists.
