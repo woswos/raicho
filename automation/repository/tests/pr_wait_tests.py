@@ -117,6 +117,23 @@ class CodeRabbitTests(unittest.TestCase):
             verdict = pr_wait.wait_for_coderabbit('33', SINCE, sleep=lambda seconds: None)
         self.assertEqual(verdict, 'verdict: 12 APPROVED')
 
+    def test_a_decided_review_wins_over_a_later_reply_after_the_finished_reply(self):
+        endpoints = []
+
+        def pages(endpoint):
+            endpoints.append(endpoint)
+            if endpoint.endswith('/reviews'):
+                later = [
+                    review(12, 'APPROVED', '2026-11-30T10:05:00Z'),
+                    review(14, 'COMMENTED', '2026-11-30T10:07:00Z'),
+                ]
+                return later if endpoints.count(endpoint) > 1 else []
+            return [comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z')]
+
+        with mock.patch.object(pr_wait, 'all_pages', pages):
+            verdict = pr_wait.wait_for_coderabbit('33', SINCE, sleep=lambda seconds: None)
+        self.assertEqual(verdict, 'verdict: 12 APPROVED')
+
     def test_a_dismissed_review_is_not_the_finished_verdict(self):
         timeline = Timeline(
             {
