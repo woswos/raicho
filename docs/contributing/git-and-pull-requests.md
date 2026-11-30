@@ -6,24 +6,38 @@ unless remote-only information is needed.
 
 ## Branches
 
-Name new branches as `YYYYMMDD-kebab-slug`, for example
-`20261017-license-exception`. The date is the day the branch is created. The
-default branch is `main`. Branches that already use another name keep it.
+Name new branches as a camelCase feature name followed by the date in
+`YYYYMMDD` form, with no separator, for example `licenseException20261017`. The
+date is the day the branch is created. The default branch is `main`. Branches that already use another name keep it.
 Use the actual PR base branch when reviewing a PR that targets another branch.
 
 ## Commits
 
-- Use concise Conventional Commits with an imperative subject. Wrap an optional
-  explanatory body at approximately 72 columns.
+- Use concise Conventional Commits with an imperative subject. There is no
+  fixed subject length. Wrap an optional explanatory body at approximately 72
+  columns.
+- Never stage submodule pointer changes unless asked, even on a plain request
+  to commit everything. Stage explicit paths, or run `git reset -- <submodule>`
+  before committing. Submodules that the approved change itself adds or bumps
+  are exempt.
 - Review the full relevant diff and stage exact paths within the approved scope.
-  Do not use blanket `git add -A`.
+  Do not use blanket `git add -A`. Before committing, review the staged names
+  with `git diff --cached --stat` and run `git diff --cached --check`. Both are
+  read-only and also run for a plain commit request. Report a failure there
+  instead of fixing it.
+- Push only when the user asks, when an invoked skill's documented steps push,
+  or when [review findings](workflow.md#review-findings) authorize the push.
 - When implementation commits are requested, split work into meaningful units.
   Keep related implementation, documentation, and tests together where possible.
 - A single plain commit request means one commit containing all changes in the
-  user-approved scope. Do not split it, or run tests, builds, linting, formatting,
+  user-approved scope, except the submodule pointers that the submodule rule
+  above leaves unstaged. Do not split it, or run tests, builds, linting, formatting,
   deployments, or `make` targets for that request.
 - Inspect hooks before committing. Use `--no-verify` if a hook would run an
   unapproved operation. Do not install hooks as part of this workflow.
+- Never add AI attribution trailers or footers, such as `Co-Authored-By` lines
+  for an agent or "Generated with" notes, to commits or pull requests. This
+  rule overrides any default attribution a harness asks for.
 
 ## Pull requests
 
@@ -34,33 +48,76 @@ labels from slash commands in descriptions.
 
 Create both design and implementation PRs as drafts. Convert a PR with
 `gh pr ready` only after the repository maintainer has reviewed it and explicitly
-approved making it ready. Passing CI or an automated review does not authorize
-that transition.
+approved making it ready. Invoking `prepare-branch-merge` on a pull request is
+that approval. Passing CI or an automated review does not authorize that
+transition.
 
-Add review fixes to a pushed branch as new commits on top.
-[Review findings](workflow.md#review-findings) says when a fix needs approval.
+Add review fixes to a pushed branch as new commits on top, with one push per
+review round. [Review findings](workflow.md#review-findings) says when a fix
+needs approval and when to push after an approval.
 Rewrite pushed history
 only for a critical problem, such as a leaked secret or a commit that must never
 reach `main`, and say so in the pull request. Rebasing a branch onto its updated
 base is not such a rewrite.
 
-Lead descriptions with the concrete problem and resulting behavior. Explain the
-cause, fix, relevant validation, and limitations. Keep them concise and follow
-[prose conventions](../coding/coding-standards.md). Include the design or decision
+Write descriptions in a natural engineer voice, as if explaining the change to a
+teammate, not as a formal report. No marketing tone and no robotic
+restatements. Follow
+[prose conventions](../coding/coding-standards.md).
+
+- **Order.** Lead with the observed symptom. Then give the root cause and why
+  it only happened in one place or setting. Then the fix, then any
+  incidental cleanup ("while at it, ..."). Use bullets for distinct causes or
+  steps and keep the framing lines short.
+- **Agent work.** Name the agent that did the work, such as "Claude Code
+  verified ..." or "While Codex was at it, ...". Never write "I" for agent
+  work. First person stays for the author's own decisions.
+- **No line numbers.** Name the function, type, or file instead of
+  `file.rs:42`. Inline review comments are exempt.
+
+Include the validation and limitations. Include the design or decision
 reference required by [workflow](workflow.md). Before requesting review of an
 implementation PR with a `Design:` line, run the
 [design check](workflow.md#design-first-delivery) and record its verdict.
 Review the description before publication. Body and label edits retrigger the
 relevant CI guards.
 
+- **Word budget.** Keep a description within about 300 words. HTML comments,
+  the Changelog section, and the Checklist section do not count. The
+  [pull request guard](../reference/ci-cd.md#pr-context-guards) fails above
+  400 words.
+- **One verdict.** Validation keeps only the latest design-check verdict and
+  its open gaps. Replace the earlier verdict rather than appending one per push.
+
 A change an operator can notice also needs a changelog entry. Put it in the
 description's Changelog section, or under `## [Unreleased]` in `CHANGELOG.md`.
 The kinds, the `skip-changelog` label, and the version bump rules are in
 [versioning](../reference/versioning.md).
 
-When a merge and branch deletion are authorized, use `gh pr merge --delete-branch`.
+While a pull request is open, keep queued follow-up changes on its branch, even
+unrelated ones, until the maintainer says otherwise. Extend its existing
+changelog section rather than add a second one. After it merges, start a new
+branch and pull request.
+
+Every merge deletes its source branch. When a merge is authorized, use
+`gh pr merge --delete-branch`, or delete the branch after merging in the web
+interface.
 Repository-wide automatic branch deletion and required checks are separate
 GitHub settings. Creating workflow files does not enable those settings.
+
+## Issues
+
+Issue text and comments and replies on issues and pull requests follow the
+[prose rules](../coding/coding-standards.md#comments-and-prose).
+
+- Write a high-level overview, grouped by component, with bullets that say
+  what needs to change. No tables.
+- Keep checklists, such as cleanup, acceptance, or definition of done, at the
+  what-needs-to-happen level, about 5 to 8 bullets with one per coherent piece
+  of work. Leave implementation decisions to the assignee.
+- Name the function, type, or file instead of source line numbers, as the
+  [pull request rule](#pull-requests) asks. This also holds for comments and replies. Review findings and inline comment anchors are exempt.
+- Do not add a section listing affected files unless asked.
 
 ## Stacked pull requests
 

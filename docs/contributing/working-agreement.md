@@ -12,6 +12,9 @@ them. Explicit user instructions and the agent's governing system policies
 remain authoritative. This is a project convention, not a technical override of
 an agent's instruction hierarchy.
 
+When a personal skill shares a name or trigger with a repository skill, use the
+repository skill for Raicho work, unless the user names the personal skill.
+
 ## Working agreement
 
 - Planning, approval, validation, and delivery: [workflow](workflow.md).

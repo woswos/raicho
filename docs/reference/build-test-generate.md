@@ -30,7 +30,8 @@ Guards still print one passed line each, and failures print in full.
 
 Add `VERBOSE=1`, as in `make VERBOSE=1 lint`, to restore each tool's normal
 output. The host passes it into the tooling container, where `automation/output.py`
-drops the quiet flags of Ruff, SQLFluff, and Prettier. Node suites then use the
+drops the quiet flags of Ruff, SQLFluff, and Prettier and shows
+markdownlint-cli2's progress. Node suites then use the
 standard `spec` reporter, Python suites list every test, the patch coverage gate
 prints its whole report, and Docker and Cargo show their progress. Python tests
 run without `VERBOSE`, so its value cannot change what they check.
@@ -42,43 +43,44 @@ status. Aggregate targets such as `test` print only their steps' lines.
 `automation/tooling/step.bash` writes these lines, colored when `TERM` names an
 xterm terminal.
 
-| Target | Behavior |
-| --- | --- |
-| `help` | Print every target from `automation/tooling/help.txt`, then on the host the selected deployment's project, state directory, enrollment, and address, colored on xterm terminals. The default goal |
-| `test` | Every source suite: Python, tooling fixtures, server, web, extension, mail probe, and protocol |
-| `lint` | Repository guards, language linters, spelling, formatting and type checks, and protocol generation drift |
-| `format` | Rewrite files in the documented formatting scope |
-| `generate` | Regenerate the committed protocol outputs |
-| `coverage` | Line coverage of the source suites |
-| `check-patch-coverage` | Fail when changed lines are below the coverage threshold |
-| `benchmark` | Rust benchmarks, each compared with its previous run |
-| `audit` | Check every lockfile against known security advisories, with network access |
-| `images` | Runtime images only |
-| `deploy-up` | Build the runtime images, then start or upgrade the deployment, on the host |
-| `deploy-admin` | `deploy-up` with the Thunderbird desktop, on the host |
-| `deploy-restart` | Restart the deployment's containers, or `SERVICE=`, without rebuilding or recreating them, on the host |
-| `deploy-down` | Stop the deployment and keep its volumes, on the host |
-| `deploy-ps` | List the deployment's running containers, on the host |
-| `deploy-health` | Summarize `/api/status` and the deployed commit against the checkout, on the host. It fails unless the connector is connected |
-| `deploy-logs` | Show the deployment's logs with timestamps, for one `SERVICE=` and with `FOLLOW=1` when set, on the host |
-| `deploy-shell` | Open `sh` inside the deployment's `SERVICE=`, on the host |
-| `deploy-vnc` | Open `vncviewer` on the desktop that `deploy-admin` publishes, on the host |
-| `deploy-clean` | After you confirm, delete the deployment with its volumes and state directory, then run `clean`, on the host |
-| `deploy-connector-<command>` | Build the runtime images, then run that [credential command](../operations/connector-credentials.md), on the host |
-| `deploy-login-<command>` | Build the runtime images, then run that [login command](../operations/browser-login.md), on the host |
-| `acceptance` | Every disposable deployment suite, on the host |
-| `shell` | Open Bash in the read-only `check` tooling container, on the host |
-| `clean` | Remove ignored build output, interrupted acceptance runs, and the tooling cache, on the host |
-| `mrproper` | `clean`, plus every Raicho container, network, and image, keeping deployment data, on the host |
-| `lint-pr` | PR metadata, design/decision policy, and changelog guard |
+| Target                       | Behavior                                                                                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `help`                       | Print every target from `automation/tooling/help.txt`, then on the host the selected deployment's project, state directory, enrollment, and address, colored on xterm terminals. The default goal |
+| `test`                       | Every source suite: Python, tooling fixtures, server, web, extension, mail probe, and protocol                                                                                                    |
+| `lint`                       | Repository guards, language linters, spelling, formatting and type checks, and protocol generation drift                                                                                          |
+| `format`                     | Rewrite files in the documented formatting scope                                                                                                                                                  |
+| `generate`                   | Regenerate the committed protocol outputs                                                                                                                                                         |
+| `coverage`                   | Line coverage of the source suites                                                                                                                                                                |
+| `check-patch-coverage`       | Fail when changed lines are below the coverage threshold                                                                                                                                          |
+| `benchmark`                  | Rust benchmarks, each compared with its previous run                                                                                                                                              |
+| `audit`                      | Check every lockfile against known security advisories, with network access                                                                                                                       |
+| `images`                     | Runtime images only                                                                                                                                                                               |
+| `deploy-up`                  | Build the runtime images, then start or upgrade the deployment, on the host                                                                                                                       |
+| `deploy-admin`               | `deploy-up` with the Thunderbird desktop, on the host                                                                                                                                             |
+| `deploy-restart`             | Restart the deployment's containers, or `SERVICE=`, without rebuilding or recreating them, on the host                                                                                            |
+| `deploy-down`                | Stop the deployment and keep its volumes, on the host                                                                                                                                             |
+| `deploy-ps`                  | List the deployment's running containers, on the host                                                                                                                                             |
+| `deploy-health`              | Summarize `/api/status` and the deployed commit against the checkout, on the host. It fails unless the connector is connected                                                                     |
+| `deploy-logs`                | Show the deployment's logs with timestamps, for one `SERVICE=` and with `FOLLOW=1` when set, on the host                                                                                          |
+| `deploy-shell`               | Open `sh` inside the deployment's `SERVICE=`, on the host                                                                                                                                         |
+| `deploy-vnc`                 | Open `vncviewer` on the desktop that `deploy-admin` publishes, on the host                                                                                                                        |
+| `deploy-clean`               | After you confirm, delete the deployment with its volumes and state directory, then run `clean`, on the host                                                                                      |
+| `deploy-connector-<command>` | Build the runtime images, then run that [credential command](../operations/connector-credentials.md), on the host                                                                                 |
+| `deploy-login-<command>`     | Build the runtime images, then run that [login command](../operations/browser-login.md), on the host                                                                                              |
+| `acceptance`                 | Every disposable deployment suite, on the host                                                                                                                                                    |
+| `shell`                      | Open Bash in the read-only `check` tooling container, on the host                                                                                                                                 |
+| `clean`                      | Remove ignored build output, interrupted acceptance runs, and the tooling cache, on the host                                                                                                      |
+| `mrproper`                   | `clean`, plus every Raicho container, network, and image, keeping deployment data, on the host                                                                                                    |
+| `lint-pr`                    | PR metadata, design/decision policy, changelog, and description word limit guard                                                                                                                  |
+| `pr-status`                  | Print the merge readiness of pull request `PR=`, on the host with `gh` and `python3`                                                                                                              |
 
 Component targets run one piece of those. The build and test pieces are
 `build-server`, `build-web`, `build-extension`, `test-server`, `test-web`,
 `test-extension`, `test-mailprobe`, `test-protocol`, `test-python`, and
 `test-tooling`. The lint pieces are `lint-repo`, `lint-bash`, `lint-python`,
-`lint-javascript`, `lint-typescript`, `lint-rust`, `lint-sql`, and `lint-spelling`.
-`format` and `format-check` each have `-bash`, `-python`, `-javascript`, `-rust`,
-and `-sql` variants, alongside `format-spelling` and `typecheck`. Protocol
+`lint-javascript`, `lint-typescript`, `lint-rust`, `lint-sql`, `lint-markdown`,
+and `lint-spelling`. `format` and `format-check` each have `-bash`, `-python`,
+`-javascript`, `-rust`, `-sql`, and `-markdown` variants, alongside `format-spelling` and `typecheck`. Protocol
 bindings use `generate-protocol` and `check-protocol`.
 The `-javascript` formatting variants also cover TypeScript, JSON, and YAML. The acceptance
 suites run one at a time as `acceptance-runtime`, `acceptance-connector`,
@@ -114,6 +116,41 @@ container's own `/tmp` and disappears with it. The service does not mount the Do
 application services, so Make inside the container never launches nested
 containers.
 
+### Cargo cache permission errors
+
+- **Symptom.** A target stops with `FAIL: Cargo cache directory /cache/cargo is
+not writable by UID ...`, or Cargo reports a permission error on a file under
+  `/cache/cargo/registry/cache/`.
+- **Cause.** The Compose project name is fixed at `raicho-tools`, so the main
+  checkout and every worktree share the one `raicho-tools_cache` volume. Make runs
+  the tools as the caller's UID and GID. After a run under another UID, the cache
+  belongs to that UID and later callers cannot add downloads or build output.
+- **Check.** Print the owners without changing anything:
+
+  ```bash
+  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache:ro --entrypoint stat raicho-tools:local -c '%u:%g %n' /cache/cargo /cache/target
+  ```
+
+- **Workaround.** Set `RAICHO_CACHE_DIRECTORY` to a private folder, for example
+  `RAICHO_CACHE_DIRECTORY=/tmp/raicho-cache make lint`. The first run compiles
+  from cold.
+- **Repair.** Give the cache back to the caller and keep it warm:
+
+  ```bash
+  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target
+  ```
+
+  When `RAICHO_CACHE_DIRECTORY` is set, the cache is that folder instead.
+  Export it in this shell first, then repair only its Cargo folders:
+
+  ```bash
+  docker run --rm --network none --user 0:0 --mount type=bind,source="$(realpath "$RAICHO_CACHE_DIRECTORY")",target=/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target
+  ```
+
+  Removing the volume with `docker volume rm raicho-tools_cache` also works, and
+  the next build fills it from cold. `make clean` removes it too, along with the
+  other output it lists below.
+
 ## Checks and formatting
 
 ```bash
@@ -125,10 +162,14 @@ make format
 database naming. `format-check` checks the selected source and configuration
 formatting without edits, and `typecheck` runs the TypeScript compiler with no
 emitted output. `test-tooling` runs disposable passing and failing Rust,
-TypeScript, and SQL fixtures that exercise the runners. `lint-sql` checks owned
+TypeScript, SQL, and Markdown fixtures that exercise the runners. `lint-sql` checks owned
 SQLite source for syntax and configured lint rules, `format-check-sql` compares
 each SQL source with its formatted output, and `format-sql` rewrites the sources
 using formatting rules only.
+
+`lint-markdown` runs markdownlint-cli2 over every discovered `.md` file, and
+`format-check-markdown` and `format-markdown` run Prettier over the same
+files. Prettier keeps prose wrapping and code inside fences as written.
 
 `lint-spelling` runs typos over the same files and reports one line per known
 misspelling. `make format-spelling` applies its corrections. `make format`
@@ -218,6 +259,19 @@ When `GITHUB_EVENT_PATH` is set, Make adds `automation/tooling/compose.ci.yaml`,
 which bind-mounts the event JSON read-only at `/tmp/github-event.json`. This
 override requires `GITHUB_EVENT_PATH` to be an absolute path to an existing host
 file. The checkout supplies the base/head Git objects.
+
+`make pr-status PR=33` runs `automation/repository/pr_status.py` on the host,
+because the tooling image has no `gh` login. It needs `gh`, signed in to GitHub,
+and `python3`. Every call is a read-only query.
+
+- **Head.** State, draft flag, head commit and branch, and commits ahead of and
+  behind the base.
+- **Merge.** Merge state and review decision.
+- **Checks.** The latest run of each job on the head, with counts.
+- **Threads.** Unresolved review threads with their path, author, link, and
+  thread ID.
+- **Reviewers.** The latest CodeRabbit verdict and the commit it covers, and
+  Kilo's status line with whether it covers the latest push.
 
 ## Application tooling
 
@@ -323,6 +377,28 @@ never removed.
 
 Neither target prunes the Docker build cache, which the default builder cannot
 limit to one project. The next `make` rebuilds the tooling image.
+
+## Local processes
+
+Contributors run their own browsers, dev servers, and other sessions on the same
+host. An agent may stop a process it started and whose pid or process group it
+saved. Any other process, including a stray without a saved pid, is stopped
+only after the checks below and the user's go.
+
+- **No broad kills.** Never `pkill -f` a bare application name such as
+  `firefox` or `chrome`. To find a stray, match a unique scratch path, then
+  check its owner, `/proc/<pid>/cwd`, and `/proc/<pid>/cmdline` before asking
+  to `kill` it.
+- **Self-matching.** `pkill -f "<pattern>"` inside an agent's shell tool also
+  matches that tool's own `bash -c` command line and kills it. Kill by pid file
+  when possible, or loop over `pgrep -f "<pattern>"` with the `/proc` check.
+- **Dev servers.** Start one with
+  `setsid sh -c 'echo "$$" > "$1"; shift; exec "$@"' sh <scratch>/server.pid <command> > <scratch>/server.log 2>&1 < /dev/null &`
+  and stop it with `kill -- -"$(cat <scratch>/server.pid)"` once the pid file is
+  not empty and `/proc/<pid>/cmdline` still names the server. The shell writes
+  its own pid, which stays the session leader through `exec`, so the file is
+  right whether or not job control is on. Killing only the parent leaks forked
+  children that hold ports.
 
 ## Coverage
 

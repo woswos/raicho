@@ -11,14 +11,15 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       type checks, and protocol generation drift.
   make lint-<part>    One part of lint: lint-repo, lint-bash, lint-python,
                       lint-javascript, lint-typescript, lint-rust, lint-sql,
-                      or lint-spelling.
+                      lint-markdown, or lint-spelling.
   make format-check   Formatting without edits. One language at a time:
                       format-check-bash, format-check-python,
-                      format-check-javascript, format-check-rust, or
-                      format-check-sql.
+                      format-check-javascript, format-check-rust,
+                      format-check-sql, or format-check-markdown.
   make typecheck      The TypeScript compiler with no emitted output.
   make check-protocol Compare the committed protocol bindings with fresh output.
-  make lint-pr        PR metadata, design or decision, and changelog policy.
+  make lint-pr        PR metadata, design or decision, changelog policy, and
+                      the description word limit.
                       Locally it reads PR_BASE_SHA, PR_HEAD_SHA,
                       PR_DESCRIPTION, and PR_LABELS.
   make audit          Look up known advisories for Cargo.lock,
@@ -28,7 +29,7 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
 # Fix
   make format         Rewrite files in the formatting scope. One language at
                       a time: format-bash, format-python, format-javascript,
-                      format-rust, or format-sql.
+                      format-rust, format-sql, or format-markdown.
   make format-spelling
                       Apply the typos corrections, for separate review.
   make generate       Regenerate the committed protocol outputs, as
@@ -61,6 +62,10 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       runs, and the tooling cache.
   make mrproper       clean, plus every Raicho container, network, and image.
                       Keeps deployment data.
+  make pr-status PR=N Merge readiness of pull request N: head, ahead and
+                      behind, checks, unresolved threads, and the latest
+                      CodeRabbit and Kilo verdicts. Read-only. Needs gh and
+                      python3 on the host.
 
 # Deployment
 Deployment targets run on a Linux Docker host. Each acts on one deployment,

@@ -6,13 +6,14 @@ from pathlib import Path
 from automation.paths import REPOSITORY_ROOT
 from automation.quality.files import require_tools, source_files
 from automation.quality.javascript import javascript
+from automation.quality.markdown import markdown
 from automation.quality.projects import rust, typecheck
 from automation.quality.python import python
 from automation.quality.shell import shell
 from automation.quality.spelling import spelling
 from automation.quality.sql import sql
 
-LANGUAGES = ('bash', 'python', 'javascript', 'rust', 'sql')
+LANGUAGES = ('bash', 'python', 'javascript', 'rust', 'sql', 'markdown')
 TARGETS = (
     'lint-bash',
     'lint-python',
@@ -20,6 +21,7 @@ TARGETS = (
     'lint-typescript',
     'lint-rust',
     'lint-sql',
+    'lint-markdown',
     'lint-spelling',
     'format',
     'format-check',
@@ -40,6 +42,8 @@ def check_language(language, root, files, action, typed=False):
     elif language == 'rust':
         require_tools('cargo', 'rustfmt', 'cargo-clippy')
         rust(root, files, action, REPOSITORY_ROOT)
+    elif language == 'markdown':
+        markdown(root, files, action)
     elif language == 'spelling':
         spelling(root, files, action)
     else:

@@ -52,9 +52,9 @@ Skip for small, obvious changes, just plan inline and implement after approval.
 
     ## Stages
     - [ ] Stage 1: <smallest shippable, verifiable step>
-      Brief description of what this stage delivers.
+          Brief description of what this stage delivers.
     - [ ] Stage 2: ...
-      Each stage is independently reviewable and ends in a working tree.
+          Each stage is independently reviewable and ends in a working tree.
 
     Each stage should include:
     - The core implementation work

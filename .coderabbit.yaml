@@ -2,6 +2,8 @@
 reviews:
   auto_approvals:
     enabled: true
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
   tools:
     ruff:
       enabled: false

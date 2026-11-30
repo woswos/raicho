@@ -90,13 +90,13 @@ the host token and database backups as sensitive configuration.
 The files below describe the recoverable transaction. Each file creation,
 rename, and removal is synchronized to disk. Only one credential is valid in SQLite.
 
-| Files under `credentials/` | Meaning and action |
-| --- | --- |
-| No files | Run `init` to prepare the first credential |
-| `connector.token` only | Stable configuration, `rotate` prepares a new token |
-| `connector.pending`, optionally `connector.token` | Run the same `init` or `rotate` command to resume the database update and publication |
-| `connector.pending` and `connector.previous`, no current token | Interrupted publication, rerun `rotate` to restore the old filename and resume |
-| `connector.token` and `connector.previous` | New token is published, rerun `rotate` to verify it and recreate services before discarding the previous file |
+| Files under `credentials/`                                     | Meaning and action                                                                                            |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| No files                                                       | Run `init` to prepare the first credential                                                                    |
+| `connector.token` only                                         | Stable configuration, `rotate` prepares a new token                                                           |
+| `connector.pending`, optionally `connector.token`              | Run the same `init` or `rotate` command to resume the database update and publication                         |
+| `connector.pending` and `connector.previous`, no current token | Interrupted publication, rerun `rotate` to restore the old filename and resume                                |
+| `connector.token` and `connector.previous`                     | New token is published, rerun `rotate` to verify it and recreate services before discarding the previous file |
 
 Rotation prepares `connector.pending`, commits its keys in SQLite, renames
 the old token to `connector.previous`, and publishes the pending token. It then

@@ -8,6 +8,7 @@ REQUIRED_IMPORTS = (
     'docs/contributing/working-agreement.md',
     'docs/contributing/workflow.md',
     'docs/contributing/key-conventions.md',
+    'docs/coding/coding-principles.md',
     'docs/reference/architecture.md',
 )
 

@@ -18,13 +18,13 @@ The SVGs contain editable vector paths with outlined lettering. They have no
 embedded raster images, external resources, or font dependencies. Each PNG is
 exported from its matching SVG with a transparent outer canvas.
 
-| Layout | Light background | Dark background | PNG width |
-| --- | --- | --- | --- |
-| Bird | [SVG](logos/mark.svg) / [PNG](logos/mark.png) | [SVG](logos/mark-dark.svg) / [PNG](logos/mark-dark.png) | 1024 px |
-| Wordmark | [SVG](logos/wordmark.svg) / [PNG](logos/wordmark.png) | [SVG](logos/wordmark-dark.svg) / [PNG](logos/wordmark-dark.png) | 1024 px |
-| Stacked | [SVG](logos/stacked.svg) / [PNG](logos/stacked.png) | [SVG](logos/stacked-dark.svg) / [PNG](logos/stacked-dark.png) | 1024 px |
-| Horizontal | [SVG](logos/horizontal.svg) / [PNG](logos/horizontal.png) | [SVG](logos/horizontal-dark.svg) / [PNG](logos/horizontal-dark.png) | 1600 px |
-| One-color bird | [Black SVG](logos/mark-mono.svg) / [PNG](logos/mark-mono.png) | [White SVG](logos/mark-mono-white.svg) / [PNG](logos/mark-mono-white.png) | 1024 px |
+| Layout         | Light background                                              | Dark background                                                           | PNG width |
+| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- | --------- |
+| Bird           | [SVG](logos/mark.svg) / [PNG](logos/mark.png)                 | [SVG](logos/mark-dark.svg) / [PNG](logos/mark-dark.png)                   | 1024 px   |
+| Wordmark       | [SVG](logos/wordmark.svg) / [PNG](logos/wordmark.png)         | [SVG](logos/wordmark-dark.svg) / [PNG](logos/wordmark-dark.png)           | 1024 px   |
+| Stacked        | [SVG](logos/stacked.svg) / [PNG](logos/stacked.png)           | [SVG](logos/stacked-dark.svg) / [PNG](logos/stacked-dark.png)             | 1024 px   |
+| Horizontal     | [SVG](logos/horizontal.svg) / [PNG](logos/horizontal.png)     | [SVG](logos/horizontal-dark.svg) / [PNG](logos/horizontal-dark.png)       | 1600 px   |
+| One-color bird | [Black SVG](logos/mark-mono.svg) / [PNG](logos/mark-mono.png) | [White SVG](logos/mark-mono-white.svg) / [PNG](logos/mark-mono-white.png) | 1024 px   |
 
 Use the SVG for new sizes. All bird variants share the same geometry, including
 the two short, thick legs. Full-color variants keep the eye, belly, and lightning
@@ -42,13 +42,13 @@ At 16–24 px the symbol reads mainly as a silhouette. See the
 
 ## Icons
 
-| Asset | Files | Background |
-| --- | --- | --- |
-| Light app icon | [192 px](icons/app-light-192.png), [512 px](icons/app-light-512.png) | Opaque white square |
-| Dark app icon | [192 px](icons/app-dark-192.png), [512 px](icons/app-dark-512.png) | Opaque charcoal square |
-| Apple touch icon | [180 px](icons/apple-touch-icon.png) | Opaque white square |
-| Adaptive favicon | [SVG](icons/favicon.svg) | Transparent; white exterior keyline in dark mode |
-| Fallback favicon | [ICO](icons/favicon.ico) | White tile with transparent rounded corners |
+| Asset            | Files                                                                | Background                                       |
+| ---------------- | -------------------------------------------------------------------- | ------------------------------------------------ |
+| Light app icon   | [192 px](icons/app-light-192.png), [512 px](icons/app-light-512.png) | Opaque white square                              |
+| Dark app icon    | [192 px](icons/app-dark-192.png), [512 px](icons/app-dark-512.png)   | Opaque charcoal square                           |
+| Apple touch icon | [180 px](icons/apple-touch-icon.png)                                 | Opaque white square                              |
+| Adaptive favicon | [SVG](icons/favicon.svg)                                             | Transparent; white exterior keyline in dark mode |
+| Fallback favicon | [ICO](icons/favicon.ico)                                             | White tile with transparent rounded corners      |
 
 The ICO contains 16, 24, 32, 48, and 64 px images. The smallest favicon prioritizes
 the bird silhouette; use the larger mark when individual details need to read.
@@ -64,12 +64,12 @@ Example paths when this directory is served at `/assets/brand/`:
 
 ## Color
 
-| Color | Value | Use |
-| --- | --- | --- |
-| Charcoal | `#202122` | Bird, lettering, dark surfaces |
-| Vermilion | `#FD1B1B` | Brow and brand accent |
-| Snow | `#FFFFFF` | White details and light surfaces |
-| Mist | `#D9DADD` | Supporting neutral |
+| Color     | Value     | Use                              |
+| --------- | --------- | -------------------------------- |
+| Charcoal  | `#202122` | Bird, lettering, dark surfaces   |
+| Vermilion | `#FD1B1B` | Brow and brand accent            |
+| Snow      | `#FFFFFF` | White details and light surfaces |
+| Mist      | `#D9DADD` | Supporting neutral               |
 
 Charcoal and vermilion are flattened samples from the approved standalone
 logo. Snow and mist are supporting palette choices based on the identity board.
@@ -83,11 +83,11 @@ The wordmark uses **Geologica at weight 580**, with the single-storey “a”
 Fonts typeface, with the font's kerning applied. Use the supplied wordmark SVG
 when displaying the logo.
 
-| Purpose | Geologica weight |
-| --- | --- |
-| Body text | 400 |
-| Headings | 700 |
-| Wordmark / display text | 580 |
+| Purpose                 | Geologica weight |
+| ----------------------- | ---------------- |
+| Body text               | 400              |
+| Headings                | 700              |
+| Wordmark / display text | 580              |
 
 The variable font supports weights 100–900. Use
 [Geologica-Variable.ttf](fonts/Geologica-Variable.ttf) in design tools and

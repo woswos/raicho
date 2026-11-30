@@ -1,9 +1,8 @@
-from automation.output import quiet
-from automation.paths import REPOSITORY_ROOT
 from automation.quality.files import (
     CONFIGURATION_SUFFIXES,
     JAVASCRIPT_SUFFIXES,
     TYPESCRIPT_SUFFIXES,
+    prettier,
     require_tools,
     run,
 )
@@ -37,17 +36,4 @@ def javascript(root, files, action, typed=False):
             if path.suffix in JAVASCRIPT_SUFFIXES | TYPESCRIPT_SUFFIXES or path.suffix in CONFIGURATION_SUFFIXES
         ]
         if sources:
-            mode = '--write' if action == 'format' else '--check'
-            run(
-                [
-                    'prettier',
-                    mode,
-                    *quiet('--log-level', 'warn'),
-                    '--config',
-                    REPOSITORY_ROOT / '.prettierrc.json',
-                    '--ignore-path',
-                    REPOSITORY_ROOT / '.prettierignore',
-                    *sources,
-                ],
-                root,
-            )
+            prettier(root, sources, action)

@@ -1,6 +1,6 @@
 # Act on validated review findings
 
-- Status: accepted
+- Status: accepted, amended by `20261129-pull-request-friction`
 - Date: 2026-11-28
 - Deciders: Barkin Simsek
 

@@ -1,6 +1,6 @@
 ---
 name: verify-against-design
-description: Check whether an implementation pull request follows its approved design doc. Trigger before requesting review of a draft implementation PR whose description names a Design plan, again after later pushes to it, or when verifying an implementation PR against its plan, checking design adherence, or auditing whether code matches the agreed design before review.
+description: Check whether an implementation pull request follows its approved design doc. Trigger before each review request on an implementation PR whose description names a Design plan, unless the design-first workflow's skip rule in docs/contributing/workflow.md applies, or when verifying an implementation PR against its plan, checking design adherence, or auditing whether code matches the agreed design before review.
 ---
 
 # verify-against-design
@@ -22,9 +22,9 @@ edit code or the plan. This is the verify step of the design-first workflow
    changes to the PR. Use local Git for the two comparisons:
    - **Design-doc diff**, `git diff <base>...<head> -- <design-doc> <completed-doc>`.
    - **Code diff**, `git diff <base>...<head>` excluding those plan paths.
-   If the referenced active plan moved to `done/`, use the identical dated
-   filename there at the head. Compare its full contents with the base's
-   referenced plan as well, so a rename does not hide design edits.
+     If the referenced active plan moved to `done/`, use the identical dated
+     filename there at the head. Compare its full contents with the base's
+     referenced plan as well, so a rename does not hide design edits.
 3. Read the design doc as it stands at the head. Verify the referenced original
    path exists at the base and distinguish prior presence from human approval.
 4. Compare and classify:

@@ -17,16 +17,16 @@ The always-loaded workflow covers planning, implementation, and documentation up
 @docs/contributing/working-agreement.md
 @docs/contributing/workflow.md
 @docs/contributing/key-conventions.md
+@docs/coding/coding-principles.md
 @docs/reference/architecture.md
 
 ## Open when the task needs them
 
-- Git branches, commits, and pull requests: `docs/contributing/git-and-pull-requests.md`
+- Git branches, commits, pull requests, and issues: `docs/contributing/git-and-pull-requests.md`
 - Documentation placement: `docs/contributing/documentation-organisation.md`
-- Engineering principles: `docs/coding/coding-principles.md`
 - Repository layout, automation, and placement rules: `docs/reference/project-structure.md`
-- Commands: `docs/reference/build-test-generate.md`
+- Commands, and starting, stopping, or killing local processes: `docs/reference/build-test-generate.md`
 - Shared Rust/TypeScript protocol sources: `docs/reference/connector-contract.md`
 - CI and pull request guards: `docs/reference/ci-cd.md`
-- Coding and naming conventions: `docs/coding/coding-standards.md`
+- Coding and naming conventions, and prose rules for docs, commits, pull requests, and issues: `docs/coding/coding-standards.md`
 - Formatters and linters: `docs/coding/linting-and-formatting.md`

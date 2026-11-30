@@ -7,7 +7,7 @@ unexport TEST
 QUALITY := $(PYTHON) -m automation.quality.runner --root "$(QUALITY_ROOT)"
 
 test: test-python test-tooling test-server test-web test-extension test-mailprobe test-protocol
-lint: lint-repo lint-bash lint-python lint-javascript lint-typescript lint-rust lint-sql lint-spelling \
+lint: lint-repo lint-bash lint-python lint-javascript lint-typescript lint-rust lint-sql lint-markdown lint-spelling \
     format-check typecheck check-protocol
 generate: generate-protocol
 
@@ -51,4 +51,4 @@ test-protocol:
 	@$(STEP) $@ $(PYTHON) -m protocol.generator.cli test
 
 $(HOST_TARGETS):
-	@echo 'make $@ needs Docker. Run it on the host.' >&2; exit 1
+	@echo 'make $@ runs on the host, outside the tooling container.' >&2; exit 1

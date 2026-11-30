@@ -1,10 +1,10 @@
-<!-- Replace the Design path with the approved plan already on the PR base. For standalone work, replace it with a Decision line naming an ADR in this PR. Delivery policy is in docs/contributing/workflow.md and docs/reference/ci-cd.md. -->
+<!-- Replace the Design path with the approved plan already on the PR base. For standalone work, replace it with a Decision line naming an ADR in this PR. Delivery policy is in docs/contributing/workflow.md and docs/reference/ci-cd.md. Keep the description within about 300 words, not counting comments, Changelog, and Checklist. The PR guard fails above 400. -->
 
 ## Description
 
 Design: docs/planning/active/YYYYMMDD-slug.md
 
-<!-- Describe the problem, resulting behavior, cause, and fix. Keep reference lines outside comments and code fences. -->
+<!-- Lead with the observed symptom, then the cause, then the fix, then any incidental cleanup. Keep reference lines outside comments and code fences. -->
 
 ## Changelog
 
@@ -16,7 +16,7 @@ Design: docs/planning/active/YYYYMMDD-slug.md
 
 ## Validation
 
-<!-- State what was actually checked and what was not run. -->
+<!-- State what was actually checked and what was not run. Keep only the latest design-check verdict and its open gaps. -->
 
 ## Checklist
 
@@ -24,6 +24,6 @@ Design: docs/planning/active/YYYYMMDD-slug.md
 - [ ] Tests or the plan's explicit asset/documentation checks cover the change.
 - [ ] Any design deviation is recorded in the planning document.
 - [ ] Architecture documentation reflects any changed subsystem connections.
-- [ ] The `verify-against-design` verdict is in Validation, or the description has no `Design:` line.
+- [ ] The latest `verify-against-design` verdict is in Validation, or the description has no `Design:` line.
 
 ## Related links

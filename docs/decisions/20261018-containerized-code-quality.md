@@ -1,6 +1,6 @@
 # Containerize code quality tools
 
-- Status: accepted
+- Status: accepted, amended by `20261130-markdown-quality`
 - Date: 2026-10-18
 - Deciders: Barkin Simsek
 

@@ -91,6 +91,18 @@ The [compatibility matrix](mail-api-compatibility.md#running-the-experiment) lis
 the mail checks that stay manual. See [acceptance evidence](connector-acceptance.md)
 for scope and limits.
 
+## Failure triage
+
+- **Compare signatures.** Compare a failure's test names and messages with
+  recent runs on `main`, not its failure count. Different images or rerun modes
+  make counts incomparable. A matching failure on `main` is evidence that the
+  failure predates the branch, not proof of a flake. Investigate it before
+  calling it a flake, because a branch can also make an existing failure worse.
+- **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
+- **Main-only workflows.** The [release workflows](#releases) never run on pull
+  requests, so a green pull request proves nothing about a change to them.
+  Reproduce their validation locally before merging.
+
 ## Acceptance cleanup
 
 A cancelled or timed-out job signals only the entry shell of the running step,
@@ -169,8 +181,9 @@ The guard reads PR metadata from GitHub's event JSON as data. It uses explicit
 base/head commit hashes, not the synthetic merge commit at `GITHUB_SHA`.
 A full checkout supplies those objects, including fork history. The job runs
 `python3 -B -m automation.repository.check_pr` with the runner's Python 3.13, because
-the guard needs only Python and Git and a tooling image build would dominate its
-runtime. `make lint-pr` runs the same module in the tooling image. Body, labels, and commit IDs are parsed as data and
+the guard needs only Python, Git, and the hashed markdown-it-py wheels from
+`automation/tooling/requirements.txt`, and a tooling image build would dominate
+its runtime. `make lint-pr` runs the same module in the tooling image. Body, labels, and commit IDs are parsed as data and
 never interpolated into shell commands. The changed-path
 comparison uses `base...head`, disables rename detection to inspect both sides
 of moves, and includes deletions. Missing or invalid context fails closed.
@@ -197,6 +210,14 @@ User-visible changes also need a changelog entry in the description or in
 [versioning](versioning.md). Without a comparison base the local guard skips
 that check and says so.
 
+The description may hold at most 400 words, counted from markdown-it-py's
+CommonMark parse. HTML comments do not count, and neither does a top-level
+`## Changelog` or `## Checklist` section, up to the next top-level level-one or
+level-two heading. Link destinations, HTML tags, and tokens without a letter,
+digit, or underscore, such as bullet markers, do not count either. Link text,
+image alt text, and code do. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
+asks for about 300.
+
 ## Automated review
 
 CodeRabbit and Kilo review pull requests outside CI. `.coderabbit.yaml` turns on
@@ -212,15 +233,24 @@ CodeRabbit runs a newer Ruff than the `required-version` pin in `pyproject.toml`
 allows, so it fails without results. The `lint` job runs Ruff at the pinned
 version. Its other checks keep their defaults.
 
+CodeRabbit does not edit the description unless it holds a
+`@coderabbitai summary` placeholder. `reviews.high_level_summary` stays on, and
+`reviews.high_level_summary_in_walkthrough` puts the summary in the walkthrough
+comment instead. A description edit fires the guard's `edited` trigger, and GitHub
+ends every guard run that CodeRabbit triggers in `startup_failure` before any job
+starts, while the same workflow at the same head passes for the author. The
+template therefore leaves the placeholder out. The
+[friction decision](../decisions/20261129-pull-request-friction.md) records this.
+
 ## Labels
 
-| Label | Effect |
-| --- | --- |
-| `design` | Validates planning-only changes and exempts the reference check. |
-| `skip-design-check` | Bypasses the design-link requirement. Does not bypass planning-only enforcement on a `design` PR. |
-| `skip-test` | Skips application, runtime, connector, credentials, compatibility, and coverage jobs. |
-| `skip-coverage-check` | Skips only the coverage job. |
-| `skip-changelog` | Skips the changelog entry check. Does not skip design, build, or test checks. |
+| Label                 | Effect                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| `design`              | Validates planning-only changes and exempts the reference check.                                  |
+| `skip-design-check`   | Bypasses the design-link requirement. Does not bypass planning-only enforcement on a `design` PR. |
+| `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.             |
+| `skip-coverage-check` | Skips only the coverage job.                                                                      |
+| `skip-changelog`      | Skips the changelog entry check. Does not skip design, build, or test checks.                     |
 
 ## Skipped jobs
 
