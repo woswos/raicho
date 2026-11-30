@@ -266,6 +266,13 @@ After `rate limited`, wait in the background for the time CodeRabbit's reply
 names, then return to the CodeRabbit request. The retry does not count as a
 round.
 
+Each full review spends CodeRabbit's included allowance, which counts review
+attempts over the past seven days. A large pull request runs it out within a
+few rounds. Request a full review only once per round, after all of that
+round's fixes have landed and CI has passed. Do not request one for a push
+that only fixes wording, nits, or a documentation reply. Carry that push into
+the next round's review instead.
+
 ### Kilo
 
 Kilo's Code Review agent reviews the pull request on its own when it is opened,
