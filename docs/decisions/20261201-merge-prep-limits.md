@@ -16,6 +16,10 @@
 - **Kilo failures.** On #33, Kilo's check failed and its summary said "This
   review did not finish". `make pr-status` still printed "1 Issue Found" from
   an older summary that Kilo keeps in the same comment.
+- **Severity repeats.** Fresh reviewers rate severity differently each round.
+  On #33, round 2 repeated a declined round 1 finding as major instead of
+  minor. Under the earlier rule, a higher severity alone also reopened a
+  finding the maintainer had answered.
 - **Trust.** Merge preparation runs the head's `make` targets on the host with
   the maintainer's `gh` login. Nothing recorded why that is acceptable.
 
@@ -27,6 +31,10 @@
 - **Round cap.** After five completed full reviews without an approval, the
   skill stops and asks whether to post `@coderabbitai approve`, run one more
   round, or stop. It never posts the comment without the maintainer's go.
+- **Answered findings.** A repeat of a finding the maintainer answered reopens
+  it only with a failure scenario the answer did not address. A higher severity
+  alone keeps the answer, and the ledger and the final report show the new
+  severity. The shrink trigger's count of blockers and majors is unchanged.
 - **Unfinished Kilo reviews.** The status comes only from Kilo's current
   summary. A review that did not finish goes to the user, because Kilo does
   not retry.

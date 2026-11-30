@@ -169,8 +169,9 @@ passed on the head. Each round:
    Park the ones that need approval and ask them together at the end of the
    round. Before triaging a row, check it against the ledger. A row that
    repeats a declined row the user has not answered, or an answered row with a
-   higher severity or a failure scenario the answer did not address, is parked
-   for the user. A row
+   failure scenario the answer did not address, is parked for the user. A
+   repeat of an answered row that raises only the severity keeps the answer,
+   and item 4 notes the new severity for the report. A row
    that repeats a parked row joins that question.
 3. Triage the Repeats table. Check each row against the ledger row it cites,
    with the conditions in
@@ -192,9 +193,8 @@ passed on the head. Each round:
    `repeat of R<round>#<number>, fix holds`, or the user's answer, followed by
    `fixed in <commit>` when the answer leads to a fix. When a
    repeat is parked or answered, update every earlier row in its repeat chain
-   as well. When the user answers a repeat with a higher severity, also raise
-   those rows' severity to the repeat's, so later repeats compare with the
-   answered severity. Record the user's answers there when they arrive.
+   as well. When an answered row returns with only a higher severity, write
+   `answer kept, repeated as <severity>` in the repeat's decision cell. Record the user's answers there when they arrive.
 5. When the round has fixes, apply them in one push as
    [applying fixes](#applying-fixes) describes, then return to Step 3 for CI on
    the new head. Otherwise check the exit below.
@@ -427,15 +427,15 @@ Both reviewers look at the whole pull request, so they can repeat findings that
 a later commit already fixed or that a resolved thread already answered.
 Compare each finding with the earlier threads and with `review-ledger.md`.
 Drop the ones already fixed whose reported scenario no longer fails at the
-current head, and the repeats of rows the user answered that raise neither the
-severity nor a failure scenario the answer did not address. A fixed row whose
-scenario still fails is triaged as new. A finding the user chose to keep stays
-kept, even though its scenario still fails. Park a repeat of an answered row
-that raises the severity or such a scenario, and ask before triage.
+current head, and the repeats of rows the user answered that raise no failure
+scenario the answer did not address, even at a higher severity. A fixed row
+whose scenario still fails is triaged as new. A finding the user chose to keep
+stays kept, even though its scenario still fails. Park a repeat of an answered
+row that raises such a scenario, and ask before triage.
 Answer each dropped finding with the fixing commit or the user's answer: on its
 thread, then resolve the thread. When it has no thread, answer it in the next
-full review request, or in a pull request comment before the loop exits. Record this loop's declines and the user's answers in
-the ledger too, and raise a repeated row's severity as item 4 of
+full review request, or in a pull request comment before the loop exits. Record this loop's declines, the user's answers, and kept answers in
+the ledger too, as item 4 of
 [the internal loop](#step-4-internal-review-loop) does.
 
 Leave the loop when all of these hold:
@@ -488,8 +488,8 @@ dismisses an approval, and spends CodeRabbit and Kilo allowance.
 ### Stop triggers
 
 Stop and ask the user when any reviewer repeats a declined finding, unless
-the user answered it for this pull request and the repeat raises neither its
-severity nor a failure scenario the answer did not address. When the two
+the user answered it for this pull request and the repeat raises no failure
+scenario the answer did not address. When the two
 reviewers' severities cannot be compared, ask. Stop too when a round's findings
 do not shrink in count or severity compared with the round before, or when the
 same code needs a third fix. Stop and ask too when a round leaves nothing to
