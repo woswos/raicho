@@ -360,8 +360,10 @@ It removes:
   runner marks its project with a `<project>_acceptance` volume labelled
   `raicho.acceptance=<project>`, and `make clean` removes only marked projects, so a
   deployment with a similar name is never touched. A runner refuses a project name
-  that already has unmarked resources, so it never marks a user deployment, and
-  the deployment targets that start services refuse a marked project. The marker
+  that already has unmarked resources, and the deployment targets that start
+  services refuse a marked project. A deployment that starts between a runner's
+  check and its marker is not protected, as the
+  [name guard decision](../decisions/20261130-refuse-unmarked-acceptance-projects.md) describes. The marker
   goes last, so a failed clean finds the project again. Images named
   `raicho-<suite>-<timestamp>-<number>` are removed too.
   CI jobs remove their own projects through

@@ -113,7 +113,8 @@ process ID and start time, its Compose project, and any state directory to the
 file named by `RAICHO_ACCEPTANCE_RECORD`, which the jobs keep in the runner's
 temporary directory. Local runs set no record. A runner refuses a project that
 already has containers, volumes, or networks without the acceptance marker, so
-it never records or marks a user deployment.
+it does not record or mark a deployment that already exists. The
+[name guard decision](../decisions/20261130-refuse-unmarked-acceptance-projects.md) describes the race that remains.
 
 The last step of each acceptance job runs
 [remove_recorded_projects.bash](../../automation/acceptance/remove_recorded_projects.bash)
