@@ -4,6 +4,7 @@
 GROUP_FIELD=2
 START_FIELD=19
 ACCEPTANCE_LABEL=raicho.acceptance
+PROJECT_LABEL=com.docker.compose.project
 
 # Prints one /proc/PID/stat field, counted after the command name because that name may contain spaces.
 process_field() {
@@ -13,8 +14,30 @@ process_field() {
     echo "${FIELDS[${2}]}"
 }
 
+# Prints the resources of a project that no runner marked. A marked project is an interrupted acceptance run.
+# Compose adopts an unlabelled volume or network by its name, so names count too.
+unmarked_resources() {
+    local PROJECT="${1}" MARKER KIND
+    MARKER="$(docker volume ls --quiet --filter "label=${ACCEPTANCE_LABEL}=${PROJECT}")" || return 1
+    if [[ -n ${MARKER} ]]; then
+        return 0
+    fi
+    docker container ls --all --quiet --filter "label=${PROJECT_LABEL}=${PROJECT}" || return 1
+    for KIND in volume network; do
+        docker "${KIND}" ls --quiet --filter "label=${PROJECT_LABEL}=${PROJECT}" || return 1
+        docker "${KIND}" ls --quiet --filter "name=${PROJECT}_" || return 1
+    done
+}
+
 # A cancelled CI step kills only its entry shell and leaves the runner without its cleanup.
 record_project() {
+    local UNMARKED
+    # Marking a user deployment's name would let make clean and the CI cleanup remove its data.
+    UNMARKED="$(unmarked_resources "${1}")" || return 1
+    if [[ -n ${UNMARKED} ]]; then
+        echo "FAIL: ${1} already has Docker resources without the ${ACCEPTANCE_LABEL} marker; choose another project name" >&2
+        return 1
+    fi
     if [[ -n ${RAICHO_ACCEPTANCE_RECORD:-} ]]; then
         local GROUP START RUNNER_START
         GROUP="$(process_field "$$" "${GROUP_FIELD}")"
