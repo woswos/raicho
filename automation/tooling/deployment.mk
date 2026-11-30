@@ -18,11 +18,20 @@ APPLICATION_ADDRESS := ORIGIN="$$($(DEPLOYMENT_COMPOSE) exec -T raicho printenv 
 # The help guide cannot ask Docker, so it only notes the .env file that Compose loads from the repository root.
 DEPLOYMENT_ENV_FILE ?= $(REPOSITORY_ROOT).env
 
+# make clean removes every project with the acceptance marker, which a failed acceptance teardown leaves behind.
+REFUSE_MARKED_PROJECT := MARKER="$$(docker volume ls --quiet --filter label=raicho.acceptance=$(QUOTED_PROJECT))" && \
+    if [ -n "$${MARKER}" ]; then \
+        echo $(QUOTED_PROJECT)' carries the raicho.acceptance marker of an acceptance run; run make clean or choose another project' >&2; \
+        exit 1; \
+    fi
+
 deploy-up: images
+	@$(REFUSE_MARKED_PROJECT)
 	@$(DEPLOYMENT) $@ $(DEPLOYED_COMPOSE) up -d --wait
 	@$(APPLICATION_ADDRESS)
 
 deploy-admin: images
+	@$(REFUSE_MARKED_PROJECT)
 	@$(DEPLOYMENT) $@ $(DEPLOYED_COMPOSE) -f $(REPOSITORY_ROOT)compose.admin.yaml up -d --wait
 	@$(APPLICATION_ADDRESS)
 	@echo "Thunderbird desktop: http://127.0.0.1:$${RAICHO_ADMIN_PORT:-6080}/vnc.html?autoconnect=true&resize=remote"
