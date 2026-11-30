@@ -82,8 +82,9 @@ consolidation on 2026-11-30.
 
 ## Consequences
 
-- **Operations.** Setting or resetting the password needs host access. The
-  connector reconnects once Raicho restarts.
+- **Operations.** Setting or resetting the password needs host access and a
+  brief stop of the Raicho service. Thunderbird keeps its connection to the
+  providers meanwhile, and the connector reconnects once Raicho restarts.
 - **Database copies.** A database copy cannot replay a session, because it
   holds only token digests.
 - **Cross-site requests.** The origin check and `SameSite=Strict` replace a

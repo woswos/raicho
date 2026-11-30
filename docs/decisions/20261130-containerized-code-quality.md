@@ -19,7 +19,9 @@ and 20261130-markdown-quality.md. Barkin Simsek approved the consolidation on
 ## Decision
 
 - **Image.** Use one pinned Docker tooling image locally and in GitHub Actions.
-  Keep repository guards and their regression tests in that image.
+  Keep repository guards and their regression tests in that image. The pull
+  request guard job is the exception and runs with the runner's Python, as the
+  [CI decision](20261130-foundation-runtime-stack.md#ci) records.
 - **Code tools.** Use ShellCheck and shfmt for Bash, Ruff and Ruff format for
   Python, Clippy and rustfmt for Rust, and ESLint with typescript-eslint and
   Prettier for JavaScript and TypeScript. Use TypeScript's compiler for type

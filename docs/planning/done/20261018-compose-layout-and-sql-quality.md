@@ -29,7 +29,7 @@ outside this work.
 ## Stages
 
 - [x] Stage 1: Group Compose files.
-      Outcome: shipped in #1 (`eae671b`) and moved to the repository root in #5, choices in the [Compose and SQL decision](../../decisions/20261130-compose-layout-and-sql-quality.md).
+      Outcome: shipped in #1 (`eae671b`) and regrouped in #5, choices in the [Compose and SQL decision](../../decisions/20261130-compose-layout-and-sql-quality.md#compose-files).
 - [x] Stage 2: Add SQL linting and formatting.
       Outcome: shipped in #1 (`eae671b`), choices in the [Compose and SQL decision](../../decisions/20261130-compose-layout-and-sql-quality.md).
 

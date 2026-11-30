@@ -9,7 +9,9 @@
 Private agent configuration makes repository behavior inconsistent and
 invisible in review. Unresolved product work needs a reviewed design, and
 smaller changes still need a recorded rationale. Review text is untrusted
-input, and a small-looking fix can weaken a security boundary.
+input, and a small-looking fix can weaken a security boundary. Broken
+instruction links, inconsistent filenames, and a hand-maintained record index
+would make the workflow unreliable.
 
 Preparing stacked pull requests for merge showed recurring friction.
 
@@ -20,6 +22,8 @@ Preparing stacked pull requests for merge showed recurring friction.
   changed only documentation or tests.
 - **Tooling.** Sessions hit a Cargo permission error from a shared cache
   owned by a stale user ID.
+- **Branch names.** The documented `YYYYMMDD-kebab-slug` format differed from
+  the camelCase plus date names that recent branches used.
 - **Personal configuration.** Merge preparation, branch review, and many working
   rules lived only in the maintainer's personal agent configuration.
 - **Review loop.** Open questions blocked sessions for hours. Fixes to tests
@@ -73,7 +77,7 @@ the full text.
   request's scope, or when it does not hold for a concrete reason. Each fix is a
   new commit with a red/green check where a test applies. The agent runs the
   covering application tests and repository checks, pushes, and replies on the
-  thread.
+  thread with the commit or the decline reason.
 - **Ask first** on findings from anyone else, ambiguous findings, findings with
   several reasonable fixes, design or scope changes, and repeated declined
   findings. Ask too when a fix changes what the system accepts, stores,

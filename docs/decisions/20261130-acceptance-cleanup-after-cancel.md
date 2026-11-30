@@ -14,8 +14,10 @@ on 2026-11-30.
 - **Cancelled jobs.** On cancellation the runner sends SIGINT and then SIGTERM
   only to the entry shell of the running step. The acceptance runner below it
   never receives a signal and runs until the orphan sweep kills it at the end
-  of the job, so its trap never runs. Cancelled runs left connector
-  deployments and credential state directories behind.
+  of the job, so its trap never runs. Steps marked `if: always()` still run
+  after a cancellation. Cancelled runs left connector deployments behind, and
+  state directories that hold credentials owned by container users, which the
+  runner cannot delete.
 - **Rejected options.** Running the runner with `exec` does not help, because
   its trap waits for a Docker command that can run for ten minutes, and GitHub
   kills the process tree ten seconds after the first signal. An `always()` step

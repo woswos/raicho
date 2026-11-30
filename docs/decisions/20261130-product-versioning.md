@@ -18,8 +18,8 @@ This record consolidates 20261018-product-versioning.md and
   the kind of change, and a release from `main` only when an operator can
   notice something. Major bumps stay a human decision. The release commit and
   the tag stay separate from any build that publishes artifacts.
-- **Label naming.** Labels that turn checks off, such as `skip-design-check`
-  and `skip-test`, use the `skip-` prefix.
+- **Label naming.** The other labels that turn checks off, such as
+  `skip-design-check` and `skip-test`, use the `skip-` prefix.
 
 ## Decision
 

@@ -32,7 +32,7 @@ on 2026-11-30.
 - **Server.** Axum 0.8.9, Tokio 1.53.3, and tower-http 0.7.1 with the existing
   Rust toolchain. Cargo.lock is committed, and builds use locked dependencies.
 - **Browser client.** TypeScript compiled with the existing TypeScript
-  toolchain, with Preact as the
+  toolchain, with Preact, as the
   [browser UI framework decision](20261103-browser-ui-framework.md) chose.
 
 ### SQLite
