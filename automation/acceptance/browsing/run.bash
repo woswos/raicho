@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Browse fictional mail through the production stack, then check restarts, revocation, and privacy.
+# Browse fictional mail through the production stack, then check disconnection, restarts, revocation, and privacy.
 set -euo pipefail
 
 SCRIPT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

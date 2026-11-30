@@ -1,4 +1,9 @@
-"""Keep owned directory names consistent without changing reserved tool paths."""
+"""Keep owned directory names to lowercase letters and digits.
+
+Python cannot import a package whose directory holds a hyphen, and names that
+mix separators make every path a guess. Tool paths such as `.github` keep the
+names their tools require.
+"""
 
 import re
 import subprocess

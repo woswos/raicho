@@ -1,4 +1,8 @@
-"""Keep database schema names in snake_case by inspecting the schema migrations build."""
+"""Keep database schema names in snake_case by inspecting the schema migrations build.
+
+SQLFluff accepts run-together names such as `accountpreferences` and skips quoted
+identifiers, so only the schema that SQLite actually builds shows every name.
+"""
 
 import re
 import sqlite3
