@@ -18,7 +18,9 @@ in several languages.
   language chosen by history ran in the wrong image.
 - **Test tooling.** Python fixture servers need tools that production images
   must not carry, and nothing measured whether changes were tested.
-- **SQL.** SQL lived in Rust strings without syntax or style checks.
+- **SQL.** SQL lived in Rust strings without syntax or style checks. The
+  maintainer approved the SQL checks directly, and they shipped in the same
+  implementation pull request as the Compose changes.
 
 This record consolidates 20261018-compose-layout-and-sql-quality.md and
 20261026-repository-layout.md, which it replaces. Barkin Simsek approved the
