@@ -160,6 +160,28 @@ class ChangelogTests(GuardTestCase):
         self.assertIn('- A new page. (#4)', dated)
         self.assertTrue(dated.endswith('\n'))
 
+    def test_release_section_merges_each_kind_under_one_heading(self):
+        written = '### Added\n\n- Hand added.\n\n### Fixed\n\n- Hand fixed.'
+        parsed = {'Fixed': ['- Collected fix. (#5)'], 'Added': ['- Collected page. (#4)']}
+        self.assertEqual(
+            release_section(written, parsed),
+            '### Added\n\n- Hand added.\n- Collected page. (#4)\n\n### Fixed\n\n- Hand fixed.\n- Collected fix. (#5)',
+        )
+
+    def test_release_section_orders_kinds_and_keeps_other_text(self):
+        written = 'Read the upgrade notes first.\n\n### Security\n\n- Hand security.\n\n### Notes\n\nFree text.'
+        parsed = {'Added': ['- Collected page. (#4)']}
+        self.assertEqual(
+            release_section(written, parsed),
+            'Read the upgrade notes first.\n\n### Added\n\n- Collected page. (#4)\n\n'
+            '### Security\n\n- Hand security.\n\n### Notes\n\nFree text.',
+        )
+
+    def test_release_section_joins_repeated_written_headings(self):
+        written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'
+        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.')
+        self.assertEqual(release_section('', {}), '')
+
     def test_highest_tag_wins_over_tag_order(self):
         repo = self.repo()
         repo.write('README.md', 'base\n')

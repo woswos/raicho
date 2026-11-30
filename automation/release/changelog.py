@@ -108,18 +108,34 @@ def next_version(latest, minor, major):
     return version, 'fixes and changes only'
 
 
-def render_collected(parsed):
-    blocks = []
-    for kind in KINDS:
-        items = parsed.get(kind) or []
-        if items:
-            blocks.append(f'### {kind}\n\n' + '\n'.join(items))
-    return '\n\n'.join(blocks)
+def written_sections(written):
+    preamble = []
+    kinds = {kind: [] for kind in KINDS}
+    others = []
+    lines = preamble
+    for line in written.splitlines():
+        match = KIND_HEADING.match(line)
+        if match:
+            lines = []
+            kinds[match.group(1)].append(lines)
+        elif line.startswith('### '):
+            lines = [line]
+            others.append(lines)
+        else:
+            lines.append(line)
+    return preamble, kinds, others
 
 
 def release_section(written, parsed):
-    parts = [part for part in (written.strip('\n'), render_collected(parsed)) if part]
-    return '\n\n'.join(parts)
+    preamble, kinds, others = written_sections(written)
+    blocks = ['\n'.join(preamble)]
+    for kind in KINDS:
+        entries = ['\n'.join(lines).strip('\n') for lines in kinds[kind]]
+        entries = [entry for entry in entries if entry] + (parsed.get(kind) or [])
+        if entries:
+            blocks.append(f'### {kind}\n\n' + '\n'.join(entries))
+    blocks.extend('\n'.join(lines) for lines in others)
+    return '\n\n'.join(block.strip('\n') for block in blocks if block.strip('\n'))
 
 
 def date_changelog(original, version, today, section):
