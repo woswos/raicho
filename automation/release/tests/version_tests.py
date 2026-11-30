@@ -182,6 +182,11 @@ Free text is not an entry.
             },
         )
 
+    def test_section_body_starts_after_a_two_line_heading(self):
+        text = '[Unreleased]\n------------\n\n[0.1.0] - 2026-01-01\n--------------------\n\n- Old.\n'
+        self.assertEqual(unreleased_body(text), '')
+        self.assertEqual(release_notes(text, '0.1.0'), '- Old.\n')
+
     def test_headings_inside_code_do_not_split_sections(self):
         text = '## [Unreleased]\n\n### Notes\n\n```\n## [9.9.9]\n```\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n'
         self.assertEqual(unreleased_body(text), '### Notes\n\n```\n## [9.9.9]\n```')
@@ -279,6 +284,10 @@ Free text is not an entry.
     def test_release_section_outdents_each_written_list(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n  - Second.\n    - Child.'
         self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.\n  - Child.')
+
+    def test_release_section_outdents_each_list_of_a_section_on_its_own(self):
+        written = '### Fixed\n\n   - First.\n\n* Second.\n  * Child.'
+        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n* Second.\n  * Child.')
 
     def test_release_section_joins_repeated_written_headings(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'

@@ -23,14 +23,14 @@ def bullets(kind, lines, start, end, blocks):
             raise ValueError(
                 f'CHANGELOG.md: "### {kind}" under [Unreleased] may hold only bullets, so move or reword: {found}'
             )
-    return '\n'.join(outdented(lines[lists[0].map[0] : lists[-1].map[1]])).strip('\n') if lists else ''
+    return '\n'.join('\n'.join(outdented(lines[slice(*block.map)])).strip('\n') for block in lists)
 
 
 def written_sections(written):
     lines = source_lines(written)
     tokens = PARSER.parse(written)
     blocks = [token for token in tokens if token.level == 0 and token.map]
-    headings = dict(top_headings(tokens, 'h3'))
+    headings = {start: title for start, body, title in top_headings(tokens, 'h3')}
     kinds = {kind: [] for kind in KINDS}
     others = []
     for start, end in pairwise([*headings, len(lines)]):

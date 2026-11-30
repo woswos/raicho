@@ -20,7 +20,7 @@ def source_lines(text):
 
 def top_headings(tokens, tag):
     return [
-        (token.map[0], tokens[index + 1].content)
+        (token.map[0], token.map[1], tokens[index + 1].content)
         for index, token in enumerate(tokens)
         if token.level == 0 and token.type == 'heading_open' and token.tag == tag
     ]
@@ -34,12 +34,12 @@ def outdented(lines):
 
 def section_body(text, marker):
     headings = top_headings(PARSER.parse(text), 'h2')
-    start = next((line for line, title in headings if marker in title), None)
-    if start is None:
+    found = next(((start, body) for start, body, title in headings if marker in title), None)
+    if found is None:
         return ''
     lines = source_lines(text)
-    end = next((line for line, title in headings if line > start), len(lines))
-    return '\n'.join(lines[start + 1 : end]).strip('\n')
+    end = next((start for start, body, title in headings if start > found[0]), len(lines))
+    return '\n'.join(lines[found[1] : end]).strip('\n')
 
 
 def unreleased_body(text):
@@ -88,7 +88,7 @@ def parse_description_entries(description, number=None):
 def requests_minor(written, parsed):
     if parsed.get('Added') or parsed.get('Removed'):
         return True
-    return any(title in ('Added', 'Removed') for line, title in top_headings(PARSER.parse(written), 'h3'))
+    return any(heading[2] in ('Added', 'Removed') for heading in top_headings(PARSER.parse(written), 'h3'))
 
 
 def next_version(latest, minor, major):
@@ -108,13 +108,13 @@ def next_version(latest, minor, major):
 def date_changelog(original, version, today, section):
     parse_version(version)
     headings = top_headings(PARSER.parse(original), 'h2')
-    start = next((line for line, title in headings if title.startswith('[Unreleased]')), None)
+    start = next((line for line, body, title in headings if title.startswith('[Unreleased]')), None)
     if start is None:
         raise ValueError('CHANGELOG.md has no Unreleased heading')
     lines = source_lines(original)
     if lines[-1] == '':
         lines.pop()
-    following = next((line for line, title in headings if line > start and title.startswith('[')), len(lines))
+    following = next((line for line, body, title in headings if line > start and title.startswith('[')), len(lines))
     preamble = '\n'.join(lines[:start]).rstrip('\n')
     body = section.strip('\n')
     heading = f'## [Unreleased]\n\n## [{version}] - {today}'
