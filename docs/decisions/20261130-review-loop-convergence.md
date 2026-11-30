@@ -1,6 +1,6 @@
 # Let the internal review loop converge
 
-- Status: accepted
+- Status: accepted, amended by `20261201-merge-prep-limits`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 

@@ -1,0 +1,45 @@
+# Bound merge preparation waits and rounds
+
+- Status: accepted
+- Date: 2026-12-01
+- Deciders: Barkin Simsek
+
+## Context
+
+- **Rate limits.** On #38, CodeRabbit named waits of 10, 3, and 1 minutes,
+  and the retries after 12 and 6 minutes were limited again. Across #35, #37,
+  and #38, both retries made 15 minutes or more after a limit succeeded.
+- **Rounds.** Full reviews that CodeRabbit did not rate-limit numbered 16 on
+  #35, 10 on #37, and 6 on #33. #33, #34, and #37 ended with an
+  `@coderabbitai approve` comment that the maintainer authorized. Late rounds
+  of prose-heavy pull requests found one or two minor issues each.
+- **Kilo failures.** On #33, Kilo's check failed and its summary said "This
+  review did not finish". `make pr-status` still printed "1 Issue Found" from
+  an older summary that Kilo keeps in the same comment.
+- **Trust.** Merge preparation runs the head's `make` targets on the host with
+  the maintainer's `gh` login. Nothing recorded why that is acceptable.
+
+## Decision
+
+- **Rate-limit wait.** After a rate limit, `prepare-branch-merge` waits for
+  the named time or 15 minutes, whichever is longer. A named wait above 60
+  minutes still goes to the user.
+- **Round cap.** After five completed full reviews without an approval, the
+  skill stops and asks whether to post `@coderabbitai approve`, run one more
+  round, or stop. It never posts the comment without the maintainer's go.
+- **Unfinished Kilo reviews.** The status comes only from Kilo's current
+  summary. A review that did not finish goes to the user, because Kilo does
+  not retry.
+- **Trust boundary.** The skill refuses pull requests from forks, so every head
+  it runs comes from someone with write access. That is the reason running the
+  head's targets with the maintainer's login is accepted.
+
+This amends the merge preparation rules of `20261130-review-loop-convergence`.
+
+## Consequences
+
+- A rate limit costs at least 15 minutes, even when CodeRabbit names less.
+- The maintainer decides at the cap instead of the loop running until the
+  allowance runs out.
+- Opening merge preparation to fork pull requests would need a new trust
+  decision first.
