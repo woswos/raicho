@@ -103,7 +103,7 @@ The connector runner also sources `connector/network.bash`, which its tests
 exercise directly.
 Every acceptance runner, including the mail runner, sources
 `automation/acceptance/project_record.bash` to record its project for CI and mark
-it for `make clean`.
+it for `make clean`. It refuses a project that already has unmarked resources.
 `automation/acceptance/remove_recorded_projects.bash` removes recorded projects in
 the final step of each acceptance job.
 The shared repository-path and output-mode helpers live at

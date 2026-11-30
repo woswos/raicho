@@ -111,7 +111,9 @@ its Make target under `setsid`. Before creating any Docker resource, every
 runner appends its process group and that group leader's start time, its own
 process ID and start time, its Compose project, and any state directory to the
 file named by `RAICHO_ACCEPTANCE_RECORD`, which the jobs keep in the runner's
-temporary directory. Local runs set no record.
+temporary directory. Local runs set no record. A runner refuses a project that
+already has containers, volumes, or networks without the acceptance marker, so
+it never records or marks a user deployment.
 
 The last step of each acceptance job runs
 [remove_recorded_projects.bash](../../automation/acceptance/remove_recorded_projects.bash)
