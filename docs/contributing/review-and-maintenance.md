@@ -84,7 +84,7 @@ needs approval.
   its `Design:` or `Decision:` line, or changes in its diff, is not removed or
   renamed.
 - **Nothing lost.** A consolidated record keeps every reason, consequence, and
-  stated limit of the records it replaces that no later record replaced, and
-  a statement that the code and reference documents no longer support goes to
+  stated limit of the records it replaces, unless a later record replaced it.
+  A statement that the code and reference documents no longer support goes to
   the user instead of being rewritten. A collapsed stage keeps its stated
   limits.
