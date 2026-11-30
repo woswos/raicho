@@ -381,13 +381,13 @@ limit to one project. The next `make` rebuilds the tooling image.
 ## Local processes
 
 Contributors run their own browsers, dev servers, and other sessions on the same
-host, so agents stop only what they started.
+host. An agent may stop a process it started itself. Any other process, a stray
+included, is stopped only after the checks below and the user's go.
 
 - **No broad kills.** Never `pkill -f` a bare application name such as
-  `firefox` or `chrome`. Kill only the process a script itself started. Before
-  stopping any other process, check its pid, owner, and executable, and ask. To
-  clean up a stray, match a unique scratch path, then check
-  `/proc/<pid>/cwd` and `/proc/<pid>/cmdline` before `kill`.
+  `firefox` or `chrome`. To find a stray, match a unique scratch path, then
+  check its owner, `/proc/<pid>/cwd`, and `/proc/<pid>/cmdline` before asking
+  to `kill` it.
 - **Self-matching.** `pkill -f "<pattern>"` inside an agent's shell tool also
   matches that tool's own `bash -c` command line and kills it. Kill by pid file
   when possible, or loop over `pgrep -f "<pattern>"` with the `/proc` check.

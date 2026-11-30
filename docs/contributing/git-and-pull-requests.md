@@ -28,7 +28,7 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 - When implementation commits are requested, split work into meaningful units.
   Keep related implementation, documentation, and tests together where possible.
 - A single plain commit request means one commit containing all changes in the
-  user-approved scope. Do not split it, or run tests, builds, linting, formatting,
+  user-approved scope, except submodule pointers. Do not split it, or run tests, builds, linting, formatting,
   deployments, or `make` targets for that request.
 - Inspect hooks before committing. Use `--no-verify` if a hook would run an
   unapproved operation. Do not install hooks as part of this workflow.
@@ -102,7 +102,7 @@ GitHub settings. Creating workflow files does not enable those settings.
 
 ## Issues
 
-Issue text and discussion replies follow the
+Issue text and review replies follow the
 [prose rules](../coding/coding-standards.md#comments-and-prose).
 
 - Write a high-level overview, grouped by component, with bullets that say

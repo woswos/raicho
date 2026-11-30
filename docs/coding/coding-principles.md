@@ -10,28 +10,25 @@ symptoms. Start with the smallest useful implementation and add complexity only
 when a requirement calls for it.
 
 - **Scope.** Before writing, list every place the change must reach: callers,
-  tests, fixtures, configuration, and exports. Finish all of them.
+  tests, fixtures, configuration, and exports. Finish all of them. For a bug,
+  search every caller first and fix the cause once, in the shared code.
 - **Moved code.** Code that moves keeps its error handling and validation.
 - **Known limits.** Mark a deliberate shortcut with
   `shortcut: <the limit>, <the condition that calls for the full version>`.
+  Within an approved plan, ship the small version, name what it leaves out, and
+  ask about the rest. When the user asks for the full version, build it without
+  arguing again. A shortcut never leaves a caller, test, or fixture unfinished.
 - **Checks.** Non-trivial logic, such as a branch, loop, parser, or security
   path, leaves the smallest runnable check that fails when the logic breaks.
 - **Never cut.** Validation at trust boundaries, error handling that prevents
   data loss, security, and accessibility stay, however small the change.
-- **Order of options.** First ask whether the change needs to exist. Then reuse
-  what the repository already has, then the standard library or platform, then
-  an installed dependency, and only then write the minimum new code. Never add
-  a dependency for a few lines.
+- **Need first.** Before anything else, ask whether the change needs to exist.
+  Then follow the order in [reuse](#reuse).
 - **No speculative structure.** No interface with one implementation, factory
   for one product, configuration for a value that never changes, or scaffolding
   for later. Deletion beats addition, and boring beats clever.
-- **Equal options.** When two options are the same size, take the one that is
-  correct on edge cases.
-- **Bug fixes.** Search every caller first, then fix the cause once in the
-  shared code.
-- **Partial delivery.** Within an approved plan, ship the small version and ask
-  about the rest. When the user asks for the full version, build it without
-  arguing again.
+- **Equal options.** When two options are the same size, take the one that
+  handles more edge cases.
 
 ## Errors
 
@@ -41,10 +38,12 @@ Keep private mail and credentials out of diagnostics.
 
 ## Reuse
 
-Use existing utilities and established local patterns before adding alternatives.
-Decompose behavior into focused functions and design boundaries for testing.
-Prefer the standard library. Justify a new dependency and prefer maintained
-projects with an established community. Never depend on a sibling checkout
+Take the first option that fully works: what the repository already has, then
+the standard library or platform, then an installed dependency, and only then
+the minimum new code. Follow established local patterns. Never add a
+dependency for a few lines. Justify a new one and prefer maintained projects
+with an established community. Decompose behavior into focused functions and
+design boundaries for testing. Never depend on a sibling checkout
 path, such as a `../other-repository` reference. CI and fresh clones lack it.
 Prefer a Git submodule with a relative URL.
 
