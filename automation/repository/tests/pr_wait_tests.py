@@ -104,6 +104,28 @@ class CodeRabbitTests(unittest.TestCase):
         )
         self.assertEqual(self.wait(timeline), 'verdict: 13 COMMENTED')
 
+    def test_a_review_submitted_during_a_poll_is_read_after_the_finished_reply(self):
+        endpoints = []
+
+        def pages(endpoint):
+            endpoints.append(endpoint)
+            if endpoint.endswith('/reviews'):
+                return [review(12, 'APPROVED', '2026-11-30T10:05:00Z')] if endpoints.count(endpoint) > 1 else []
+            return [comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z')]
+
+        with mock.patch.object(pr_wait, 'all_pages', pages):
+            verdict = pr_wait.wait_for_coderabbit('33', SINCE, sleep=lambda seconds: None)
+        self.assertEqual(verdict, 'verdict: 12 APPROVED')
+
+    def test_a_dismissed_review_is_not_the_finished_verdict(self):
+        timeline = Timeline(
+            {
+                'reviews': [review(13, 'DISMISSED', '2026-11-30T10:05:00Z')],
+                'comments': [comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z')],
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: finished without a review')
+
     def test_a_finished_review_without_a_review_says_so(self):
         timeline = Timeline({'comments': [comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z')]})
         self.assertEqual(self.wait(timeline), 'verdict: finished without a review')

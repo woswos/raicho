@@ -58,8 +58,9 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       acceptance-mail.
   make shell          Bash in the read-only tooling container, as the checks
                       run.
-  make clean          Remove ignored build output, interrupted acceptance
-                      runs, and the tooling cache.
+  make clean          Remove ignored build output, every marked acceptance
+                      run on this host, even one still running, and the
+                      tooling cache.
   make mrproper       clean, plus every Raicho container, network, and image.
                       Keeps deployment data.
   make pr-status PR=N Merge readiness of pull request N: head, ahead and

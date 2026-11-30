@@ -73,12 +73,16 @@ def coderabbit_line(reviews, head):
     return f'CodeRabbit: {latest["state"]} on {latest["commit_id"][:7]}, {place}, {latest["submitted_at"]}'
 
 
-def kilo_line(comments, pushed_at):
-    summaries = [
+def kilo_summaries(comments):
+    return [
         comment
         for comment in comments
         if login(comment) == KILO and (comment.get('body') or '').startswith(KILO_MARKER)
     ]
+
+
+def kilo_line(comments, pushed_at):
+    summaries = kilo_summaries(comments)
     if not summaries:
         return 'Kilo: no summary'
     latest = max(summaries, key=lambda comment: comment['updated_at'])

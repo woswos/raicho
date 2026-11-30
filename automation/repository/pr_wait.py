@@ -10,7 +10,7 @@ import time
 from datetime import datetime
 
 from automation.repository.pr_status import REPOSITORY, all_pages, gh, pushed_at
-from automation.repository.pr_status_summary import CODERABBIT, KILO, KILO_MARKER, login
+from automation.repository.pr_status_summary import CODERABBIT, kilo_summaries, login
 
 VERDICTS = ('APPROVED', 'CHANGES_REQUESTED')
 TIME_FORMAT = '%Y-%m-%dT%H:%M:%SZ'
@@ -38,7 +38,9 @@ def poll(check, polls, interval, sleep):
 
 def coderabbit_reviews(number, since):
     reviews = authored(CODERABBIT, all_pages(f'{REPOSITORY}/pulls/{number}/reviews'))
-    return [review for review in reviews if (review.get('submitted_at') or '') > since]
+    return [
+        review for review in reviews if (review.get('submitted_at') or '') > since and review['state'] != 'DISMISSED'
+    ]
 
 
 def coderabbit_verdict(number, since):
@@ -48,6 +50,8 @@ def coderabbit_verdict(number, since):
         return f'{decided[-1]["id"]} {decided[-1]["state"]}'
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
     if any(comment['updated_at'] > since and 'Full review finished' in (comment['body'] or '') for comment in comments):
+        # CodeRabbit can submit its review between the two listings, so read the reviews again.
+        reviews = coderabbit_reviews(number, since)
         return f'{reviews[-1]["id"]} {reviews[-1]["state"]}' if reviews else 'finished without a review'
     if any(
         comment['created_at'] >= since and re.search('rate limit', comment['body'] or '', re.IGNORECASE)
@@ -63,11 +67,8 @@ def wait_for_coderabbit(number, since, polls=60, interval=60, sleep=time.sleep):
 
 
 def kilo_summary(number, pushed):
-    summaries = [
-        comment
-        for comment in authored(KILO, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
-        if (comment['body'] or '').startswith(KILO_MARKER) and comment['updated_at'] >= pushed
-    ]
+    comments = kilo_summaries(all_pages(f'{REPOSITORY}/issues/{number}/comments'))
+    summaries = [comment for comment in comments if comment['updated_at'] >= pushed]
     return str(max(summaries, key=lambda comment: comment['updated_at'])['id']) if summaries else None
 
 
