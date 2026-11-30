@@ -34,8 +34,11 @@ a repository skill, must respect
 ## Current repository checks
 
 Install Docker with Compose and GNU Make, and clone the repository with Git.
-The tooling image is built for `linux/amd64`, so a host of another architecture,
-such as ARM, needs Docker's emulation to run it.
+The tooling image installs x86-64 binaries and sets no platform, so build and
+run it on an x86-64 host. On another architecture, such as ARM, it has to be
+built and run as `linux/amd64`, for example with
+`DOCKER_DEFAULT_PLATFORM=linux/amd64` and Docker's emulation, which is not
+tested.
 Language tools run inside the pinned tooling image, which Make builds and runs for
 each target. Versions and commands are recorded in
 [build, test, and generate](../reference/build-test-generate.md).
