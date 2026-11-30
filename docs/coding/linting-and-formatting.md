@@ -77,9 +77,10 @@ guards.
 - **`automation.repository.check_skills`.** Each shared skill follows the
   [skill rules](../contributing/documentation-organisation.md#skills).
 - **`automation.repository.check_links`.** In tracked and non-ignored untracked `.md` files, every relative link
-  resolves to a file or a directory in the repository, every image to a file, and every `#anchor` to a heading. It
-  reads Markdown syntax and the `href`, `src`, and `srcset` attributes of raw HTML, and skips symbolic links,
-  `assets/brand/references/`, and `assets/brand/fonts/`.
+  resolves to a file or a directory in the repository, every image to a file, and every `#anchor` on a Markdown
+  target to a heading. It reads Markdown syntax and the `href`, `src`, and `srcset` attributes of raw HTML. It skips
+  symbolic links, `assets/brand/references/`, `assets/brand/fonts/`, and any file under a directory named `.git`,
+  `node_modules`, `target`, `dist`, `vendor`, or `__pycache__`.
 - **`automation.repository.check_decision_records`.** Each dated record has Status, Date, and Deciders lines, its Date
   equals the filename date, its Status uses the template vocabulary, and every record named after `amended by` or
   `superseded by` exists. The [decision guide](../decisions/README.md) states the rules.

@@ -70,7 +70,10 @@ git log --reverse --format='%H %ae %at' "origin/$BASE..origin/$HEAD" > ../candid
 The pull request's own commits are the trailing run of candidates whose
 `%ae %at` pair is absent from `../base-authors.txt`. `OLD_BASE` is the parent of
 the first one. If the run is empty, or a candidate before the run does not
-match the base, stop and show the user the candidate list.
+match the base, stop and show the user the candidate list. Stop too when
+`git cherry "origin/$BASE" "origin/$HEAD"` marks a candidate before the run
+with `+`. That commit shares an author and date with a base commit, but its
+change is not on the base, so it may belong to the pull request.
 
 ```bash
 git checkout -q -B rebuilt "origin/$HEAD"

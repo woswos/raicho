@@ -94,8 +94,9 @@ This record amends `20261130-adopt-shared-workflow`,
   still a review judgment.
 - **Agents load about 680 fewer words every session** and must open the
   on-demand document before acting on a review finding.
-- **A skipped job counts as passed.** A draft, a skip label, or a Markdown-only
-  change still merges with the jobs it skips. A stuck or flaky required job
+- **A skipped job counts as passed.** A pull request with a skip label or a
+  Markdown-only change merges with the jobs it skips. A draft cannot merge,
+  and marking it ready runs the jobs it skipped. A stuck or flaky required job
   blocks merges until it is rerun or the setting changes.
 - **The wait targets exist only on branches that contain them.** Merge
   preparation rebases onto `main` first, so an older branch gains them there.

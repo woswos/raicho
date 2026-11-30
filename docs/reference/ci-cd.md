@@ -170,7 +170,9 @@ unless named otherwise:
 - **Skill metadata.** Each skill in `.agents/skills/` is a directory holding
   only `SKILL.md`, whose front matter names the directory and has a description.
 - **Markdown links.** Every relative link resolves to a file or a directory in
-  the repository, every image to a file, and every `#anchor` to a heading.
+  the repository, every image to a file, and every `#anchor` on a Markdown
+  target to a heading. The [guard description](../coding/linting-and-formatting.md#scope-and-enforcement)
+  lists the files it skips.
 - **Decision record headers.** Each dated record has Status, Date, and Deciders
   lines, its Date equals the filename date prefix, its Status uses the template
   vocabulary, and every record it names after `amended by` or `superseded by`
@@ -291,8 +293,9 @@ table exists on GitHub. Branch protection on `main`, a repository setting rather
 than a workflow file, requires one approving review, resolved conversations, and
 every job of both workflows as a status check: `changes`, `lint`,
 `application-test`, `coverage`, `runtime-test`, `connector-test`,
-`credentials-test`, `compatibility-test`, and `pr-guards`. A job that a draft, a
-label, or a Markdown-only change skips counts as passed. PRs can change their own
+`credentials-test`, `compatibility-test`, and `pr-guards`. A job that a label or
+a Markdown-only change skips counts as passed. A draft cannot merge, and
+marking it ready runs the jobs it skipped. PRs can change their own
 workflow files, so this is a contributor workflow check rather than a
 tamper-proof governance boundary.
 
