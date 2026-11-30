@@ -84,11 +84,12 @@ on 2026-11-30.
 
 ### Rust builds
 
-- **One selection.** Every debug Cargo command uses
+- **One selection.** Every debug Cargo check uses
   `--workspace --all-targets --locked` in the shared target directory, because
   a different selection would resolve different dependency features and
-  compile duplicate copies of them. The protocol generator runs from that
-  directory. Clippy shares it for the root workspace. Nested workspaces keep
+  compile duplicate copies of them. Protocol generation builds only the
+  generator package, because the consumers may not compile until they receive
+  its bindings. The generator runs from that directory. Clippy shares it for the root workspace. Nested workspaces keep
   their own directory, because Cargo's artifact hashes ignore a workspace's
   location.
 - **Incremental builds.** Local builds are incremental. CI builds are not,

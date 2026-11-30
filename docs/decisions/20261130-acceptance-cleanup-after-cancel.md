@@ -63,7 +63,8 @@ on 2026-11-30.
     killed on its own while the runner kept going.
   - It removes the containers, volumes, and networks with the project's exact
     Compose label, the images in the project's repository, and the state
-    directory. It finds resources by that label alone, not by name prefix.
+    directory. It finds containers, volumes, and networks by that label alone,
+    not by name prefix.
   - It removes the marker last, only when the rest of the project is gone.
   - It refuses entries that name its own process group, a project outside the
     disposable naming pattern, or a directory that is not an acceptance state

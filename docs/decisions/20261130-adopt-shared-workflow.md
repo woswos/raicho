@@ -89,8 +89,8 @@ the full text.
   such a change needs no question.
 - **Park and push once.** Park a finding that needs the user, finish the round,
   and ask the parked questions together at its end. Each round ends in one
-  push. After an approval, only a failing check or a correctness or security
-  defect justifies a push.
+  push. After CodeRabbit approves, only a failing check or a correctness or
+  security defect justifies a push.
 - **Authorization.** The push covers the CI runs it starts on its own, but not
   other deployments or CI triggers, such as reruns or bot commands.
 
