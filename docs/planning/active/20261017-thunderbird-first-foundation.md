@@ -161,21 +161,23 @@ Each stage includes focused behavioral tests where applicable and ends with a re
   5. Thunderbird adapter: `accountsRead` and `messagesRead`, transient handles invalidated by Thunderbird events, byte-bounded pages, and bounded cursors.
   6. Mailbox view: Preact login, account and mailbox selection, summaries, pagination, and explicit states.
   7. Acceptance: a disposable browsing deployment, its CI step, and documentation reconciliation.
-     A message handle has no consumer until stage 4. Stage 3 checks message staleness, and folder staleness after a rename, move, or deletion, through adapter tests and cursor pages that drop moved messages.
-     Debrief (2026-11-03): delivered the seven slices as stacked draft pull requests. The synchronization experiment
-     found that only Thunderbird's periodic check refreshes folders other than INBOX, and only with
-     `check_all_folders_for_new`, which the policy now defaults on. Folders that exist only on the server stay
-     unknown until the desktop expands the account. Protocol version 2 carries read-only requests within the
-     64 KiB frame limit, and a session-owned queue multiplexes them with heartbeat. Login, sessions, the theme
-     preference, and protected mail routes passed their server tests against a mock backend. The adapter passed
-     tests for event-driven staleness and byte-bounded pages. `make acceptance-browsing` passed against
-     GreenMail through the production stack: 120 summaries in three pages, two sessions, stale handles after a
-     Thunderbird restart, persistence across a Raicho restart, revocation, and no mail in Raicho's logs or
-     database files. Browser inspection covered login, paging, light and dark themes, a 375-pixel layout,
-     the disconnected state, and reload after reconnect, and it found an encoding fault in mail route paths,
-     which is fixed and covered by a test. Automated acceptance does not stop Thunderbird while a browser
-     watches, so the disconnected state and the reload after reconnect rest on that inspection and the server's
-     error-category tests. Message bodies, search, and mutations remain for stages 4 and 5.
+
+  A message handle has no consumer until stage 4. Stage 3 checks message staleness, and folder staleness after a rename, move, or deletion, through adapter tests and cursor pages that drop moved messages.
+  Debrief (2026-11-03): delivered the seven slices as stacked draft pull requests. The synchronization experiment
+  found that only Thunderbird's periodic check refreshes folders other than INBOX, and only with
+  `check_all_folders_for_new`, which the policy now defaults on. Folders that exist only on the server stay
+  unknown until the desktop expands the account. Protocol version 2 carries read-only requests within the
+  64 KiB frame limit, and a session-owned queue multiplexes them with heartbeat. Login, sessions, the theme
+  preference, and protected mail routes passed their server tests against a mock backend. The adapter passed
+  tests for event-driven staleness and byte-bounded pages. `make acceptance-browsing` passed against
+  GreenMail through the production stack: 120 summaries in three pages, two sessions, stale handles after a
+  Thunderbird restart, persistence across a Raicho restart, revocation, and no mail in Raicho's logs or
+  database files. Browser inspection covered login, paging, light and dark themes, a 375-pixel layout,
+  the disconnected state, and reload after reconnect, and it found an encoding fault in mail route paths,
+  which is fixed and covered by a test. Automated acceptance does not stop Thunderbird while a browser
+  watches, so the disconnected state and the reload after reconnect rest on that inspection and the server's
+  error-category tests. Message bodies, search, and mutations remain for stages 4 and 5.
+
 - [ ] Stage 4: Read messages, download attachments, and search.
       Extend the UI using the existing brand, implement safe plain/HTML message views with isolated sanitized HTML and remote content blocked by default, bounded attachment transfer, and Thunderbird-backed search with declared limitations.
       Verification: malicious HTML fixtures, blocked scripts/remote content, MIME/attachment handling, cancellation/size limits, search pagination, multi-account results, stale views, and no persisted mail cache.

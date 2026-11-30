@@ -99,8 +99,8 @@ fast, inexpensive model fits these passes, because they stay inside the diff.
   with `?`.
 - **Missing context.** Append `(see L<n> in <file>)` rather than guess.
 - **Security findings.** State the risk in a plain sentence first, then the fix.
-- **Commands.** Only `git diff`, `git log -p`, and `git show`. Nothing that
-  changes state.
+- **Commands.** Only `git diff`, `git log -p`, and `git show`, plus `cat` for
+  the untracked paths the caller selected. Nothing that changes state.
 - **Output.** Findings in file order, ascending line numbers within a file,
   then a totals line. With nothing found, print `No issues.`
 

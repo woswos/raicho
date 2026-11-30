@@ -103,7 +103,7 @@ wait until they report that it ran. Confirm the new head with `gh pr view`.
 
 ```bash
 HEAD_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
-timeout 60 gh run list --branch "$HEAD" --json databaseId,workflowName,status,conclusion,headSha
+timeout 60 gh run list --commit "$HEAD_SHA" --limit 100 --json databaseId,workflowName,status,conclusion,headSha
 ```
 
 Right after a push the list can still be empty. Wait in the background until
@@ -287,7 +287,7 @@ if [ -z "$PUSHED" ]; then
     exit 1
 fi
 for _ in $(seq 30); do
-    KILO=$(timeout 60 gh api "repos/$REPO/issues/$PR/comments" --paginate -q ".[] | select(.user.login == \"kilo-code-bot[bot]\" and (.body | startswith(\"<!-- kilo-review -->\")) and .updated_at > \"$PUSHED\") | .id")
+    KILO=$(timeout 60 gh api "repos/$REPO/issues/$PR/comments" --paginate -q ".[] | select(.user.login == \"kilo-code-bot[bot]\" and (.body | startswith(\"<!-- kilo-review -->\")) and .updated_at >= \"$PUSHED\") | .id")
     [ -n "$KILO" ] && break
     sleep 60
 done

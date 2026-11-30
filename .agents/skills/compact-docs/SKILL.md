@@ -111,7 +111,7 @@ that inbound anchors use. Commit each plan on its own:
   SCRIPT=$(cat <<'EOF'
   import re, sys
   from pathlib import Path
-  from urllib.parse import unquote
+  from urllib.parse import unquote, urlsplit
   from markdown_it import MarkdownIt
   parser = MarkdownIt('commonmark')
   parsed_files = {}
@@ -124,13 +124,16 @@ that inbound anchors use. Commit each plan on its own:
   def slug(heading):
       return re.sub(r'[^\w\- ]', '', heading.strip().lower()).replace(' ', '-')
   def anchors(path):
-      seen, found = {}, set()
+      # GitHub numbers a repeated slug until it finds one no earlier heading uses.
+      counts, found = {}, set()
       tokens = parsed(path)
       for index, token in enumerate(tokens):
           if token.type == 'heading_open':
-              base = slug(plain(tokens[index + 1]))
-              found.add(f'{base}-{seen[base]}' if base in seen else base)
-              seen[base] = seen.get(base, 0) + 1
+              base = candidate = slug(plain(tokens[index + 1]))
+              while candidate in found:
+                  counts[base] = counts.get(base, 0) + 1
+                  candidate = f'{base}-{counts[base]}'
+              found.add(candidate)
       return found
   def destinations(path):
       for token in parsed(path):
@@ -143,10 +146,14 @@ that inbound anchors use. Commit each plan on its own:
       if not source.exists():
           continue
       for destination in destinations(source):
-          if re.match(r'[a-z][a-z0-9+.-]*:', destination, re.IGNORECASE):
+          parts = urlsplit(destination)
+          if parts.scheme or parts.netloc:
               continue
-          target, _, anchor = (unquote(part) for part in destination.partition('#'))
-          path = (source.parent / target).resolve() if target else source.resolve()
+          target, anchor = unquote(parts.path), unquote(parts.fragment)
+          if target.startswith('/'):
+              path = (Path.cwd() / target.lstrip('/')).resolve()
+          else:
+              path = (source.parent / target).resolve() if target else source.resolve()
           if not path.exists():
               print(f'{name}: missing {target}')
               failures += 1
