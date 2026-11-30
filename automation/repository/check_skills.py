@@ -17,6 +17,7 @@ SKILL_NAME = r'[a-z0-9]+(?:-[a-z0-9]+)*'
 
 
 STRING_TAG = 'tag:yaml.org,2002:str'
+RESOLVER = yaml.resolver.Resolver()
 # A YAML 1.2 loader reads these plain values as numbers, booleans, or null, while PyYAML's 1.1 resolver may not.
 CORE_SCHEMA_VALUE = re.compile(
     r'[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?|0o[0-7]+|0x[0-9a-fA-F]+'
@@ -33,7 +34,7 @@ def frontmatter_value(key, value, lines):
     if lines[value.end_mark.line][value.end_mark.column :].strip():
         raise ValueError('remove the comment after the value')
     if value.style is None:
-        resolved = yaml.resolver.Resolver().resolve(yaml.ScalarNode, value.value, (True, False))
+        resolved = RESOLVER.resolve(yaml.ScalarNode, value.value, (True, False))
         if resolved != STRING_TAG or CORE_SCHEMA_VALUE.fullmatch(value.value):
             raise ValueError('expected a string scalar')
     return value.value
@@ -45,8 +46,10 @@ def read_frontmatter(text):
     except yaml.YAMLError as error:
         raise ValueError(f'invalid YAML frontmatter: {error}') from None
     body = events[3:-3]
-    if len(events) < 6 or not isinstance(events[2], yaml.MappingStartEvent) or events[2].flow_style:
+    if len(events) < 6 or len(body) % 2 or not isinstance(events[2], yaml.MappingStartEvent):
         raise ValueError('frontmatter must be a block mapping')
+    if events[2].flow_style or events[2].tag or events[2].anchor or events[1].explicit:
+        raise ValueError('frontmatter must be a plain block mapping')
     lines = text.split('\n')
     metadata = {}
     for key, value in zip(body[::2], body[1::2], strict=False):
@@ -54,8 +57,6 @@ def read_frontmatter(text):
         if name not in ('name', 'description') or name in metadata or key.tag:
             raise ValueError('unsupported or duplicate frontmatter field')
         metadata[name] = frontmatter_value(key, value, lines)
-    if len(body) % 2:
-        raise ValueError('frontmatter must be a block mapping')
     return metadata
 
 
