@@ -159,8 +159,8 @@ Bookworm support packages from the `20261018T000000Z` snapshot.
 | coverage.py                         | 7.16.2           |
 | diff-cover                          | 10.6.0           |
 | websockify (test fixtures)          | 0.13.0           |
-| markdown-it-py (pull request guard) | 4.3.0            |
-| mdurl (pull request guard)          | 0.1.2            |
+| markdown-it-py (guards and release) | 4.3.0            |
+| mdurl (guards and release)          | 0.1.2            |
 
 Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.

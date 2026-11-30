@@ -312,6 +312,11 @@ The workflow skips a push whose head commit message starts with
 confirmation text is `MAJOR`, supplied as data through an environment variable.
 The job accepts only dispatches targeting `main` and explicitly checks out `main`.
 
+Both workflows install the hashed markdown-it-py wheels from
+`automation/tooling/requirements.txt` before the cut, because
+`automation/release/sections.py` parses the written changelog entries to merge
+them with the collected ones.
+
 [release.yml](../../.github/workflows/release.yml) runs on `v*` tags and
 publishes that version's changelog section as GitHub release notes. It does
 not build or publish images. Publication concurrency is scoped to each tag, so

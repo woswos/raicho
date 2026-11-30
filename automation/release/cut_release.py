@@ -19,11 +19,11 @@ from automation.paths import REPOSITORY_ROOT
 from automation.release.changelog import (
     date_changelog,
     next_version,
-    release_section,
     requests_minor,
     unreleased_body,
 )
 from automation.release.pull_requests import collect_entries
+from automation.release.sections import release_section
 from automation.release.version import parse_version, write_product_version
 
 

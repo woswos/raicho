@@ -6,8 +6,6 @@ from automation.release.version import format_version, parse_version
 
 KINDS = ('Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security')
 KIND_HEADING = re.compile(r'^### *(Added|Changed|Deprecated|Removed|Fixed|Security) *$')
-# A backtick fence cannot hold a backtick after its opening run, so a one-line code span opens nothing.
-FENCE = re.compile(r'^\s*(`{3,}(?=[^`]*$)|~{3,})')
 MINOR_HEADING = re.compile(r'(?m)^### (?:Added|Removed)\s*$')
 
 
@@ -108,43 +106,6 @@ def next_version(latest, minor, major):
         return version, 'something was added or removed'
     version = format_version((current_major, current_minor, current_patch + 1))
     return version, 'fixes and changes only'
-
-
-def written_sections(written):
-    preamble = []
-    kinds = {kind: [] for kind in KINDS}
-    others = []
-    lines = preamble
-    fence = None
-    for line in written.splitlines():
-        marker = FENCE.match(line)
-        heading = fence is None and marker is None
-        if marker and fence is None:
-            fence = marker[1]
-        elif marker and marker[1].startswith(fence) and line.strip() == marker[1]:
-            fence = None
-        match = KIND_HEADING.match(line) if heading else None
-        if match:
-            lines = []
-            kinds[match.group(1)].append(lines)
-        elif heading and line.startswith('### '):
-            lines = [line]
-            others.append(lines)
-        else:
-            lines.append(line)
-    return preamble, kinds, others
-
-
-def release_section(written, parsed):
-    preamble, kinds, others = written_sections(written)
-    blocks = ['\n'.join(preamble)]
-    for kind in KINDS:
-        entries = ['\n'.join(lines).strip('\n') for lines in kinds[kind]]
-        entries = [entry for entry in entries if entry] + (parsed.get(kind) or [])
-        if entries:
-            blocks.append(f'### {kind}\n\n' + '\n'.join(entries))
-    blocks.extend('\n'.join(lines) for lines in others)
-    return '\n\n'.join(block.strip('\n') for block in blocks if block.strip('\n'))
 
 
 def date_changelog(original, version, today, section):

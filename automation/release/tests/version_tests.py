@@ -9,12 +9,12 @@ from automation.release.changelog import (
     next_version,
     parse_description_entries,
     release_notes,
-    release_section,
     requests_minor,
     unreleased_body,
 )
 from automation.release.cut_release import latest_release
 from automation.release.pull_requests import numbers_in_subject
+from automation.release.sections import release_section
 from automation.release.version import (
     check_product_version,
     parse_version,
@@ -185,6 +185,14 @@ class ChangelogTests(GuardTestCase):
 
     def test_release_section_reads_a_one_line_code_span_as_text(self):
         written = '### Added\n\n```example```\n\n### Fixed\n\n- Hand fixed.'
+        self.assertEqual(
+            release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
+        )
+
+    def test_release_section_reads_indented_code_and_list_content_as_text(self):
+        written = (
+            '### Added\n\nExample:\n\n    ```\n    ### Changed\n\n- Item\n\n  ### Removed\n\n### Fixed\n\n- Hand fixed.'
+        )
         self.assertEqual(
             release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
         )

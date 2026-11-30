@@ -70,6 +70,8 @@ This record amends `20261130-adopt-shared-workflow`,
   such skill exists.
 - **Release notes.** The release cut merges entries of the same kind from both
   sources under one heading. An entry belongs in exactly one of the two places.
+  The merge parses the written entries with markdown-it-py, which the two
+  workflows that cut a release install from the hashed tooling lock.
 - **Repository settings.** The labels `skip-design-check`, `skip-test`, and
   `skip-coverage-check` exist. `main` requires every job of the
   `Repository checks` and `Pull request guards` workflows as a status check,

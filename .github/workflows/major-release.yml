@@ -51,6 +51,11 @@ jobs:
         with:
           python-version: '3.13'
 
+      - name: Install the Markdown parser
+        run: |
+          grep -E '^(--|markdown-it-py==|mdurl==)' automation/tooling/requirements.txt > "${RUNNER_TEMP}/release-requirements.txt"
+          python3 -m pip install --quiet --disable-pip-version-check -r "${RUNNER_TEMP}/release-requirements.txt"
+
       - name: Work out the version and date the changelog
         id: cut
         env:
