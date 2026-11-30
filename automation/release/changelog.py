@@ -28,8 +28,10 @@ def top_headings(tokens, tag):
 
 def outdented(lines):
     # A list may sit up to three spaces in. Entries from different lists join at the margin, or one nests in another.
-    indent = len(lines[0]) - len(lines[0].lstrip(' '))
-    return [line[min(indent, len(line) - len(line.lstrip(' '))) :] for line in lines]
+    # The parse counts a tab as four columns, so tabs in the margin become spaces before the margin is cut.
+    spaced = [line[: len(line) - len(line.lstrip(' \t'))].expandtabs(4) + line.lstrip(' \t') for line in lines]
+    indent = len(spaced[0]) - len(spaced[0].lstrip(' '))
+    return [line[min(indent, len(line) - len(line.lstrip(' '))) :] for line in spaced]
 
 
 def section_body(text, marker):
@@ -66,8 +68,8 @@ def parse_description_entries(description, number=None):
     for index, token in enumerate(tokens):
         if token.level == 0 and token.type == 'heading_open':
             title = tokens[index + 1].content
-            if token.tag == 'h2':
-                inside = re.match(r'changelog\b', title, re.IGNORECASE) is not None
+            if token.tag in ('h1', 'h2'):
+                inside = token.tag == 'h2' and re.match(r'changelog\b', title, re.IGNORECASE) is not None
                 kind = ''
             elif token.tag == 'h3' and inside:
                 kind = title if title in KINDS else ''

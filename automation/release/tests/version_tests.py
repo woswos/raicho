@@ -142,6 +142,10 @@ class ChangelogTests(GuardTestCase):
             {'Fixed': ['- The crash is gone,\n  for good: (#7)\n\n  ```text\n  trace\n  ```']},
         )
 
+    def test_description_collection_ends_at_a_title_heading(self):
+        description = '## Changelog\n\n### Fixed\n\n- The crash is gone.\n\n# Validation\n\n- Ran the tests.\n'
+        self.assertEqual(parse_description_entries(description, 7), {'Fixed': ['- The crash is gone. (#7)']})
+
     def test_description_entry_holds_its_whole_list_item(self):
         description = """## Changelog
 
@@ -300,6 +304,10 @@ Free text is not an entry.
     def test_release_section_outdents_each_item_and_keeps_a_loose_list(self):
         written = '### Fixed\n\n   - First.\n- Second.\n  - Child.\n\n- Third.'
         self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.\n  - Child.\n\n- Third.')
+
+    def test_release_section_outdents_tabs_by_columns(self):
+        written = '### Fixed\n\n   - First.\n\n\t  More.'
+        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n\n   More.')
 
     def test_release_section_joins_repeated_written_headings(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'
