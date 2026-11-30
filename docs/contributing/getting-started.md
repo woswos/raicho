@@ -28,6 +28,8 @@ preparation, and compaction of decision records and plans.
 There is no compatibility symlink or vendor-specific settings file. Agents that
 do not discover that directory can read the named skill explicitly when needed.
 Personal configuration must respect [precedence](working-agreement.md#precedence).
+When a personal skill shares a name or trigger with a repository skill, use the
+repository skill for Raicho work.
 
 ## Current repository checks
 

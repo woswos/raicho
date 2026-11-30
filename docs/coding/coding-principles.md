@@ -18,6 +18,20 @@ when a requirement calls for it.
   path, leaves the smallest runnable check that fails when the logic breaks.
 - **Never cut.** Validation at trust boundaries, error handling that prevents
   data loss, security, and accessibility stay, however small the change.
+- **Order of options.** First ask whether the change needs to exist. Then reuse
+  what the repository already has, then the standard library or platform, then
+  an installed dependency, and only then write the minimum new code. Never add
+  a dependency for a few lines.
+- **No speculative structure.** No interface with one implementation, factory
+  for one product, configuration for a value that never changes, or scaffolding
+  for later. Deletion beats addition, and boring beats clever.
+- **Equal options.** When two options are the same size, take the one that is
+  correct on edge cases.
+- **Bug fixes.** Search every caller first, then fix the cause once in the
+  shared code.
+- **Partial delivery.** Within an approved plan, ship the small version and ask
+  about the rest. When the user asks for the full version, build it without
+  arguing again.
 
 ## Errors
 

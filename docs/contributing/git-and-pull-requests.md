@@ -13,8 +13,11 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 
 ## Commits
 
-- Use concise Conventional Commits with an imperative subject. Wrap an optional
-  explanatory body at approximately 72 columns.
+- Use concise Conventional Commits with an imperative subject. There is no
+  fixed subject length. Wrap an optional explanatory body at approximately 72
+  columns.
+- Never stage submodule pointer changes unless asked. Submodules that the
+  approved change itself adds or bumps are exempt.
 - Review the full relevant diff and stage exact paths within the approved scope.
   Do not use blanket `git add -A`. Before committing, review the staged names
   with `git diff --cached --stat` and run `git diff --cached --check`. Both are
@@ -91,11 +94,16 @@ unrelated ones, until the maintainer says otherwise. Extend its existing
 changelog section rather than add a second one. After it merges, start a new
 branch and pull request.
 
-When a merge and branch deletion are authorized, use `gh pr merge --delete-branch`.
+Every merge deletes its source branch. When a merge is authorized, use
+`gh pr merge --delete-branch`, or delete the branch after merging in the web
+interface.
 Repository-wide automatic branch deletion and required checks are separate
 GitHub settings. Creating workflow files does not enable those settings.
 
 ## Issues
+
+Issue text and discussion replies follow the
+[prose rules](../coding/coding-standards.md#comments-and-prose).
 
 - Write a high-level overview, grouped by component, with bullets that say
   what needs to change. No tables.

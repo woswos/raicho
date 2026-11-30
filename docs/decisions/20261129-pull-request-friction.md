@@ -64,8 +64,9 @@ with 88 pushes, 41 CodeRabbit review requests, and 48 design-check runs.
 - The repository documents now state the working rules the stack relied on:
   queued requests, CI trigger approval, validation and failure triage, pull
   request voice and attribution, prose and naming, local process safety,
-  investigation hygiene, live deployments, destructive cleanup, secrets, issue
-  writing, and the code rules for scope, moved code, and shortcuts.
+  investigation hygiene, fresh state, live deployments, destructive cleanup
+  and cleanup targets, secrets, issue writing, submodule pointers, branch
+  deletion, skill precedence, and the lean code rules.
 - [Review findings](../contributing/workflow.md#review-findings) ask first when
   a fix changes what the system accepts, stores, authenticates, or authorizes,
   cryptography, how credentials or keys are created, stored, or checked, CI

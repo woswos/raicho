@@ -68,6 +68,9 @@ Distinguish existing behavior from proposed behavior.
 - **Deployed state.** Before trusting a claim about deployed code, check both
   the files on disk and the image or package state. A hand-copied fix shows in
   one but not the other.
+- **Fresh state.** Check time-sensitive state again before relying on an
+  earlier observation. A command or launcher that exits successfully does not
+  prove that the service recovered.
 
 ## Implement and verify
 
@@ -112,6 +115,9 @@ request is only to commit.
   the deletion would also remove, and get confirmation. Remove empty
   directories with `rmdir`, and keep tool-managed dot directories and
   `.gitkeep` placeholders.
+- **Cleanup targets.** `make clean`, `make mrproper`, and `make deploy-clean`
+  remove shared state, such as the tooling cache volume or a deployment, so
+  each run needs its own approval.
 - **Secrets.** Never ask for or repeat a password, token, or key in a
   conversation. For a credential step, give the user the exact local command,
   such as a `make deploy-login-<command>` target, and let them run it.

@@ -384,7 +384,8 @@ Contributors run their own browsers, dev servers, and other sessions on the same
 host, so agents stop only what they started.
 
 - **No broad kills.** Never `pkill -f` a bare application name such as
-  `firefox` or `chrome`. Kill only the process a script itself started. To
+  `firefox` or `chrome`. Kill only the process a script itself started. Before
+  stopping any other process, check its pid, owner, and executable, and ask. To
   clean up a stray, match a unique scratch path, then check
   `/proc/<pid>/cwd` and `/proc/<pid>/cmdline` before `kill`.
 - **Self-matching.** `pkill -f "<pattern>"` inside an agent's shell tool also
