@@ -125,6 +125,58 @@ class ChangelogTests(GuardTestCase):
             {'Fixed': ['- The diagnostics page shows the build commit\n  after the version. (#15)']},
         )
 
+    def test_description_entry_holds_its_whole_list_item(self):
+        description = """## Changelog
+
+### Fixed
+
+- The page loads.
+
+  It no longer blanks.
+
+  - Nested detail.
+* Other marker.
+
+Free text is not an entry.
+
+```markdown
+### Added
+
+- Example only.
+```
+
+1. Ordered items are not entries.
+
+### Added
+
+<!-- note -->
+- Real.
+  - TODO: a nested placeholder stays.
+- TODO: skipped.
+"""
+        self.assertEqual(
+            parse_description_entries(description, '7'),
+            {
+                'Added': ['- Real.\n  - TODO: a nested placeholder stays. (#7)'],
+                'Fixed': [
+                    '- The page loads.\n\n  It no longer blanks.\n\n  - Nested detail. (#7)',
+                    '* Other marker. (#7)',
+                ],
+            },
+        )
+
+    def test_headings_inside_code_do_not_split_sections(self):
+        text = '## [Unreleased]\n\n### Notes\n\n```\n## [9.9.9]\n```\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n'
+        self.assertEqual(unreleased_body(text), '### Notes\n\n```\n## [9.9.9]\n```')
+        self.assertFalse(requests_minor('```\n### Added\n```', {}))
+        self.assertTrue(requests_minor('### Removed\n\n- A page.', {}))
+        original = '# Changelog\n\n```\n## [Unreleased]\n```\n\n## [Unreleased]\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n'
+        self.assertEqual(
+            date_changelog(original, '0.2.0', '2026-10-18', '### Fixed\n\n- New.'),
+            '# Changelog\n\n```\n## [Unreleased]\n```\n\n## [Unreleased]\n\n## [0.2.0] - 2026-10-18\n\n'
+            '### Fixed\n\n- New.\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n',
+        )
+
     def test_unreleased_text_stops_at_the_previous_release(self):
         self.assertEqual(
             unreleased_body(CHANGELOG),

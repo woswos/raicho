@@ -4,17 +4,13 @@ Joining arbitrary Markdown under one heading can change what it means, so a
 kind section of the written body may hold only bullets, and anything else stops
 the cut. It parses the body with markdown-it-py, because only a Markdown parse
 tells a kind heading or a bullet from the same text inside a fence, an indented
-code block, or a list item. The release workflows install the parser for this
-module, and the rest of the release code stays on the standard library.
+code block, or a list item. It shares the parser and the heading reader of
+`changelog.py`, and the release workflows install markdown-it-py for both.
 """
 
 from itertools import pairwise
 
-from markdown_it import MarkdownIt
-
-from automation.release.changelog import KINDS
-
-PARSER = MarkdownIt('commonmark')
+from automation.release.changelog import KINDS, PARSER, source_lines, top_headings
 
 
 def bullets(kind, lines, start, end, blocks):
@@ -31,14 +27,10 @@ def bullets(kind, lines, start, end, blocks):
 
 
 def written_sections(written):
-    lines = written.split('\n')
+    lines = source_lines(written)
     tokens = PARSER.parse(written)
     blocks = [token for token in tokens if token.level == 0 and token.map]
-    headings = {
-        token.map[0]: tokens[index + 1].content
-        for index, token in enumerate(tokens)
-        if token.level == 0 and token.type == 'heading_open' and token.tag == 'h3'
-    }
+    headings = dict(top_headings(tokens, 'h3'))
     kinds = {kind: [] for kind in KINDS}
     others = []
     for start, end in pairwise([*headings, len(lines)]):

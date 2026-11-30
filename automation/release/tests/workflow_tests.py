@@ -71,6 +71,21 @@ class ReleaseWorkflowTests(unittest.TestCase):
             self.assertIn('Type MAJOR to confirm', result.stdout)
             self.assertFalse((Path(root) / 'injected').exists())
 
+    def test_release_code_runs_after_the_parser_install(self):
+        for name in ('auto-release.yml', 'major-release.yml', 'release.yml'):
+            workflow = yaml.safe_load((WORKFLOWS / name).read_text())
+            for job_name, job in workflow['jobs'].items():
+                steps = job['steps']
+                release_steps = [
+                    index for index, step in enumerate(steps) if 'automation.release' in step.get('run', '')
+                ]
+                if not release_steps:
+                    continue
+                with self.subTest(workflow=name, job=job_name):
+                    names = [step.get('name') for step in steps]
+                    self.assertIn('Install the Markdown parser', names)
+                    self.assertLess(names.index('Install the Markdown parser'), release_steps[0])
+
     def test_missing_token_stops_the_release(self):
         with tempfile.TemporaryDirectory(prefix='raicho-release-workflow-') as root:
             result = self.run_confirmation(root, 'MAJOR', token='')
