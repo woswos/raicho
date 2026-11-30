@@ -335,10 +335,11 @@ or security defect. With no CodeRabbit verdict after the wait, report and ask
 whether to keep waiting.
 
 CodeRabbit's last `CHANGES_REQUESTED` review blocks the pull request until
-CodeRabbit approves, and a `COMMENTED` review does not clear it. Dismissing that
-review through the API turns it into a comment and removes its block, but it
-does not add the approving review that `main` requires, and the author cannot
-approve their own pull request. If
+CodeRabbit approves, and a `COMMENTED` review does not clear it. GitHub documents that
+dismissing that review turns it into a comment and removes its block, but on
+woswos/raicho#21 the API call returned the review unchanged, so do not rely on
+it. Either way it adds no approval, `main` requires an approving review, and
+the author cannot approve their own pull request. If
 CodeRabbit finishes as `COMMENTED` with nothing actionable, report it and let
 the user choose between another full review and an admin merge.
 
