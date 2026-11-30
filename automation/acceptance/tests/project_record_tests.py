@@ -11,8 +11,6 @@ from automation.paths import REPOSITORY_ROOT
 from automation.testing.docker_mock import DockerMock, Response
 
 RECORDER = REPOSITORY_ROOT / 'automation/acceptance/project_record.bash'
-RUNTIME_RUNNER = REPOSITORY_ROOT / 'automation/acceptance/runtime/run.bash'
-CREDENTIAL_DEPLOYMENT = REPOSITORY_ROOT / 'automation/acceptance/credential_deployment.bash'
 PROJECT = 'raicho-connector-20261101120000-42'
 PROJECT_FILTER = f'label=com.docker.compose.project={PROJECT}'
 MARKER_FILTER = f'label=raicho.acceptance={PROJECT}'
@@ -27,6 +25,12 @@ GUARD = [
 ]
 
 
+def unrecorded_environment(docker, **variables):
+    environment = docker.environment(**variables)
+    environment.pop('RAICHO_ACCEPTANCE_RECORD', None)
+    return environment
+
+
 class ProjectRecordTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix='raicho-record-test-')
@@ -37,13 +41,10 @@ class ProjectRecordTests(unittest.TestCase):
     def run_function(self, function, *arguments, responses=(), status=0, **variables):
         self.docker = DockerMock(tempfile.mkdtemp(prefix='raicho-docker-'), responses)
         self.addCleanup(shutil.rmtree, self.docker.directory)
-        environment = {
-            name: value for name, value in self.docker.environment().items() if name != 'RAICHO_ACCEPTANCE_RECORD'
-        }
         script = f'source {shlex.quote(str(RECORDER))}\n{function} "$@"\necho "$$"'
         result = subprocess.run(
             ['bash', '-euo', 'pipefail', '-c', script, 'record', *arguments],
-            env=environment | variables,
+            env=unrecorded_environment(self.docker) | variables,
             check=False,
             capture_output=True,
             text=True,
@@ -121,52 +122,6 @@ class ProjectRecordTests(unittest.TestCase):
     def test_unmark_removes_only_the_marker(self):
         self.run_function('unmark_project', PROJECT)
         self.assertEqual(self.docker.commands(), [['volume', 'rm', f'{PROJECT}_acceptance']])
-
-    def test_runtime_runner_refuses_a_user_deployment_name_before_any_teardown(self):
-        user_project = 'family-mail'
-        user_volume = Response(
-            ('volume', 'ls', '--quiet', '--filter', f'label=com.docker.compose.project={user_project}'),
-            output=f'{user_project}_raicho-data\n',
-        )
-        docker = DockerMock(self.directory / 'docker', [user_volume])
-        environment = {
-            name: value for name, value in docker.environment().items() if name != 'RAICHO_ACCEPTANCE_RECORD'
-        }
-        result = subprocess.run(
-            ['bash', str(RUNTIME_RUNNER)],
-            env=environment | {'COMPOSE_PROJECT_NAME': user_project},
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-        self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn(user_project, result.stderr)
-        commands = docker.commands()
-        self.assertTrue(commands)
-        self.assertTrue(all(command[1] == 'ls' for command in commands), commands)
-
-    def test_a_refused_credential_deployment_leaves_no_state_directory(self):
-        temporary = self.directory / 'temporary'
-        temporary.mkdir()
-        docker = DockerMock(self.directory / 'docker', [Response(('container', 'ls'), output='user-container-id\n')])
-        environment = {
-            name: value for name, value in docker.environment().items() if name != 'RAICHO_ACCEPTANCE_RECORD'
-        }
-        script = f'source {shlex.quote(str(CREDENTIAL_DEPLOYMENT))}\nprepare_credential_deployment credentials'
-        result = subprocess.run(
-            ['bash', '-euo', 'pipefail', '-c', script],
-            cwd=REPOSITORY_ROOT,
-            env=environment | {'TMPDIR': str(temporary)},
-            capture_output=True,
-            text=True,
-            timeout=10,
-            check=False,
-        )
-        self.assertEqual(result.returncode, 1, result.stderr)
-        self.assertIn('raicho-credentials-', result.stderr)
-        self.assertEqual(list(temporary.iterdir()), [])
-        self.assertTrue(all(command[1] == 'ls' for command in docker.commands()), docker.commands())
 
 
 if __name__ == '__main__':

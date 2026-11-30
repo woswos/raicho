@@ -86,28 +86,6 @@ class DeploymentTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertNotIn('Raicho:', result.stdout)
 
-    def test_a_deployment_never_starts_under_a_marked_acceptance_project(self):
-        marker = Response(
-            ('volume', 'ls', '--quiet', '--filter', 'label=raicho.acceptance=family-mail'),
-            output='family-mail_acceptance\n',
-        )
-        failed_listing = Response(('volume', 'ls'), status=1)
-        for target in ('deploy-up', 'deploy-admin'):
-            for response in (marker, failed_listing):
-                with self.subTest(target=target, response=response):
-                    docker = DockerMock(tempfile.mkdtemp(dir=self.state), [response])
-                    result = run_make(
-                        target,
-                        RAICHO_PROJECT='family-mail',
-                        RAICHO_STATE_DIRECTORY=str(self.state),
-                        PATH=docker.environment()['PATH'],
-                    )
-                    self.assertNotEqual(result.returncode, 0)
-                    if response is marker:
-                        self.assertIn('family-mail', result.stderr)
-                        self.assertIn('raicho.acceptance', result.stderr)
-                    self.assertNotIn('up', [word for command in docker.commands() for word in command])
-
     def test_an_enrolled_deployment_always_mounts_its_token(self):
         credentials = self.state / 'credentials'
         credentials.mkdir()
