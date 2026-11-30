@@ -4,12 +4,12 @@
 
 Run the shared tooling image using the commands in
 [build, test, and generate](../reference/build-test-generate.md). The
-[code-quality decision](../decisions/20261018-containerized-code-quality.md)
+[code-quality decision](../decisions/20261130-containerized-code-quality.md)
 records the selected tools and their boundary.
 The [Compose and SQL decision](../decisions/20261130-compose-layout-and-sql-quality.md)
 extends that tooling to SQLite source, and the
 [spell-checking decision](../decisions/20261026-spell-checking.md) adds typos.
-The [Markdown decision](../decisions/20261130-markdown-quality.md) adds
+The [Markdown decision](../decisions/20261130-containerized-code-quality.md) adds
 markdownlint-cli2 and Prettier for Markdown.
 
 | Language or check | Configuration                                                                                                                                   |

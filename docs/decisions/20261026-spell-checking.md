@@ -7,7 +7,7 @@
 ## Context
 
 Misspellings in prose, identifiers, and file names reach review because no
-check covers them. The [containerized code quality](20261018-containerized-code-quality.md)
+check covers them. The [containerized code quality](20261130-containerized-code-quality.md)
 tooling runs every other linter in one image, locally and in CI.
 
 ## Decision
