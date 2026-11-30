@@ -33,4 +33,4 @@ the agent. The repository does not configure personal agent memory systems.
 
 The shared skill sources live directly in `.agents/skills/`. There are no
 agent-specific settings or committed project hooks. See the
-[adoption decision](../decisions/20261005-adopt-shared-workflow.md).
+[adoption decision](../decisions/20261130-adopt-shared-workflow.md).

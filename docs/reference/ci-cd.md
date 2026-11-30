@@ -240,7 +240,7 @@ comment instead. A description edit fires the guard's `edited` trigger, and GitH
 ends every guard run that CodeRabbit triggers in `startup_failure` before any job
 starts, while the same workflow at the same head passes for the author. The
 template therefore leaves the placeholder out. The
-[friction decision](../decisions/20261129-pull-request-friction.md) records this.
+[friction decision](../decisions/20261130-adopt-shared-workflow.md) records this.
 
 ## Labels
 

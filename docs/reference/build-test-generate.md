@@ -246,7 +246,7 @@ No network fetch occurs. This example uses an existing committed decision:
 ```bash
 PR_BASE_SHA="$(git rev-parse origin/main)" \
 PR_HEAD_SHA="$(git rev-parse HEAD)" \
-PR_DESCRIPTION="Decision: docs/decisions/20261005-adopt-shared-workflow.md" \
+PR_DESCRIPTION="Decision: docs/decisions/20261130-adopt-shared-workflow.md" \
 PR_LABELS="" \
 make lint-pr
 ```
