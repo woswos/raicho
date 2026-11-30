@@ -98,7 +98,7 @@ replaced the stage 1 split between `containers/`, `runtime/`, and `compose/`.
 
 ### Approved stage 1 implementation
 
-The [runtime stack decision](../../decisions/20261018-foundation-runtime-stack.md)
+The [runtime stack decision](../../decisions/20261130-foundation-runtime-stack.md)
 records Axum/Tokio, SQLx with bundled SQLite, Linux amd64, and independent
 Thunderbird packaging. The approved implementation sequence is:
 

@@ -301,7 +301,7 @@ Every debug Cargo command uses the same `--workspace --all-targets --locked`
 selection and the shared target directory: builds, tests, Clippy, and the protocol
 generator, which `check-protocol` runs from that directory. `generate-protocol`
 builds only the generator, because the consumers may not compile until they
-receive the bindings it writes. The [build caching decision](../decisions/20261026-build-caching.md) explains
+receive the bindings it writes. The [build caching decision](../decisions/20261130-foundation-runtime-stack.md) explains
 the shared selection.
 
 `make images`, which the `deploy-` targets run first, builds the runtime images

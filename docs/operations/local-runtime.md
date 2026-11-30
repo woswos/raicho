@@ -59,7 +59,7 @@ starts or recreates Thunderbird. Keep both ports on loopback, as
 [network isolation](../reference/runtime.md#network-isolation) explains. From
 another computer, tunnel them over SSH, for example with
 `ssh -L 6080:127.0.0.1:6080 -L 5900:127.0.0.1:5900 <host>`. See the
-[native VNC decision](../decisions/20261102-native-vnc-administration.md).
+[native VNC decision](../decisions/20261130-foundation-runtime-stack.md).
 
 Once a deployment has a `credentials/` directory in its state directory, the
 `deploy-` targets add `compose.credentials.yaml` and set

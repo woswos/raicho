@@ -132,8 +132,8 @@ explain the design.
 
 ## Caching
 
-The [build caching decision](../decisions/20261026-build-caching.md) and its
-[hosted runner amendment](../decisions/20261126-github-hosted-runners.md) record why CI caches as it does.
+The [build caching decision](../decisions/20261130-foundation-runtime-stack.md) and its
+[hosted runner amendment](../decisions/20261130-foundation-runtime-stack.md) record why CI caches as it does.
 
 Every image-building job creates a BuildKit container builder with
 `docker/setup-buildx-action` and makes it the default. `docker/bake-action` then

@@ -49,7 +49,7 @@ running deployment.
 
 The connector listener accepts WebSockets directly with tokio-tungstenite on the
 accepted TCP stream, and Axum keeps the public listener without its WebSocket
-feature. This narrows the [runtime stack decision](20261018-foundation-runtime-stack.md)
+feature. This narrows the [runtime stack decision](20261130-foundation-runtime-stack.md)
 for connector traffic only. A header callback checks the path, origin, query, and
 subprotocol, and takes a pending-authentication slot or answers 503. A byte-capped
 stream limits the upgrade request to 8 KiB until the handshake returns. One

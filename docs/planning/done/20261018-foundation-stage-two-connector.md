@@ -333,7 +333,7 @@ synchronization dependency or establish a general background discovery strategy.
   validation commands above are now `automation/acceptance/connector/run.bash`
   and `automation/acceptance/credentials/run.bash`.
 - Current [architecture](../../reference/architecture.md), [runtime](../../reference/runtime.md),
-  [build commands](../../reference/build-test-generate.md), and [runtime stack ADR](../../decisions/20261018-foundation-runtime-stack.md).
+  [build commands](../../reference/build-test-generate.md), and [runtime stack ADR](../../decisions/20261130-foundation-runtime-stack.md).
 - [Thunderbird 153.5.0 ESR release](https://www.thunderbird.net/en-US/thunderbird/153.5.0esr/releasenotes/),
   [manifest support](https://developer.thunderbird.net/add-ons/mailextensions/supported-manifest-keys),
   and [MV3 lifecycle](https://developer.thunderbird.net/add-ons/whats-new/manifest-v3).

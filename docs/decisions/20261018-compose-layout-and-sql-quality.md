@@ -28,7 +28,7 @@ Applied migrations retain their original bytes because SQLx checksums them.
 
 The maintainer approved both stages and their validation directly and requested
 one new implementation PR. It includes the previously approved
-[foundation runtime](20261018-foundation-runtime-stack.md) in separate
+[foundation runtime](20261130-foundation-runtime-stack.md) in separate
 prerequisite commits. This decision records the rationale without requiring a
 separate design PR for the already approved changes.
 

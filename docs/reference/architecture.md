@@ -128,7 +128,7 @@ heartbeats, never from a profile file or desktop listener.
   [product versioning](../decisions/20261018-product-versioning.md) are
   accepted decisions.
 - **Runtime stack.** The
-  [runtime stack decision](../decisions/20261018-foundation-runtime-stack.md)
+  [runtime stack decision](../decisions/20261130-foundation-runtime-stack.md)
   selects Axum, Tokio, SQLx, the initial SQLite configuration, and the
   independently built Thunderbird image.
 - **Connector listener.** The

@@ -36,7 +36,7 @@ fallback project. Pyright and mypy are not configured.
 Clippy runs `--workspace --all-targets --locked` with
 `CARGO_BUILD_WARNINGS=deny`. It uses the shared Cargo target directory for the root
 workspace and a subdirectory of it for each nested workspace, as the
-[build caching decision](../decisions/20261026-build-caching.md) explains. It checks Cargo
+[build caching decision](../decisions/20261130-foundation-runtime-stack.md) explains. It checks Cargo
 targets under their active configuration, not
 unreferenced `.rs` files or every conditional feature combination. Formatting
 checks cover Cargo projects and each discovered owned `.rs` file independently.
