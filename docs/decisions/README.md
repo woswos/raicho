@@ -19,7 +19,7 @@ defines why these are the durable project record.
 - To change a decision, write a new ADR and mark the old one
   ``superseded by `YYYYMMDD-slug` ``. When the new ADR replaces only part of the
   old one, mark the old one ``accepted, amended by `YYYYMMDD-slug` `` instead.
-  List several amenders with `and`, as in ``accepted, amended by `a` and `b` ``.
+  List several amenders with `and`, as in ``accepted, amended by `YYYYMMDD-first` and `YYYYMMDD-second` ``.
   The guard requires the backticks around each record name.
 - `make lint-repo` runs the `check_decision_records` guard. It checks that the
   Status, Date, and Deciders lines exist, that the Date equals the filename

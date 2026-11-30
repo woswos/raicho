@@ -17,8 +17,8 @@ Several had one cause each.
   ones and carried no marker, and nothing checked a record's Status, Date, or
   the records its Status names.
 - **Always-loaded size.** The workflow document held 2,193 of the 4,495 words
-  every agent loads, and three of its sections serve only review rounds and
-  compaction.
+  every agent loads, and three of its sections serve review rounds, process
+  proposals, and compaction.
 - **Design threshold.** "Non-trivial" had no test, and most implementation
   pull requests named a decision record instead of a design.
 - **Reviewer waits.** `prepare-branch-merge` carried its polling loops inline
@@ -29,8 +29,8 @@ Several had one cause each.
 - **Repository settings.** Three documented labels did not exist, and `main`
   required no status check.
 
-This record amends `20261130-adopt-shared-workflow` and
-`20261130-containerized-code-quality`.
+This record amends `20261130-adopt-shared-workflow`,
+`20261130-containerized-code-quality`, and `20261130-product-versioning`.
 
 ## Decision
 
