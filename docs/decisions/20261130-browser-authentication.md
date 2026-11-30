@@ -29,8 +29,9 @@ consolidation on 2026-11-30.
   subcommand needs only the Raicho database, whose SQLite instance lock the
   running server holds. They restart Raicho only when it was running before.
   Thunderbird and the gateway keep running.
-- **Input.** The host prompts without echo and passes the password on standard
-  input.
+- **Input.** On a terminal the host prompts without echo. Without one it reads
+  one line from standard input. Either way the password reaches the command on
+  standard input.
 - **Storage.** Passwords have 12 to 1024 bytes and no composition rules. SQLite
   stores an Argon2id PHC string at OWASP's baseline or above (19 MiB, two
   passes, one lane).
