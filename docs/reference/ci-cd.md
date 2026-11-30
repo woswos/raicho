@@ -260,9 +260,12 @@ files named `*_generated.*` do not count. A larger pull request needs the
 `large-pull-request` label and a standalone `Size:` line with a reason, read
 like the `Design:` line. So does a change to any `.gitattributes` file,
 because an attribute such as `-diff` makes Git count a file as binary. The
-guard notes a count above the 600 line target
-without failing. The [size rule](../contributing/git-and-pull-requests.md#pull-request-size)
-explains the numbers. Without a comparison base the local guard skips the count.
+guard notes a count above the 600 line target without failing. Rename
+detection is off, so a moved file counts as deleted and added. The
+[size rule](../contributing/git-and-pull-requests.md#pull-request-size)
+explains the numbers, and the
+[pull request size decision](../decisions/20261201-pull-request-size.md)
+records them. Without a comparison base the local guard skips the count.
 
 ## Automated review
 
@@ -297,7 +300,7 @@ template therefore leaves the placeholder out. The
 | `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.             |
 | `skip-coverage-check` | Skips only the coverage job.                                                                      |
 | `skip-changelog`      | Skips the changelog entry check. Does not skip design, build, or test checks.                     |
-| `large-pull-request`  | Allows a diff above 1,500 lines when the description has a `Size:` line with a reason.            |
+| `large-pull-request`  | Allows a diff above 1,500 lines or a `.gitattributes` change with a `Size:` line and a reason.    |
 
 ## Skipped jobs
 

@@ -238,7 +238,9 @@ PR_LABELS="" \
 make lint-pr
 ```
 
-Without a local base, the guard conservatively requires a design or decision.
+Without a local base, the guard conservatively requires a design or decision,
+and it skips the size count. With a base, a branch above the size limit fails
+unless `PR_LABELS` holds `large-pull-request` and the description a `Size:` line.
 A `design` label needs both commits to prove that only planning docs changed.
 GitHub event metadata always takes precedence over local overrides.
 

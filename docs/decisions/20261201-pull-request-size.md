@@ -30,7 +30,8 @@
 ## Consequences
 
 - At 1,500 lines the guard would have stopped 8 of the 17 pull requests from
-  #19 to #38, including 5 of the 7 that drew 18 or more CodeRabbit reviews.
+  #19 to #38. Five of them were among the 7 that drew 18 or more CodeRabbit
+  reviews.
 - Large work lands as stacks, which the stacked pull request rules already
   cover.
 - Generated files that do not end in `_generated` count until they are named

@@ -39,7 +39,7 @@ def counted_lines(context, root):
 
 
 def has_size_reason(description):
-    return any(reason for kind, reason in description_references(description, ('Size',)))
+    return any(reference[1] for reference in description_references(description, ('Size',)))
 
 
 def check_pull_request_size(context, root):
