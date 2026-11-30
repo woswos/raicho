@@ -201,6 +201,32 @@ class SummarizeTests(unittest.TestCase):
         report = '\n'.join(summarize(data))
         self.assertIn('checks: 1 passed, 0 failed, 0 pending, 0 skipped', report)
 
+    def test_a_late_cancellation_does_not_hide_the_newer_job(self):
+        data = collected()
+        data['pull']['statusCheckRollup'] = [
+            {
+                '__typename': 'CheckRun',
+                'name': 'lint',
+                'workflowName': 'Repository checks',
+                'status': 'COMPLETED',
+                'conclusion': 'CANCELLED',
+                'startedAt': '0001-01-01T00:00:00Z',
+                'completedAt': '2026-11-29T14:06:00Z',
+                'detailsUrl': 'https://github.com/owner/repository/actions/runs/10/job/1001',
+            },
+            {
+                '__typename': 'CheckRun',
+                'name': 'lint',
+                'workflowName': 'Repository checks',
+                'status': 'COMPLETED',
+                'conclusion': 'SUCCESS',
+                'startedAt': '2026-11-29T14:05:00Z',
+                'detailsUrl': 'https://github.com/owner/repository/actions/runs/20/job/2002',
+            },
+        ]
+        report = '\n'.join(summarize(data))
+        self.assertIn('checks: 1 passed, 0 failed, 0 pending, 0 skipped', report)
+
     def test_deleted_accounts_and_empty_bodies_do_not_match_a_reviewer(self):
         data = collected()
         data['reviews'].append(

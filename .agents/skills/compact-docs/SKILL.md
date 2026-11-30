@@ -96,7 +96,8 @@ with one outcome line under its stage line:
 ```
 
 Keep every heading, every unfinished stage, open questions, and the sections
-that inbound anchors use. Commit each plan on its own:
+that inbound anchors use. Keep any reference link definition that text outside
+the collapsed stage uses, moving it below the plan's last stage. Commit each plan on its own:
 `docs(planning): collapse finished stages of <plan>`.
 
 ## Step 5: verify

@@ -22,13 +22,14 @@ def ranking_time(check):
 
 
 def job_number(check):
-    # Job ids grow with each run, so they order two runs that share a ranking time.
     match = re.search(r'/job/(\d+)', check.get('detailsUrl') or '')
     return int(match[1]) if match else 0
 
 
 def ranking(check):
-    return ranking_time(check), job_number(check)
+    # Job ids grow with each run, so they order runs that both have one. Start and completion times
+    # describe different events, so they only order checks without a job id.
+    return job_number(check), ranking_time(check)
 
 
 def login(record):
