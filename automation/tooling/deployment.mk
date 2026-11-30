@@ -26,19 +26,22 @@ REFUSE_MARKED_PROJECT := MARKER="$$(docker volume ls --quiet --filter label=raic
         exit 1; \
     fi
 
-deploy-up: images
+# Listed before images, so a marked project is refused before the build.
+.PHONY: unmarked-deployment
+unmarked-deployment:
 	@$(REFUSE_MARKED_PROJECT)
+
+deploy-up: unmarked-deployment images
 	@$(DEPLOYMENT) $@ $(DEPLOYED_COMPOSE) up -d --wait
 	@$(APPLICATION_ADDRESS)
 
-deploy-admin: images
-	@$(REFUSE_MARKED_PROJECT)
+deploy-admin: unmarked-deployment images
 	@$(DEPLOYMENT) $@ $(DEPLOYED_COMPOSE) -f $(REPOSITORY_ROOT)compose.admin.yaml up -d --wait
 	@$(APPLICATION_ADDRESS)
 	@echo "Thunderbird desktop: http://127.0.0.1:$${RAICHO_ADMIN_PORT:-6080}/vnc.html?autoconnect=true&resize=remote"
 	@echo "Thunderbird VNC: 127.0.0.1::$${RAICHO_VNC_PORT:-5900}, opened by make deploy-vnc"
 
-deploy-restart:
+deploy-restart: unmarked-deployment
 	@$(STEP) $@ $(DEPLOYMENT_COMPOSE) restart$(if $(SERVICE), $(call shell_quote,$(SERVICE)))
 
 deploy-down:
@@ -64,10 +67,8 @@ deploy-vnc:
 deploy-clean: tooling-image
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)automation/tooling/deploy_clean.bash
 
-$(filter deploy-connector-%,$(DEPLOYMENT_TARGETS)): images
-	@$(REFUSE_MARKED_PROJECT)
+$(filter deploy-connector-%,$(DEPLOYMENT_TARGETS)): unmarked-deployment images
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)deploy/credentials/connector.bash $(@:deploy-connector-%=%)
 
-$(filter deploy-login-%,$(DEPLOYMENT_TARGETS)): images
-	@$(REFUSE_MARKED_PROJECT)
+$(filter deploy-login-%,$(DEPLOYMENT_TARGETS)): unmarked-deployment images
 	@$(QUIET_DOCKER) $(STEP) $@ bash $(REPOSITORY_ROOT)deploy/credentials/login.bash $(@:deploy-login-%=%)
