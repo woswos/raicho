@@ -309,6 +309,10 @@ Free text is not an entry.
         written = '### Fixed\n\n   - First.\n\n\t  More.'
         self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n\n   More.')
 
+    def test_release_section_keeps_the_width_of_a_tab_after_the_marker(self):
+        written = '### Fixed\n\n   -\tFirst.\n\n           More.'
+        self.assertEqual(release_section(written, {}), '### Fixed\n\n-    First.\n\n        More.')
+
     def test_release_section_joins_repeated_written_headings(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'
         self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.')

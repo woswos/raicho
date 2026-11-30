@@ -26,12 +26,22 @@ def top_headings(tokens, tag):
     ]
 
 
+def spaced(line, marker):
+    # The parse counts a tab as four columns from where it stands, so a tab in the margin, or after the marker
+    # of an item, becomes spaces before the margin is cut. Otherwise the cut would move its tab stop.
+    text = line.lstrip(' \t')
+    head = len(line) - len(text)
+    if marker and text:
+        head += 1 + len(text[1:]) - len(text[1:].lstrip(' \t'))
+    return line[:head].expandtabs(4) + line[head:]
+
+
 def outdented(lines):
-    # A list may sit up to three spaces in. Entries from different lists join at the margin, or one nests in another.
-    # The parse counts a tab as four columns, so tabs in the margin become spaces before the margin is cut.
-    spaced = [line[: len(line) - len(line.lstrip(' \t'))].expandtabs(4) + line.lstrip(' \t') for line in lines]
-    indent = len(spaced[0]) - len(spaced[0].lstrip(' '))
-    return [line[min(indent, len(line) - len(line.lstrip(' '))) :] for line in spaced]
+    # The lines of one list item, which may sit up to three spaces in. Entries from different lists join at the
+    # margin, or one would nest in another.
+    moved = [spaced(line, marker=number == 0) for number, line in enumerate(lines)]
+    indent = len(moved[0]) - len(moved[0].lstrip(' '))
+    return [line[min(indent, len(line) - len(line.lstrip(' '))) :] for line in moved]
 
 
 def section_body(text, marker):
