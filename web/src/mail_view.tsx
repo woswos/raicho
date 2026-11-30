@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 import { apiPath, apiRequest, type Failure } from './api.js';
 import type { Account, AccountsDocument, Mailbox, MailboxesDocument, MessagesDocument } from './api_generated.js';
+import { connectionBanner, connectionChange } from './connection_view.js';
 import { failureState } from './failures.js';
 import { MailboxList, Notice, SummaryRow, type Load } from './mail_parts.js';
 import { appendSummaries } from './summaries.js';
@@ -108,29 +109,21 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
 
   // A reconnect issues new handles, so the views reload instead of reusing stale ones.
   useEffect(() => {
-    if (connected === true && wasConnected.current === false) {
-      setReconnected(true);
-      void loadAccounts();
-    } else if (connected === true && wasConnected.current === undefined && accounts.status === 'failed') {
-      // Accounts can fail before the first status check reports a connection.
-      void loadAccounts();
-    }
+    const change = connectionChange(wasConnected.current, connected, accounts.status === 'failed');
+    if (change === 'reconnected') setReconnected(true);
+    if (change !== 'none') void loadAccounts();
     wasConnected.current = connected;
   }, [connected]);
 
+  const banner = connectionBanner(connected, reconnected);
   const page = messages?.load.status === 'ready' ? messages.load.value : undefined;
   const pageFailure = messages?.load.status === 'failed' ? messages.load.failure : undefined;
   const stale = pageFailure !== undefined && failureState(pageFailure) === 'stale';
   return (
     <main id="main" class="mail">
-      {connected === false && (
+      {banner && (
         <p class="banner" role="status">
-          Thunderbird is not connected. Mail shown here may be out of date, and new mail is unavailable.
-        </p>
-      )}
-      {connected && reconnected && (
-        <p class="banner" role="status">
-          Thunderbird reconnected, so the mailboxes were reloaded.
+          {banner}
         </p>
       )}
       <nav class="sidebar" aria-label="Accounts and mailboxes">
