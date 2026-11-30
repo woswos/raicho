@@ -54,13 +54,14 @@ tests rather than proving query execution or migration safety.
 ### Single-letter names
 
 The [naming rule](coding-standards.md#naming-and-structure) allows no
-single-letter names, and every language check enforces it:
+single-letter names, and these language checks enforce it:
 
 - **Rust.** Clippy's `min_ident_chars` lint is an error for every workspace
   member, and `clippy.toml` removes its default exceptions such as `i` and `x`.
 - **JavaScript and TypeScript.** ESLint's `id-length` rule allows only `_`, and
   `@typescript-eslint/naming-convention` rejects single-letter type parameters.
-- **SQL.** SQLFluff's `AL06` rule needs aliases of at least two characters.
+- **SQL.** SQLFluff's `AL06` rule needs table aliases of at least two
+  characters. No SQLFluff rule covers column aliases, so they stay unchecked.
 - **Python and Bash.** `automation/quality/short_names.py` runs after Ruff and
   ShellCheck, because neither has a rule for name length. It reads Python's own
   syntax tree and shfmt's `--to-json` tree for Bash. It covers assignments,
@@ -144,8 +145,8 @@ ESLint ignores the generated validators, `*validator_generated.js`, entirely.
 Hand-written contract files retain normal checks.
 Regenerate these files instead of editing them. Rust wire types omit `Debug` to
 avoid accidental credential formatting. The generator also gives typify's
-single-letter parameters full names, and it fails on a single-letter name it has
-no replacement for. See the [contract reference](../reference/connector-contract.md).
+single-letter parameters full names, and it fails on any single-letter binding it
+cannot rename safely. See the [contract reference](../reference/connector-contract.md).
 
 `format-check` never rewrites sources. `format` is an explicit writable command
 using the caller's UID/GID. CI runs checks without automatic fixes. SQL format

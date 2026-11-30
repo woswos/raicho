@@ -82,7 +82,8 @@ Use the boundary decoder on untrusted input. Deserializing a generated type or
 calling the schema validator alone does not enforce frame size, phase, generation,
 duplicate-member, or parsing rules. A valid authentication frame does not prove
 that its proof is accepted. Wire structs omit Rust `Debug`, and decoder errors
-contain fixed codes without rejected input.
+contain fixed codes without rejected input. The generator renames typify's
+single-letter parameters, so the generated Rust differs from typify's output.
 
 ## Envelopes and direction
 

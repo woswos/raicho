@@ -103,7 +103,7 @@ def bash_bindings(node):
 
 
 def failures(source, bindings):
-    return sorted({f'{source}:{line}: {name}' for line, name in bindings if short(name)})
+    return [f'{source}:{line}: {name}' for line, name in sorted(set(bindings)) if short(name)]
 
 
 def check_python(root, sources):

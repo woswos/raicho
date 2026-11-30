@@ -42,7 +42,7 @@ class RunnerCleanupTests(unittest.TestCase):
             Response(('build',), status=1),
             *responses,
             COMPOSE_PROJECT_NAME=RUNTIME_PROJECT,
-        ), RUNTIME_PROJECT
+        )
 
     def run_credential(self, *responses):
         temporary = self.directory / 'temporary'
@@ -67,10 +67,10 @@ class RunnerCleanupTests(unittest.TestCase):
         self.assertNotIn(['volume', 'rm', f'{project}_acceptance'], commands)
 
     def test_runtime_runner_removes_its_marker_after_the_teardown(self):
-        self.assert_marker_removed_after_teardown(*self.run_runtime())
+        self.assert_marker_removed_after_teardown(self.run_runtime(), RUNTIME_PROJECT)
 
     def test_runtime_runner_keeps_its_marker_when_the_teardown_fails(self):
-        self.assert_marker_kept(*self.run_runtime(Response(TEARDOWN, status=1)))
+        self.assert_marker_kept(self.run_runtime(Response(TEARDOWN, status=1)), RUNTIME_PROJECT)
 
     def test_credential_deployment_removes_its_marker_after_the_teardown(self):
         self.assert_marker_removed_after_teardown(*self.run_credential())
