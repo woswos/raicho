@@ -1,6 +1,7 @@
 # Documentation organisation
 
 Each rule has one canonical topic document. Cross-link instead of copying rules.
+Write every document by the [prose rules](../coding/coding-standards.md#comments-and-prose).
 [AGENTS.md](../../AGENTS.md) contains only introductory and document-loading text.
 It `@`-loads the always-on documents and names the task-specific documents
 without loading them.

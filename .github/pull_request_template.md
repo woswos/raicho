@@ -4,7 +4,7 @@
 
 Design: docs/planning/active/YYYYMMDD-slug.md
 
-<!-- Describe the problem, resulting behavior, cause, and fix. Keep reference lines outside comments and code fences. -->
+<!-- Lead with the observed symptom, then the cause, then the fix, then any incidental cleanup. Keep reference lines outside comments and code fences. -->
 
 ## Changelog
 

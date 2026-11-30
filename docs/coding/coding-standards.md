@@ -10,7 +10,9 @@ implementation status.
 
 ## Naming and structure
 
-Use descriptive English words and properly segmented identifiers. Never use
+Use descriptive English words and properly segmented identifiers. Segment the
+words of an all-lowercase identifier correctly rather than relying only on
+camelCase boundaries. Never use
 single-letter names. The rule covers loop counters, error values, and
 temporaries, for example `index` not `i` and `error` not `e`. A bare `_` for a value that is
 never read is not a name.
@@ -111,7 +113,7 @@ Prose in documentation, skills, commit messages, pull requests, issues, and
 comments and replies on issues and pull requests follows these rules. Syntax inside code and commands is exempt.
 
 - **Punctuation.** No em dashes or semicolons. Use periods, commas, or
-  parentheses instead.
+  parentheses instead. Arrows (→) are fine.
 - **No participial tails.** Never attach a comma plus verb-ing clause, as in
   "The guard failed, blocking the merge." Use a separate sentence, a relative
   clause, or a prepositional phrase. This rule also covers comments and

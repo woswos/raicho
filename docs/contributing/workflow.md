@@ -75,7 +75,9 @@ Distinguish existing behavior from proposed behavior.
 ## Implement and verify
 
 Use `execute-plan-stage` for one approved stage at a time. Follow the stage
-authorization and pause rules above. Each stage ends in a working state.
+authorization and pause rules above. Each stage ends in a working state. Write
+code by the [coding principles](../coding/coding-principles.md) and
+[coding standards](../coding/coding-standards.md).
 
 Run the checks listed in the approved stage. The read-only repository integrity
 checks in [build, test, and generate](../reference/build-test-generate.md) have

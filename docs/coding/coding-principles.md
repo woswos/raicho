@@ -45,7 +45,8 @@ the standard library or platform, then an installed dependency, and only then
 the minimum new code. Platform features come before code, such as a native
 `<input type="date">` over a picker library, CSS over JavaScript, or a database
 constraint over application code. A one-liner that needs decoding is not short.
-When two options both work, take the higher one and move on. Follow
+When two options both work, take the higher one and move on. Prefer a language's native API over
+shelling out to a command. Follow
 established local patterns. Never add a dependency for a few lines. Justify a new one and prefer maintained projects
 with an established community. Decompose behavior into focused functions and
 design boundaries for testing. Never depend on a sibling checkout
