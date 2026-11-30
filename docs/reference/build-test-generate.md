@@ -361,8 +361,8 @@ It removes:
   `raicho.acceptance=<project>`, and `make clean` removes only marked projects, so a
   deployment with a similar name is never touched. A runner refuses a project name
   that already has unmarked resources, so it never marks a user deployment, and
-  `deploy-up` and `deploy-admin` refuse a marked project. The marker goes last, so
-  a failed clean finds the project again. Images named
+  the deployment targets that start services refuse a marked project. The marker
+  goes last, so a failed clean finds the project again. Images named
   `raicho-<suite>-<timestamp>-<number>` are removed too.
   CI jobs remove their own projects through
   [acceptance cleanup](ci-cd.md#acceptance-cleanup) instead.

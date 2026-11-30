@@ -34,10 +34,13 @@
   so the guard covers all of them. A runner that refuses stops before it
   installs its cleanup, so it never removes the project it refused.
 - **Deployments.** The marker stays after a failed teardown until a rerun or
-  `make clean` removes the project. `make deploy-up` and `make deploy-admin`
-  take their project from the same `COMPOSE_PROJECT_NAME` and refuse a project
-  that carries the marker, so a deployment never starts under a name that
-  `make clean` would remove. A failed listing also refuses the start.
+  `make clean` removes the project. The deployment targets take their project
+  from `RAICHO_PROJECT`, then from `COMPOSE_PROJECT_NAME`, which the runtime
+  runner also reads. `make deploy-up`, `make deploy-admin`, and the
+  `deploy-connector-` and `deploy-login-` targets start services, so they
+  refuse a project that carries the marker. The refusal names the marker volume
+  and does not suggest `make clean`, which would remove the deployment. A
+  failed listing also refuses the start.
 
 ## Consequences
 
