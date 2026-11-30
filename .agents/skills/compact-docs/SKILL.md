@@ -51,6 +51,21 @@ timeout 60 gh api --paginate --slurp 'repos/{owner}/{repo}/pulls?state=open&per_
     | select(test("(Design|Decision):")) | "\($number) \(.)"'
 ```
 
+An open pull request that edits, renames, or removes a record or plan holds
+it back too, because removing the file under it would conflict. List the
+record and plan paths that open pull requests change, and stop when the
+command fails:
+
+```bash
+set -o pipefail
+NUMBERS=$(timeout 60 gh pr list --state open --limit 200 --json number --jq '.[].number') || exit 1
+for number in $NUMBERS; do
+    timeout 60 gh api --paginate "repos/{owner}/{repo}/pulls/$number/files" --jq "
+        .[] | .filename, (.previous_filename // empty)
+        | select(startswith(\"docs/decisions/\") or startswith(\"docs/planning/\")) | \"$number \(.)\"" || exit 1
+done
+```
+
 ## Step 2: propose
 
 Present one message with a numbered table and wait for approval of each row.
@@ -65,7 +80,7 @@ Name the validation commands of [Step 5](#step-5-verify) in the same message.
   proposed only as Status line changes, because an accepted record keeps its text.
 - **Plans.** Finished stages, their words, and the words after collapsing.
 - **Blocked.** What the [open pull request rule](../../../docs/contributing/review-and-maintenance.md#compaction)
-  holds back, with the pull request that names it.
+  holds back, with the pull request that names or changes it.
 
 ## Step 3: consolidate a chain
 
@@ -80,16 +95,22 @@ Name the validation commands of [Step 5](#step-5-verify) in the same message.
    what a later record replaced. Name the removed records by filename in
    Context, as plain text, because their files will be gone. Compaction
    removes whole records. A surviving record changes only in its Status line
-   and links.
-3. Give the new record a heading for every anchor that inbound links use,
+   and links. Check each statement you carry over against the code and the
+   reference documents. Write what is true now, and report each statement
+   that no longer held with what replaced it.
+3. List every reason, consequence, and stated limit of the replaced records,
+   each with where it now lives in the new record, or the later record that
+   replaced it. Anything without either goes back in. Put the list in the
+   pull request description.
+4. Give the new record a heading for every anchor that inbound links use,
    such as `## Listener` for `20261026-thunderbird-connector.md#listener`.
-4. Rerun the open pull request query from Step 1, and stop if a pull request
-   now names a replaced record. Otherwise remove the replaced records with
+5. Rerun the open pull request queries from Step 1, and stop if a pull request
+   now names or changes a replaced record. Otherwise remove the replaced records with
    `git rm`.
-5. Point every inbound link at the new record and its matching anchor. In the
+6. Point every inbound link at the new record and its matching anchor. In the
    Status lines of records outside the chain, replace a removed name with the
    new one.
-6. Run the checks in Step 5 and commit the chain on its own:
+7. Run the checks in Step 5 and commit the chain on its own:
    `docs(decisions): consolidate <topic>`.
 
 The consolidated record is new on this branch, so
@@ -108,7 +129,9 @@ with one outcome line under its stage line:
 ```
 
 Keep every heading, every unfinished stage, open questions, and the sections
-that inbound anchors use. Keep any reference link definition that text outside
+that inbound anchors use. An outcome line keeps each limit the stage stated,
+such as a check that rests on manual inspection, and the stage's claims are
+checked against the code as in [Step 3](#step-3-consolidate-a-chain). Keep any reference link definition that text outside
 the collapsed stage uses, moving it below the plan's last stage. Commit each plan on its own:
 `docs(planning): collapse finished stages of <plan>`.
 
