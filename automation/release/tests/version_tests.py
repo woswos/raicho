@@ -177,6 +177,12 @@ class ChangelogTests(GuardTestCase):
             '### Security\n\n- Hand security.\n\n### Notes\n\nFree text.',
         )
 
+    def test_release_section_keeps_headings_inside_fences_as_content(self):
+        written = '### Fixed\n\n- Parse this:\n\n  ```markdown\n  ### Changed\n  ```\n\n~~~\n### Added\n~~~'
+        self.assertEqual(
+            release_section(written, {'Fixed': ['- Collected fix. (#5)']}), f'{written}\n- Collected fix. (#5)'
+        )
+
     def test_release_section_joins_repeated_written_headings(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'
         self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.')

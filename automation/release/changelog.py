@@ -6,6 +6,7 @@ from automation.release.version import format_version, parse_version
 
 KINDS = ('Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Security')
 KIND_HEADING = re.compile(r'^### *(Added|Changed|Deprecated|Removed|Fixed|Security) *$')
+FENCE = re.compile(r'^\s*(`{3,}|~{3,})')
 MINOR_HEADING = re.compile(r'(?m)^### (?:Added|Removed)\s*$')
 
 
@@ -113,12 +114,19 @@ def written_sections(written):
     kinds = {kind: [] for kind in KINDS}
     others = []
     lines = preamble
+    fence = None
     for line in written.splitlines():
-        match = KIND_HEADING.match(line)
+        marker = FENCE.match(line)
+        heading = fence is None and marker is None
+        if marker and fence is None:
+            fence = marker[1]
+        elif marker and marker[1].startswith(fence) and line.strip() == marker[1]:
+            fence = None
+        match = KIND_HEADING.match(line) if heading else None
         if match:
             lines = []
             kinds[match.group(1)].append(lines)
-        elif line.startswith('### '):
+        elif heading and line.startswith('### '):
             lines = [line]
             others.append(lines)
         else:
