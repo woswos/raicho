@@ -27,7 +27,8 @@ planning, stage execution, documentation, design checks, branch review, merge
 preparation, and compaction of decision records and plans.
 There is no compatibility symlink or vendor-specific settings file. Agents that
 do not discover that directory can read the named skill explicitly when needed.
-Personal configuration and personal skills with the same names must respect
+Personal configuration, and personal skills that share a name or trigger with
+a repository skill, must respect
 [precedence](working-agreement.md#precedence).
 
 ## Current repository checks

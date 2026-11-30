@@ -28,7 +28,7 @@ when a requirement calls for it.
   for one product, configuration for a value that never changes, or scaffolding
   for later. Deletion beats addition, and boring beats clever.
 - **Equal options.** When two options are the same size, take the one that
-  handles more edge cases.
+  is correct on more edge cases.
 
 ## Errors
 

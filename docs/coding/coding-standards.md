@@ -108,7 +108,7 @@ architecture narration, or roadmap state. Guard headers explain why the check
 exists.
 
 Prose in documentation, skills, commit messages, pull requests, issues, and
-review replies follows these rules. Syntax inside code and commands is exempt.
+replies on issues and pull requests follows these rules. Syntax inside code and commands is exempt.
 
 - **Punctuation.** No em dashes or semicolons. Use periods, commas, or
   parentheses instead.
