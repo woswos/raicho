@@ -12,35 +12,42 @@ from itertools import pairwise
 
 from markdown_it import MarkdownIt
 
-from automation.release.changelog import KIND_HEADING, KINDS
+from automation.release.changelog import KINDS
 
 PARSER = MarkdownIt('commonmark')
 
 
-def bullets(kind, lines, blocks):
-    for block in blocks:
-        if block.type != 'bullet_list_open':
-            found = lines[block.map[0]].strip()
+def bullets(kind, lines, start, end, blocks):
+    lists = [block for block in blocks if block.type == 'bullet_list_open' and start < block.map[0] < end]
+    listed = {number for block in lists for number in range(*block.map)}
+    # A link reference definition leaves no block, so every line is checked, not every block.
+    for number in range(start + 1, end):
+        if lines[number].strip() and number not in listed:
+            found = lines[number].strip()
             raise ValueError(
                 f'CHANGELOG.md: "### {kind}" under [Unreleased] may hold only bullets, so move or reword: {found}'
             )
-    return '\n'.join(lines[blocks[0].map[0] : blocks[-1].map[1]]).strip('\n') if blocks else ''
+    return '\n'.join(lines[lists[0].map[0] : lists[-1].map[1]]).strip('\n') if lists else ''
 
 
 def written_sections(written):
     lines = written.split('\n')
-    blocks = [token for token in PARSER.parse(written) if token.level == 0 and token.map]
-    headings = [block.map[0] for block in blocks if block.type == 'heading_open' and block.tag == 'h3']
+    tokens = PARSER.parse(written)
+    blocks = [token for token in tokens if token.level == 0 and token.map]
+    headings = {
+        token.map[0]: tokens[index + 1].content
+        for index, token in enumerate(tokens)
+        if token.level == 0 and token.type == 'heading_open' and token.tag == 'h3'
+    }
     kinds = {kind: [] for kind in KINDS}
     others = []
     for start, end in pairwise([*headings, len(lines)]):
-        match = KIND_HEADING.match(lines[start].strip())
-        if match:
-            inside = [block for block in blocks if start < block.map[0] < end]
-            kinds[match.group(1)].append(bullets(match.group(1), lines, inside))
+        kind = headings[start]
+        if kind in KINDS:
+            kinds[kind].append(bullets(kind, lines, start, end, blocks))
         else:
             others.append('\n'.join(lines[start:end]))
-    preamble = '\n'.join(lines[: headings[0]] if headings else lines)
+    preamble = '\n'.join(lines[: min(headings, default=len(lines))])
     return preamble, kinds, others
 
 

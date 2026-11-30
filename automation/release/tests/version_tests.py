@@ -194,6 +194,7 @@ class ChangelogTests(GuardTestCase):
             'subsection': '### Fixed\n\n- A.\n\n#### Known limitations\n\n- Still slow.',
             'ordered list': '### Fixed\n\n1. First.',
             'comment': '### Fixed\n\n<!-- note -->\n\n- Bullet.',
+            'reference definition': '### Fixed\n\n- See [the report][r].\n\n[r]: https://example.com',
         }
         for name, written in refused.items():
             with self.subTest(name), self.assertRaisesRegex(ValueError, 'CHANGELOG.md: "### Fixed" .* only bullets'):
