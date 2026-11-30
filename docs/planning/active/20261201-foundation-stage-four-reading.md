@@ -8,7 +8,8 @@ Complete stage 4 of the [foundation plan](20261017-thunderbird-first-foundation.
 read messages, download attachments, and search, all through Thunderbird. The
 browser shows a message as plain text or as sanitized HTML that cannot run
 scripts or load remote content. Attachments stream to the browser within a size
-limit, and search finds messages case-insensitively. Raicho still stores no
+limit, and search finds messages through Thunderbird's query with its declared
+limitations. Raicho still stores no
 mail. Stage 4 is done when the six slices below have shipped, the reading suite
 in the [acceptance record](../../reference/connector-acceptance.md) passes
 against fictional GreenMail mail, and the
@@ -85,9 +86,9 @@ with a measurement where its probe covers it.
 - **Raw message limit.** Thunderbird loads the whole raw message for every
   read, so the adapter checks the message size from `messages.get` first. A
   message above the raw limit returns its headers and a `too_large` notice
-  without a body read, and message-text search skips it and counts the skip.
-  The limit starts at 40 MiB, enough for a 25 MiB attachment after base64
-  encoding, and slice 1 measures it.
+  without a body read. The limit is 40 MiB, enough for a 25 MiB attachment
+  after base64 encoding, and slice 1 measures that Thunderbird can read a
+  message of that size.
 - **Reads in flight.** Thunderbird keeps reading after Raicho cancels a request.
   Body and attachment budgets therefore count Thunderbird reads until their
   promise settles, not only open transfers.
@@ -198,34 +199,37 @@ Rejected options:
 
 ### Search
 
-The maintainer chose case-insensitive search. Thunderbird 153.5.0 matches
-case-sensitively, so the adapter matches text itself over the headers that
-`messages.query` returns. This changes the foundation plan's rule that search
-runs only through Thunderbird's query facilities. The match runs on demand in
-the extension, stores nothing, and keeps no index, so it is neither a mail
-replica nor a second filter engine. Slice 1 records it in a decision record.
+Search runs through `messages.query`, as the foundation plan requires, and
+keeps Thunderbird's matching. The maintainer deferred case-insensitive search on
+2026-12-01, because Thunderbird 153.5.0 offers no such option and matching in
+the adapter would change the foundation plan's ownership rule.
 
-- **Operation.** `search_messages` takes a scope, a query of at most 256 code
-  points, and whether to match message text. A scope is a mailbox handle, an
-  account handle, or every account.
+- **Operation.** `search_messages` takes a scope, one field, and a query of at
+  most 256 code points. A scope is a mailbox handle, an account handle, or every
+  account. The field is subject, author, recipients, or message text, and each
+  maps to the `queryInfo` member of the same meaning. Thunderbird combines
+  members with AND, so one field per search keeps the result what the view
+  says.
 - **Folders.** The adapter passes an explicit list of real folders to
   `messages.query` with `includeSubFolders` off. Saved-search, unified, and tag
   folders are left out, as stage 3 leaves them out of mailbox lists, so no
   message appears twice.
-- **Matching.** Subject, author, and recipients match when they contain the
-  query after NFC normalization and `String.prototype.toLowerCase()` on both
-  sides. There is no full case folding and no accent folding. Matching uses
-  Thunderbird's complete fields, not the cut summary fields.
-- **Message text.** Body matching is limited to the mailbox scope. It reads each
-  candidate's inline text parts and converts HTML with `convertToPlainText`, so
-  its cost grows with the mailbox size.
-- **Pages.** Results reuse summary pages, `continue_list`, and `close_list`.
-  The adapter answers each page within 10 seconds, below the request deadline,
-  and may answer an empty page with a cursor while it keeps scanning. A
+- **Matching.** Subject and message text match case-sensitively as substrings.
+  Author and recipients go through Thunderbird's address parsing, and slice 1
+  measures their case behavior. The view states the matching rule next to the
+  search field.
+- **Message text.** Message-text search is limited to the mailbox scope.
+  Thunderbird streams and parses every message it checks, one at a time, so its
+  cost grows with the mailbox size. The raw message limit does not apply inside
+  that scan, because Thunderbird runs it.
+- **Pages.** The adapter starts the query with `returnMessageListId`, so the
+  first reply does not wait for a full page. Results reuse summary pages under
+  the stage 3 byte budget, `continue_list`, and `close_list`. The adapter
+  answers each page within 10 seconds, below the request deadline, and may
+  answer an empty page with a cursor while Thunderbird keeps scanning. A
   Thunderbird call that is still running when the budget ends is not abandoned.
-  The next `continue_list` awaits it. The
-  browser continues automatically while pages are empty, for at most two
-  minutes, then offers to keep searching.
+  The next `continue_list` awaits it. The browser continues automatically while
+  pages are empty, for at most two minutes, then offers to keep searching.
 - **Order.** Results arrive in Thunderbird's folder order, not by date. The view
   says so.
 - **Browser route.** `POST /api/mail/search` takes the scope and query as a
@@ -242,17 +246,16 @@ replica nor a second filter engine. Slice 1 records it in a decision record.
 - **Logs.** Search queries, subjects, file names, and content never reach logs.
 - **Declared limitations.** Encrypted messages show what Thunderbird decrypts
   and a notice when it cannot. Partial messages show headers only. Inline `cid:`
-  images, remote content, further inline text parts, and date-ordered search
-  results are not available in stage 4.
+  images, remote content, further inline text parts, case-insensitive search,
+  and date-ordered search results are not available in stage 4.
 
 ## Documentation impact
 
 - **Slice 1.** The [compatibility matrix](../../reference/mail-api-compatibility.md)
-  gains the source-inspection facts and the reading probe results. Three new
-  decision records cover rendering, content transfer, and adapter-side search
-  matching. The transfer record states that it amends the
+  gains the source-inspection facts, the reading probe results, and the search
+  semantics. Two new decision records cover rendering and content
+  transfer. The transfer record states that it amends the
   [request decision](../../decisions/20261103-connector-requests.md). The
-  foundation plan's ownership paragraph links to the search record. The
   [build reference](../../reference/build-test-generate.md) describes any new
   runner scenario.
 - **Slices 2 to 5.** Each updates the [connector contract](../../reference/connector-contract.md)
@@ -280,9 +283,11 @@ The maintainer settled the design questions on 2026-12-01:
 - **Rendering.** Server-side sanitization in a sandboxed document.
 - **Remote content.** Always blocked in stage 4.
 - **Inline `cid:` images.** A placeholder in stage 4.
-- **Case.** Search is case-insensitive.
+- **Case.** Search keeps Thunderbird's case-sensitive matching. Case-insensitive
+  search is deferred.
 - **Message text search.** One mailbox at a time.
-- **Limits.** 25 MiB per attachment and 2 MiB per body part.
+- **Limits.** 25 MiB per attachment, 2 MiB per body part, and 40 MiB per raw
+  message.
 - **Slices.** One slice per feature.
 
 Slice 1 must still answer these before the dependent slices start:
@@ -299,7 +304,8 @@ Slice 1 must still answer these before the dependent slices start:
   `message/rfc822`, and ISO-8859-1 or quoted-printable bodies?
 - **Search cost.** How long does a message-text scan take over the 120-message
   fixture mailbox, how long does `messages.query` take to return its first
-  page, and how large are its pages?
+  page, and how large are its pages? Do author and recipient terms match
+  regardless of letter case?
 
 If any answer requires a mail replica, duplicated filters, a privileged
 Experiment, or a separate host daemon, implementation stops for a revised
@@ -317,9 +323,9 @@ deployments run only with the maintainer's approval of each command.
       25 MiB, one message above the 40 MiB raw limit, and two accounts, then
       records reads, timings, and query pages.
       Record the source-inspection facts and the measured results in the
-      compatibility matrix, marked by evidence kind. Add the rendering, content
-      transfer, and search matching decision records.
-      Documentation: compatibility matrix, the three decision records, and the
+      compatibility matrix, marked by evidence kind. Add the rendering and
+      content transfer decision records.
+      Documentation: compatibility matrix, the two decision records, and the
       build reference when the runner gains an option.
       Testing: probe unit tests, driver tests, and the unattended runner, which
       CI already runs.
@@ -380,15 +386,15 @@ deployments run only with the maintainer's approval of each command.
       25 MiB transfer time. Stop for review of transfer behavior.
 - [ ] Slice 5: Search.
       Protocol version 5 with `search_messages`. The adapter builds the folder
-      list, matches text case-insensitively, and pages within its budget. The server
-      adds the search route with server-held cursors. The view adds a search
-      field, a scope choice, a message-text option in mailbox scope, and the
-      order and limitation notes.
+      list, maps the field to `messages.query`, and pages within its budget.
+      The server adds the search route with server-held cursors. The view adds
+      a search field, a scope choice, a field choice with message text only in
+      mailbox scope, and the matching, order, and limitation notes.
       Documentation: connector contract, runtime reference, architecture,
       compatibility matrix for measured search behavior, `README.md`, and
       `AGENTS.md`.
-      Testing: adapter tests for case and Unicode matching, folder exclusion,
-      empty pages, stale cursors after folder events, and cancellation, server
+      Testing: adapter tests for the field mapping, folder exclusion, the
+      mailbox-only message-text rule, empty pages, stale cursors after folder events, and cancellation, server
       tests for the route and cursor ownership, and web tests for automatic
       continuation and its two-minute limit.
       Quality gate: `make lint`, `make check-protocol`, `make test-protocol`,
@@ -430,8 +436,6 @@ deployments run only with the maintainer's approval of each command.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.
-- The search change to the foundation plan's ownership section is recorded in
-  its 2026-12-01 note and, in slice 1, in a decision record.
 - References: [ESR Manifest V2 messages API](https://webextension-api.thunderbird.net/en/esr-mv2/messages.html),
   [messenger utilities](https://webextension-api.thunderbird.net/en/esr-mv2/messengerUtilities.html),
   [message lists guide](https://webextension-api.thunderbird.net/en/esr-mv2/guides/messageLists.html),
