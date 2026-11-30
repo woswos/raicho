@@ -125,9 +125,9 @@ Containers, volumes, and networks that runners create outside Compose carry the
 same label. The step refuses entries outside the disposable project and state
 directory patterns and fails when anything remains. Locally, `make clean`
 removes interrupted acceptance projects that carry the acceptance marker. The [cancel cleanup
-decision](../decisions/20261101-acceptance-cleanup-after-cancel.md), its
-[labelling amendment](../decisions/20261102-label-acceptance-containers.md), and the
-[marker amendment](../decisions/20261129-mark-acceptance-projects.md)
+decision](../decisions/20261130-acceptance-cleanup-after-cancel.md), its
+[labelling amendment](../decisions/20261130-acceptance-cleanup-after-cancel.md), and the
+[marker amendment](../decisions/20261130-acceptance-cleanup-after-cancel.md)
 explain the design.
 
 ## Caching
