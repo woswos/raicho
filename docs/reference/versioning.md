@@ -33,7 +33,7 @@ description. Use one of these headings: Added, Changed, Deprecated, Removed,
 Fixed, Security. A bullet under that heading becomes the release note, with
 the pull request number added after its first paragraph when the release is
 cut. A bullet carries everything its list item holds, such as a nested list or
-a second paragraph, and must start with text.
+a second paragraph. It must start at the left margin and with text.
 HTML comments outside bullets, a heading that lists several kinds separated by
 `|`, a bullet that starts with `TODO:`, and anything else that is not a bullet
 are ignored. A comment written inside a bullet stays part of that entry, so
@@ -42,8 +42,9 @@ keep notes for reviewers outside the bullets.
 Each entry goes in exactly one of those two places. The release cut joins the
 `CHANGELOG.md` entries with the entries collected from merged descriptions, and
 merges entries of the same kind under one heading. Under a kind heading,
-`## [Unreleased]` may hold only bullets. A paragraph, a subheading, or a code
-block there stops the cut with an error that names the heading, because
+`## [Unreleased]` may hold only bullets that start at the left margin. A
+paragraph, a subheading, a code block, or an indented bullet there stops the
+cut with an error that names the heading, because
 joining free text with collected bullets can change what it means. Text a
 bullet holds, such as a nested list or a fenced example, is fine.
 

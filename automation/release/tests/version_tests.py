@@ -131,16 +131,20 @@ class ChangelogTests(GuardTestCase):
             parse_description_entries(description, 7), {'Fixed': ['- The crash is gone. <!-- kept --> (#7)']}
         )
 
-    def test_description_suffix_follows_the_lead_text_of_an_outdented_entry(self):
+    def test_description_suffix_follows_the_lead_text(self):
         description = (
             '## Changelog\n\n### Fixed\n\n'
-            '  - The crash is gone,\n    for good:\n\n    ```text\n    trace\n    ```\n'
-            '  - ```text\n    no lead text\n    ```\n'
+            '- The crash is gone,\n  for good:\n\n  ```make\n  \t@echo ok\n  ```\n'
+            '- ```text\n  no lead text\n  ```\n'
         )
         self.assertEqual(
             parse_description_entries(description, 7),
-            {'Fixed': ['- The crash is gone,\n  for good: (#7)\n\n  ```text\n  trace\n  ```']},
+            {'Fixed': ['- The crash is gone,\n  for good: (#7)\n\n  ```make\n  \t@echo ok\n  ```']},
         )
+
+    def test_description_bullet_must_start_at_the_margin(self):
+        description = '## Changelog\n\n### Fixed\n\n  - Indented.\n- At the margin.\n'
+        self.assertEqual(parse_description_entries(description, 7), {'Fixed': ['- At the margin. (#7)']})
 
     def test_description_collection_ends_at_a_title_heading(self):
         description = '## Changelog\n\n### Fixed\n\n- The crash is gone.\n\n# Validation\n\n- Ran the tests.\n'
@@ -293,25 +297,19 @@ Free text is not an entry.
             'Intro.\n\n    ### Fixed\n\n### Fixed\n\n- Bullet.\n- Collected fix. (#5)\n\n### Notes\n\nText.\n\n    sample()',
         )
 
-    def test_release_section_outdents_each_written_list(self):
-        written = '### Fixed\n\n- First.\n\n### Fixed\n\n  - Second.\n    - Child.'
-        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.\n  - Child.')
+    def test_release_section_refuses_a_bullet_away_from_the_margin(self):
+        refused = {
+            'indented list': '### Fixed\n\n  - Second.\n    - Child.',
+            'one indented item': '### Fixed\n\n   - First.\n- Second.',
+            'tab after an indented marker': '### Fixed\n\n   -\tFirst.',
+        }
+        for name, written in refused.items():
+            with self.subTest(name), self.assertRaisesRegex(ValueError, 'CHANGELOG.md: "### Fixed" .* left margin'):
+                release_section(written, {})
 
-    def test_release_section_outdents_each_list_of_a_section_on_its_own(self):
-        written = '### Fixed\n\n   - First.\n\n* Second.\n  * Child.'
-        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n\n* Second.\n  * Child.')
-
-    def test_release_section_outdents_each_item_and_keeps_a_loose_list(self):
-        written = '### Fixed\n\n   - First.\n- Second.\n  - Child.\n\n- Third.'
-        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n- Second.\n  - Child.\n\n- Third.')
-
-    def test_release_section_outdents_tabs_by_columns(self):
-        written = '### Fixed\n\n   - First.\n\n\t  More.'
-        self.assertEqual(release_section(written, {}), '### Fixed\n\n- First.\n\n   More.')
-
-    def test_release_section_keeps_the_width_of_a_tab_after_the_marker(self):
-        written = '### Fixed\n\n   -\tFirst.\n\n           More.'
-        self.assertEqual(release_section(written, {}), '### Fixed\n\n-    First.\n\n        More.')
+    def test_release_section_keeps_written_bullets_as_they_are(self):
+        written = '### Fixed\n\n- First.\n\n- Example:\n\n  ```make\n  \t@echo ok\n  ```\n* Other.\n\t- Child.'
+        self.assertEqual(release_section(written, {'Fixed': ['- New. (#5)']}), f'{written}\n- New. (#5)')
 
     def test_release_section_joins_repeated_written_headings(self):
         written = '### Fixed\n\n- First.\n\n### Fixed\n\n- Second.'

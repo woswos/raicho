@@ -26,24 +26,6 @@ def top_headings(tokens, tag):
     ]
 
 
-def spaced(line, marker):
-    # The parse counts a tab as four columns from where it stands, so a tab in the margin, or after the marker
-    # of an item, becomes spaces before the margin is cut. Otherwise the cut would move its tab stop.
-    text = line.lstrip(' \t')
-    head = len(line) - len(text)
-    if marker and text:
-        head += 1 + len(text[1:]) - len(text[1:].lstrip(' \t'))
-    return line[:head].expandtabs(4) + line[head:]
-
-
-def outdented(lines):
-    # The lines of one list item, which may sit up to three spaces in. Entries from different lists join at the
-    # margin, or one would nest in another.
-    moved = [spaced(line, marker=number == 0) for number, line in enumerate(lines)]
-    indent = len(moved[0]) - len(moved[0].lstrip(' '))
-    return [line[min(indent, len(line) - len(line.lstrip(' '))) :] for line in moved]
-
-
 def section_body(text, marker):
     headings = top_headings(PARSER.parse(text), 'h2')
     found = next(((start, body) for start, body, title in headings if marker in title), None)
@@ -87,9 +69,11 @@ def parse_description_entries(description, number=None):
             bullets = token.type == 'bullet_list_open'
         elif token.level == 1 and token.type == 'list_item_open' and bullets and kind:
             lead = tokens[index + 1]
-            if lead.type != 'paragraph_open' or tokens[index + 2].content.startswith('TODO:'):
+            item = lines[token.map[0] : token.map[1]]
+            # A bullet away from the margin would nest under the entry before it once the entries are joined.
+            placeholder = lead.type != 'paragraph_open' or tokens[index + 2].content.startswith('TODO:')
+            if placeholder or item[0][:1].isspace():
                 continue
-            item = outdented(lines[token.map[0] : token.map[1]])
             # The number follows the lead text, because the item may end inside a code block.
             last = lead.map[1] - token.map[0] - 1
             item[last] = f'{item[last].rstrip()}{suffix}'

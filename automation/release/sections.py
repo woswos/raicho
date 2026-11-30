@@ -10,7 +10,7 @@ code block, or a list item. It shares the parser and the heading reader of
 
 from itertools import pairwise
 
-from automation.release.changelog import KINDS, PARSER, outdented, source_lines, top_headings
+from automation.release.changelog import KINDS, PARSER, source_lines, top_headings
 
 
 def bullets(kind, lines, start, end, tokens):
@@ -24,9 +24,14 @@ def bullets(kind, lines, start, end, tokens):
             raise ValueError(
                 f'CHANGELOG.md: "### {kind}" under [Unreleased] may hold only bullets, so move or reword: {found}'
             )
-    # Items of one list may sit at different margins, so each moves to the margin on its own.
-    items = [token for token in inside if token.level == 1 and token.type == 'list_item_open']
-    return '\n'.join(line for item in items for line in outdented(lines[slice(*item.map)])).strip('\n')
+    # A bullet away from the margin would nest under the entry before it once the sections are joined.
+    for item in inside:
+        if item.level == 1 and item.type == 'list_item_open' and lines[item.map[0]][:1].isspace():
+            found = lines[item.map[0]].strip()
+            raise ValueError(
+                f'CHANGELOG.md: "### {kind}" under [Unreleased] needs each bullet at the left margin, so move: {found}'
+            )
+    return '\n'.join(lines[lists[0].map[0] : lists[-1].map[1]]).strip('\n') if lists else ''
 
 
 def written_sections(written):
