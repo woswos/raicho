@@ -125,7 +125,7 @@ heartbeats, never from a profile file or desktop listener.
 
 - **Accepted decisions.** Language choice, Docker deployment, single-user
   scope, Thunderbird ownership, SQLite application storage, and
-  [product versioning](../decisions/20261018-product-versioning.md) are
+  [product versioning](../decisions/20261130-product-versioning.md) are
   accepted decisions.
 - **Runtime stack.** The
   [runtime stack decision](../decisions/20261130-foundation-runtime-stack.md)

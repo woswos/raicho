@@ -2,7 +2,7 @@
 
 Raicho has one product version. The changelog decides when it changes, and a
 tag named `vMAJOR.MINOR.PATCH` is a release. The
-[versioning decision](../decisions/20261018-product-versioning.md) records why.
+[versioning decision](../decisions/20261130-product-versioning.md) records why.
 
 ## See also
 
