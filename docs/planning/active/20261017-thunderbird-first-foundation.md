@@ -23,7 +23,7 @@ Build a browser mail client for one person with multiple accounts, using a Rust 
 - Thunderbird owns filters and their execution. Raicho does not copy rule definitions, run a second filter engine, or edit Thunderbird's profile files directly.
 - The repository began with branding, a static fictional-mail showcase, documentation, repository guards, and containerized code-quality tooling. Stage 1 provides the diagnostics runtime and independent Thunderbird image. Stage 2 adds authenticated connection control and separate mail experiments. Reuse the approved identity assets without treating showcase behavior as mail functionality.
 
-Shared tooling was brought forward under the [code-quality decision](../../decisions/20261018-containerized-code-quality.md). Its [current commands](../../reference/build-test-generate.md) and [pins](../../coding/linting-and-formatting.md) are maintained alongside the application. Tooling fixtures and runtime acceptance provide separate evidence.
+Shared tooling was brought forward under the [code-quality decision](../../decisions/20261130-containerized-code-quality.md). Its [current commands](../../reference/build-test-generate.md) and [pins](../../coding/linting-and-formatting.md) are maintained alongside the application. Tooling fixtures and runtime acceptance provide separate evidence.
 
 ### Components and extensibility
 
@@ -93,12 +93,12 @@ as later stages add code. Shared development commands and their support modules
 are grouped under `automation/`. Component-specific builders and tests remain
 with their sources, each deployed service's recipe, runtime code, and operational
 helpers under `deploy/`, and protocol generation under `protocol/generator/`.
-On 2026-10-26 the [repository layout decision](../../decisions/20261026-repository-layout.md)
+On 2026-10-26 the [repository layout decision](../../decisions/20261130-compose-layout-and-sql-quality.md)
 replaced the stage 1 split between `containers/`, `runtime/`, and `compose/`.
 
 ### Approved stage 1 implementation
 
-The [runtime stack decision](../../decisions/20261018-foundation-runtime-stack.md)
+The [runtime stack decision](../../decisions/20261130-foundation-runtime-stack.md)
 records Axum/Tokio, SQLx with bundled SQLite, Linux amd64, and independent
 Thunderbird packaging. The approved implementation sequence is:
 
@@ -122,7 +122,7 @@ the stage implementation approval.
 
 - Stage 1 stack choices are resolved in the runtime decision above. ARM64 requires a separately validated packaging route.
 - Stage 2 resolves installation/upgrade, background lifetime, reconnect, credential provisioning, and administrative isolation for the pinned MV2 runtime. The [acceptance record](../../reference/connector-acceptance.md) defines the tested scope and remaining mail API limits. It does not establish MV3 behavior or future-version support.
-- Stage 3 gates are resolved by the [browser authentication](../../decisions/20261103-browser-authentication.md), [UI framework](../../decisions/20261103-browser-ui-framework.md), and [mail synchronization](../../decisions/20261103-mail-synchronization.md) decisions. Before stage 4: select the safe message-rendering approach. Ground that choice in the browser client and brand assets.
+- Stage 3 gates are resolved by the [browser authentication](../../decisions/20261130-browser-authentication.md), [UI framework](../../decisions/20261103-browser-ui-framework.md), and [mail synchronization](../../decisions/20261103-mail-synchronization.md) decisions. Before stage 4: select the safe message-rendering approach. Ground that choice in the browser client and brand assets.
 - Before stages 4 and 6: record supported search, draft, and send semantics for the pinned Thunderbird version, including attachment limits and any native compose interaction. Do not claim the newest background-send API exists in an older container image.
 - These are implementation gates, not reopened product choices. Resolve each before its dependent stage. If a solution requires a mail replica, duplicated filters, a privileged Experiment, or a separate host daemon, stop and propose a revised design.
 
@@ -131,53 +131,11 @@ the stage implementation approval.
 Each stage includes focused behavioral tests where applicable and ends with a review checkpoint before the next stage. Commands for unimplemented stages remain proposed until their services exist. Stage 1 commands are implemented in the [build reference](../../reference/build-test-generate.md). Use the existing tooling services for language and repository checks, and add application checks to CI in the stage that introduces them. Future build, test, and coverage labels are listed under [Future CI jobs](#future-ci-jobs). Keep test profiles and local mail fixtures isolated from personal accounts.
 
 - [x] Stage 1: Boot the containerized foundation.
-      Add the Rust health/status server, framework-neutral TypeScript diagnostic page, multi-stage images, application Compose services, separate volumes, and administrative override. Extend the existing developer commands and CI with application build/test checks. Add the Cargo and TypeScript project configuration with the first sources so the existing language runners become active. Initialize SQLite through the persistence module with versioned migrations and schema readiness checks. Pin application dependencies/images and document current versus target architecture.
-      Verification: validate Compose, build/start a disposable deployment, open diagnostics, inspect Thunderbird through the administrative endpoint, and recreate containers to check profile and SQLite persistence and startup without a viewer. Exercise fresh database initialization, migration success/failure, and rejection of unsupported schemas without data loss.
-      Quality gate: `docker compose config --quiet`, `docker compose build`, and Rust format/Clippy, TypeScript type/build, repository checks, and focused persistence/migration tests inside tooling containers. Record image/version/platform evidence. Stop for review of the runnable foundation and stage 2 experiment.
-      Debrief (2026-10-18): implemented Rust/SQLite diagnostics, the TypeScript page, and our own Debian-based Thunderbird image as explicitly requested. All 88 repository/tooling/application/supervisor tests and quality checks passed in Docker. Disposable recreation preserved SQLite contents and Thunderbird preferences, Raicho remained ready with Thunderbird stopped, and browser inspection confirmed desktop/mobile diagnostics and the native administrative desktop. No extension or mail workflow is claimed. Stage 2 awaits review.
+      Outcome: shipped in #1 (`eae671b`), evidence in the runtime suite of the [acceptance record](../../reference/connector-acceptance.md#ci-and-reproduction).
 - [x] Stage 2: Prove the extension lifecycle and connector.
-      Implementation follows the completed [connector design](../done/20261018-foundation-stage-two-connector.md), including packaging, lifecycle, production protocol, gateway, credentials, and separate mail experiments.
-      Package/install the extension, authenticate its outbound connection, define the minimal versioned handshake/capability schema, and report connection state in diagnostics. Add migrations for Raicho-owned connector configuration and pairing state in SQLite. Keep mail APIs unavailable to the browser. Exercise the selected version's draft/send APIs against local test infrastructure to identify incompatibilities early.
-      Verification: extension activation without a viewer, invalid credentials/protocol rejection, idle-background behavior, restart either container, network interruption, bounded backoff, credential persistence/rotation, draft save/reopen/edit/resave, and queued versus sent outcomes. Record limitations and resolve the lifecycle/transport gate.
-      Quality gate: containerized Rust/TypeScript checks and focused protocol/recovery tests. No real-provider sends. Stop for review of protocol evidence, pairing design, and compatibility matrix.
-      Debrief (2026-10-18): completed all six connector slices and their local Docker
-      acceptance. Production extension 0.2.0 maintained one authenticated generation
-      for 600 seconds, then passed service/network recovery, changed-IP routing,
-      administrative isolation, and privacy checks. Credential recovery, separate
-      lifecycle upgrades, unattended mail compatibility, and source/tooling checks
-      passed. CI invokes the same unattended commands. Earlier native consent,
-      draft-editing, and sending-fault evidence remains separate. Programmatic draft
-      replacement, synchronization behavior, and uncertain sending remain gates
-      before dependent mail workflows. See [acceptance](../../reference/connector-acceptance.md).
+      Outcome: shipped in #5 to #12 (`7457a08` to `7446deb`), split from the closed #4, under the [connector design](../done/20261018-foundation-stage-two-connector.md) from #2, evidence in the [acceptance record](../../reference/connector-acceptance.md).
 - [x] Stage 3: Deliver authenticated account and mailbox browsing.
-      Implement single-user login, session protection, the backend contract, Thunderbird adapter, mock backend, account identities, mailbox listing, and paginated message summaries in the selected UI framework. Enforce ownership through session-scoped cursors and generation-scoped handles. Per-mailbox capabilities wait for stage 5, as the 2026-11-03 note records. Add SQLite migrations for login/session state and application preferences within the ownership boundary above.
-      Verification: login/logout, unauthorized browser/connector access, the persisted theme preference and session revocation across restarts, concurrent browser sessions, mailbox pagination, mock-adapter substitution, stale handles after restart/message move/folder rename, disconnect status, and absence of mail data in SQLite/logs/browser persistence.
-      Quality gate: containerized checks and contract/authentication tests, then browser smoke checks against disposable mail fixtures. Stop for review of the first useful mailbox view.
-      Implementation slices (2026-11-03), each a stacked draft pull request:
-  1. Synchronization gate: the restart experiment, the Thunderbird policy default, and the three gate decisions.
-  2. Protocol version 2: request, cancel, and reply frames for read-only operations, Unicode mail text, shared fixtures, and regenerated vectors.
-  3. Server transport: the session-owned request queue, pending replies, deadlines, cancellation, the backend contract, and the generated browser API types.
-  4. Browser login: password and session migrations, offline login commands, origin checks, the theme preference, and session-protected mail routes tested against a mock backend.
-  5. Thunderbird adapter: `accountsRead` and `messagesRead`, transient handles invalidated by Thunderbird events, byte-bounded pages, and bounded cursors.
-  6. Mailbox view: Preact login, account and mailbox selection, summaries, pagination, and explicit states.
-  7. Acceptance: a disposable browsing deployment, its CI step, and documentation reconciliation.
-
-  A message handle has no consumer until stage 4. Stage 3 checks message staleness, and folder staleness after a rename, move, or deletion, through adapter tests and cursor pages that drop moved messages.
-  Debrief (2026-11-03): delivered the seven slices as stacked draft pull requests. The synchronization experiment
-  found that only Thunderbird's periodic check refreshes folders other than INBOX, and only with
-  `check_all_folders_for_new`, which the policy now defaults on. Folders that exist only on the server stay
-  unknown until the desktop expands the account. Protocol version 2 carries read-only requests within the
-  64 KiB frame limit, and a session-owned queue multiplexes them with heartbeat. Login, sessions, the theme
-  preference, and protected mail routes passed their server tests against a mock backend. The adapter passed
-  tests for event-driven staleness and byte-bounded pages. `make acceptance-browsing` passed against
-  GreenMail through the production stack: 120 summaries in three pages, two sessions, stale handles after a
-  Thunderbird restart, persistence across a Raicho restart, revocation, and no mail in Raicho's logs or
-  database files. Browser inspection covered login, paging, light and dark themes, a 375-pixel layout,
-  the disconnected state, and reload after reconnect, and it found an encoding fault in mail route paths,
-  which is fixed and covered by a test. Automated acceptance does not stop Thunderbird while a browser
-  watches, so the disconnected state and the reload after reconnect rest on that inspection and the server's
-  error-category tests. Message bodies, search, and mutations remain for stages 4 and 5.
-
+      Outcome: slices 1 to 7 (synchronization gate, protocol version 2, server transport, browser login, Thunderbird adapter, mailbox view, and acceptance) shipped in order as #24 to #30 (`4437365` to `64101c6`), evidence in the mailbox browsing suite of the [acceptance record](../../reference/connector-acceptance.md#scope), with the disconnected state and the reload after reconnect checked only by browser inspection and the server's error-category tests.
 - [ ] Stage 4: Read messages, download attachments, and search.
       Extend the UI using the existing brand, implement safe plain/HTML message views with isolated sanitized HTML and remote content blocked by default, bounded attachment transfer, and Thunderbird-backed search with declared limitations.
       Verification: malicious HTML fixtures, blocked scripts/remote content, MIME/attachment handling, cancellation/size limits, search pagination, multi-account results, stale views, and no persisted mail cache.
@@ -212,7 +170,7 @@ Repository integrity checks never skip because of a label.
 
 ## Notes
 
-- 2026-10-26 coverage: `make coverage` measures Rust, TypeScript, and Python in the tooling image, and `make check-patch-coverage` enforces the 90% gate above in a PR-only CI job. The [patch coverage decision](../../decisions/20261026-repository-layout.md#patch-coverage) records the tools and exclusions. Against `main`, the connector pull request covered 90% of its changed, measured lines.
+- 2026-10-26 coverage: `make coverage` measures Rust, TypeScript, and Python in the tooling image, and `make check-patch-coverage` enforces the 90% gate above in a PR-only CI job. The [patch coverage decision](../../decisions/20261130-compose-layout-and-sql-quality.md#patch-coverage) records the tools and exclusions. Against `main`, the connector pull request covered 90% of its changed, measured lines.
 
 - 2026-10-26 architecture review, guidance for stage 3: route mail commands over the authenticated session channel through a request channel attached to the active connection, so HTTP handlers can send a request and await its reply without owning the socket. Add a Thunderbird adapter layer in the extension that keeps Thunderbird objects behind the backend contract. Design the command messages in `protocol/schema/` and the browser mail API next to the [status contract](../../decisions/20261026-protocol-contracts.md#status-api). Treat the mail probe's dispatcher and command session as evidence about Thunderbird's APIs, not as code to promote, because they use an unauthenticated test protocol. None of this is built before stage 3, because nothing would use it yet.
 
@@ -224,7 +182,7 @@ Repository integrity checks never skip because of a label.
 - 2026-11-28 stage 3 production mail wiring: slice 4 runs the mail routes against a mock backend in tests, and the production mail backend answers every request `unsupported`, because the production extension ends its session on any request frame. The routes return that error, except that a cursor route answers `stale_cursor`, because no cursor is ever issued. Slice 5 must switch the server to `ConnectorBackend` with the adapter, so routes again tell a disconnected backend apart from an unsupported operation.
 - 2026-11-28 stage 3 mailbox limit: the server returns at most 1000 mailboxes per account. When the connector holds more, it closes the rest of the list and sets the API's `truncated` flag. The slice 6 mailbox view must show that the list is incomplete instead of presenting it as every folder. The [connector contract](../../reference/connector-contract.md) records the limit.
 - 2026-11-29 stage 3 extension send queue: slice 5 answers requests concurrently, and frame MACs count frames in order, so the extension seals and sends pongs and replies through one ordered queue. This replaces the extension half of the earlier rule that neither endpoint keeps an application send queue. The queue has no limit of its own. Every reply answers a request the server sent, and the server admits at most `maximum_pending_requests` at a time, but a request that timed out frees its slot while the extension may still queue and send its reply, which the server then ignores. The extension reconnects when its socket buffers more than `maximum_control_bytes`, instead of whenever it holds buffered data. A reply is dropped, before sealing starts, when the server cancelled its request or its connection ended, and the extension then closes any cursor the result opened. A cancel that arrives once sealing has started has no effect. The [connector contract](../../reference/connector-contract.md) records the queue.
-- 2026-11-29 stage 3 acceptance cleanup: slice 7 widened `make clean`'s project name pattern for `raicho-connector-browsing-*`, and review found that a user deployment with the same name shape would lose its volumes. Acceptance runners now mark each project with a labelled volume, and `make clean` removes only marked projects. The [marker decision](../../decisions/20261129-mark-acceptance-projects.md) records it.
+- 2026-11-29 stage 3 acceptance cleanup: slice 7 widened `make clean`'s project name pattern for `raicho-connector-browsing-*`, and review found that a user deployment with the same name shape would lose its volumes. Acceptance runners now mark each project with a labelled volume, and `make clean` removes only marked projects. The [marker decision](../../decisions/20261130-acceptance-cleanup-after-cancel.md) records it.
 
 - Repository grounding: [architecture](../../reference/architecture.md), [project structure](../../reference/project-structure.md), [delivery workflow](../../contributing/workflow.md), and [brand guide](../../../assets/brand/README.md).
 - Authoritative API references: [supported Thunderbird APIs](https://developer.thunderbird.net/add-ons/mailextensions/supported-webextension-api), [messages and transient IDs](https://webextension-api.thunderbird.net/en/mv3/messages.html), [folder IDs](https://webextension-api.thunderbird.net/en/mv3/folders.html#mailfolderid), [compose API](https://webextension-api.thunderbird.net/en/mv3/compose.html), [Manifest V3 lifecycle](https://developer.thunderbird.net/add-ons/whats-new/manifest-v3), and [extension deployment policies](https://thunderbird.github.io/policy-templates/policies/esr140/#extensionsettings). Recheck against the selected release.

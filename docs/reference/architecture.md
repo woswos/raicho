@@ -75,12 +75,12 @@ from that target.
   acceptance, and shared development commands live in responsibility-based
   `automation/` packages, while protocol generation belongs to
   `protocol/generator/`. The
-  [shared test image decision](../decisions/20261026-repository-layout.md#tooling-image)
+  [shared test image decision](../decisions/20261130-compose-layout-and-sql-quality.md#tooling-image)
   records that boundary. Fixtures and runtime tests live beside their owning
   components, as described in [project structure](project-structure.md#test-code).
 - **SQL.** SQLFluff checks standalone production SQL embedded into the Rust
   executable, using the same tooling image locally and in CI. See the
-  [Compose and SQL decision](../decisions/20261018-compose-layout-and-sql-quality.md).
+  [Compose and SQL decision](../decisions/20261130-compose-layout-and-sql-quality.md).
 
 ```mermaid
 flowchart LR
@@ -125,10 +125,10 @@ heartbeats, never from a profile file or desktop listener.
 
 - **Accepted decisions.** Language choice, Docker deployment, single-user
   scope, Thunderbird ownership, SQLite application storage, and
-  [product versioning](../decisions/20261018-product-versioning.md) are
+  [product versioning](../decisions/20261130-product-versioning.md) are
   accepted decisions.
 - **Runtime stack.** The
-  [runtime stack decision](../decisions/20261018-foundation-runtime-stack.md)
+  [runtime stack decision](../decisions/20261130-foundation-runtime-stack.md)
   selects Axum, Tokio, SQLx, the initial SQLite configuration, and the
   independently built Thunderbird image.
 - **Connector listener.** The

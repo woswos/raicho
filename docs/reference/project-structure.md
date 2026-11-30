@@ -51,7 +51,7 @@ list explicit files or source directories from the owning components. A bare
 parent such as `!extension/` would re-include that whole tree. `credentials/` is
 the exception: it builds no image and runs no service of its own. Its host
 wrapper drives one-off containers from the Raicho server image. The
-[repository layout decision](../decisions/20261026-repository-layout.md) records
+[repository layout decision](../decisions/20261130-compose-layout-and-sql-quality.md) records
 this organization.
 
 Shared protocol implementations belong together in `protocol/rust/` and
@@ -71,7 +71,7 @@ conventions within these locations.
 Keep component-specific builders with their sources: `web/build.mjs`
 and `extension/build.mjs`. Their packaging and artifact-boundary
 tests belong in `extension/tests/`. The
-[component ownership decision](../decisions/20261026-repository-layout.md#tests)
+[component ownership decision](../decisions/20261130-compose-layout-and-sql-quality.md#tests)
 records this placement.
 
 Group shared development automation by responsibility, including its import-only
@@ -115,7 +115,7 @@ uses only its project name pattern.
 These commands manage a deployment and are separate from acceptance tests that
 create disposable deployments. Their procedure is in the
 [credential runbook](../operations/connector-credentials.md). The
-[automation decision](../decisions/20261026-repository-layout.md#automation) records this
+[automation decision](../decisions/20261130-compose-layout-and-sql-quality.md#automation) records this
 organization and the replacement of the former `devbin/` tree.
 
 ## Compose deployments
@@ -217,7 +217,7 @@ Use the shared tooling image for linters, formatters, test runners, Python mocks
 and fixture drivers locally and in CI. Independent fixture processes can use
 separate containers from that image. Thunderbird and upstream fixture services
 such as GreenMail retain their runtime images. The
-[shared tooling decision](../decisions/20261026-repository-layout.md#tooling-image)
+[shared tooling decision](../decisions/20261130-compose-layout-and-sql-quality.md#tooling-image)
 records the image boundary.
 
 The tooling image packages fixture sources at their component-relative paths

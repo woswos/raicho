@@ -24,5 +24,5 @@ Contributors get actionable naming failures before committing and during CI.
 Language-specific suffixes and tool-required filenames remain usable. Renaming
 source requires updating imports and links. Documentation, artwork, and directory
 naming retain their existing conventions. The
-[Compose and SQL changes](20261018-compose-layout-and-sql-quality.md) remain
+[Compose and SQL changes](20261130-compose-layout-and-sql-quality.md) remain
 part of the same approved implementation PR.

@@ -4,13 +4,12 @@
 
 Run the shared tooling image using the commands in
 [build, test, and generate](../reference/build-test-generate.md). The
-[code-quality decision](../decisions/20261018-containerized-code-quality.md)
-records the selected tools and their boundary.
-The [Compose and SQL decision](../decisions/20261018-compose-layout-and-sql-quality.md)
+[code-quality decision](../decisions/20261130-containerized-code-quality.md)
+records the selected tools and their boundary. Its Markdown tools are
+markdownlint-cli2 and Prettier.
+The [Compose and SQL decision](../decisions/20261130-compose-layout-and-sql-quality.md)
 extends that tooling to SQLite source, and the
 [spell-checking decision](../decisions/20261026-spell-checking.md) adds typos.
-The [Markdown decision](../decisions/20261130-markdown-quality.md) adds
-markdownlint-cli2 and Prettier for Markdown.
 
 | Language or check | Configuration                                                                                                                                   |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -36,7 +35,7 @@ fallback project. Pyright and mypy are not configured.
 Clippy runs `--workspace --all-targets --locked` with
 `CARGO_BUILD_WARNINGS=deny`. It uses the shared Cargo target directory for the root
 workspace and a subdirectory of it for each nested workspace, as the
-[build caching decision](../decisions/20261026-build-caching.md) explains. It checks Cargo
+[runtime stack decision](../decisions/20261130-foundation-runtime-stack.md#rust-builds) explains. It checks Cargo
 targets under their active configuration, not
 unreferenced `.rs` files or every conditional feature combination. Formatting
 checks cover Cargo projects and each discovered owned `.rs` file independently.

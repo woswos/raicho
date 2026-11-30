@@ -125,15 +125,13 @@ Containers, volumes, and networks that runners create outside Compose carry the
 same label. The step refuses entries outside the disposable project and state
 directory patterns and fails when anything remains. Locally, `make clean`
 removes interrupted acceptance projects that carry the acceptance marker. The [cancel cleanup
-decision](../decisions/20261101-acceptance-cleanup-after-cancel.md), its
-[labelling amendment](../decisions/20261102-label-acceptance-containers.md), and the
-[marker amendment](../decisions/20261129-mark-acceptance-projects.md)
-explain the design.
+decision](../decisions/20261130-acceptance-cleanup-after-cancel.md) explains the
+design.
 
 ## Caching
 
-The [build caching decision](../decisions/20261026-build-caching.md) and its
-[hosted runner amendment](../decisions/20261126-github-hosted-runners.md) record why CI caches as it does.
+The [runtime stack decision](../decisions/20261130-foundation-runtime-stack.md#ci)
+records why CI caches as it does.
 
 Every image-building job creates a BuildKit container builder with
 `docker/setup-buildx-action` and makes it the default. `docker/bake-action` then
@@ -240,7 +238,7 @@ comment instead. A description edit fires the guard's `edited` trigger, and GitH
 ends every guard run that CodeRabbit triggers in `startup_failure` before any job
 starts, while the same workflow at the same head passes for the author. The
 template therefore leaves the placeholder out. The
-[friction decision](../decisions/20261129-pull-request-friction.md) records this.
+[shared workflow decision](../decisions/20261130-adopt-shared-workflow.md#pull-requests) records this.
 
 ## Labels
 

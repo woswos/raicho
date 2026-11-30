@@ -246,7 +246,7 @@ No network fetch occurs. This example uses an existing committed decision:
 ```bash
 PR_BASE_SHA="$(git rev-parse origin/main)" \
 PR_HEAD_SHA="$(git rev-parse HEAD)" \
-PR_DESCRIPTION="Decision: docs/decisions/20261005-adopt-shared-workflow.md" \
+PR_DESCRIPTION="Decision: docs/decisions/20261130-adopt-shared-workflow.md" \
 PR_LABELS="" \
 make lint-pr
 ```
@@ -301,7 +301,7 @@ Every debug Cargo command uses the same `--workspace --all-targets --locked`
 selection and the shared target directory: builds, tests, Clippy, and the protocol
 generator, which `check-protocol` runs from that directory. `generate-protocol`
 builds only the generator, because the consumers may not compile until they
-receive the bindings it writes. The [build caching decision](../decisions/20261026-build-caching.md) explains
+receive the bindings it writes. The [runtime stack decision](../decisions/20261130-foundation-runtime-stack.md#rust-builds) explains
 the shared selection.
 
 `make images`, which the `deploy-` targets run first, builds the runtime images
@@ -428,7 +428,7 @@ when fewer than 90 percent of the changed, measured lines are covered, and lists
 the uncovered lines. The threshold is `fail_under` under `[tool.diff_cover]` in
 `pyproject.toml`. The comparison base is the PR base from the GitHub event or
 `PR_BASE_SHA`, otherwise the merge base with `origin/main`. Uncommitted changes
-count. The [patch coverage decision](../decisions/20261026-repository-layout.md#patch-coverage)
+count. The [patch coverage decision](../decisions/20261130-compose-layout-and-sql-quality.md#patch-coverage)
 records the tool choices.
 
 ## Benchmarks

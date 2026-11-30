@@ -7,7 +7,7 @@ a backend-neutral contract. Later mail operations are planned in the
 [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md).
 
 See [architecture](architecture.md) for ownership,
-[runtime decision](../decisions/20261018-foundation-runtime-stack.md) for choices,
+[runtime decision](../decisions/20261130-foundation-runtime-stack.md) for choices,
 [local operation](../operations/local-runtime.md) for startup and fixture checks,
 and [build commands](build-test-generate.md) for source validation.
 
@@ -188,7 +188,7 @@ transport bounds are defined in the [connector contract](connector-contract.md).
 default 5900, for native viewers. This administrative interface has no application
 authentication or VNC password. Keep it local, close it by recreating Thunderbird
 without the override, and use the Raicho page for diagnostics. The
-[native VNC decision](../decisions/20261102-native-vnc-administration.md) records
+[administration decision](../decisions/20261130-foundation-runtime-stack.md#administration) records
 the second port. Remote deployment is planned in the
 [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md).
 

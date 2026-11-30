@@ -29,28 +29,9 @@ outside this work.
 ## Stages
 
 - [x] Stage 1: Group Compose files.
-      Move runtime, admin, test, tooling, and CI configurations into `compose/`.
-      Update commands, CI environment paths, formatter scope, and affected docs.
-      Validate every configuration combination, including resolved source paths,
-      named volumes, profile selection, and published ports. Use a disposable JSON
-      event fixture for the CI override. Review the diff before its separate commit.
-      Debrief: all five files moved, references updated, and six configuration
-      renderings passed, including the explicit project override. No volume
-      compatibility or migration was introduced, as requested.
+      Outcome: shipped in #1 (`eae671b`) and regrouped in #5, choices in the [Compose and SQL decision](../../decisions/20261130-compose-layout-and-sql-quality.md#compose-files).
 - [x] Stage 2: Add SQL linting and formatting.
-      Add locked SQLFluff dependencies, a stale-image dependency check, SQLite
-      configuration, direct Python runner, Make targets, and regression fixtures.
-      Extract production queries without changing behavior. Update conventions,
-      tooling documentation, and CI coverage. Do not reformat applied migrations.
-      Verify parser/lint failures, formatting idempotence and nonmutation, discovery
-      exclusions, symlinks, missing tools/configuration, and absent SQL reporting.
-      Run the commands below, review the diff, and commit this stage separately.
-      Debrief: SQLFluff and its dependencies are pinned, all four production queries
-      are checked, and Docker validation passed 43 repository tests, 27 tooling
-      fixtures, and 16 server tests, plus lint, format, and type checks. Both runtime
-      images built, disposable HTTP/persistence checks passed, and all test resources
-      were removed. The stale-image guard rejected a modified dependency fixture.
-      Independent review found no correctness issues. No schema changes were made.
+      Outcome: shipped in #1 (`eae671b`), choices in the [Compose and SQL decision](../../decisions/20261130-compose-layout-and-sql-quality.md).
 
 ## Validation
 
@@ -75,6 +56,6 @@ test project's resources. The CI lint job uses the same aggregate targets.
 ## Notes
 
 - [Foundation plan](../active/20261017-thunderbird-first-foundation.md): prerequisite runtime.
-- [Compose and SQL decision](../../decisions/20261018-compose-layout-and-sql-quality.md): accepted choices.
+- [Compose and SQL decision](../../decisions/20261130-compose-layout-and-sql-quality.md): accepted choices.
 - [SQLFluff](https://pypi.org/project/sqlfluff/4.4.0/): selected release.
 - [SQLFluff CLI](https://docs.sqlfluff.com/en/stable/reference/cli/): check and format behavior.
