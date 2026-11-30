@@ -99,7 +99,7 @@ class AgentConfigTests(GuardTestCase):
     def test_frontmatter_accepts_single_line_strings(self):
         accepted = (
             'name: example\ndescription: Review things.\n',
-            "name: 'example'\ndescription: \"Review: things.\"\n",
+            'name: \'example\'\ndescription: "Review: things."\n',
             'name: example\n\ndescription: Review things. # reviewers read this\n',
         )
         for frontmatter in accepted:
