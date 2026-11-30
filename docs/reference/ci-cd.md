@@ -125,15 +125,13 @@ Containers, volumes, and networks that runners create outside Compose carry the
 same label. The step refuses entries outside the disposable project and state
 directory patterns and fails when anything remains. Locally, `make clean`
 removes interrupted acceptance projects that carry the acceptance marker. The [cancel cleanup
-decision](../decisions/20261130-acceptance-cleanup-after-cancel.md), its
-[labelling amendment](../decisions/20261130-acceptance-cleanup-after-cancel.md), and the
-[marker amendment](../decisions/20261130-acceptance-cleanup-after-cancel.md)
-explain the design.
+decision](../decisions/20261130-acceptance-cleanup-after-cancel.md) explains the
+design.
 
 ## Caching
 
-The [build caching decision](../decisions/20261130-foundation-runtime-stack.md) and its
-[hosted runner amendment](../decisions/20261130-foundation-runtime-stack.md) record why CI caches as it does.
+The [runtime stack decision](../decisions/20261130-foundation-runtime-stack.md)
+records why CI caches as it does.
 
 Every image-building job creates a BuildKit container builder with
 `docker/setup-buildx-action` and makes it the default. `docker/bake-action` then
