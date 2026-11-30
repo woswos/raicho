@@ -103,7 +103,7 @@ wait until they report that it ran. Confirm the new head with `gh pr view`.
 
 ```bash
 HEAD_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
-timeout 60 gh run list --commit "$HEAD_SHA" --limit 100 --json databaseId,workflowName,status,conclusion,headSha
+timeout 60 gh run list --branch "$HEAD" --commit "$HEAD_SHA" --limit 100 --json databaseId,workflowName,status,conclusion,headSha
 ```
 
 Right after a push the list can still be empty. Wait in the background until

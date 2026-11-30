@@ -75,7 +75,7 @@ def kilo_line(comments, pushed_at):
     if pushed_at is None:
         coverage = 'head push time unknown'
     else:
-        coverage = 'covers the head' if latest['updated_at'] > pushed_at else 'older than the head push'
+        coverage = 'covers the head' if latest['updated_at'] >= pushed_at else 'older than the head push'
     return f'Kilo: {status}, {coverage}'
 
 

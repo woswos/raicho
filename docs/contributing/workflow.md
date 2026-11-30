@@ -102,8 +102,11 @@ request is only to commit.
   so a build can compile another checkout of the repository.
 - **Live deployments.** Treat a deployment that holds a real Thunderbird
   profile as production. Ask before each command, including read-only ones,
-  rather than once per session. Prefer copying artifacts out and analyzing them
-  locally. Run approved non-trivial work under `nice -n 19 ionice -c3`.
+  rather than once per session. Stage authorization covers disposable
+  deployments, not this one. Prefer copying artifacts out and analyzing them
+  locally. Run approved non-trivial work under `nice -n 19 ionice -c3` where it
+  runs: on the host, or inside the container through `docker exec`, because
+  lowering the priority of the `docker` client does not reach the container.
 - **Destructive cleanup.** Before deleting records, files, or threads in bulk,
   list their identifiers with timestamps and previews, check for children that
   the deletion would also remove, and get confirmation. Remove empty

@@ -13,7 +13,7 @@ when a requirement calls for it.
   tests, fixtures, configuration, and exports. Finish all of them.
 - **Moved code.** Code that moves keeps its error handling and validation.
 - **Known limits.** Mark a deliberate shortcut with
-  `shortcut: <the limit>, <when to upgrade>`.
+  `shortcut: <the limit>, <the condition that calls for the full version>`.
 - **Checks.** Non-trivial logic, such as a branch, loop, parser, or security
   path, leaves the smallest runnable check that fails when the logic breaks.
 - **Never cut.** Validation at trust boundaries, error handling that prevents

@@ -17,9 +17,11 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
   explanatory body at approximately 72 columns.
 - Review the full relevant diff and stage exact paths within the approved scope.
   Do not use blanket `git add -A`. Before committing, review the staged names
-  with `git diff --cached --stat` and run `git diff --cached --check`.
-- Push only when the user asks, or when an invoked skill's documented steps
-  push.
+  with `git diff --cached --stat` and run `git diff --cached --check`. Both are
+  read-only and also run for a plain commit request, which reports a failure
+  instead of fixing it.
+- Push only when the user asks, when an invoked skill's documented steps push,
+  or when [review findings](workflow.md#review-findings) authorize the push.
 - When implementation commits are requested, split work into meaningful units.
   Keep related implementation, documentation, and tests together where possible.
 - A single plain commit request means one commit containing all changes in the
@@ -100,9 +102,9 @@ GitHub settings. Creating workflow files does not enable those settings.
 - Keep checklists, such as cleanup, acceptance, or definition of done, at the
   what-needs-to-happen level, about 5 to 8 bullets with one per coherent piece
   of work. Leave implementation decisions to the assignee.
-- Name the function, type, or file instead of source line numbers. This holds
-  for issues and discussion comments too. Review findings and inline comment
-  anchors are exempt.
+- Name the function, type, or file instead of source line numbers, as the
+  [pull request rule](#pull-requests) asks. This also holds for discussion
+  comments. Review findings and inline comment anchors are exempt.
 - Do not add a section listing affected files unless asked.
 
 ## Stacked pull requests

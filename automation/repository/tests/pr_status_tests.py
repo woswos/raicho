@@ -189,6 +189,11 @@ class SummarizeTests(unittest.TestCase):
         self.assertIn('CodeRabbit: CHANGES_REQUESTED on c67d507, not the head', report)
         self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', report)
 
+    def test_a_kilo_summary_from_the_push_second_covers_the_head(self):
+        data = collected()
+        data['comments'][0]['updated_at'] = data['pushed_at']
+        self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', '\n'.join(summarize(data)))
+
     def test_missing_reviewers_and_stale_kilo(self):
         data = collected()
         data['reviews'] = []

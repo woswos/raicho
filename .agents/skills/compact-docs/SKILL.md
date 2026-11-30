@@ -150,11 +150,9 @@ that inbound anchors use. Commit each plan on its own:
           if parts.scheme or parts.netloc:
               continue
           target, anchor = unquote(parts.path), unquote(parts.fragment)
-          if target.startswith('/'):
-              path = (Path.cwd() / target.lstrip('/')).resolve()
-          else:
-              path = (source.parent / target).resolve() if target else source.resolve()
-          if not path.exists():
+          base = Path.cwd() if target.startswith('/') else source.parent
+          path = (base / target.lstrip('/')).resolve() if target else source.resolve()
+          if not path.is_relative_to(Path.cwd()) or not path.exists():
               print(f'{name}: missing {target}')
               failures += 1
           elif anchor and path.suffix == '.md' and anchor not in anchors(path):
