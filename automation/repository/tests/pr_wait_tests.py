@@ -1,18 +1,30 @@
 import unittest
 from unittest import mock
 
-from automation.repository import pr_status, pr_wait
+from automation.repository import pr_wait
 from automation.repository.pr_status import REPOSITORY
 
 SINCE = '2026-11-30T10:00:00Z'
 HEAD = 'f449bb407ea88c1c203855e6fe6bbf4597e092d0'
+OTHER = 'c67d50700000000000000000000000000000000a'
 PUSHED = '2026-11-30T09:00:00Z'
 CODERABBIT = 'coderabbitai[bot]'
 KILO = 'kilo-code-bot[bot]'
+CHECK_RUNS = f'{REPOSITORY}/commits/{HEAD}/check-runs?per_page=100'
 
 
-def review(identifier, state, submitted_at, author=CODERABBIT):
-    return {'id': identifier, 'state': state, 'submitted_at': submitted_at, 'user': {'login': author}}
+def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD):
+    return {
+        'id': identifier,
+        'state': state,
+        'submitted_at': submitted_at,
+        'commit_id': commit,
+        'user': {'login': author},
+    }
+
+
+def check_run(status, slug='kilo-code-bot', name='Kilo Code Review', head=HEAD):
+    return {'name': name, 'status': status, 'head_sha': head, 'app': {'slug': slug}}
 
 
 def comment(identifier, body, created_at, updated_at=None, author=CODERABBIT):
@@ -26,44 +38,63 @@ def comment(identifier, body, created_at, updated_at=None, author=CODERABBIT):
 
 
 class Timeline:
-    def __init__(self, *snapshots, activity=(), branch='docsReviewFixes20261130'):
+    def __init__(self, *snapshots):
         self.snapshots = snapshots
-        self.activity = list(activity)
-        self.branch = branch
         self.sleeps = []
         self.endpoints = []
         self.calls = []
+
+    def snapshot(self):
+        return self.snapshots[min(len(self.sleeps), len(self.snapshots) - 1)]
 
     def sleep(self, seconds):
         self.sleeps.append(seconds)
 
     def pages(self, endpoint):
         self.endpoints.append(endpoint)
-        snapshot = self.snapshots[min(len(self.sleeps), len(self.snapshots) - 1)]
         if endpoint == f'{REPOSITORY}/pulls/33/reviews':
-            return snapshot.get('reviews', [])
+            return self.snapshot().get('reviews', [])
         if endpoint == f'{REPOSITORY}/issues/33/comments':
-            return snapshot.get('comments', [])
+            return self.snapshot().get('comments', [])
         raise AssertionError(f'unexpected endpoint {endpoint}')
 
     def gh(self, *arguments):
         self.calls.append(arguments)
-        if arguments[:2] == ('pr', 'view'):
-            return {'headRefName': self.branch}
-        if arguments[0] == 'api' and '/activity?' in arguments[1]:
-            return self.activity
+        if arguments == ('api', CHECK_RUNS):
+            return {'check_runs': self.snapshot().get('check_runs', [])}
         raise AssertionError(f'unexpected gh call {arguments}')
 
 
 class CodeRabbitTests(unittest.TestCase):
     def wait(self, timeline, **bounds):
         with mock.patch.object(pr_wait, 'all_pages', timeline.pages), mock.patch.object(pr_wait, 'gh', timeline.gh):
-            return pr_wait.wait_for_coderabbit('33', SINCE, sleep=timeline.sleep, **bounds)
+            return pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=timeline.sleep, **bounds)
 
     def test_a_decided_review_ends_the_wait_at_once(self):
         timeline = Timeline({'reviews': [review(11, 'APPROVED', '2026-11-30T10:05:00Z')]})
         self.assertEqual(self.wait(timeline), 'verdict: 11 APPROVED')
         self.assertEqual(timeline.sleeps, [])
+
+    def test_a_decided_review_of_another_commit_does_not_end_the_wait(self):
+        stale = review(11, 'APPROVED', '2026-11-30T10:05:00Z', commit=OTHER)
+        timeline = Timeline({'reviews': [stale]})
+        self.assertEqual(self.wait(timeline, polls=3, interval=5), 'verdict: none')
+        self.assertEqual(timeline.sleeps, [5, 5])
+
+    def test_the_same_review_of_the_head_ends_the_wait(self):
+        stale = review(11, 'APPROVED', '2026-11-30T10:05:00Z', commit=OTHER)
+        timeline = Timeline({'reviews': [stale]}, {'reviews': [stale, review(12, 'APPROVED', '2026-11-30T10:06:00Z')]})
+        self.assertEqual(self.wait(timeline), 'verdict: 12 APPROVED')
+        self.assertEqual(timeline.sleeps, [60])
+
+    def test_a_finished_reply_ignores_a_review_of_another_commit(self):
+        timeline = Timeline(
+            {
+                'reviews': [review(13, 'COMMENTED', '2026-11-30T10:07:00Z', commit=OTHER)],
+                'comments': [comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z')],
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: finished without a review')
 
     def test_older_commented_and_foreign_reviews_do_not_end_the_wait(self):
         ignored = [
@@ -114,7 +145,7 @@ class CodeRabbitTests(unittest.TestCase):
             return [comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z')]
 
         with mock.patch.object(pr_wait, 'all_pages', pages):
-            verdict = pr_wait.wait_for_coderabbit('33', SINCE, sleep=lambda seconds: None)
+            verdict = pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
         self.assertEqual(verdict, 'verdict: 12 APPROVED')
 
     def test_a_decided_review_wins_over_a_later_reply_after_the_finished_reply(self):
@@ -131,7 +162,7 @@ class CodeRabbitTests(unittest.TestCase):
             return [comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z')]
 
         with mock.patch.object(pr_wait, 'all_pages', pages):
-            verdict = pr_wait.wait_for_coderabbit('33', SINCE, sleep=lambda seconds: None)
+            verdict = pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
         self.assertEqual(verdict, 'verdict: 12 APPROVED')
 
     def test_a_dismissed_review_is_not_the_finished_verdict(self):
@@ -169,7 +200,7 @@ class CodeRabbitTests(unittest.TestCase):
             return [comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE)]
 
         with mock.patch.object(pr_wait, 'all_pages', pages):
-            verdict = pr_wait.wait_for_coderabbit('33', SINCE, sleep=lambda seconds: None)
+            verdict = pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
         self.assertEqual(verdict, 'verdict: 12 APPROVED')
 
     def test_a_decided_review_wins_over_finished_and_rate_limit_replies(self):
@@ -212,64 +243,48 @@ class CodeRabbitTests(unittest.TestCase):
 
 class KiloTests(unittest.TestCase):
     def wait(self, timeline, **bounds):
-        with (
-            mock.patch.object(pr_wait, 'all_pages', timeline.pages),
-            mock.patch.object(pr_wait, 'gh', timeline.gh),
-            mock.patch.object(pr_status, 'gh', timeline.gh),
-        ):
+        with mock.patch.object(pr_wait, 'all_pages', timeline.pages), mock.patch.object(pr_wait, 'gh', timeline.gh):
             return pr_wait.wait_for_kilo('33', HEAD, sleep=timeline.sleep, **bounds)
 
-    def activity(self):
-        return [
-            {'after': HEAD, 'timestamp': PUSHED},
-            {'after': 'c67d50700000000000000000000000000000000a', 'timestamp': '2026-11-29T09:00:00Z'},
+    def test_returns_the_summary_once_the_check_on_the_head_is_completed(self):
+        summaries = [
+            comment(20, '<!-- kilo-review -->\nolder', '2026-11-29T09:00:00Z', '2026-11-30T09:10:00Z', author=KILO),
+            comment(21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, '2026-11-30T09:20:00Z', KILO),
+            comment(22, 'inline reply', '2026-11-30T09:30:00Z', author=KILO),
+            comment(23, '<!-- kilo-review -->\nfake', '2026-11-30T09:30:00Z'),
         ]
-
-    def test_finds_the_push_on_the_head_branch(self):
-        timeline = Timeline(
-            {'comments': [comment(21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, author=KILO)]},
-            activity=self.activity(),
-            branch='feature/name',
-        )
+        timeline = Timeline({'comments': summaries, 'check_runs': [check_run('completed')]})
         self.assertEqual(self.wait(timeline), 'kilo: 21')
-        self.assertEqual(timeline.calls[0], ('pr', 'view', '33', '--json', 'headRefName'))
-        self.assertEqual(
-            timeline.calls[1], ('api', f'{REPOSITORY}/activity?ref=refs/heads/feature%2Fname&per_page=100')
-        )
+        self.assertEqual(timeline.calls, [('api', CHECK_RUNS)])
         self.assertEqual(timeline.sleeps, [])
 
-    def test_waits_for_a_summary_updated_since_the_push(self):
-        ignored = [
-            comment(20, '<!-- kilo-review -->\nold', '2026-11-29T09:00:00Z', '2026-11-30T08:59:59Z', author=KILO),
-            comment(22, 'inline reply', '2026-11-30T09:10:00Z', author=KILO),
-            comment(23, '<!-- kilo-review -->\nfake', '2026-11-30T09:10:00Z'),
+    def test_a_summary_updated_after_the_push_waits_for_the_check_on_the_head(self):
+        stale = comment(21, '<!-- kilo-review -->\nReviewed at `c67d507`', PUSHED, '2026-11-30T09:20:00Z', KILO)
+        pending = [
+            check_run('in_progress'),
+            check_run('completed', slug='coderabbitai', name='CodeRabbit'),
+            check_run('completed', head=OTHER),
         ]
         timeline = Timeline(
-            {'comments': ignored},
-            {
-                'comments': ignored[1:]
-                + [comment(20, '<!-- kilo-review -->\nnew', PUSHED, '2026-11-30T09:20:00Z', KILO)]
-            },
-            activity=self.activity(),
+            {'comments': [stale], 'check_runs': pending},
+            {'comments': [stale], 'check_runs': [check_run('completed')]},
         )
-        self.assertEqual(self.wait(timeline), 'kilo: 20')
+        self.assertEqual(self.wait(timeline), 'kilo: 21')
         self.assertEqual(timeline.sleeps, [60])
-
-    def test_a_head_without_a_push_stops_before_polling(self):
-        timeline = Timeline({}, activity=self.activity()[1:])
-        self.assertEqual(self.wait(timeline), f'kilo: no push of {HEAD} found')
-        self.assertEqual(timeline.endpoints, [])
+        self.assertEqual(timeline.endpoints, [f'{REPOSITORY}/issues/33/comments'])
 
     def test_no_summary_after_thirty_polls_a_minute_apart(self):
-        timeline = Timeline({}, activity=self.activity())
+        timeline = Timeline({'check_runs': [check_run('completed')]})
         self.assertEqual(self.wait(timeline), 'kilo: none')
         self.assertEqual(timeline.sleeps, [60] * 29)
+        self.assertEqual(len(timeline.calls), 30)
         self.assertEqual(len(timeline.endpoints), 30)
 
     def test_the_bounds_are_parameters(self):
-        timeline = Timeline({}, activity=self.activity())
+        timeline = Timeline({})
         self.assertEqual(self.wait(timeline, polls=2, interval=1), 'kilo: none')
         self.assertEqual(timeline.sleeps, [1])
+        self.assertEqual(timeline.endpoints, [])
 
 
 if __name__ == '__main__':

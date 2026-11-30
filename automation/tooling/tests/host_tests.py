@@ -36,8 +36,8 @@ class HostMakeTests(unittest.TestCase):
 
     def test_the_review_waits_run_on_the_host_with_quoted_arguments(self):
         module = 'python3 -B -m automation.repository.pr_wait'
-        commands = dry_run('pr-wait-coderabbit', PR='33', SINCE="2026-11-30T10:00:00Z'")
-        self.assertIn(f"{module} coderabbit '33' '2026-11-30T10:00:00Z'\\'''\n", commands)
+        commands = dry_run('pr-wait-coderabbit', PR='33', SINCE="2026-11-30T10:00:00Z'", HEAD_SHA='f449bb4')
+        self.assertIn(f"{module} coderabbit '33' '2026-11-30T10:00:00Z'\\''' 'f449bb4'\n", commands)
         self.assertNotIn('docker', commands)
         commands = dry_run('pr-wait-kilo', PR='33', HEAD_SHA='f449bb4')
         self.assertIn(f"{module} kilo '33' 'f449bb4'\n", commands)

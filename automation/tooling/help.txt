@@ -67,18 +67,18 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       behind, checks, unresolved threads, and the latest
                       CodeRabbit and Kilo verdicts. Read-only. Needs gh and
                       python3 on the host.
-  make pr-wait-coderabbit PR=N SINCE=T
+  make pr-wait-coderabbit PR=N SINCE=T HEAD_SHA=C
                       Poll pull request N once a minute, up to 60 times, for
                       a CodeRabbit verdict newer than the UTC time T, such
-                      as 2026-11-30T10:00:00Z. Prints one line: the review
-                      and its state, finished without a review, rate
-                      limited, or none. Read-only. Needs gh and python3.
+                      as 2026-11-30T10:00:00Z. Counts only reviews of the
+                      full commit hash C. Prints one line: the review and
+                      its state, finished without a review, rate limited,
+                      or none. Read-only. Needs gh and python3.
   make pr-wait-kilo PR=N HEAD_SHA=C
-                      Find when the full commit hash C was pushed to pull
-                      request N, then poll once a minute, up to 30 times,
-                      for a Kilo summary updated since. Prints one line:
-                      the comment, none, or no push found. Read-only. Needs
-                      gh and python3.
+                      Poll once a minute, up to 30 times, until Kilo's check
+                      on the full commit hash C is complete, then print the
+                      Kilo summary comment of pull request N, or none.
+                      Read-only. Needs gh and python3.
 
 # Deployment
 Deployment targets run on a Linux Docker host. Each acts on one deployment,

@@ -259,15 +259,16 @@ Two more read-only host targets in `automation/repository/pr_wait.py` wait for
 the review bots. They need the same `gh` and `python3`, poll once a minute, and
 print exactly one final line.
 
-- **CodeRabbit.** `make pr-wait-coderabbit PR=<number> SINCE=<UTC timestamp>`,
+- **CodeRabbit.**
+  `make pr-wait-coderabbit PR=<number> SINCE=<UTC timestamp> HEAD_SHA=<full commit hash>`,
   with a timestamp such as `2026-11-30T10:00:00Z`, polls at most 60 times for a
-  verdict after `SINCE`. It prints `verdict: <review id> <STATE>`,
-  `verdict: finished without a review`, `verdict: rate limited`, or
-  `verdict: none`.
-- **Kilo.** `make pr-wait-kilo PR=<number> HEAD_SHA=<full commit hash>` finds
-  when that head was pushed, then polls at most 30 times for a Kilo summary
-  updated since. It prints `kilo: <comment id>`, `kilo: none`, or
-  `kilo: no push of <sha> found`.
+  verdict after `SINCE`. It counts only reviews of that commit. It prints
+  `verdict: <review id> <STATE>`, `verdict: finished without a review`,
+  `verdict: rate limited`, or `verdict: none`.
+- **Kilo.** `make pr-wait-kilo PR=<number> HEAD_SHA=<full commit hash>` polls
+  at most 30 times until Kilo's check run on that commit is complete, then
+  reads the most recently updated Kilo summary. It prints `kilo: <comment id>`
+  or `kilo: none`.
 
 ## Application tooling
 

@@ -11,6 +11,7 @@ from automation.testing.docker_mock import DockerMock, Response
 
 HEAD = 'f449bb407ea88c1c203855e6fe6bbf4597e092d0'
 SINCE = '2026-11-30T10:00:00Z'
+CHECK_RUNS = f'{REPOSITORY}/commits/{HEAD}/check-runs?per_page=100'
 
 
 class CommandLineTests(unittest.TestCase):
@@ -42,6 +43,7 @@ class CommandLineTests(unittest.TestCase):
                 'id': 11,
                 'state': 'APPROVED',
                 'submitted_at': '2026-11-30T10:05:00Z',
+                'commit_id': HEAD,
                 'user': {'login': 'coderabbitai[bot]'},
             }
         ]
@@ -51,7 +53,7 @@ class CommandLineTests(unittest.TestCase):
             status=1,
             name='gh',
         )
-        result = self.run_wait(gh, 'coderabbit', '33', SINCE)
+        result = self.run_wait(gh, 'coderabbit', '33', SINCE, HEAD)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, 'verdict: 11 APPROVED\n')
         self.assert_read_only(gh)
@@ -69,10 +71,11 @@ class CommandLineTests(unittest.TestCase):
         gh = DockerMock(
             self.state,
             (
-                Response(('pr', 'view'), output=json.dumps({'headRefName': 'docsReviewFixes20261130'})),
                 Response(
-                    (f'{REPOSITORY}/activity?ref=refs/heads/docsReviewFixes20261130&per_page=100',),
-                    output=json.dumps([{'after': HEAD, 'timestamp': '2026-11-30T09:00:00Z'}]),
+                    (CHECK_RUNS,),
+                    output=json.dumps(
+                        {'check_runs': [{'status': 'completed', 'head_sha': HEAD, 'app': {'slug': 'kilo-code-bot'}}]}
+                    ),
                 ),
                 Response((f'{REPOSITORY}/issues/33/comments',), output=json.dumps([comments])),
             ),
@@ -85,20 +88,27 @@ class CommandLineTests(unittest.TestCase):
         self.assert_read_only(gh)
 
     def test_gh_failure_fails_with_its_message(self):
-        gh = DockerMock(self.state, (Response(('pr', 'view'), status=1, error='no pull requests found'),), name='gh')
+        gh = DockerMock(self.state, (Response((CHECK_RUNS,), status=1, error='No commit found'),), name='gh')
         result = self.run_wait(gh, 'kilo', '33', HEAD)
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, '')
-        self.assertIn('FAIL: gh pr view failed: no pull requests found', result.stderr)
+        self.assertIn(f'FAIL: gh api {CHECK_RUNS} failed: No commit found', result.stderr)
 
     def test_rejects_malformed_input_before_any_gh_call(self):
         gh = DockerMock(self.state, name='gh')
         for arguments, message in (
-            (('coderabbit', '33; rm', SINCE), 'make pr-wait-coderabbit PR=33 SINCE=2026-11-30T10:00:00Z'),
-            (('coderabbit', '0', SINCE), 'make pr-wait-coderabbit'),
-            (('coderabbit', '33', '2026-11-30 10:00:00'), 'make pr-wait-coderabbit'),
-            (('coderabbit', '33', '2026-13-30T10:00:00Z'), 'make pr-wait-coderabbit'),
-            (('coderabbit', '33', ''), 'make pr-wait-coderabbit'),
+            (
+                ('coderabbit', '33; rm', SINCE, HEAD),
+                'make pr-wait-coderabbit PR=33 SINCE=2026-11-30T10:00:00Z HEAD_SHA=',
+            ),
+            (('coderabbit', '0', SINCE, HEAD), 'make pr-wait-coderabbit'),
+            (('coderabbit', '33', '2026-11-30 10:00:00', HEAD), 'make pr-wait-coderabbit'),
+            (('coderabbit', '33', '2026-13-30T10:00:00Z', HEAD), 'make pr-wait-coderabbit'),
+            (('coderabbit', '33', '', HEAD), 'make pr-wait-coderabbit'),
+            (('coderabbit', '33', SINCE), 'make pr-wait-coderabbit'),
+            (('coderabbit', '33', SINCE, HEAD[:7]), 'make pr-wait-coderabbit'),
+            (('coderabbit', '33', SINCE, HEAD.upper()), 'make pr-wait-coderabbit'),
+            (('kilo', '33', HEAD, HEAD), 'make pr-wait-kilo'),
             (('kilo', '33', HEAD[:7]), 'make pr-wait-kilo PR=33 HEAD_SHA='),
             (('kilo', '33', HEAD.upper()), 'make pr-wait-kilo'),
             (('kilo', '', HEAD), 'make pr-wait-kilo'),

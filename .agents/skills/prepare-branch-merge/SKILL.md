@@ -257,13 +257,14 @@ since the last review. When replies to outside-diff or nitpick items are
 pending, add them after the command in the same comment with `--body-file`.
 Keep the command at the start of the comment.
 
-Wait in the background for a verdict newer than `SINCE`:
+Wait in the background for a verdict on `HEAD_SHA` newer than `SINCE`:
 
 ```bash
-make pr-wait-coderabbit PR="$PR" SINCE="$SINCE"
+make pr-wait-coderabbit PR="$PR" SINCE="$SINCE" HEAD_SHA="$HEAD_SHA"
 ```
 
-It polls once a minute, at most 60 times. CodeRabbit's thread replies arrive as
+It polls once a minute, at most 60 times, and counts only reviews whose
+`commit_id` equals `HEAD_SHA`. CodeRabbit's thread replies arrive as
 `COMMENTED` reviews, so they do not end the wait. A full review with nothing
 actionable can finish as a `COMMENTED` review, and CodeRabbit then updates its
 reply to the request to say "Full review finished". Act on the last line it
@@ -300,18 +301,19 @@ review. Its summary comment starts with `<!-- kilo-review -->`, and its status
 line reads, for example,
 `**Status:** No Issues Found | **Recommendation:** Merge`.
 
-Wait for a Kilo summary that was updated after the current head was pushed:
+Wait for Kilo's review of the current head:
 
 ```bash
 make pr-wait-kilo PR="$PR" HEAD_SHA="$HEAD_SHA"
 ```
 
-It polls once a minute, at most 30 times. Act on the last line it prints:
+The summary text does not reliably name the commit it reviewed, so the wait is
+bound to Kilo's check run on the head. It polls once a minute, at most 30
+times. Only once the check run of the `kilo-code-bot` app on `HEAD_SHA` is
+complete does it read the most recently updated summary. Act on the last line it prints:
 
 - **`kilo: <comment id>`.** That comment is the summary. Set `KILO` to the id.
-- **`kilo: none`.** No Kilo summary covers the head. See below.
-- **`kilo: no push of <sha> found`.** The repository activity has no push of
-  that head. Stop and report.
+- **`kilo: none`.** Kilo's check on the head did not complete. See below.
 
 Kilo often finishes while CI runs, so this wait can end at once. After
 `kilo: none`, Kilo did not start on its own. Ask
