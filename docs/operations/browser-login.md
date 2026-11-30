@@ -2,7 +2,7 @@
 
 One password protects a deployment's browser client. The operator sets it from
 the host, and the browser exchanges it for a session cookie. The
-[authentication decision](../decisions/20261103-browser-authentication.md) records
+[authentication decision](../decisions/20261130-browser-authentication.md) records
 the choices, and the [runtime reference](../reference/runtime.md#http-and-configuration)
 lists the routes.
 
