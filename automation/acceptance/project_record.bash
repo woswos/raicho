@@ -40,12 +40,12 @@ record_project() {
     fi
     if [[ -n ${RAICHO_ACCEPTANCE_RECORD:-} ]]; then
         local GROUP START RUNNER_START
-        GROUP="$(process_field "$$" "${GROUP_FIELD}")"
+        GROUP="$(process_field "$$" "${GROUP_FIELD}")" || return 1
         # A zero start time matches no process, so cleanup then identifies the group by this runner alone.
         START="$(process_field "${GROUP}" "${START_FIELD}")" || START=0
-        RUNNER_START="$(process_field "$$" "${START_FIELD}")"
+        RUNNER_START="$(process_field "$$" "${START_FIELD}")" || return 1
         printf '%s\t%s\t%s\t%s\t%s\t%s\n' "${GROUP}" "${START}" "$$" "${RUNNER_START}" "${1}" "${2:-}" \
-            >>"${RAICHO_ACCEPTANCE_RECORD}"
+            >>"${RAICHO_ACCEPTANCE_RECORD}" || return 1
     fi
     # make clean removes only marked projects, because a user deployment can share their name shape.
     # The marker has no Compose label, so removing the project's resources leaves it until the last step.

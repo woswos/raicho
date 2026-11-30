@@ -12,6 +12,7 @@ from automation.testing.docker_mock import DockerMock, Response
 
 RECORDER = REPOSITORY_ROOT / 'automation/acceptance/project_record.bash'
 RUNTIME_RUNNER = REPOSITORY_ROOT / 'automation/acceptance/runtime/run.bash'
+CREDENTIAL_DEPLOYMENT = REPOSITORY_ROOT / 'automation/acceptance/credential_deployment.bash'
 PROJECT = 'raicho-connector-20261101120000-42'
 PROJECT_FILTER = f'label=com.docker.compose.project={PROJECT}'
 MARKER_FILTER = f'label=raicho.acceptance={PROJECT}'
@@ -144,6 +145,28 @@ class ProjectRecordTests(unittest.TestCase):
         commands = docker.commands()
         self.assertTrue(commands)
         self.assertTrue(all(command[1] == 'ls' for command in commands), commands)
+
+    def test_a_refused_credential_deployment_leaves_no_state_directory(self):
+        temporary = self.directory / 'temporary'
+        temporary.mkdir()
+        docker = DockerMock(self.directory / 'docker', [Response(('container', 'ls'), output='user-container-id\n')])
+        environment = {
+            name: value for name, value in docker.environment().items() if name != 'RAICHO_ACCEPTANCE_RECORD'
+        }
+        script = f'source {shlex.quote(str(CREDENTIAL_DEPLOYMENT))}\nprepare_credential_deployment credentials'
+        result = subprocess.run(
+            ['bash', '-euo', 'pipefail', '-c', script],
+            cwd=REPOSITORY_ROOT,
+            env=environment | {'TMPDIR': str(temporary)},
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('raicho-credentials-', result.stderr)
+        self.assertEqual(list(temporary.iterdir()), [])
+        self.assertTrue(all(command[1] == 'ls' for command in docker.commands()), docker.commands())
 
 
 if __name__ == '__main__':
