@@ -65,7 +65,11 @@ def check_result(check):
 
 
 def coderabbit_line(reviews, head):
-    verdicts = [review for review in reviews if login(review) == CODERABBIT and review['state'] != 'COMMENTED']
+    verdicts = [
+        review
+        for review in reviews
+        if login(review) == CODERABBIT and review['state'] not in ('COMMENTED', 'DISMISSED')
+    ]
     if not verdicts:
         return 'CodeRabbit: no verdict'
     latest = max(verdicts, key=lambda review: review['submitted_at'])

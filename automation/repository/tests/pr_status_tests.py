@@ -240,6 +240,18 @@ class SummarizeTests(unittest.TestCase):
         self.assertIn('CodeRabbit: CHANGES_REQUESTED on c67d507, not the head', report)
         self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', report)
 
+    def test_a_dismissed_review_is_not_the_standing_verdict(self):
+        data = collected()
+        data['reviews'].append(
+            {
+                'user': {'login': 'coderabbitai[bot]'},
+                'state': 'DISMISSED',
+                'commit_id': HEAD,
+                'submitted_at': '2026-11-29T16:00:00Z',
+            }
+        )
+        self.assertIn('CodeRabbit: CHANGES_REQUESTED on c67d507, not the head', '\n'.join(summarize(data)))
+
     def test_a_kilo_summary_from_the_push_second_covers_the_head(self):
         data = collected()
         data['comments'][0]['updated_at'] = data['pushed_at']
