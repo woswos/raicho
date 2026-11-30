@@ -8,7 +8,7 @@ source "${ACCEPTANCE_DIRECTORY}/project_record.bash"
 # shellcheck source=automation/tooling/clean.bash
 source "${ACCEPTANCE_DIRECTORY}/../tooling/clean.bash"
 
-DISPOSABLE_PROJECT='^raicho-[a-z]+(-[a-z]+)*-[0-9]+-[0-9]+$'
+DISPOSABLE_PROJECT="^${DISPOSABLE_NAME}$"
 RECORD="${RAICHO_ACCEPTANCE_RECORD:?set RAICHO_ACCEPTANCE_RECORD to the acceptance record}"
 OWN_GROUP="$(process_field "$$" "${GROUP_FIELD}")"
 

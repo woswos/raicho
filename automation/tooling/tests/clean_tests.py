@@ -96,11 +96,18 @@ class CleanTests(CleanupFixture):
         commands, result = self.clean(
             Response(
                 ('image', 'ls', '--format'),
-                output='raicho-mail-20261026120000-5:tools\nraicho-server:local\nother:latest\n',
+                output=(
+                    'raicho-mail-20261026120000-5:tools\n'
+                    'raicho-connector-browsing-20261026120000-7-raicho:latest\n'
+                    'raicho-server:local\nraicho-connector-browsing:local\nother:latest\n'
+                ),
             ),
         )
         removed = [command[2] for command in commands if command[:2] == ['image', 'rm']]
-        self.assertEqual(removed, ['raicho-mail-20261026120000-5:tools'])
+        self.assertEqual(
+            removed,
+            ['raicho-mail-20261026120000-5:tools', 'raicho-connector-browsing-20261026120000-7-raicho:latest'],
+        )
         self.assertIn('Project images', result.stdout)
 
     def test_removes_the_tooling_cache_unless_a_container_uses_it(self):

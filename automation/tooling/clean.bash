@@ -8,7 +8,9 @@ cd "${REPOSITORY_ROOT}"
 # shellcheck source=automation/tooling/project_removal.bash
 source "${SCRIPT_DIRECTORY}/project_removal.bash"
 
-DISPOSABLE_IMAGE='^raicho-[a-z]+-[0-9]+-[0-9]+[:-]'
+# Acceptance runners name their projects raicho-<suite>-<timestamp>-<number>, and a suite name may hold hyphens.
+DISPOSABLE_NAME='raicho-[a-z]+(-[a-z]+)*-[0-9]+-[0-9]+'
+DISPOSABLE_IMAGE="^${DISPOSABLE_NAME}[:-]"
 CACHE_VOLUME=raicho-tools_cache
 TEMPORARY_DIRECTORY="${TMPDIR:-/tmp}"
 
