@@ -92,6 +92,11 @@ Name the validation commands of [Step 5](#step-5-verify) in the same message.
 6. Run the checks in Step 5 and commit the chain on its own:
    `docs(decisions): consolidate <topic>`.
 
+The consolidated record is new on this branch, so
+[review-branch](../review-branch/SKILL.md#step-4-decision-records) treats it as
+the branch's own record. Its duplicate and bloat rows are findings of this pull
+request, not separate Step 2 proposals.
+
 ## Step 4: collapse plan stages
 
 In `active/` and `done/`, replace the body of each finished stage, `- [x]`,
