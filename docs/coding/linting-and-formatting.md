@@ -150,7 +150,7 @@ before formatting migration files.
 ## Versions and updates
 
 The [tooling Dockerfile](../../automation/tooling/Dockerfile) pins each source
-image by digest, and the typos and actionlint release archives and OSV-Scanner binary by SHA-256. It installs Debian
+image by digest, and the typos and actionlint release archives, and the OSV-Scanner binary, by SHA-256. It installs Debian
 Bookworm support packages from the `20261018T000000Z` snapshot.
 
 | Tool                                | Version          |

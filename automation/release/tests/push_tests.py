@@ -9,6 +9,7 @@ from automation.paths import REPOSITORY_ROOT
 from automation.testing.guard_fixtures import GuardTestCase
 
 WORKFLOWS = REPOSITORY_ROOT / '.github/workflows'
+SCRIPT = REPOSITORY_ROOT / 'automation/release/commit_and_tag.bash'
 
 
 class ReleasePushTests(GuardTestCase):
@@ -39,15 +40,55 @@ class ReleasePushTests(GuardTestCase):
         self.assertEqual(
             step['env'], {'TAG': '${{ steps.cut.outputs.tag }}', 'RELEASE_TOKEN': '${{ secrets.RELEASE_TOKEN }}'}
         )
-        self.assertNotIn('${{', step['run'])
+        self.assertEqual(step['run'], f'bash {SCRIPT.relative_to(REPOSITORY_ROOT)} "${{TAG}}"')
+        return self.run_script(repo.root)
+
+    def run_script(self, directory, environment=None):
         return subprocess.run(
-            ['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', step['run']],
-            cwd=repo.root,
-            env={**os.environ, 'TAG': 'v0.1.1'},
+            ['bash', '--noprofile', '--norc', str(SCRIPT), 'v0.1.1'],
+            cwd=directory,
+            env={**os.environ, **(environment or {})},
             capture_output=True,
             text=True,
             check=False,
         )
+
+    def credential_fill(self, helper, host):
+        home = tempfile.TemporaryDirectory(prefix='raicho-release-home-')
+        self.addCleanup(home.cleanup)
+        return subprocess.run(
+            ['git', '-c', helper, 'credential', 'fill'],
+            input=f'protocol=https\nhost={host}\n\n',
+            env={
+                'PATH': os.environ['PATH'],
+                'HOME': home.name,
+                'GIT_CONFIG_NOSYSTEM': '1',
+                'GIT_TERMINAL_PROMPT': '0',
+                'RELEASE_TOKEN': 'sample-release-token',
+            },
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_push_offers_the_token_only_to_github(self):
+        directory = tempfile.TemporaryDirectory(prefix='raicho-release-stub-')
+        self.addCleanup(directory.cleanup)
+        stubs = Path(directory.name)
+        record = stubs / 'git.log'
+        stub = stubs / 'git'
+        stub.write_text(f'#!/bin/bash\nprintf "%s\\0" "$@" >> {record}\nprintf "\\n" >> {record}\n')
+        stub.chmod(0o700)
+        result = self.run_script(stubs, {'PATH': f'{stubs}:{os.environ["PATH"]}'})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        push = next(line.split('\0') for line in record.read_text().splitlines() if '\0push\0' in line)
+        self.assertEqual(push[0], '-c')
+        self.assertNotIn('sample-release-token', push[1])
+        github = self.credential_fill(push[1], 'github.com')
+        self.assertEqual(github.returncode, 0, github.stderr)
+        self.assertIn('username=x-access-token\npassword=sample-release-token\n', github.stdout)
+        other = self.credential_fill(push[1], 'example.com')
+        self.assertNotIn('sample-release-token', other.stdout + other.stderr)
 
     def remote_commit(self, remote, ref):
         return subprocess.check_output(

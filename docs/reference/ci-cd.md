@@ -318,9 +318,6 @@ release, it commits the dated changelog, product version, and updated Cargo
 lockfile, and pushes an annotated `v*` tag. Without that token it records that nothing was
 released. The token must be allowed to push to `main` and to push tags,
 because a push made with the default token does not start another workflow.
-No release checkout keeps credentials. Besides the step that checks the token
-is set, only the step that pushes receives it, through a Git credential helper
-that reads it from the environment.
 The workflow skips a push whose head commit message starts with
 `chore(release):`, so the release commit it pushes does not start another cut.
 
@@ -331,10 +328,14 @@ The job accepts only dispatches targeting `main` and explicitly checks out `main
 All three release workflows install the hashed markdown-it-py wheels from
 `automation/tooling/requirements.txt` before they run the release code,
 because that code reads the changelog and pull request descriptions through
-the parser.
-
-The release scripts read step outputs through `env:` variables, never through
-`${{ }}` expansion inside `run:`, which zizmor enforces in `make lint-workflows`.
+the parser. Their scripts read step outputs through `env:` variables, never
+through `${{ }}` expansion inside `run:`, which zizmor enforces in
+`make lint-workflows`. No release checkout keeps credentials. The two cut
+workflows give their default token read-only contents access. Besides the step
+that checks `RELEASE_TOKEN` is set, only the step that runs
+`automation/release/commit_and_tag.bash` receives it. That script offers the
+token to `https://github.com` alone, through a Git credential helper that reads
+it from the environment.
 
 [release.yml](../../.github/workflows/release.yml) runs on `v*` tags and
 publishes that version's changelog section as GitHub release notes. It does
