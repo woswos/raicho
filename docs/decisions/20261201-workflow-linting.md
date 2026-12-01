@@ -30,9 +30,12 @@
   like typos. zizmor is a binary wheel with no Python dependencies, so it joins
   the hashed `automation/tooling/requirements.txt`.
 - **Release scripts.** Step outputs reach the scripts through `env:` variables.
-- **Exceptions.** The release checkouts keep their credentials, because the
-  next steps push. An inline `# zizmor: ignore[artipacked]` comment records each
-  exception, with the reason on the line above.
+- **Release token.** The release checkouts set `persist-credentials: false`.
+  Only the step that pushes receives `RELEASE_TOKEN`, and a Git credential
+  helper reads it from the environment. Earlier steps, such as `pip install`
+  and the release code, cannot read the token.
+- **Exceptions.** A deliberate exception to a zizmor audit carries an inline
+  `# zizmor: ignore[<audit>]` comment, with the reason on the line above.
 
 ## Consequences
 

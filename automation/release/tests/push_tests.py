@@ -36,7 +36,9 @@ class ReleasePushTests(GuardTestCase):
         workflow = yaml.safe_load((WORKFLOWS / workflow_name).read_text())
         step = next(step for step in workflow['jobs']['cut']['steps'] if step.get('name') == 'Commit and tag')
         # The tag reaches the script as data, never as expanded script text.
-        self.assertEqual(step['env'], {'TAG': '${{ steps.cut.outputs.tag }}'})
+        self.assertEqual(
+            step['env'], {'TAG': '${{ steps.cut.outputs.tag }}', 'RELEASE_TOKEN': '${{ secrets.RELEASE_TOKEN }}'}
+        )
         self.assertNotIn('${{', step['run'])
         return subprocess.run(
             ['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', step['run']],
