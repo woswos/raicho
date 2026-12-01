@@ -59,8 +59,12 @@ class RunnerCleanupTests(unittest.TestCase):
             'false'
         )
         commands = self.run_failed(['bash', '-euo', 'pipefail', '-c', script], *responses, TMPDIR=str(temporary))
-        marker = next(command for command in commands if command[:2] == ['volume', 'create'] and '--label' in command)
-        return commands, marker[-1].removesuffix('_acceptance')
+        marker = next(
+            command[-1]
+            for command in commands
+            if command[:2] == ['volume', 'create'] and command[-1].endswith('_acceptance')
+        )
+        return commands, marker.removesuffix('_acceptance')
 
     def assert_marker_removed_after_teardown(self, commands, project):
         teardown = next(index for index, command in enumerate(commands) if is_teardown(command))

@@ -22,12 +22,16 @@ pub fn replacement(name: &str) -> &'static str {
         .unwrap_or_else(|| panic!("Typify emitted the single-letter name {name}, which needs a replacement."))
 }
 
-pub fn pattern_name(pattern: &Pat) -> Option<String> {
+fn pattern_name(pattern: &Pat) -> Option<String> {
     match pattern {
         Pat::Ident(binding) => Some(binding.ident.to_string()),
         Pat::Type(typed) => pattern_name(&typed.pat),
         _ => None,
     }
+}
+
+pub fn value_name(pattern: &Pat) -> Option<(String, Namespace)> {
+    pattern_name(pattern).map(|name| (name, Namespace::Value))
 }
 
 pub fn signature_names(signature: &Signature) -> Vec<(String, Namespace)> {
@@ -36,7 +40,7 @@ pub fn signature_names(signature: &Signature) -> Vec<(String, Namespace)> {
         .type_params()
         .map(|parameter| (parameter.ident.to_string(), Namespace::Type));
     let arguments = signature.inputs.iter().filter_map(|input| match input {
-        FnArg::Typed(typed) => pattern_name(&typed.pat).map(|name| (name, Namespace::Value)),
+        FnArg::Typed(typed) => value_name(&typed.pat),
         FnArg::Receiver(_) => None,
     });
     parameters.chain(arguments).collect()

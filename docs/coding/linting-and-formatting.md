@@ -74,28 +74,39 @@ single-letter names, and these language checks enforce it:
   and `nonlocal` names.
 - **Bash.** `automation/quality/shell_names.py` runs after ShellCheck, which has
   no rule for name length, and reads shfmt's `--to-json` tree. It covers
-  assignments, `local`, `declare`, and `export`, `for` and `select` names,
+  assignments, declaration built-ins such as `local`, `declare`, `export`, and
+  `readonly`, `for` and `select` names,
   function and `coproc` names, arithmetic assignments, `${NAME:=value}`
   defaults, `{NAME}>file` descriptors, and the names that `read`, `mapfile`,
   `readarray`, `getopts`, `printf -v`, and `wait -p` bind, quoted or not, also
-  behind `builtin` or `command`. Quoted `local` and `declare` names and array
-  element targets such as `a[0]` count too.
+  behind `builtin` or `command`. Quoted declaration names and array element
+  targets such as `a[0]` count too.
 
 The protocol generator renames only single-letter function and closure
 parameters and their type parameters, because a renamed field or variant would
 change the wire format. A single-letter schema
 property therefore fails in Clippy on `protocol/rust`, not at generation.
 
-Known gaps, with the reason each stays open:
+Known gaps that no tool exposes:
 
 - **SQL column aliases and `WITH` query names.** No SQLFluff rule checks their
   length.
 - **Quoted `let` expressions.** shfmt keeps the expression as a string.
 - **`declare`, `local`, and `export` behind `builtin` or `command`.** shfmt
   parses them as plain commands, not declarations.
+
+Known gaps that a check could close with more code. Review found them after
+the checks were settled, so the maintainer chose to list them instead of
+extending the checks further:
+
 - **TypeScript index signature parameters, mapped type keys, and rest
-  parameters in signatures.** No `naming-convention` selector covers them, as
-  in `{ [k: string]: number }` or `(...x: string[]) => void`.
+  parameters in signatures**, as in `{ [k: string]: number }` or
+  `(...x: string[]) => void`, which need more `no-restricted-syntax` selectors.
+- **TypeScript `infer` type parameters**, as in `List extends (infer U)[]`.
+- **Non-ASCII single letters in TypeScript**, because the ESLint pattern
+  matches only ASCII letters.
+- **Bash array targets with an expanded subscript**, as in
+  `read -r "x[${INDEX}]"`, because the check reads only words made of literals.
 
 The [enforcement decision](../decisions/20261201-enforce-descriptive-names.md)
 records why the checks exist.

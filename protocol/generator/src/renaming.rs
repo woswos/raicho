@@ -7,7 +7,7 @@ use syn::{
     visit_mut::{self, VisitMut},
 };
 
-use names::{Namespace, is_short, pattern_name, replacement, signature_names};
+use names::{Namespace, is_short, replacement, signature_names, value_name};
 
 #[derive(Default)]
 pub struct RenameShortNames {
@@ -53,7 +53,7 @@ impl RenameShortNames {
         let name = ident.to_string();
         assert!(
             !is_short(&name),
-            "Typify emitted the single-letter binding {name} outside a function or closure signature."
+            "Typify emitted the single-letter name {name}, which is not a plain function or closure parameter."
         );
     }
 
@@ -80,11 +80,7 @@ impl VisitMut for RenameShortNames {
     }
 
     fn visit_expr_closure_mut(&mut self, closure: &mut ExprClosure) {
-        let names = closure
-            .inputs
-            .iter()
-            .filter_map(|input| pattern_name(input).map(|name| (name, Namespace::Value)))
-            .collect();
+        let names = closure.inputs.iter().filter_map(value_name).collect();
         self.within(names, |visitor| visit_mut::visit_expr_closure_mut(visitor, closure));
     }
 

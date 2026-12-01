@@ -49,7 +49,7 @@ fn an_unknown_single_letter_parameter_stops_generation() {
 }
 
 #[test]
-#[should_panic(expected = "outside a function or closure signature")]
+#[should_panic(expected = "not a plain function or closure parameter")]
 fn a_single_letter_binding_outside_a_signature_stops_generation() {
     renamed(syn::parse_quote! {
         fn answer() -> u32 { let e = 42; e }
@@ -91,7 +91,7 @@ fn a_type_parameter_rename_that_would_shadow_a_type_path_stops_generation() {
 }
 
 #[test]
-#[should_panic(expected = "outside a function or closure signature")]
+#[should_panic(expected = "not a plain function or closure parameter")]
 fn a_single_letter_const_parameter_stops_generation() {
     renamed(syn::parse_quote! {
         struct Buffer<const N: usize>;

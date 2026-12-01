@@ -2,7 +2,8 @@
 
 Python cannot import a package whose directory holds a hyphen, and names that
 mix separators make every path a guess. Tool paths such as `.github` keep the
-names their tools require.
+names their tools require, and skill directories under `.agents/skills/` use
+kebab-case because skill names are typed as commands.
 """
 
 import re
