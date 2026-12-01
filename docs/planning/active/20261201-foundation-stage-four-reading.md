@@ -232,7 +232,9 @@ as the fallback view.
   size. It sends that chunk only then. A transfer that fails midway, ends with
   a different count, or delivers bytes past the opened size aborts the response
   body with an error instead, so the connection resets and the browser reports
-  a failed download, never a complete-looking file.
+  a failed download, never a complete-looking file. An empty attachment has no
+  final chunk to hold back, so the server sends its headers only after the
+  transfer has ended with a count of zero.
 - **Cancellation.** When the browser aborts the download, the server drops the
   stream, and the route's guard closes the transfer.
 
@@ -270,7 +272,9 @@ as the fallback view.
   to stop a scan.
 - **Busy searches.** When a new search answers `busy` because an earlier scan
   is still stopping, the view retries once a second for up to 10 seconds, then
-  says that a search is already running.
+  says that a search is already running. A newer search in the same tab
+  cancels any pending retry of an older one, so an older search can never
+  replace the newer search's cursor.
 - **Search owners.** Each tab creates a random search identifier when the page
   loads and sends it with every search. On the server, a new search closes only
   the previous search cursor of the same browser session and search
@@ -470,7 +474,8 @@ stage 4 is itself a stage of the foundation plan.
       Connector backend tests for the attachment pull loop. Route tests for
       streaming, `Content-Length`, an opened size above the limit, a short and
       an overrun count and a midway failure that reset the connection, the final
-      chunk held until the transfer ends, abort,
+      chunk held until the transfer ends, an empty attachment whose transfer
+      fails before the headers go out, abort,
       HEAD, the unauthenticated route test, the `too_large` status, the
       headers of an attachment declared `text/html`, and file name cleaning
       with a right-to-left override name, quotation marks, a long name, and an
@@ -504,7 +509,8 @@ stage 4 is itself a stage of the foundation plan.
       search in the same browser session stays open, and for the route in the
       unauthenticated, origin, `Sec-Fetch-Site`, and content type tests. Web
       tests for automatic continuation and its two-minute limit, and for the
-      `busy` retry and its 10-second limit.
+      `busy` retry, its 10-second limit, and its cancellation by a newer
+      search in the same tab.
       Quality gate: `make lint`, `make check-protocol`, `make test-protocol`,
       `make test-server`, `make test-extension`, `make test-web`,
       `make acceptance-browsing`, and browser inspection. Stop for review of
