@@ -1,5 +1,12 @@
 use syn::{FnArg, Pat, Signature};
 
+// A type parameter and a value binding can share a name without conflict, so each binding remembers its namespace.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Namespace {
+    Type,
+    Value,
+}
+
 // Typify names generic parameters and arguments with single letters, which the naming rule forbids.
 const REPLACEMENTS: [(&str, &str); 3] = [("D", "Deserializer"), ("e", "error"), ("f", "formatter")];
 
@@ -23,13 +30,13 @@ pub fn pattern_name(pattern: &Pat) -> Option<String> {
     }
 }
 
-pub fn signature_names(signature: &Signature) -> Vec<String> {
+pub fn signature_names(signature: &Signature) -> Vec<(String, Namespace)> {
     let parameters = signature
         .generics
         .type_params()
-        .map(|parameter| parameter.ident.to_string());
+        .map(|parameter| (parameter.ident.to_string(), Namespace::Type));
     let arguments = signature.inputs.iter().filter_map(|input| match input {
-        FnArg::Typed(typed) => pattern_name(&typed.pat),
+        FnArg::Typed(typed) => pattern_name(&typed.pat).map(|name| (name, Namespace::Value)),
         FnArg::Receiver(_) => None,
     });
     parameters.chain(arguments).collect()

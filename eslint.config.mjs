@@ -5,6 +5,7 @@ import globals from 'globals';
 import typescriptEslint from 'typescript-eslint';
 
 const storageNames = '/^(localStorage|sessionStorage|indexedDB|caches|serviceWorker|getDirectory)$/';
+const singleLetterName = '^[A-Za-z]$';
 // naming-convention has no selector for the parameters of a signature without a body.
 const singleLetterSignatureParameters = {
   selector: [
@@ -14,7 +15,7 @@ const singleLetterSignatureParameters = {
     'TSConstructSignatureDeclaration',
     'TSMethodSignature',
   ]
-    .map((signature) => `${signature} > Identifier.params[name=/^[A-Za-z]$/]`)
+    .map((signature) => `${signature} > Identifier.params[name=/${singleLetterName}/]`)
     .join(', '),
   message: 'Single-letter names break the naming rule.',
 };
@@ -72,7 +73,7 @@ export default defineConfig(
         {
           selector: ['typeLike', 'enumMember', 'typeProperty', 'typeMethod', 'parameter', 'parameterProperty'],
           format: null,
-          custom: { regex: '^[A-Za-z]$', match: false },
+          custom: { regex: singleLetterName, match: false },
         },
       ],
       'no-restricted-syntax': ['error', singleLetterSignatureParameters],

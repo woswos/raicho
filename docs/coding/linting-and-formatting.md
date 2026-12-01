@@ -81,8 +81,9 @@ single-letter names, and these language checks enforce it:
   behind `builtin` or `command`. Quoted `local` and `declare` names and array
   element targets such as `a[0]` count too.
 
-The protocol generator renames only bindings and type parameters, because a
-renamed field or variant would change the wire format. A single-letter schema
+The protocol generator renames only single-letter function and closure
+parameters and their type parameters, because a renamed field or variant would
+change the wire format. A single-letter schema
 property therefore fails in Clippy on `protocol/rust`, not at generation.
 
 Known gaps, with the reason each stays open:
@@ -92,8 +93,9 @@ Known gaps, with the reason each stays open:
 - **Quoted `let` expressions.** shfmt keeps the expression as a string.
 - **`declare`, `local`, and `export` behind `builtin` or `command`.** shfmt
   parses them as plain commands, not declarations.
-- **TypeScript index signature parameters and mapped type keys.** No
-  `naming-convention` selector covers them, as in `{ [k: string]: number }`.
+- **TypeScript index signature parameters, mapped type keys, and rest
+  parameters in signatures.** No `naming-convention` selector covers them, as
+  in `{ [k: string]: number }` or `(...x: string[]) => void`.
 
 The [enforcement decision](../decisions/20261201-enforce-descriptive-names.md)
 records why the checks exist.
@@ -175,8 +177,8 @@ ESLint ignores the generated validators, `*validator_generated.js`, entirely.
 Hand-written contract files retain normal checks.
 Regenerate these files instead of editing them. Rust wire types omit `Debug` to
 avoid accidental credential formatting. The generator also gives typify's
-single-letter parameters full names, and it fails on any single-letter binding it
-cannot rename safely. See the [contract reference](../reference/connector-contract.md).
+single-letter parameters full names, and it fails on any other single-letter
+binding, type parameter, or const parameter. See the [contract reference](../reference/connector-contract.md).
 
 `format-check` never rewrites sources. `format` is an explicit writable command
 using the caller's UID/GID. CI runs checks without automatic fixes. SQL format

@@ -42,6 +42,8 @@ local "e" 'f=1' -r
 declare 'g[0]=1'
 (( h[0] = 1 ))
 let i[1]=2
+read -r 'm[0]'
+printf -v n[1] '%s' value
 """
 
 
@@ -54,7 +56,7 @@ class ShellNameTests(unittest.TestCase):
         found = names(SOURCE)
         self.assertEqual(
             sorted(line.rsplit(' ', 1)[1] for line in found),
-            sorted('A B C D E F G H I J L M N O P Q S T U V W X Y a b c e f g h i'.split()),
+            sorted('A B C D E F G H I J L M N O P Q S T U V W X Y a b c e f g h i m n'.split()),
         )
         self.assertIn('example.bash:10: L', found)
 

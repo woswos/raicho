@@ -1,9 +1,4 @@
-"""Report the single-letter names that the Python and Bash name checks find.
-
-The naming rule allows no single-letter names, and neither Ruff nor ShellCheck
-has a rule for name length. Both checks read a syntax tree, so they never guess
-from text patterns, and share this filter and failure format.
-"""
+"""Report single-letter names, because neither Ruff nor ShellCheck has a rule for name length."""
 
 
 def short(name):

@@ -73,6 +73,24 @@ fn a_module_path_with_a_replacement_name_is_no_collision() {
 }
 
 #[test]
+fn a_value_parameter_leaves_a_module_path_of_the_same_name() {
+    let source = renamed(syn::parse_quote! {
+        impl Kind {
+            fn fmt(&self, f: &mut Formatter<'_>) -> Result { f::helper(); f.write_str("kind") }
+        }
+    });
+    assert!(source.contains("f::helper();formatter.write_str"), "{source}");
+}
+
+#[test]
+#[should_panic(expected = "would collide with the existing Deserializer")]
+fn a_type_parameter_rename_that_would_shadow_a_type_path_stops_generation() {
+    renamed(syn::parse_quote! {
+        fn deserialize<D>(deserializer: D) -> Deserializer::Output { deserializer }
+    });
+}
+
+#[test]
 #[should_panic(expected = "outside a function or closure signature")]
 fn a_single_letter_const_parameter_stops_generation() {
     renamed(syn::parse_quote! {

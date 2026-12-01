@@ -1,5 +1,4 @@
 import json
-import re
 
 from automation.quality.files import run
 from automation.quality.short_names import check_sources
@@ -21,22 +20,21 @@ BINDING_BUILTINS = {
 
 # The file name makes shfmt name the source in a parse error.
 def bash_tree(root, text, name):
-    output = run(['shfmt', '--language-dialect', 'bash', '--filename', str(name), '--to-json'], root, True, text)
+    arguments = ['shfmt', '--language-dialect', 'bash', '--filename', str(name), '--to-json']
+    output = run(arguments, root, capture=True, stdin=text)
     return json.loads(output.stdout)
 
 
-# Quotes change nothing about a name, so a quoted single literal counts as one. shfmt omits an empty Value.
+# Quotes change nothing about a name, so a quoted single literal counts as one. shfmt omits an empty Value and
+# splits an unquoted `NAME[0]` into adjacent literals.
 def literal(word):
     parts = word.get('Parts', []) if isinstance(word, dict) else []
-    if len(parts) != 1:
-        return None
-    part = parts[0]
-    if part.get('Type') == 'SglQuoted':
-        return part['Left']['Line'], part.get('Value', '')
-    if part.get('Type') == 'DblQuoted' and len(part.get('Parts', [])) == 1:
-        part = part['Parts'][0]
-    if part.get('Type') == 'Lit':
-        return part['ValuePos']['Line'], part.get('Value', '')
+    if len(parts) == 1 and parts[0].get('Type') == 'SglQuoted':
+        return parts[0]['Left']['Line'], parts[0].get('Value', '')
+    if len(parts) == 1 and parts[0].get('Type') == 'DblQuoted':
+        parts = parts[0].get('Parts', [])
+    if parts and all(part.get('Type') == 'Lit' for part in parts):
+        return parts[0]['ValuePos']['Line'], ''.join(part.get('Value', '') for part in parts)
     return None
 
 
@@ -48,6 +46,12 @@ def arithmetic_target(word):
     return literal(word)
 
 
+# A built-in or a declaration can target an array element such as `NAME[0]`, which binds NAME.
+def variable(word):
+    line, text = word
+    return line, text.partition('[')[0]
+
+
 def option_bindings(word, remaining, name_options, value_options):
     line, cluster = word
     for position, letter in enumerate(cluster[1:], start=1):
@@ -56,7 +60,7 @@ def option_bindings(word, remaining, name_options, value_options):
             attached = cluster[position + 1 :]
             value = (line, attached) if attached else next(remaining, None)
             if letter in name_options and value:
-                yield value
+                yield variable(value)
             return
 
 
@@ -88,7 +92,7 @@ def builtin_bindings(arguments):
         else:
             yield from option_bindings(word, remaining, name_options, value_options)
     if name_operands is not None:
-        yield from (operand for operand in operands[name_operands] if operand)
+        yield from (variable(operand) for operand in operands[name_operands] if operand)
 
 
 def bash_bindings(node):
@@ -105,7 +109,7 @@ def bash_bindings(node):
         yield coprocess
     elif node.get('Naked') and (declared := literal(node.get('Value'))) and not declared[1].startswith('-'):
         # shfmt keeps a quoted `local "NAME=value"` as one word, so the name ends at `=`, `+=`, or `[`.
-        yield declared[0], re.split(r'\+?=|\[', declared[1], maxsplit=1)[0]
+        yield variable((declared[0], declared[1].partition('=')[0].removesuffix('+')))
     descriptor = node.get('N')
     # `{NAME}>file` stores a new file descriptor in NAME.
     if isinstance(descriptor, dict) and str(descriptor.get('Value', '')).startswith('{'):
