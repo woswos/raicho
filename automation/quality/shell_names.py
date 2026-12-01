@@ -110,6 +110,7 @@ def bash_bindings(node):
     # `{NAME}>file` stores a new file descriptor in NAME.
     if isinstance(descriptor, dict) and str(descriptor.get('Value', '')).startswith('{'):
         yield descriptor['ValuePos']['Line'], descriptor['Value'].strip('{}')
+    # shortcut: a quoted `let` expression is a string in shfmt's tree and stays unchecked, until a script needs one.
     if node.get('Type') in {'BinaryArithm', 'UnaryArithm'} and node.get('Op') in ASSIGNING_OPERATORS:
         target = arithmetic_target(node.get('X'))
         if target:

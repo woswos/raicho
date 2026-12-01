@@ -60,7 +60,7 @@ class QualityTargetTests(unittest.TestCase):
                     self.subTest(check=check.__name__, verbose=verbose),
                     mock.patch.dict(os.environ, {'VERBOSE': verbose}),
                     mock.patch.object(module, 'run') as run,
-                    # The sources do not exist, so the syntax-tree name check cannot read them.
+                    # module.py does not exist, so the Python name check cannot read it. The other cases never call it.
                     mock.patch.object(python, 'check_python'),
                 ):
                     check(Path('/workspace'), sources, action)

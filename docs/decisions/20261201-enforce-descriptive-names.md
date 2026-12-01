@@ -20,7 +20,8 @@
 
 - **Every language.** `make lint` rejects single-letter names in Rust,
   JavaScript, TypeScript, SQL, Python, and Bash, with an existing linter rule
-  where one exists: Clippy, ESLint, SQLFluff, and the schema naming guard.
+  where one exists: Clippy, ESLint, and SQLFluff. The schema naming guard now
+  also rejects one-letter table, column, index, view, and trigger names.
 - **Syntax trees.** Ruff and ShellCheck have no such rule, so `lint-python` and
   `lint-bash` read each source's syntax tree, from Python's own parser and from
   `shfmt --to-json`. Reading text with patterns would break the

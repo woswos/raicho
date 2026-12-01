@@ -1,13 +1,13 @@
+mod names;
+#[cfg(test)]
+mod tests;
+
 use syn::{
-    ExprClosure, FieldPat, FieldValue, Ident, ImplItemFn, ItemFn, Macro, Member, PatIdent, Path, TypeParam,
+    ConstParam, ExprClosure, FieldPat, FieldValue, Ident, ImplItemFn, ItemFn, Macro, Member, PatIdent, Path, TypeParam,
     visit_mut::{self, VisitMut},
 };
 
 use names::{is_short, pattern_name, replacement, signature_names};
-
-mod names;
-#[cfg(test)]
-mod tests;
 
 #[derive(Default)]
 pub struct RenameShortNames {
@@ -33,10 +33,11 @@ impl RenameShortNames {
             .map(|(_, long)| *long)
     }
 
-    // A renamed binding must not capture or shadow a name that the scope already uses.
-    fn rename(&self, ident: &mut Ident) {
+    // A renamed binding must not capture or shadow a value that the scope already uses. Only a binding or a
+    // one-segment path names a value, so `error::Kind` stays a module path.
+    fn rename(&self, ident: &mut Ident, names_value: bool) {
         let name = ident.to_string();
-        if self.bound.iter().any(|(_, long)| *long == name) {
+        if names_value && self.bound.iter().any(|(_, long)| *long == name) {
             panic!("Renaming a single-letter name to {name} would collide with the existing {name}.");
         }
         if let Some(long) = self.long_name(&name) {
@@ -45,7 +46,7 @@ impl RenameShortNames {
     }
 
     fn declare(&self, ident: &mut Ident) {
-        self.rename(ident);
+        self.rename(ident, true);
         let name = ident.to_string();
         assert!(
             !is_short(&name),
@@ -85,6 +86,11 @@ impl VisitMut for RenameShortNames {
         visit_mut::visit_type_param_mut(self, parameter);
     }
 
+    fn visit_const_param_mut(&mut self, parameter: &mut ConstParam) {
+        self.declare(&mut parameter.ident);
+        visit_mut::visit_const_param_mut(self, parameter);
+    }
+
     fn visit_pat_ident_mut(&mut self, binding: &mut PatIdent) {
         self.declare(&mut binding.ident);
         visit_mut::visit_pat_ident_mut(self, binding);
@@ -92,10 +98,11 @@ impl VisitMut for RenameShortNames {
 
     // Only a path's first segment can name a local binding, so `Self::D` stays a variant.
     fn visit_path_mut(&mut self, path: &mut Path) {
+        let single = path.segments.len() == 1;
         if path.leading_colon.is_none()
             && let Some(first) = path.segments.first_mut()
         {
-            self.rename(&mut first.ident);
+            self.rename(&mut first.ident, single);
         }
         visit_mut::visit_path_mut(self, path);
     }

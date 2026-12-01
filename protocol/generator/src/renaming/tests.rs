@@ -65,6 +65,22 @@ fn a_rename_that_would_shadow_a_name_stops_generation() {
 }
 
 #[test]
+fn a_module_path_with_a_replacement_name_is_no_collision() {
+    let source = renamed(syn::parse_quote! {
+        fn convert(value: u32) -> u32 { check(value).map_err(|e| error::to_message(e)) }
+    });
+    assert!(source.contains("|error|error::to_message(error)"), "{source}");
+}
+
+#[test]
+#[should_panic(expected = "outside a function or closure signature")]
+fn a_single_letter_const_parameter_stops_generation() {
+    renamed(syn::parse_quote! {
+        struct Buffer<const N: usize>;
+    });
+}
+
+#[test]
 #[should_panic(expected = "cannot rewrite a macro")]
 fn a_macro_inside_a_renamed_function_stops_generation() {
     renamed(syn::parse_quote! {

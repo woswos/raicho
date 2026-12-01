@@ -59,7 +59,8 @@ single-letter names, and these language checks enforce it:
 - **Rust.** Clippy's `min_ident_chars` lint is an error for every workspace
   member, and `clippy.toml` removes its default exceptions such as `i` and `x`.
 - **JavaScript and TypeScript.** ESLint's `id-length` rule allows only `_`.
-  `@typescript-eslint/naming-convention` covers what `id-length` skips: type
+  `@typescript-eslint/naming-convention` also checks the declarations that
+  `id-length` skips, and overlaps it elsewhere: type
   parameters, classes, interfaces, type aliases, enums and their members, type
   properties and methods, and parameters. A `no-restricted-syntax` selector
   covers the parameters of function types and signatures without a body.
@@ -80,13 +81,19 @@ single-letter names, and these language checks enforce it:
   behind `builtin` or `command`. Quoted `local` and `declare` names and array
   element targets such as `a[0]` count too.
 
+The protocol generator renames only bindings and type parameters, because a
+renamed field or variant would change the wire format. A single-letter schema
+property therefore fails in Clippy on `protocol/rust`, not at generation.
+
 Known gaps, with the reason each stays open:
 
-- **SQL column aliases and CTE names.** No SQLFluff rule checks their length.
+- **SQL column aliases and `WITH` query names.** No SQLFluff rule checks their
+  length.
 - **Quoted `let` expressions.** shfmt keeps the expression as a string.
-- **Generated fields and variants.** The protocol generator renames only
-  bindings and type parameters. A single-letter schema property becomes a
-  struct field or enum variant that Clippy then rejects in `protocol/rust`.
+- **`declare`, `local`, and `export` behind `builtin` or `command`.** shfmt
+  parses them as plain commands, not declarations.
+- **TypeScript index signature parameters and mapped type keys.** No
+  `naming-convention` selector covers them, as in `{ [k: string]: number }`.
 
 The [enforcement decision](../decisions/20261201-enforce-descriptive-names.md)
 records why the checks exist.
