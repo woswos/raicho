@@ -92,21 +92,22 @@ Known gaps that no tool exposes:
 - **SQL column aliases and `WITH` query names.** No SQLFluff rule checks their
   length.
 - **Quoted `let` expressions.** shfmt keeps the expression as a string.
-- **`declare`, `local`, and `export` behind `builtin` or `command`.** shfmt
-  parses them as plain commands, not declarations.
+- **Declaration built-ins behind `builtin` or `command`**, such as
+  `builtin readonly X=1`. shfmt parses them as plain commands, not
+  declarations.
 
-Known gaps that a check could close with more code. Review found them after
-the checks were settled, so the maintainer chose to list them instead of
-extending the checks further:
+Known gaps that a check could close with more code. Close one when a source
+needs the form, or when its check next changes:
 
-- **TypeScript index signature parameters, mapped type keys, and rest
-  parameters in signatures**, as in `{ [k: string]: number }` or
-  `(...x: string[]) => void`, which need more `no-restricted-syntax` selectors.
+- **TypeScript index signature parameters and mapped type keys**, as in
+  `{ [k: string]: number }`, which need more `no-restricted-syntax` selectors.
 - **TypeScript `infer` type parameters**, as in `List extends (infer U)[]`.
 - **Non-ASCII single letters in TypeScript**, because the ESLint pattern
   matches only ASCII letters.
-- **Bash array targets with an expanded subscript**, as in
-  `read -r "x[${INDEX}]"`, because the check reads only words made of literals.
+- **Bash words that mix quoting or expansions**, such as an expanded subscript
+  in `read -r "x[${INDEX}]"` or a quoted name with an unquoted value in
+  `local "x"=1`, because the check reads only words made of literals or one
+  quoted part.
 
 The [enforcement decision](../decisions/20261201-enforce-descriptive-names.md)
 records why the checks exist.
