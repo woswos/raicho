@@ -227,10 +227,12 @@ as the fallback view.
   `filename` fallback whose quotation marks and backslashes are replaced. Names
   are cut to 255 bytes, and an empty name becomes `attachment`. The repository
   has no header helper for this, so slice 4 adds it with its tests.
-- **Integrity.** The server counts the bytes it streams. A transfer that ends
-  with a count other than the opened size, or that fails midway, aborts the
-  response body with an error, so the connection resets and the browser reports
-  a failed download instead of a short file.
+- **Integrity.** The server counts the bytes it streams and holds back the
+  final chunk until the transfer has ended and the count equals the opened
+  size. It sends that chunk only then. A transfer that fails midway, ends with
+  a different count, or delivers bytes past the opened size aborts the response
+  body with an error instead, so the connection resets and the browser reports
+  a failed download, never a complete-looking file.
 - **Cancellation.** When the browser aborts the download, the server drops the
   stream, and the route's guard closes the transfer.
 
@@ -261,11 +263,19 @@ as the fallback view.
   cost grows with the mailbox size. The raw message limit does not apply inside
   that scan, because Thunderbird runs it.
 - **One scan at a time.** The adapter runs one message-text scan per connector
-  session and counts it until Thunderbird's query settles, also after
-  `abortList`. A second scan answers `busy` until then. On the server, a new
-  search from a browser session closes that browser session's previous search
-  cursor, so one tab never cancels another tab's search. Slice 1 measures how
-  long `abortList` takes to stop a scan.
+  session. With `returnMessageListId`, `messages.query` returns at once while
+  the scan continues, so the scan counts until its message list completes or
+  `abortList` confirms the abort, not until the query call returns. A second
+  scan answers `busy` until then. Slice 1 measures how long `abortList` takes
+  to stop a scan.
+- **Busy searches.** When a new search answers `busy` because an earlier scan
+  is still stopping, the view retries once a second for up to 10 seconds, then
+  says that a search is already running.
+- **Search owners.** Each tab creates a random search identifier when the page
+  loads and sends it with every search. On the server, a new search closes only
+  the previous search cursor of the same browser session and search
+  identifier, so a search in one tab never ends a search in another tab. Cursor
+  routes still check the browser session as they do in stage 3.
 - **Pages.** The adapter starts the query with `returnMessageListId`, so the
   first reply does not wait for a full page. Results reuse summary pages under
   the stage 3 byte budget, `continue_list`, and `close_list`. The adapter
@@ -279,8 +289,8 @@ as the fallback view.
   ends it with `stale_cursor`. Message moves and deletions drop results as they
   do in stage 3 lists.
 - **Order.** The view says that results follow Thunderbird's folder order.
-- **Browser route.** `POST /api/mail/search` takes the scope, field, and query
-  as a JSON body, so the query never appears in a URL or a reverse proxy access
+- **Browser route.** `POST /api/mail/search` takes the scope, field, query, and
+  search identifier as a JSON body, so the query never appears in a URL or a reverse proxy access
   log. The origin guard already covers POST, and the body fits the 8 KiB limit.
   It returns a summary page with a server-held cursor, which the existing
   `/api/mail/cursors/{cursor}` route continues.
@@ -459,7 +469,8 @@ stage 4 is itself a stage of the foundation plan.
       Testing: adapter tests for the limit, the budget, and cancellation.
       Connector backend tests for the attachment pull loop. Route tests for
       streaming, `Content-Length`, an opened size above the limit, a short and
-      an overrun count and a midway failure that reset the connection, abort,
+      an overrun count and a midway failure that reset the connection, the final
+      chunk held until the transfer ends, abort,
       HEAD, the unauthenticated route test, the `too_large` status, the
       headers of an attachment declared `text/html`, and file name cleaning
       with a right-to-left override name, quotation marks, a long name, and an
@@ -474,22 +485,26 @@ stage 4 is itself a stage of the foundation plan.
       Protocol version 6 with `search_messages`. The adapter builds the folder
       list, maps the field to `messages.query`, pages within its budget, and
       holds the one-scan rule. The server adds the search route with query
-      validation, server-held cursors, and the per-browser-session close of the
-      previous search. The browsing fixture gains its second account. The view
-      adds a search field, a scope choice, a field choice with message text
-      only in mailbox scope, and the matching, order, and limitation notes.
+      validation, server-held cursors, and the close of the previous search
+      for the same tab's search identifier. The browsing fixture gains its
+      second account. The view creates its search identifier, retries a `busy`
+      search, and adds a search field, a scope choice, a field choice with
+      message text only in mailbox scope, and the matching, order, and
+      limitation notes.
       Documentation: the compatibility matrix for measured search behavior,
       and the search route in the `forbidden_origin` list of the
       [browser login procedure](../../operations/browser-login.md).
       Testing: adapter tests for the field mapping, folder exclusion, the
-      mailbox-only rule, the one-scan rule held until an aborted query
-      settles, empty pages, stale cursors after events on any folder in the set
+      mailbox-only rule, the one-scan rule held until the message list
+      completes or its abort is confirmed, empty pages, stale cursors after events on any folder in the set
       and after account deletion, and cancellation. Route tests for query
       validation with C0 controls, an unpaired surrogate escape, and empty and
-      long queries, for cursor ownership, for the previous-search close, and
-      for the route in the unauthenticated, origin, `Sec-Fetch-Site`, and
-      content type tests. Web tests for automatic continuation and its
-      two-minute limit.
+      long queries, for cursor ownership, for a new search that closes only
+      the cursor with the same search identifier while another identifier's
+      search in the same browser session stays open, and for the route in the
+      unauthenticated, origin, `Sec-Fetch-Site`, and content type tests. Web
+      tests for automatic continuation and its two-minute limit, and for the
+      `busy` retry and its 10-second limit.
       Quality gate: `make lint`, `make check-protocol`, `make test-protocol`,
       `make test-server`, `make test-extension`, `make test-web`,
       `make acceptance-browsing`, and browser inspection. Stop for review of
