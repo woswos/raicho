@@ -135,28 +135,34 @@ design.
 ## Caching
 
 The [runtime stack decision](../decisions/20261130-foundation-runtime-stack.md#ci)
-records why CI caches as it does.
+records why CI caches as it does, and the
+[main-only cache decision](../decisions/20261201-main-only-ci-cache-writes.md)
+why only pushes to `main` save.
 
 Every image-building job creates a BuildKit container builder with
 `docker/setup-buildx-action` and makes it the default. `docker/bake-action` then
 builds the tooling image, and in the acceptance jobs the application images, with
-the GitHub Actions cache as layer source and destination. Each image has its own
+the GitHub Actions cache as layer source. Each image has its own
 cache scope, `tooling`, `raicho`, `gateway`, or `thunderbird`, because an export
-replaces whatever its scope held. All jobs share those scopes. The later Compose and `docker build`
+replaces whatever its scope held. All jobs read those scopes. Only pushes to
+`main` export layers, from one job per scope: `lint` writes `tooling`, and
+`runtime-test` writes the application scopes. The later Compose and `docker build`
 commands run unchanged against the same builder, so they reuse its warm layers. The
 builder loads every image into Docker's image store.
 
 `lint`, `application-test`, and `coverage` restore a Cargo cache with
-`actions/cache`, keyed by job, `Cargo.lock`, and `rust-toolchain.toml`, into
+`actions/cache/restore`, keyed by job, `Cargo.lock`, and `rust-toolchain.toml`, into
 `raicho-cache` under the runner's temporary directory. Their Make steps set
 `RAICHO_CACHE_DIRECTORY` to that folder, so Make binds it at `/cache` through
 `automation/tooling/compose.cache.yaml`. The other jobs use the named volume. CI
 turns off incremental compilation. Every job that restores a Cargo cache also runs
-on pushes to `main`, where `coverage` builds only when no cache matches its key.
+on pushes to `main`, and only there does `actions/cache/save` store the folder,
+when no cache matched its exact key. `coverage` builds on `main` only then.
 
 GitHub keeps about 10 GB of caches per repository, shared by the Cargo caches and
 the image layers, and evicts the least recently used, so a run after eviction
-rebuilds cold and saves again.
+rebuilds cold and saves again. Pull requests save nothing, so a pull request
+that changes a Dockerfile or a lockfile rebuilds those layers on every push.
 
 ## Repository integrity
 

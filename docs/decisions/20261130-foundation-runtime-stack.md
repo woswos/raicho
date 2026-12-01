@@ -1,6 +1,6 @@
 # Containerized foundation runtime
 
-- Status: accepted
+- Status: accepted, amended by `20261201-main-only-ci-cache-writes`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 
