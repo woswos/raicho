@@ -138,7 +138,7 @@ make format
 database naming. `format-check` checks the selected source and configuration
 formatting without edits, and `typecheck` runs the TypeScript compiler with no
 emitted output. `test-tooling` runs disposable passing and failing Rust,
-TypeScript, SQL, and Markdown fixtures that exercise the runners. `lint-sql` checks owned
+TypeScript, SQL, Markdown, spelling, and workflow fixtures that exercise the runners. `lint-sql` checks owned
 SQLite source for syntax and configured lint rules, `format-check-sql` compares
 each SQL source with its formatted output, and `format-sql` rewrites the sources
 using formatting rules only.
