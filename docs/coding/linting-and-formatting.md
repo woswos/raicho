@@ -58,10 +58,14 @@ single-letter names, and these language checks enforce it:
 
 - **Rust.** Clippy's `min_ident_chars` lint is an error for every workspace
   member, and `clippy.toml` removes its default exceptions such as `i` and `x`.
-- **JavaScript and TypeScript.** ESLint's `id-length` rule allows only `_`, and
-  `@typescript-eslint/naming-convention` rejects single-letter type parameters.
+- **JavaScript and TypeScript.** ESLint's `id-length` rule allows only `_`.
+  `@typescript-eslint/naming-convention` covers what `id-length` skips: type
+  parameters, classes, interfaces, type aliases, enums and their members, type
+  properties and methods, and parameters. A `no-restricted-syntax` selector
+  covers the parameters of function types and signatures without a body.
 - **SQL.** SQLFluff's `AL06` rule needs table aliases of at least two
-  characters. No SQLFluff rule covers column aliases, so they stay unchecked.
+  characters, and the schema naming guard rejects one-letter table, column,
+  index, view, and trigger names.
 - **Python.** `automation/quality/python_names.py` runs after Ruff, which has
   no rule for name length, and reads Python's own syntax tree. It covers
   assignment and attribute targets, parameters, function, class, and type
@@ -73,11 +77,19 @@ single-letter names, and these language checks enforce it:
   function and `coproc` names, arithmetic assignments, `${NAME:=value}`
   defaults, `{NAME}>file` descriptors, and the names that `read`, `mapfile`,
   `readarray`, `getopts`, `printf -v`, and `wait -p` bind, quoted or not, also
-  behind `builtin` or `command`. A quoted `let` expression is a string in the
-  tree, so it stays unchecked.
+  behind `builtin` or `command`. Quoted `local` and `declare` names and array
+  element targets such as `a[0]` count too.
+
+Known gaps, with the reason each stays open:
+
+- **SQL column aliases and CTE names.** No SQLFluff rule checks their length.
+- **Quoted `let` expressions.** shfmt keeps the expression as a string.
+- **Generated fields and variants.** The protocol generator renames only
+  bindings and type parameters. A single-letter schema property becomes a
+  struct field or enum variant that Clippy then rejects in `protocol/rust`.
 
 The [enforcement decision](../decisions/20261201-enforce-descriptive-names.md)
-records why each check exists.
+records why the checks exist.
 
 ## Scope and enforcement
 
@@ -101,7 +113,7 @@ guards.
 - **`automation.repository.check_schema_naming`.** Database identifiers follow the
   [database naming convention](coding-standards.md#database-names). It builds the schema from `server/migrations/`
   with Python's `sqlite3` instead of parsing SQL, so it also covers quoted identifiers that SQLFluff's capitalization
-  rules ignore.
+  rules ignore. It also rejects one-letter names, which `snake_case` alone allows.
 - **`automation.repository.check_skills`.** Each shared skill follows the
   [skill rules](../contributing/documentation-organisation.md#skills).
 - **`automation.repository.check_links`.** In tracked and non-ignored untracked `.md` files, every relative link

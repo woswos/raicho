@@ -98,7 +98,7 @@ records the rationale and migration.
 
 Name every table, column, index, view, and trigger in lowercase `snake_case`:
 lowercase letters and digits in words separated by one underscore, with a
-letter first, such as `connector_credentials.stored_key`. Never quote an identifier
+letter first and at least two characters, such as `connector_credentials.stored_key`. Never quote an identifier
 to admit spaces, capitals, or a leading digit. `make lint-repo` applies
 `server/migrations/` in order to an in-memory SQLite database and checks every
 name the migrations introduce. Each failure names the migration that introduced it.

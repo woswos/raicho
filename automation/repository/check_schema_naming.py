@@ -45,6 +45,8 @@ def check_schema_naming(root):
                 checked = name.split('.', 1)[1] if kind == 'column' else name
                 if not SNAKE_CASE.fullmatch(checked):
                     failures.append(f'{location}: {kind} {name} must use snake_case')
+                elif len(checked) < 2:
+                    failures.append(f'{location}: {kind} {name} must have at least two characters')
             seen |= current
     return failures
 

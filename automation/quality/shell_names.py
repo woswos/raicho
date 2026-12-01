@@ -1,4 +1,5 @@
 import json
+import re
 
 from automation.quality.files import run
 from automation.quality.short_names import check_sources
@@ -37,6 +38,14 @@ def literal(word):
     if part.get('Type') == 'Lit':
         return part['ValuePos']['Line'], part.get('Value', '')
     return None
+
+
+# An array element such as `a[0]` parses as a parameter expansion of the array.
+def arithmetic_target(word):
+    parts = word.get('Parts', []) if isinstance(word, dict) else []
+    if len(parts) == 1 and parts[0].get('Type') == 'ParamExp':
+        return parts[0]['Param']['ValuePos']['Line'], parts[0]['Param']['Value']
+    return literal(word)
 
 
 def option_bindings(word, remaining, name_options, value_options):
@@ -92,14 +101,17 @@ def bash_bindings(node):
     name = node.get('Name')
     if isinstance(name, dict) and isinstance(name.get('Value'), str):
         yield name['ValuePos']['Line'], name['Value']
-    elif node.get('Type') == 'CoprocClause' and literal(name):
-        yield literal(name)
+    elif node.get('Type') == 'CoprocClause' and (coprocess := literal(name)):
+        yield coprocess
+    elif node.get('Naked') and (declared := literal(node.get('Value'))) and not declared[1].startswith('-'):
+        # shfmt keeps a quoted `local "NAME=value"` as one word, so the name ends at `=`, `+=`, or `[`.
+        yield declared[0], re.split(r'\+?=|\[', declared[1], maxsplit=1)[0]
     descriptor = node.get('N')
     # `{NAME}>file` stores a new file descriptor in NAME.
     if isinstance(descriptor, dict) and str(descriptor.get('Value', '')).startswith('{'):
         yield descriptor['ValuePos']['Line'], descriptor['Value'].strip('{}')
     if node.get('Type') in {'BinaryArithm', 'UnaryArithm'} and node.get('Op') in ASSIGNING_OPERATORS:
-        target = literal(node.get('X'))
+        target = arithmetic_target(node.get('X'))
         if target:
             yield target
     if node.get('Type') == 'ParamExp' and (node.get('Exp') or {}).get('Op') in ASSIGNING_EXPANSIONS:

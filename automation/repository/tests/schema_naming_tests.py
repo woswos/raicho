@@ -88,6 +88,16 @@ class SchemaNamingTests(GuardTestCase):
             ),
         )
 
+    def test_rejects_single_letter_names(self):
+        result = self.check({'0000_short.sql': 'CREATE TABLE t (x TEXT, ok TEXT);\n'})
+        migration = 'server/migrations/0000_short.sql'
+        self.assert_rejected(
+            result,
+            f'{migration}: table t must have at least two characters',
+            f'{migration}: column t.x must have at least two characters',
+        )
+        self.assertNotIn('t.ok', result.stderr)
+
     def test_rejects_index_view_and_trigger_names_that_are_not_snake_case(self):
         result = self.check(
             {

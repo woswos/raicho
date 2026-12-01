@@ -18,26 +18,23 @@
 
 ## Decision
 
-- **Rust.** Clippy's `min_ident_chars` lint denies single-letter names for
-  every workspace member, and `clippy.toml` removes its default exceptions.
-- **JavaScript and TypeScript.** ESLint's `id-length` rule allows only `_`, and
-  `@typescript-eslint/naming-convention` rejects single-letter type parameters.
-- **SQL.** SQLFluff's `AL06` rule needs table aliases of at least two
-  characters.
-- **Python and Bash.** `lint-python` and `lint-bash` read each source's syntax
-  tree, from Python's own parser and from `shfmt --to-json`, and fail on any
-  single-letter binding. Reading text with patterns would break the
+- **Every language.** `make lint` rejects single-letter names in Rust,
+  JavaScript, TypeScript, SQL, Python, and Bash, with an existing linter rule
+  where one exists: Clippy, ESLint, SQLFluff, and the schema naming guard.
+- **Syntax trees.** Ruff and ShellCheck have no such rule, so `lint-python` and
+  `lint-bash` read each source's syntax tree, from Python's own parser and from
+  `shfmt --to-json`. Reading text with patterns would break the
   [automation principle](../coding/coding-principles.md#automation).
 - **Generated Rust.** The protocol generator renames typify's single-letter
-  parameters and stops generation on any single-letter binding it cannot rename
-  safely, so a typify upgrade fails at generation, not later in Clippy.
+  parameters and stops on a single-letter binding or type parameter it cannot
+  rename safely.
+- **One coverage list.** [Linting and formatting](../coding/linting-and-formatting.md#single-letter-names)
+  lists what each check covers and its known gaps.
 
 ## Consequences
 
-- **Coverage limits.** SQL column aliases and quoted `let` expressions in Bash
-  stay unchecked, because no rule or syntax tree exposes them.
-  [Linting and formatting](../coding/linting-and-formatting.md#single-letter-names)
-  lists what each check covers.
+- **Known gaps.** Some forms stay unchecked. The linting reference lists them
+  with the reason for each.
 - **Generator upkeep.** A typify upgrade that emits a new single-letter name
   needs a new entry in the generator's replacement table.
 - **Same pull request.** The pull request that adds these checks also widens

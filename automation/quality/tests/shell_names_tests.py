@@ -38,6 +38,10 @@ printf -v 'b' value
 exec {c}>>"${LOCK}"
 printf '%s\n' -v d
 read -r -d '' DELIMITED
+local "e" 'f=1' -r
+declare 'g[0]=1'
+(( h[0] = 1 ))
+let i[1]=2
 """
 
 
@@ -50,7 +54,7 @@ class ShellNameTests(unittest.TestCase):
         found = names(SOURCE)
         self.assertEqual(
             sorted(line.rsplit(' ', 1)[1] for line in found),
-            sorted('A B C D E F G H I J L M N O P Q S T U V W X Y a b c'.split()),
+            sorted('A B C D E F G H I J L M N O P Q S T U V W X Y a b c e f g h i'.split()),
         )
         self.assertIn('example.bash:10: L', found)
 

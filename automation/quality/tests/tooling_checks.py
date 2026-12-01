@@ -86,8 +86,14 @@ class ToolingChecks(ProjectFixture):
         path = self.typescript_project()
         path.write_text('export const x = 42;\n')
         self.check('lint-typescript', successful=False, diagnostic='id-length')
-        path.write_text('export function identity<T>(value: T): T {\n  return value;\n}\n')
-        self.check('lint-typescript', successful=False, diagnostic='naming-convention')
+        for source, diagnostic in (
+            ('export function identity<T>(value: T): T {\n  return value;\n}\n', 'naming-convention'),
+            ('export interface I {\n  value: string;\n}\n', 'naming-convention'),
+            ('export enum Kind {\n  A,\n}\n', 'naming-convention'),
+            ('export type Callback = (x: number) => void;\n', 'no-restricted-syntax'),
+        ):
+            path.write_text(source)
+            self.check('lint-typescript', successful=False, diagnostic=diagnostic)
 
     def test_excluded_nested_typescript_does_not_silently_pass(self):
         self.typescript_project(include=['src/example.ts'])

@@ -5,6 +5,19 @@ import globals from 'globals';
 import typescriptEslint from 'typescript-eslint';
 
 const storageNames = '/^(localStorage|sessionStorage|indexedDB|caches|serviceWorker|getDirectory)$/';
+// naming-convention has no selector for the parameters of a signature without a body.
+const singleLetterSignatureParameters = {
+  selector: [
+    'TSFunctionType',
+    'TSConstructorType',
+    'TSCallSignatureDeclaration',
+    'TSConstructSignatureDeclaration',
+    'TSMethodSignature',
+  ]
+    .map((signature) => `${signature} > Identifier.params[name=/^[A-Za-z]$/]`)
+    .join(', '),
+  message: 'Single-letter names break the naming rule.',
+};
 const rawHtmlSinks =
   '/^(innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|parseFromString|setHTMLUnsafe|parseHTMLUnsafe)$/';
 
@@ -53,11 +66,16 @@ export default defineConfig(
       },
     },
     rules: {
-      // id-length does not check type parameters.
+      // id-length skips declarations that exist only in TypeScript, such as interfaces, type aliases, and enums.
       '@typescript-eslint/naming-convention': [
         'error',
-        { selector: 'typeParameter', format: null, custom: { regex: '^.$', match: false } },
+        {
+          selector: ['typeLike', 'enumMember', 'typeProperty', 'typeMethod', 'parameter', 'parameterProperty'],
+          format: null,
+          custom: { regex: '^[A-Za-z]$', match: false },
+        },
       ],
+      'no-restricted-syntax': ['error', singleLetterSignatureParameters],
     },
   },
   {
@@ -65,8 +83,10 @@ export default defineConfig(
     rules: {
       // Mail must not persist in the browser, so the client never uses browser storage.
       'no-restricted-globals': ['error', 'localStorage', 'sessionStorage', 'indexedDB', 'caches'],
+      // This list replaces the TypeScript block's, so it repeats the signature parameter check.
       'no-restricted-syntax': [
         'error',
+        singleLetterSignatureParameters,
         {
           selector: [
             `MemberExpression[property.name=${storageNames}]`,

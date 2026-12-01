@@ -1,50 +1,17 @@
 use syn::{
-    ExprClosure, FieldPat, FieldValue, FnArg, Ident, ImplItemFn, ItemFn, Macro, Member, Pat, PatIdent, Path, Signature,
-    TypeParam,
+    ExprClosure, FieldPat, FieldValue, Ident, ImplItemFn, ItemFn, Macro, Member, PatIdent, Path, TypeParam,
     visit_mut::{self, VisitMut},
 };
 
+use names::{is_short, pattern_name, replacement, signature_names};
+
+mod names;
 #[cfg(test)]
 mod tests;
-
-// Typify names generic parameters and arguments with single letters, which the naming rule forbids.
-const REPLACEMENTS: [(&str, &str); 3] = [("D", "Deserializer"), ("e", "error"), ("f", "formatter")];
 
 #[derive(Default)]
 pub struct RenameShortNames {
     bound: Vec<(String, &'static str)>,
-}
-
-fn is_short(name: &str) -> bool {
-    name.chars().count() == 1 && name.chars().all(char::is_alphabetic)
-}
-
-fn replacement(name: &str) -> &'static str {
-    REPLACEMENTS
-        .iter()
-        .find(|(short, _)| *short == name)
-        .map(|(_, long)| *long)
-        .unwrap_or_else(|| panic!("Typify emitted the single-letter name {name}, which needs a replacement."))
-}
-
-fn pattern_name(pattern: &Pat) -> Option<String> {
-    match pattern {
-        Pat::Ident(binding) => Some(binding.ident.to_string()),
-        Pat::Type(typed) => pattern_name(&typed.pat),
-        _ => None,
-    }
-}
-
-fn signature_names(signature: &Signature) -> Vec<String> {
-    let parameters = signature
-        .generics
-        .type_params()
-        .map(|parameter| parameter.ident.to_string());
-    let arguments = signature.inputs.iter().filter_map(|input| match input {
-        FnArg::Typed(typed) => pattern_name(&typed.pat),
-        FnArg::Receiver(_) => None,
-    });
-    parameters.chain(arguments).collect()
 }
 
 impl RenameShortNames {
