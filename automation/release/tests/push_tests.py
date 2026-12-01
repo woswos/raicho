@@ -77,7 +77,7 @@ class ReleasePushTests(GuardTestCase):
         stubs = Path(directory.name)
         record = stubs / 'git.log'
         stub = stubs / 'git'
-        stub.write_text(f'#!/bin/bash\nprintf "%s\\0" "$@" >> {record}\nprintf "\\n" >> {record}\n')
+        stub.write_text(f'#!/bin/bash\nprintf "%s\\0" "$@" >> "{record}"\nprintf "\\n" >> "{record}"\n')
         stub.chmod(0o700)
         result = self.run_script(stubs, {'PATH': f'{stubs}:{os.environ["PATH"]}'})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

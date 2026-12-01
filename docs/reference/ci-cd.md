@@ -101,9 +101,9 @@ for scope and limits.
   calling it a flake, because a branch can also make an existing failure worse.
 - **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
 - **Main-only workflows.** The [release workflows](#releases) never run on pull
-  requests, so a green pull request proves nothing about a change to them.
-  `make lint-workflows` checks them statically. Reproduce their validation
-  locally before merging.
+  requests, so a green pull request proves only that `make lint-workflows`
+  accepts them statically. Reproduce their runtime behavior locally before
+  merging.
 
 ## Acceptance cleanup
 
@@ -328,14 +328,9 @@ The job accepts only dispatches targeting `main` and explicitly checks out `main
 All three release workflows install the hashed markdown-it-py wheels from
 `automation/tooling/requirements.txt` before they run the release code,
 because that code reads the changelog and pull request descriptions through
-the parser. Their scripts read step outputs through `env:` variables, never
-through `${{ }}` expansion inside `run:`, which zizmor enforces in
-`make lint-workflows`. No release checkout keeps credentials. The two cut
-workflows give their default token read-only contents access. Besides the step
-that checks `RELEASE_TOKEN` is set, only the step that runs
-`automation/release/commit_and_tag.bash` receives it. That script offers the
-token to `https://github.com` alone, through a Git credential helper that reads
-it from the environment.
+the parser. The [workflow linting decision](../decisions/20261201-workflow-linting.md)
+records how their scripts receive step outputs and `RELEASE_TOKEN`, and
+`automation/release/commit_and_tag.bash` makes the release commit, tag, and push.
 
 [release.yml](../../.github/workflows/release.yml) runs on `v*` tags and
 publishes that version's changelog section as GitHub release notes. It does

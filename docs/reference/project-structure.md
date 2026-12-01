@@ -82,7 +82,7 @@ support modules. Use Make as the main developer command interface. On the host i
 runs each target through the tooling image, and inside the image it invokes Python
 modules from the repository root with `python3 -B -m`, and Bash or JavaScript
 entry points by path. `automation/tooling/host.mk` and
-`automation/tooling/container.mk` hold the two modes. Keep Bash for substantive host/Docker orchestration.
+`automation/tooling/container.mk` hold the two modes. Keep Bash for substantive host, Docker, or Git orchestration.
 Do not add thin compatibility wrappers or restore a flat helper directory.
 
 | Responsibility                                                                                                                | Package                  |
@@ -91,7 +91,7 @@ Do not add thin compatibility wrappers or restore a flat helper directory.
 | Language linting, formatting, and type checking                                                                               | `automation/quality/`    |
 | Development tooling image, entrypoint, Compose files, Make modes, the target guide, deployment health, step logs, and cleanup | `automation/tooling/`    |
 | Cross-component application build/test dispatch and coverage                                                                  | `automation/build/`      |
-| Versioning, changelogs, and release preparation                                                                               | `automation/release/`    |
+| Versioning, changelogs, release preparation, and the release commit, tag, and push                                            | `automation/release/`    |
 | Cross-service disposable deployment checks                                                                                    | `automation/acceptance/` |
 | Fixtures shared by automation tests                                                                                           | `automation/testing/`    |
 

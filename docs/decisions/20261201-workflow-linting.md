@@ -52,3 +52,7 @@
   the release code, no longer receive the token or find it in `.git/config`.
   They share the workspace with the push step, so code on `main` could still
   plant a Git hook or a `BASH_ENV` file that runs there with the token.
+- **Secret scope.** `RELEASE_TOKEN` stays a plain repository secret, so a
+  workflow pushed on any branch can still read it and push to `main`. A
+  deployment environment limited to `main` would close that, and belongs with
+  the release path work.
