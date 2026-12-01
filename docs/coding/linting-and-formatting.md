@@ -177,7 +177,7 @@ Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.
 Its first lines set `--only-binary=:all:` and `--require-hashes`, so the image installs it with a plain
 `pip install -r`. Keep those lines when refreshing the lock.
-Refresh this lock inside Docker when upgrading SQLFluff, coverage, or test dependencies,
+Refresh this lock inside Docker when upgrading SQLFluff, zizmor, coverage, or test dependencies,
 review all dependency changes, and rebuild the image. The entrypoint at
 `automation/tooling/entrypoint.bash` detects a stale requirements
 file.

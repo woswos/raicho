@@ -318,8 +318,9 @@ release, it commits the dated changelog, product version, and updated Cargo
 lockfile, and pushes an annotated `v*` tag. Without that token it records that nothing was
 released. The token must be allowed to push to `main` and to push tags,
 because a push made with the default token does not start another workflow.
-Neither release checkout keeps credentials. Only the step that pushes receives
-the token, through a Git credential helper that reads it from the environment.
+No release checkout keeps credentials. Besides the step that checks the token
+is set, only the step that pushes receives it, through a Git credential helper
+that reads it from the environment.
 The workflow skips a push whose head commit message starts with
 `chore(release):`, so the release commit it pushes does not start another cut.
 

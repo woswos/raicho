@@ -31,9 +31,12 @@
   the hashed `automation/tooling/requirements.txt`.
 - **Release scripts.** Step outputs reach the scripts through `env:` variables.
 - **Release token.** The release checkouts set `persist-credentials: false`.
-  Only the step that pushes receives `RELEASE_TOKEN`, and a Git credential
-  helper reads it from the environment. Earlier steps, such as `pip install`
-  and the release code, cannot read the token.
+  Besides the step that checks the token is set, only the step that pushes
+  receives `RELEASE_TOKEN`, and a Git credential helper reads it from the
+  environment. Earlier steps, such as `pip install` and the release code, no
+  longer receive the token or find it in `.git/config`. They share the
+  workspace with the push step, so code on `main` could still plant a Git hook
+  or a `BASH_ENV` file that runs there with the token.
 - **Exceptions.** A deliberate exception to a zizmor audit carries an inline
   `# zizmor: ignore[<audit>]` comment, with the reason on the line above.
 
