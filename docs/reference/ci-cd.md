@@ -16,7 +16,8 @@ release workflows always finish.
   jobs below `pr-guards` in this list need its answer. Pushes to `main` always count as code.
 - `lint`: repository integrity, every Python unit suite, language linting,
   formatting checks, TypeScript type checking, and runner fixture tests on
-  pushes and PRs, including designs. `make lint` also checks protocol generation drift.
+  pushes and PRs, including designs. `make lint` also checks protocol generation drift
+  and lints every workflow file, the release workflows included.
   It first validates every runtime and fixture Compose configuration.
 - `pr-guards`, in `pull-request-guards.yml`: PR context checks, including the
   changelog entry required for user-visible changes.
@@ -101,7 +102,8 @@ for scope and limits.
 - **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
 - **Main-only workflows.** The [release workflows](#releases) never run on pull
   requests, so a green pull request proves nothing about a change to them.
-  Reproduce their validation locally before merging.
+  `make lint-workflows` checks them statically. Reproduce their validation
+  locally before merging.
 
 ## Acceptance cleanup
 
@@ -327,6 +329,9 @@ All three release workflows install the hashed markdown-it-py wheels from
 `automation/tooling/requirements.txt` before they run the release code,
 because that code reads the changelog and pull request descriptions through
 the parser.
+
+The release scripts read step outputs through `env:` variables, never through
+`${{ }}` expansion inside `run:`, which zizmor enforces in `make lint-workflows`.
 
 [release.yml](../../.github/workflows/release.yml) runs on `v*` tags and
 publishes that version's changelog section as GitHub release notes. It does

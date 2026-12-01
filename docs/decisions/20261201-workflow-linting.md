@@ -1,0 +1,45 @@
+# Lint GitHub workflows with actionlint and zizmor
+
+- Status: accepted
+- Date: 2026-12-01
+- Deciders: Barkin Simsek
+
+## Context
+
+- **No workflow checks.** Prettier formatted the workflow files, but nothing
+  checked their expressions, step references, scripts, or security.
+- **Release workflows.** `auto-release.yml`, `major-release.yml`, and
+  `release.yml` never run on pull requests, so a broken edit to them surfaces
+  only on `main` or on a tag.
+- **Template expansion.** Those workflows expanded 16 step outputs with
+  `${{ }}` inside `run:` scripts. The values are computed versions, so the
+  risk was low, but the [CI reference](../reference/ci-cd.md#pr-context-guards)
+  already forbids that pattern for pull request data.
+
+## Decision
+
+- **actionlint.** It checks workflow syntax, expression types, and step
+  references, and runs ShellCheck on `run:` scripts. It does not treat step
+  outputs as untrusted.
+- **zizmor.** It audits workflows for security problems, including template
+  expansion of step outputs in scripts. It runs with `--offline`, so the check
+  needs no GitHub token and gives the same result locally and in CI.
+- **Both.** Neither covers the other's checks, so `make lint-workflows` runs
+  both, and `make lint` includes it.
+- **Pins.** The tooling image adds the actionlint release archive by SHA-256,
+  like typos. zizmor is a binary wheel with no Python dependencies, so it joins
+  the hashed `automation/tooling/requirements.txt`.
+- **Release scripts.** Step outputs reach the scripts through `env:` variables.
+- **Exceptions.** The release checkouts keep their credentials, because the
+  next steps push. An inline `# zizmor: ignore[artipacked]` comment records each
+  exception, with the reason on the line above.
+
+## Consequences
+
+- **Coverage.** A pull request that edits a release workflow now gets a static
+  check. Its runtime behavior, such as the token push and the tag, is still
+  checked only when it runs.
+- **Online audits.** Audits that need the GitHub API, such as known vulnerable
+  action versions, do not run.
+- **Updates.** New zizmor or actionlint releases can add findings, so an upgrade
+  may need workflow fixes or new inline exceptions.

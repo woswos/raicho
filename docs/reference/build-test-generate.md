@@ -152,6 +152,11 @@ misspelling. `make format-spelling` applies its corrections. `make format`
 leaves spelling alone, because a correction changes words in code and prose
 and needs its own review. Add accepted false positives to `.typos.toml`.
 
+`lint-workflows` runs actionlint and then zizmor over `.github/workflows/`.
+actionlint checks workflow syntax, expressions, and step references, and runs
+ShellCheck on `run:` scripts. zizmor runs its offline security audits. Both
+fail the target on any finding.
+
 The guards in `automation/repository/` are Python module entry points. Their
 optional repository-root argument defaults to the repository containing the
 script. Explicit roots are normalized to absolute paths from the caller's

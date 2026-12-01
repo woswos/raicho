@@ -12,6 +12,7 @@ from automation.quality.python import python
 from automation.quality.shell import shell
 from automation.quality.spelling import spelling
 from automation.quality.sql import sql
+from automation.quality.workflows import workflows
 
 LANGUAGES = ('bash', 'python', 'javascript', 'rust', 'sql', 'markdown')
 TARGETS = (
@@ -23,6 +24,7 @@ TARGETS = (
     'lint-sql',
     'lint-markdown',
     'lint-spelling',
+    'lint-workflows',
     'format',
     'format-check',
     *(f'format-{language}' for language in LANGUAGES),
@@ -66,6 +68,9 @@ def main():
     require_tools('git')
     files = source_files(root)
     target = arguments.target
+    if target == 'lint-workflows':
+        workflows(root, files)
+        return
     if target == 'typecheck':
         require_tools('tsc')
         typecheck(root, files)

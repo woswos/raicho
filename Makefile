@@ -1,7 +1,7 @@
 REPOSITORY_ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
 QUALITY_TARGETS := lint-bash lint-python lint-javascript lint-typescript lint-rust lint-sql lint-markdown \
-    lint-spelling format format-bash format-python format-javascript format-rust format-sql format-markdown \
+    lint-spelling lint-workflows format format-bash format-python format-javascript format-rust format-sql format-markdown \
     format-check format-check-bash format-check-python format-check-javascript format-check-rust \
     format-check-sql format-check-markdown format-spelling typecheck
 APPLICATION_TARGETS := build-server build-web build-extension test-server test-web test-extension test-mailprobe \
