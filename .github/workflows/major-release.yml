@@ -45,7 +45,8 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.RELEASE_TOKEN }}
+          # git push below needs these credentials, and no step uploads the workspace.
+          token: ${{ secrets.RELEASE_TOKEN }} # zizmor: ignore[artipacked]
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -69,9 +70,13 @@ jobs:
           exit 1
 
       - name: Check the notes read back
-        run: python3 -B -m automation.release.notes "${{ steps.cut.outputs.version }}" >/dev/null
+        env:
+          VERSION: ${{ steps.cut.outputs.version }}
+        run: python3 -B -m automation.release.notes "${VERSION}" >/dev/null
 
       - name: Commit and tag
+        env:
+          TAG: ${{ steps.cut.outputs.tag }}
         run: |
           git config user.name "raicho-release"
           git config user.email "raicho-release@users.noreply.github.com"
@@ -79,9 +84,11 @@ jobs:
           if [ -d extension ]; then
             git add --update -- extension
           fi
-          git commit -m "chore(release): ${{ steps.cut.outputs.tag }}"
-          git tag -a "${{ steps.cut.outputs.tag }}" -m "${{ steps.cut.outputs.tag }}"
-          git push --atomic origin HEAD:main "${{ steps.cut.outputs.tag }}"
+          git commit -m "chore(release): ${TAG}"
+          git tag -a "${TAG}" -m "${TAG}"
+          git push --atomic origin HEAD:main "${TAG}"
 
       - name: Say what happened
-        run: echo "Released ${{ steps.cut.outputs.tag }}." >> "$GITHUB_STEP_SUMMARY"
+        env:
+          TAG: ${{ steps.cut.outputs.tag }}
+        run: echo "Released ${TAG}." >> "$GITHUB_STEP_SUMMARY"

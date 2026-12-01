@@ -1,3 +1,4 @@
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -34,10 +35,13 @@ class ReleasePushTests(GuardTestCase):
     def run_push_step(self, workflow_name, repo):
         workflow = yaml.safe_load((WORKFLOWS / workflow_name).read_text())
         step = next(step for step in workflow['jobs']['cut']['steps'] if step.get('name') == 'Commit and tag')
-        script = step['run'].replace('${{ steps.cut.outputs.tag }}', 'v0.1.1')
+        # The tag reaches the script as data, never as expanded script text.
+        self.assertEqual(step['env'], {'TAG': '${{ steps.cut.outputs.tag }}'})
+        self.assertNotIn('${{', step['run'])
         return subprocess.run(
-            ['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script],
+            ['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', step['run']],
             cwd=repo.root,
+            env={**os.environ, 'TAG': 'v0.1.1'},
             capture_output=True,
             text=True,
             check=False,
