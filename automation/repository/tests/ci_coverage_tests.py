@@ -141,7 +141,9 @@ class WorkflowCoverageTests(unittest.TestCase):
                     if 'cache-to' in line:
                         match = push_only.fullmatch(line)
                         self.assertIsNotNone(match, f'{name}: {line}')
-                        writers.setdefault(match.group(2), []).append(name)
+                        target, scope = match.groups()
+                        self.assertEqual(target, '*' if scope == 'tooling' else scope)
+                        writers.setdefault(scope, []).append(name)
         self.assertEqual(
             writers,
             {
@@ -218,8 +220,6 @@ class WorkflowCoverageTests(unittest.TestCase):
     def test_rust_building_jobs_restore_their_cargo_cache(self):
         # The runner shares only its work directory with the Docker host, so the folder must live there.
         self.assertNotIn('RAICHO_CACHE_DIRECTORY', self.workflow.get('env', {}))
-        # actions/cache saves after any miss, pull requests included.
-        self.assertNotIn('actions/cache@', self.text)
         for name in ('lint', 'application-test', 'coverage'):
             with self.subTest(job=name):
                 steps = self.jobs[name]['steps']
@@ -230,13 +230,22 @@ class WorkflowCoverageTests(unittest.TestCase):
                         self.assertEqual(step['env']['RAICHO_CACHE_DIRECTORY'], CACHE_DIRECTORY)
                 self.assertIn("hashFiles('Cargo.lock', 'rust-toolchain.toml')", cache['with']['key'])
 
+    def test_writer_jobs_run_on_every_push_to_main_only(self):
+        self.assertEqual(self.workflow['on']['push'], {'branches': ['main']})
+        for name in ('lint', 'application-test', 'coverage', 'runtime-test'):
+            with self.subTest(job=name):
+                self.assertNotIn('event_name', self.jobs[name].get('if', ''))
+
     def test_only_pushes_to_main_save_the_cargo_cache(self):
+        uses = [step.get('uses', '') for job in self.jobs.values() for step in job['steps']]
+        # actions/cache saves after any miss, pull requests included.
+        self.assertFalse([action for action in uses if action.startswith('actions/cache@')])
         for name in ('lint', 'application-test', 'coverage'):
             with self.subTest(job=name):
                 steps = self.jobs[name]['steps']
                 restore = next(step for step in steps if step.get('uses', '').startswith('actions/cache/restore@'))
-                *_, save = steps
-                self.assertTrue(save['uses'].startswith('actions/cache/save@'))
+                save = next(step for step in steps if step.get('uses', '').startswith('actions/cache/save@'))
+                self.assertLess(steps.index(restore), steps.index(save))
                 self.assertEqual(
                     save['if'], f"github.event_name == 'push' && steps.{restore['id']}.outputs.cache-hit != 'true'"
                 )

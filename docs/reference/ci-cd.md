@@ -35,8 +35,8 @@ release workflows always finish.
 - `compatibility-test`: `make acceptance-mail`.
 - `coverage`: on PRs, `make check-patch-coverage` against the PR base. It
   fails when fewer than 90 percent of changed, measured lines are covered. On
-  pushes to `main` it runs `make coverage` instead, which saves the coverage
-  build's Cargo cache for later PRs.
+  pushes to `main` it runs `make coverage` instead when no Cargo cache matches
+  its exact key, and a later step saves that build for later PRs.
 
 The acceptance jobs run `make acceptance-runtime`, `make acceptance-connector`,
 `make acceptance-credentials`, `make acceptance-browsing`, and
@@ -144,7 +144,8 @@ Every image-building job creates a BuildKit container builder with
 builds the tooling image, and in the acceptance jobs the application images, with
 the GitHub Actions cache as layer source. Each image has its own
 cache scope, `tooling`, `raicho`, `gateway`, or `thunderbird`, because an export
-replaces whatever its scope held. All jobs read those scopes. Only pushes to
+replaces whatever its scope held. Every image-building job reads `tooling`, and
+the acceptance jobs also read the application scopes. Only pushes to
 `main` export layers, from one job per scope: `lint` writes `tooling`, and
 `runtime-test` writes the application scopes. The later Compose and `docker build`
 commands run unchanged against the same builder, so they reuse its warm layers. The
@@ -161,7 +162,7 @@ when no cache matched its exact key. `coverage` builds on `main` only then.
 
 GitHub keeps about 10 GB of caches per repository, shared by the Cargo caches and
 the image layers, and evicts the least recently used, so a run after eviction
-rebuilds cold and saves again. Pull requests save nothing, so a pull request
+rebuilds cold, and the next push to `main` saves again. Pull requests save nothing, so a pull request
 that changes a Dockerfile or a lockfile rebuilds those layers on every push.
 
 ## Repository integrity

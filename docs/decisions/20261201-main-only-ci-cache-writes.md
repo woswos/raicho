@@ -19,8 +19,8 @@ review on 2026-12-01 found the repository at GitHub's 10 GB cache cap:
 - **Layer writes.** Every job exported its image layers with `mode=max` on
   pull requests too. Most of those writes were intermediate server and web
   build layers, which change with every source push, so a later push rarely
-  reused them. Six jobs wrote the same `tooling` scope, and three jobs wrote
-  the same application scopes.
+  reused them. Seven jobs wrote the same `tooling` scope, four the same
+  `thunderbird` scope, and three each of the `raicho` and `gateway` scopes.
 - **Cargo caches.** `actions/cache` saves after any miss, so a pull request
   that changed `Cargo.lock` saved its own copy of each job's Cargo cache, 0.85
   GiB for one pull request.
