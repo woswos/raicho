@@ -32,12 +32,16 @@
 - **Release scripts.** Step outputs reach the scripts through `env:` variables.
 - **Release token.** The release checkouts set `persist-credentials: false`.
   Besides the step that checks the token is set, only the step that runs
-  `automation/release/commit_and_tag.bash` receives `RELEASE_TOKEN`. That
-  script's Git credential helper reads it from the environment and offers it
+  `automation.release.commit_and_tag` receives `RELEASE_TOKEN`. That module's
+  Git credential helper reads it from the environment and offers it
   only to `https://github.com`. The two cut workflows give the default token
   read-only contents access, because nothing writes with it.
 - **Exceptions.** A deliberate exception to a zizmor audit carries an inline
   `# zizmor: ignore[<audit>]` comment, with the reason on the line above.
+
+It amends the tooling image of
+[containerized code quality](20261130-containerized-code-quality.md) and the
+release workflows of [product versioning](20261130-product-versioning.md).
 
 ## Consequences
 

@@ -1,5 +1,6 @@
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from automation.paths import REPOSITORY_ROOT
 from automation.testing.guard_fixtures import GuardTestCase
 
 WORKFLOWS = REPOSITORY_ROOT / '.github/workflows'
-SCRIPT = REPOSITORY_ROOT / 'automation/release/commit_and_tag.bash'
+MODULE = 'automation.release.commit_and_tag'
 
 
 class ReleasePushTests(GuardTestCase):
@@ -40,14 +41,14 @@ class ReleasePushTests(GuardTestCase):
         self.assertEqual(
             step['env'], {'TAG': '${{ steps.cut.outputs.tag }}', 'RELEASE_TOKEN': '${{ secrets.RELEASE_TOKEN }}'}
         )
-        self.assertEqual(step['run'], f'bash {SCRIPT.relative_to(REPOSITORY_ROOT)} "${{TAG}}"')
+        self.assertEqual(step['run'], f'python3 -B -m {MODULE} "${{TAG}}"')
         return self.run_script(repo.root)
 
     def run_script(self, directory, environment=None):
         return subprocess.run(
-            ['bash', '--noprofile', '--norc', str(SCRIPT), 'v0.1.1'],
+            [sys.executable, '-B', '-m', MODULE, 'v0.1.1'],
             cwd=directory,
-            env={**os.environ, **(environment or {})},
+            env={**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT), **(environment or {})},
             capture_output=True,
             text=True,
             check=False,
@@ -79,7 +80,9 @@ class ReleasePushTests(GuardTestCase):
         stub = stubs / 'git'
         stub.write_text(f'#!/bin/bash\nprintf "%s\\0" "$@" >> "{record}"\nprintf "\\n" >> "{record}"\n')
         stub.chmod(0o700)
-        result = self.run_script(stubs, {'PATH': f'{stubs}:{os.environ["PATH"]}'})
+        result = self.run_script(
+            stubs, {'PATH': f'{stubs}:{os.environ["PATH"]}', 'RELEASE_TOKEN': 'sample-release-token'}
+        )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         push = next(line.split('\0') for line in record.read_text().splitlines() if '\0push\0' in line)
         self.assertEqual(push[0], '-c')

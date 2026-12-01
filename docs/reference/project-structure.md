@@ -82,7 +82,7 @@ support modules. Use Make as the main developer command interface. On the host i
 runs each target through the tooling image, and inside the image it invokes Python
 modules from the repository root with `python3 -B -m`, and Bash or JavaScript
 entry points by path. `automation/tooling/host.mk` and
-`automation/tooling/container.mk` hold the two modes. Keep Bash for substantive host, Docker, or Git orchestration.
+`automation/tooling/container.mk` hold the two modes. Keep Bash for substantive host/Docker orchestration.
 Do not add thin compatibility wrappers or restore a flat helper directory.
 
 | Responsibility                                                                                                                | Package                  |
