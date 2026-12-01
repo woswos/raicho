@@ -83,6 +83,7 @@ def builtin_bindings(arguments):
     name_options, value_options, name_operands = BINDING_BUILTINS[words[0][1]]
     remaining = iter(words[1:])
     operands = []
+    named = []
     for word in remaining:
         # Like Bash, option parsing ends at the first operand or at `--`.
         if word is None or word[1] == '-' or not word[1].startswith('-'):
@@ -90,8 +91,10 @@ def builtin_bindings(arguments):
         elif word[1] == '--':
             operands = list(remaining)
         else:
-            yield from option_bindings(word, remaining, name_options, value_options)
-    if name_operands is not None:
+            named.extend(option_bindings(word, remaining, name_options, value_options))
+    yield from named
+    # `read -a NAME` assigns every word to NAME, and Bash ignores the name operands.
+    if name_operands is not None and not named:
         yield from (variable(operand) for operand in operands[name_operands] if operand)
 
 
