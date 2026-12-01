@@ -208,7 +208,7 @@ class WorkflowCoverageTests(unittest.TestCase):
 
     def test_pushes_to_main_save_the_coverage_cache_for_pull_requests(self):
         self.assertNotIn('event_name', self.jobs['coverage']['if'])
-        # An exact key hit saves nothing, so the build would be wasted then.
+        # The build only feeds the save step, which skips an exact key hit.
         cache = next(
             step for step in self.jobs['coverage']['steps'] if step.get('uses', '').startswith('actions/cache/restore@')
         )
@@ -246,6 +246,8 @@ class WorkflowCoverageTests(unittest.TestCase):
                 restore = next(step for step in steps if step.get('uses', '').startswith('actions/cache/restore@'))
                 save = next(step for step in steps if step.get('uses', '').startswith('actions/cache/save@'))
                 self.assertLess(steps.index(restore), steps.index(save))
+                builds = [index for index, step in enumerate(steps) if 'make ' in step.get('run', '')]
+                self.assertLess(max(builds), steps.index(save))
                 self.assertEqual(
                     save['if'], f"github.event_name == 'push' && steps.{restore['id']}.outputs.cache-hit != 'true'"
                 )

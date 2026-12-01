@@ -163,7 +163,8 @@ when no cache matched its exact key. `coverage` builds on `main` only then.
 GitHub keeps about 10 GB of caches per repository, shared by the Cargo caches and
 the image layers, and evicts the least recently used, so a run after eviction
 rebuilds cold, and the next push to `main` saves again. Pull requests save nothing, so a pull request
-that changes a Dockerfile or a lockfile rebuilds those layers on every push.
+that changes a Dockerfile or a lockfile rebuilds those layers on every push, and
+one that changes `Cargo.lock` starts its Cargo jobs from the older cache of `main`.
 
 ## Repository integrity
 

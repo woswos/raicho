@@ -50,6 +50,8 @@ those lockfiles would still write those layers on every push.
   `Cargo.lock` change took the application image step from about 40 seconds
   to 134 to 147 seconds per acceptance job. An npm and pip lockfile change
   took the tooling step from 21 to 56 seconds to 47 to 92 seconds. Drafts skip
-  the acceptance jobs.
+  the acceptance jobs. Its Cargo jobs also start from the older Cargo cache of
+  `main` on every push. On the `Cargo.lock` merge that took `lint` from 145 to
+  185 seconds.
 - **Existing entries.** Entries already on closed pull request refs stay until
   GitHub evicts them or the maintainer deletes them.
