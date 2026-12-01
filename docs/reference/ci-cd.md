@@ -144,8 +144,9 @@ Every image-building job creates a BuildKit container builder with
 builds the tooling image, and in the acceptance jobs the application images, with
 the GitHub Actions cache as layer source. Each image has its own
 cache scope, `tooling`, `raicho`, `gateway`, or `thunderbird`, because an export
-replaces whatever its scope held. Every image-building job reads `tooling`, and
-the acceptance jobs also read the application scopes. Only pushes to
+replaces whatever its scope held. Every image-building job reads `tooling`.
+`compatibility-test` also reads `thunderbird`, and the other acceptance jobs read
+all three application scopes. Only pushes to
 `main` export layers, from one job per scope: `lint` writes `tooling`, and
 `runtime-test` writes the application scopes. The later Compose and `docker build`
 commands run unchanged against the same builder, so they reuse its warm layers. The

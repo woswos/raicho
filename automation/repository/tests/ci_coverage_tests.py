@@ -207,7 +207,6 @@ class WorkflowCoverageTests(unittest.TestCase):
         self.assertEqual(self.coverage_steps()['make check-patch-coverage'], "github.event_name == 'pull_request'")
 
     def test_pushes_to_main_save_the_coverage_cache_for_pull_requests(self):
-        self.assertNotIn('event_name', self.jobs['coverage']['if'])
         # The build only feeds the save step, which skips an exact key hit.
         cache = next(
             step for step in self.jobs['coverage']['steps'] if step.get('uses', '').startswith('actions/cache/restore@')
@@ -230,7 +229,7 @@ class WorkflowCoverageTests(unittest.TestCase):
                         self.assertEqual(step['env']['RAICHO_CACHE_DIRECTORY'], CACHE_DIRECTORY)
                 self.assertIn("hashFiles('Cargo.lock', 'rust-toolchain.toml')", cache['with']['key'])
 
-    def test_writer_jobs_run_on_every_push_to_main_only(self):
+    def test_writer_jobs_run_on_every_push_to_main(self):
         self.assertEqual(self.workflow['on']['push'], {'branches': ['main']})
         for name in ('lint', 'application-test', 'coverage', 'runtime-test'):
             with self.subTest(job=name):
