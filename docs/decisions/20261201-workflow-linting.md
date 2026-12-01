@@ -46,8 +46,9 @@ release workflows of [product versioning](20261130-product-versioning.md).
 ## Consequences
 
 - **Coverage.** A pull request that edits a release workflow now gets a static
-  check. Its runtime behavior, such as the token push and the tag, is still
-  checked only when it runs.
+  check, and unit tests cover the release commit, the atomic push, and the
+  credential helper's scope. Only the real push with `RELEASE_TOKEN` and the
+  `release.yml` run on the new tag wait for a release.
 - **Online audits.** Audits that need the GitHub API, such as known vulnerable
   action versions, do not run.
 - **Updates.** New zizmor or actionlint releases can add findings, so an upgrade

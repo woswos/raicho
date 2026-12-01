@@ -34,7 +34,7 @@ class ReleasePushTests(GuardTestCase):
             repo.write(name, '0.1.1\n')
         return repo, remote, base
 
-    def run_push_step(self, workflow_name, repo):
+    def check_step_and_run_module(self, workflow_name, repo):
         workflow = yaml.safe_load((WORKFLOWS / workflow_name).read_text())
         step = next(step for step in workflow['jobs']['cut']['steps'] if step.get('name') == 'Commit and tag')
         # The tag reaches the script as data, never as expanded script text.
@@ -73,15 +73,15 @@ class ReleasePushTests(GuardTestCase):
         )
 
     def test_push_offers_the_token_only_to_github(self):
-        directory = tempfile.TemporaryDirectory(prefix='raicho-release-stub-')
+        directory = tempfile.TemporaryDirectory(prefix='raicho-release-mock-')
         self.addCleanup(directory.cleanup)
-        stubs = Path(directory.name)
-        record = stubs / 'git.log'
-        stub = stubs / 'git'
-        stub.write_text(f'#!/bin/bash\nprintf "%s\\0" "$@" >> "{record}"\nprintf "\\n" >> "{record}"\n')
-        stub.chmod(0o700)
+        mocks = Path(directory.name)
+        record = mocks / 'git.log'
+        mock_git = mocks / 'git'
+        mock_git.write_text(f'#!/bin/bash\nprintf "%s\\0" "$@" >> "{record}"\nprintf "\\n" >> "{record}"\n')
+        mock_git.chmod(0o700)
         result = self.run_script(
-            stubs, {'PATH': f'{stubs}:{os.environ["PATH"]}', 'RELEASE_TOKEN': 'sample-release-token'}
+            mocks, {'PATH': f'{mocks}:{os.environ["PATH"]}', 'RELEASE_TOKEN': 'sample-release-token'}
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         push = next(line.split('\0') for line in record.read_text().splitlines() if '\0push\0' in line)
@@ -103,7 +103,7 @@ class ReleasePushTests(GuardTestCase):
         for workflow in ('auto-release.yml', 'major-release.yml'):
             with self.subTest(workflow=workflow):
                 repo, remote, base = self.prepare_remote(reject_tags=True)
-                result = self.run_push_step(workflow, repo)
+                result = self.check_step_and_run_module(workflow, repo)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('hook declined to update refs/tags/v0.1.1', result.stderr)
                 self.assertEqual(self.remote_commit(remote, 'main'), base)
@@ -114,7 +114,7 @@ class ReleasePushTests(GuardTestCase):
         for workflow in ('auto-release.yml', 'major-release.yml'):
             with self.subTest(workflow=workflow):
                 repo, remote, base = self.prepare_remote(reject_tags=False)
-                result = self.run_push_step(workflow, repo)
+                result = self.check_step_and_run_module(workflow, repo)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 released = self.remote_commit(remote, 'main')
                 self.assertNotEqual(released, base)
