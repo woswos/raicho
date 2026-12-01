@@ -126,7 +126,31 @@ class WorkflowCoverageTests(unittest.TestCase):
                     # Bake reads its definition from Git unless told to use the checkout.
                     self.assertEqual(layers['source'], '.')
                     self.assertIn('cache-from=type=gha', layers['set'])
-                    self.assertIn('cache-to=type=gha', layers['set'])
+
+    def test_only_pushes_to_main_write_each_layer_scope(self):
+        # Pull requests cannot read each other's caches, and every job builds the same images.
+        push_only = re.compile(
+            r"\$\{\{ github\.event_name == 'push' && '([\w*]+)\.cache-to=type=gha,scope=(\w+),mode=max' \|\| '' \}\}"
+        )
+        writers = {}
+        for name, job in self.jobs.items():
+            for step in job['steps']:
+                if not step.get('uses', '').startswith('docker/bake-action@'):
+                    continue
+                for line in step['with']['set'].splitlines():
+                    if 'cache-to' in line:
+                        match = push_only.fullmatch(line)
+                        self.assertIsNotNone(match, f'{name}: {line}')
+                        writers.setdefault(match.group(2), []).append(name)
+        self.assertEqual(
+            writers,
+            {
+                'tooling': ['lint'],
+                'raicho': ['runtime-test'],
+                'gateway': ['runtime-test'],
+                'thunderbird': ['runtime-test'],
+            },
+        )
 
     def test_newer_pull_request_runs_cancel_older_ones(self):
         for path in sorted(WORKFLOW.parent.glob('*.yml')):
@@ -182,9 +206,9 @@ class WorkflowCoverageTests(unittest.TestCase):
 
     def test_pushes_to_main_save_the_coverage_cache_for_pull_requests(self):
         self.assertNotIn('event_name', self.jobs['coverage']['if'])
-        # actions/cache saves nothing after an exact key hit, so the build would be wasted then.
+        # An exact key hit saves nothing, so the build would be wasted then.
         cache = next(
-            step for step in self.jobs['coverage']['steps'] if step.get('uses', '').startswith('actions/cache@')
+            step for step in self.jobs['coverage']['steps'] if step.get('uses', '').startswith('actions/cache/restore@')
         )
         self.assertEqual(
             self.coverage_steps()['make coverage'],
@@ -194,12 +218,27 @@ class WorkflowCoverageTests(unittest.TestCase):
     def test_rust_building_jobs_restore_their_cargo_cache(self):
         # The runner shares only its work directory with the Docker host, so the folder must live there.
         self.assertNotIn('RAICHO_CACHE_DIRECTORY', self.workflow.get('env', {}))
+        # actions/cache saves after any miss, pull requests included.
+        self.assertNotIn('actions/cache@', self.text)
         for name in ('lint', 'application-test', 'coverage'):
             with self.subTest(job=name):
                 steps = self.jobs[name]['steps']
-                cache = next(step for step in steps if step.get('uses', '').startswith('actions/cache@'))
+                cache = next(step for step in steps if step.get('uses', '').startswith('actions/cache/restore@'))
                 self.assertEqual(cache['with']['path'], CACHE_DIRECTORY)
                 for step in steps:
                     if 'make ' in step.get('run', ''):
                         self.assertEqual(step['env']['RAICHO_CACHE_DIRECTORY'], CACHE_DIRECTORY)
                 self.assertIn("hashFiles('Cargo.lock', 'rust-toolchain.toml')", cache['with']['key'])
+
+    def test_only_pushes_to_main_save_the_cargo_cache(self):
+        for name in ('lint', 'application-test', 'coverage'):
+            with self.subTest(job=name):
+                steps = self.jobs[name]['steps']
+                restore = next(step for step in steps if step.get('uses', '').startswith('actions/cache/restore@'))
+                *_, save = steps
+                self.assertTrue(save['uses'].startswith('actions/cache/save@'))
+                self.assertEqual(
+                    save['if'], f"github.event_name == 'push' && steps.{restore['id']}.outputs.cache-hit != 'true'"
+                )
+                self.assertEqual(save['with']['path'], CACHE_DIRECTORY)
+                self.assertEqual(save['with']['key'], f'${{{{ steps.{restore["id"]}.outputs.cache-primary-key }}}}')
