@@ -106,9 +106,11 @@ Name the validation commands of [Step 5](#step-5-verify) in the same message.
    evidence, and carry it over unchanged until they answer. Ask the parked
    questions before the chain's commit in item 7.
 3. List every reason, consequence, and stated limit of the replaced records,
-   each with where it now lives: a section of the new record, or a surviving
-   record outside the chain that replaced it. Anything without either goes back in. Keep the list in the
-   session scratchpad, outside the working tree. Step 5 posts it.
+   each with its outcome: the section of the new record that holds it, the
+   surviving record outside the chain that replaced it, or the later record
+   in the chain that replaced it, which item 2 drops. Anything without an
+   outcome goes into the new record. Keep the list in the session scratchpad,
+   outside the working tree. Step 5 posts it.
 4. Give the new record a heading for every anchor that inbound links use,
    such as `## Listener` for `20261026-thunderbird-connector.md#listener`.
 5. Rerun the open pull request queries from Step 1, and stop if a pull request
@@ -159,6 +161,7 @@ The pull request changes only Markdown, so the guard needs no `Design:` or
 Then post the Step 3 lists on that draft as one comment covering every chain,
 because the description has a
 [word budget](../../../docs/contributing/git-and-pull-requests.md#pull-requests).
-Write the comment to a file in the scratchpad and post it with
-`timeout 60 gh pr comment <draft number> --body-file <that file>`, so the shell
-never expands the record text. Post it on no other pull request.
+Write the comment to a file in the scratchpad and post it from this branch
+with `timeout 60 gh pr comment --body-file <that file>`, which picks the
+branch's own pull request, so the shell never expands the record text and no
+other pull request receives it.
