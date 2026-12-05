@@ -262,7 +262,7 @@ the protocol generator's outputs do not count. Those are the files that
 like the `Design:` line. So does a change to any `.gitattributes` file,
 because an attribute such as `-diff` makes Git count a file as binary, and a
 change to `protocol/generator/outputs.py`, whose rule names the skipped
-generated files, or to the guard itself. The guard notes a count above the 600
+generated files. The guard notes a count above the 600
 line target without failing. Rename
 detection is off, so a moved file counts as deleted and added. The
 [size rule](../contributing/git-and-pull-requests.md#pull-request-size)

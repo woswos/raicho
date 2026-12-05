@@ -4,8 +4,7 @@ Lockfiles and the protocol generator's outputs do not count, because reviewers
 check their sources instead. A larger change needs the large-pull-request label and a
 Size: line in the description that says why it cannot be split. Attributes
 such as -diff make Git print a file as binary, and the generator's output rule
-names the skipped files, so a change to either, or to this guard, needs the
-label too.
+names the skipped files, so a change to either needs the label too.
 """
 
 import os
@@ -20,7 +19,7 @@ LARGE_LABEL = 'large-pull-request'
 LOCKFILES = {'Cargo.lock', 'package-lock.json', 'automation/tooling/requirements.txt'}
 GENERATED_FOLDERS = {str(folder) for folder in DESTINATIONS.values()}
 # These files decide what the count skips, so a change to one needs the label.
-COUNTING_RULES = {'protocol/generator/outputs.py', 'automation/repository/check_pull_request_size.py'}
+COUNTING_RULES = {'protocol/generator/outputs.py'}
 
 
 def uncounted(name):

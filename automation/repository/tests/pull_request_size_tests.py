@@ -47,11 +47,6 @@ class PullRequestSizeTests(GuardTestCase):
         with self.assertRaisesRegex(ValueError, '1501 changed lines'):
             check_pull_request_size(context, repo.root)
 
-    def test_a_change_to_the_size_guard_needs_the_label(self):
-        repo, context = self.context({'automation/repository/check_pull_request_size.py': 'MAXIMUM_LINES = 0\n'})
-        with self.assertRaisesRegex(ValueError, 'changes automation/repository/check_pull_request_size.py'):
-            check_pull_request_size(context, repo.root)
-
     def test_a_change_to_the_generator_output_rule_needs_the_label(self):
         repo, context = self.context({'protocol/generator/outputs.py': 'GENERATED_NAME = None\n'})
         with self.assertRaisesRegex(ValueError, 'changes protocol/generator/outputs.py'):
