@@ -18,6 +18,9 @@ class WorkflowToolingChecks(ProjectFixture):
     def write_workflow(self, steps):
         self.write('.github/workflows/sample.yml', HEADER + steps)
 
+    def test_no_workflows_are_reported_as_skipped(self):
+        self.check('lint-workflows', diagnostic='SKIP')
+
     def test_step_output_in_a_script_fails(self):
         self.write_workflow('      - run: git tag "${{ steps.cut.outputs.tag }}"\n')
         self.check('lint-workflows', successful=False, diagnostic='template-injection')
