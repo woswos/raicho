@@ -108,6 +108,27 @@ else
 fi
 "${COMPOSE[@]}" run --rm driver restart
 
+memory_file() {
+    "${COMPOSE[@]}" exec -T thunderbird cat "/sys/fs/cgroup/${1}"
+}
+
+"${COMPOSE[@]}" run --rm driver reading_prepare
+"${COMPOSE[@]}" run --rm driver reading
+BASELINE="$(memory_file memory.current)"
+PEAK="${BASELINE}"
+"${COMPOSE[@]}" run --rm driver reading_load &
+LOAD="${!}"
+while kill -0 "${LOAD}" 2>/dev/null; do
+    CURRENT="$(memory_file memory.current)"
+    if ((CURRENT > PEAK)); then
+        PEAK="${CURRENT}"
+    fi
+    sleep 1
+done
+wait "${LOAD}"
+"${COMPOSE[@]}" run --rm driver reading_memory --baseline-bytes "${BASELINE}" --peak-bytes "${PEAK}" \
+    --limit "$(memory_file memory.max)"
+
 if [[ ${NATIVE} == true ]]; then
     "${COMPOSE[@]}" run --rm driver native_prepare
     print_admin_url

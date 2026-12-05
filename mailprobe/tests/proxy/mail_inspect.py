@@ -79,3 +79,19 @@ def ensure_mailboxes() -> None:
                 if status != 'OK':
                     raise ValueError(f'Could not prepare fixture mailbox: {folder}')
             client.subscribe(folder)
+
+
+def expunge_message(username: str, folder: str, subject: str) -> int:
+    with imaplib.IMAP4(HOST, PORT, timeout=10) as client:
+        client.login(username, PASSWORD)
+        status, _result = client.select(folder)
+        if status != 'OK':
+            raise ValueError(f'Fixture mailbox is unavailable: {folder}')
+        status, result = client.uid('SEARCH', None, 'SUBJECT', f'"{subject}"')
+        if status != 'OK':
+            raise ValueError('Fixture mailbox search failed')
+        uids = result[0].split()
+        for uid in uids:
+            client.uid('STORE', uid, '+FLAGS', r'(\Deleted)')
+        client.expunge()
+        return len(uids)
