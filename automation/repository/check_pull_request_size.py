@@ -28,6 +28,13 @@ def uncounted(name):
     return bool(generated or name in LOCKFILES)
 
 
+def check_committed_attributes(root):
+    # git diff reads attributes from the working tree, so local edits would change a count of committed revisions.
+    output = git_output('status', '--porcelain', '--untracked-files=all', '--', ':(glob)**/.gitattributes', root=root)
+    if output.strip():
+        raise ValueError('commit or remove the uncommitted .gitattributes changes before the size count')
+
+
 def counted_lines(context, root):
     comparison = f'{context["base"]}...{context["head"]}'
     output = git_output('diff', '--numstat', '-z', '--no-renames', comparison, '--', root=root)
@@ -55,6 +62,7 @@ def check_pull_request_size(context, root):
     if context['base'] is None:
         print('pull-request-size: skipped, no comparison base')
         return None
+    check_committed_attributes(root)
     count, counting_rule = counted_lines(context, root)
     if counting_rule or count > MAXIMUM_LINES:
         if LARGE_LABEL not in context['labels']:

@@ -74,6 +74,12 @@ class PullRequestSizeTests(GuardTestCase):
         repo, context = self.context(changes, 'Size: attributes change.\n', ['large-pull-request'])
         check_pull_request_size(context, repo.root)
 
+    def test_uncommitted_attributes_stop_the_count(self):
+        repo, context = self.context({'docs/notes.md': lines(1501)})
+        (repo.root / 'docs' / '.gitattributes').write_text('*.md -diff\n')
+        with self.assertRaisesRegex(ValueError, 'uncommitted .gitattributes'):
+            check_pull_request_size(context, repo.root)
+
     def test_binary_files_do_not_count(self):
         repo, context = self.context({'docs/notes.md': lines(10)})
         (repo.root / 'image.bin').write_bytes(b'\0' * 100_000)
