@@ -13,18 +13,18 @@ extends that tooling to SQLite source, and the
 The [workflow linting decision](../decisions/20261201-workflow-linting.md) adds
 actionlint and zizmor.
 
-| Language or check | Configuration                                                                                                                                                                                 |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository guards | Python modules in `automation/repository/`, with package-local regression tests                                                                                                               |
-| Bash              | `bash -n`, ShellCheck with `.shellcheckrc` (braced variables required, with SC2236, SC2015, and SC2155 excluded), shfmt with the options in `.shfmt`, and `automation/quality/shell_names.py` |
-| Python            | Ruff lint and format with `pyproject.toml`, then `automation/quality/python_names.py` for single-letter names                                                                                 |
-| JavaScript        | ESLint recommended rules with `eslint.config.mjs`, Prettier with `.prettierrc.json`                                                                                                           |
-| TypeScript        | typescript-eslint typed rules, Prettier, and `tsc --noEmit` with project configuration                                                                                                        |
-| Rust              | Clippy for Cargo targets, rustfmt with edition 2024 from `rustfmt.toml`                                                                                                                       |
-| SQL               | SQLFluff lint and format using the root `.sqlfluff` configuration                                                                                                                             |
-| Spelling          | typos with `.typos.toml`, which lists accepted false positives                                                                                                                                |
-| Markdown          | markdownlint-cli2 with `.markdownlint-cli2.jsonc`, Prettier with `.prettierrc.json`                                                                                                           |
-| GitHub workflows  | actionlint with its ShellCheck integration, zizmor offline audits with the default persona                                                                                                    |
+| Language or check | Configuration                                                                                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository guards | Python modules in `automation/repository/`, with package-local regression tests                                                                                                                                        |
+| Bash              | `bash -n`, ShellCheck with `.shellcheckrc` (braced variables required, with SC2236, SC2015, and SC2155 excluded), shfmt with the options in `.shfmt`, then `automation/quality/shell_names.py` for single-letter names |
+| Python            | Ruff lint and format with `pyproject.toml`, then `automation/quality/python_names.py` for single-letter names                                                                                                          |
+| JavaScript        | ESLint recommended rules with `eslint.config.mjs`, Prettier with `.prettierrc.json`                                                                                                                                    |
+| TypeScript        | typescript-eslint typed rules, Prettier, and `tsc --noEmit` with project configuration                                                                                                                                 |
+| Rust              | Clippy for Cargo targets, rustfmt with edition 2024 from `rustfmt.toml`                                                                                                                                                |
+| SQL               | SQLFluff lint and format using the root `.sqlfluff` configuration                                                                                                                                                      |
+| Spelling          | typos with `.typos.toml`, which lists accepted false positives                                                                                                                                                         |
+| Markdown          | markdownlint-cli2 with `.markdownlint-cli2.jsonc`, Prettier with `.prettierrc.json`                                                                                                                                    |
+| GitHub workflows  | actionlint with its ShellCheck integration, zizmor offline audits with the default persona                                                                                                                             |
 
 Every formatter uses 120-column lines: Ruff's `line-length`, Prettier's
 `printWidth`, rustfmt's `max_width`, and SQLFluff's `max_line_length`. The

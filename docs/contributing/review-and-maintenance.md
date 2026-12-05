@@ -43,8 +43,8 @@ amend it.
   rest of the round: the other findings, their tests, CI, and the description.
   A fix that touches the same function or lines as a parked finding waits with
   it. Ask all parked questions in one message at the end of the round. Check
-  each option you offer against the accepted decision records first, and drop
-  the ones that contradict them.
+  each option you offer against the accepted decision records first, and mark
+  one that contradicts them as needing a superseding record.
 - **One push per round.** Collect the round's fixes and the documentation
   edits that replies call for, then push once. After CodeRabbit approves, push
   only for a failing check or a correctness or security defect.
