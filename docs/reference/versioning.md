@@ -52,7 +52,8 @@ A merged description stays a release note until the next cut, so an entry
 must still hold when that release ships. When a later pull request makes an
 entry wrong, either edit the merged description that holds it, or move every
 entry of that description to `CHANGELOG.md`, corrected where needed, and label
-the old pull request `skip-changelog`. The cut then ignores all of that
+the old pull request `skip-changelog` with the user's approval, as the
+[CI trigger rule](../contributing/workflow.md#implement-and-verify) requires. The cut then ignores all of that
 description's entries.
 
 Anything an operator can notice needs an entry. The changelog guard,
