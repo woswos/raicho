@@ -16,6 +16,11 @@ const actions = new Set([
   'create_folder',
   'permission_status',
   'open_permission_page',
+  'read_sequence',
+  'read_attachment',
+  'search',
+  'read_load',
+  'events',
 ]);
 
 export function objectValue(value: unknown): Record<string, unknown> {
@@ -30,6 +35,11 @@ export function integerValue(value: unknown): number {
     throw new Error('Expected a nonnegative integer identifier.');
   }
   return value;
+}
+
+export function boundedArray(value: unknown, limit: number): unknown[] {
+  if (!Array.isArray(value) || value.length > limit) throw new Error(`Expected at most ${limit} items.`);
+  return value as unknown[];
 }
 
 export function stringValue(value: unknown): string {

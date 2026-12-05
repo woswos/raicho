@@ -28,6 +28,14 @@ fi
 cleanup() {
     local RESULT="${?}"
     trap - EXIT
+    if [[ -n ${SAMPLER:-} ]]; then
+        # Killing the exec client leaves the loop inside the container, so end it there too.
+        "${COMPOSE[@]}" exec -T thunderbird touch /tmp/reading-load-done 2>/dev/null || true
+        kill "${SAMPLER}" 2>/dev/null || true
+    fi
+    if [[ -n ${SAMPLES:-} ]]; then
+        rm -f "${SAMPLES}"
+    fi
     if ((RESULT != 0)); then
         "${COMPOSE[@]}" ps --all || true
         "${COMPOSE[@]}" run --rm driver evidence || true
@@ -107,6 +115,56 @@ else
     "${COMPOSE[@]}" run --rm driver synchronization --restarted-at "${RESTARTED_AT}"
 fi
 "${COMPOSE[@]}" run --rm driver restart
+
+memory_file() {
+    "${COMPOSE[@]}" exec -T thunderbird cat "/sys/fs/cgroup/${1}"
+}
+
+require_bytes() {
+    if [[ ! ${1} =~ ^[0-9]+$ ]]; then
+        echo "FAIL: Thunderbird's cgroup reported an unexpected memory value: ${1}" >&2
+        exit 1
+    fi
+}
+
+# Runs the concurrent load and records Thunderbird's peak cgroup memory beside it.
+measure_load_memory() {
+    local BASELINE PEAK LIMIT
+    if ! BASELINE="$(memory_file memory.current)"; then
+        echo 'Thunderbird has no cgroup v2 memory files here, so the load runs without memory evidence.'
+        "${COMPOSE[@]}" run --rm driver reading_load
+        "${COMPOSE[@]}" run --rm driver reading_memory --limit unavailable
+        return
+    fi
+    require_bytes "${BASELINE}"
+    SAMPLES="$(mktemp)"
+    # One sampler inside the container reads every 200 ms for at most five minutes.
+    # The loop's variables belong to the container's shell, so they stay in single quotes.
+    # shellcheck disable=SC2016
+    "${COMPOSE[@]}" exec -T thunderbird sh -c \
+        'count=0; while [ ! -e /tmp/reading-load-done ] && [ "${count}" -lt 1500 ]; do
+            cat /sys/fs/cgroup/memory.current; sleep 0.2; count=$((count + 1)); done' \
+        >"${SAMPLES}" &
+    SAMPLER="${!}"
+    "${COMPOSE[@]}" run --rm driver reading_load
+    "${COMPOSE[@]}" exec -T thunderbird touch /tmp/reading-load-done
+    wait "${SAMPLER}"
+    SAMPLER=
+    PEAK="$(sort -n "${SAMPLES}" | tail -n 1)"
+    rm -f "${SAMPLES}"
+    SAMPLES=
+    require_bytes "${PEAK}"
+    LIMIT="$(memory_file memory.max)"
+    if [[ ${LIMIT} != max ]]; then
+        require_bytes "${LIMIT}"
+    fi
+    "${COMPOSE[@]}" run --rm driver reading_memory --baseline-bytes "${BASELINE}" --peak-bytes "${PEAK}" \
+        --limit "${LIMIT}"
+}
+
+"${COMPOSE[@]}" run --rm driver reading_prepare
+"${COMPOSE[@]}" run --rm driver reading
+measure_load_memory
 
 if [[ ${NATIVE} == true ]]; then
     "${COMPOSE[@]}" run --rm driver native_prepare

@@ -32,6 +32,8 @@ class ProfileTests(unittest.TestCase):
             configured[name] = value
         self.assertEqual(configured, preferences())
         self.assertEqual(configured['mail.account.account1.identities'], 'id1,id2')
+        self.assertEqual(configured['mail.account.account3.identities'], 'id3')
+        self.assertFalse(configured['mail.server.server3.offline_download'])
         self.assertEqual(configured['mail.identity.id2.useremail'], 'alias@raicho.test')
         for identity in ['id1', 'id2']:
             self.assertEqual(

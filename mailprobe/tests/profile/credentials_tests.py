@@ -20,7 +20,7 @@ class CredentialTests(unittest.TestCase):
                 ) as initialization,
                 patch(
                     'mailprobe.tests.profile.credentials.encrypt',
-                    side_effect=['encrypted username', 'encrypted password'],
+                    side_effect=['encrypted username', 'encrypted password', 'encrypted reader', 'encrypted password'],
                 ) as encryption,
             ):
                 write_credentials(profile)
@@ -30,13 +30,16 @@ class CredentialTests(unittest.TestCase):
                 [
                     unittest.mock.call(library, 'sender'),
                     unittest.mock.call(library, 'fixture'),
+                    unittest.mock.call(library, 'reader'),
+                    unittest.mock.call(library, 'fixture'),
                 ],
             )
             destination = profile / 'logins.json'
             stored = json.loads(destination.read_text())
             self.assertEqual(stored['version'], 3)
-            self.assertEqual(stored['nextId'], 2)
-            self.assertEqual(len(stored['logins']), 1)
+            self.assertEqual(stored['nextId'], 3)
+            self.assertEqual([login['id'] for login in stored['logins']], [1, 2])
+            self.assertEqual(stored['logins'][1]['encryptedUsername'], 'encrypted reader')
             login = stored['logins'][0]
             self.assertEqual(login['hostname'], 'imap://mail-proxy')
             self.assertEqual(login['httpRealm'], 'imap://mail-proxy')

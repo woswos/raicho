@@ -28,7 +28,7 @@ services:
       GREENMAIL_OPTS: >-
         -Dgreenmail.setup.test.smtp -Dgreenmail.setup.test.imap
         -Dgreenmail.hostname=0.0.0.0
-        -Dgreenmail.users=sender:fixture@raicho.test,recipient:fixture@raicho.test
+        -Dgreenmail.users=sender:fixture@raicho.test,recipient:fixture@raicho.test,reader:fixture@raicho.test
     networks: [mail-test]
 
   probe:
