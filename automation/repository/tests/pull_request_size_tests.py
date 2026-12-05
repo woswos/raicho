@@ -34,13 +34,23 @@ class PullRequestSizeTests(GuardTestCase):
     def test_lockfiles_and_generated_files_do_not_count(self):
         changes = {
             'Cargo.lock': lines(2000),
-            'web/package-lock.json': lines(2000),
+            'package-lock.json': lines(2000),
             'automation/tooling/requirements.txt': lines(2000),
             'protocol/typescript/src/validator_generated.d.ts': lines(2000),
             'docs/notes.md': lines(10),
         }
         repo, context = self.context(changes)
         self.assertEqual(check_pull_request_size(context, repo.root), 10)
+
+    def test_a_nested_lockfile_name_still_counts(self):
+        repo, context = self.context({'docs/package-lock.json': lines(1501)})
+        with self.assertRaisesRegex(ValueError, '1501 changed lines'):
+            check_pull_request_size(context, repo.root)
+
+    def test_a_change_to_the_size_guard_needs_the_label(self):
+        repo, context = self.context({'automation/repository/check_pull_request_size.py': 'MAXIMUM_LINES = 0\n'})
+        with self.assertRaisesRegex(ValueError, 'changes automation/repository/check_pull_request_size.py'):
+            check_pull_request_size(context, repo.root)
 
     def test_a_change_to_the_generator_output_rule_needs_the_label(self):
         repo, context = self.context({'protocol/generator/outputs.py': 'GENERATED_NAME = None\n'})

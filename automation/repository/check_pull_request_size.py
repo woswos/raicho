@@ -4,11 +4,11 @@ Lockfiles and the protocol generator's outputs do not count, because reviewers
 check their sources instead. A larger change needs the large-pull-request label and a
 Size: line in the description that says why it cannot be split. Attributes
 such as -diff make Git print a file as binary, and the generator's output rule
-names the skipped files, so a change to either needs the label too.
+names the skipped files, so a change to either, or to this guard, needs the
+label too.
 """
 
 import os
-import re
 from pathlib import PurePosixPath
 
 from automation.repository.pr_context import description_references, git_output
@@ -17,16 +17,16 @@ from protocol.generator.outputs import DESTINATIONS, GENERATED_NAME
 TARGET_LINES = 600
 MAXIMUM_LINES = 1500
 LARGE_LABEL = 'large-pull-request'
-LOCKFILES = re.compile(r'(?:^|/)(?:Cargo\.lock|package-lock\.json)$|^automation/tooling/requirements\.txt$')
+LOCKFILES = {'Cargo.lock', 'package-lock.json', 'automation/tooling/requirements.txt'}
 GENERATED_FOLDERS = {str(folder) for folder in DESTINATIONS.values()}
-# Attributes such as -diff and the generator's output rule decide what the count skips.
-GENERATOR_OUTPUTS = 'protocol/generator/outputs.py'
+# These files decide what the count skips, so a change to one needs the label.
+COUNTING_RULES = {'protocol/generator/outputs.py', 'automation/repository/check_pull_request_size.py'}
 
 
 def uncounted(name):
     path = PurePosixPath(name)
     generated = str(path.parent) in GENERATED_FOLDERS and GENERATED_NAME.fullmatch(path.name)
-    return bool(generated or LOCKFILES.search(name))
+    return bool(generated or name in LOCKFILES)
 
 
 def counted_lines(context, root):
@@ -39,7 +39,7 @@ def counted_lines(context, root):
             continue
         added, deleted, path = entry.split(b'\t', 2)
         name = os.fsdecode(path)
-        if PurePosixPath(name).name == '.gitattributes' or name == GENERATOR_OUTPUTS:
+        if PurePosixPath(name).name == '.gitattributes' or name in COUNTING_RULES:
             counting_rule = counting_rule or name
         # Git prints a dash for each count of a binary file.
         if added == b'-' or uncounted(name):
