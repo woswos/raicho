@@ -28,6 +28,12 @@ fi
 cleanup() {
     local RESULT="${?}"
     trap - EXIT
+    if [[ -n ${SAMPLER:-} ]]; then
+        kill "${SAMPLER}" 2>/dev/null || true
+    fi
+    if [[ -n ${SAMPLES:-} ]]; then
+        rm -f "${SAMPLES}"
+    fi
     if ((RESULT != 0)); then
         "${COMPOSE[@]}" ps --all || true
         "${COMPOSE[@]}" run --rm driver evidence || true
@@ -132,11 +138,17 @@ SAMPLER="${!}"
 "${COMPOSE[@]}" run --rm driver reading_load
 "${COMPOSE[@]}" exec -T thunderbird touch /tmp/reading-load-done
 wait "${SAMPLER}"
+SAMPLER=
 PEAK="$(sort -n "${SAMPLES}" | tail -n 1)"
 rm -f "${SAMPLES}"
+SAMPLES=
 require_bytes "${PEAK}"
+LIMIT="$(memory_file memory.max)"
+if [[ ${LIMIT} != max ]]; then
+    require_bytes "${LIMIT}"
+fi
 "${COMPOSE[@]}" run --rm driver reading_memory --baseline-bytes "${BASELINE}" --peak-bytes "${PEAK}" \
-    --limit "$(memory_file memory.max)"
+    --limit "${LIMIT}"
 
 if [[ ${NATIVE} == true ]]; then
     "${COMPOSE[@]}" run --rm driver native_prepare

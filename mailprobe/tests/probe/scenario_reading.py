@@ -34,7 +34,7 @@ def folders(client):
 
 
 def prepare(client):
-    sender, _reader = accounts(client)
+    sender = accounts(client)[0]
     client.call('create_folder', {'parent_id': sender['rootFolder']['id'], 'name': 'Bulk'})
     for message in [*fixtures.shapes().values(), *fixtures.attachments().values()]:
         append_message('sender', 'INBOX', message)

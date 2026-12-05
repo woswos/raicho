@@ -36,22 +36,21 @@ export async function searchMessages(api: MailApi, query: Record<string, unknown
   const listIdentifier = await api.messages.query(query);
   if (typeof listIdentifier !== 'string') throw new Error('Thunderbird did not return a message list identifier.');
   const listMilliseconds = elapsed();
-  let abortStarted: number | undefined;
-  let aborting: Promise<number> | undefined;
-  const timer =
-    abortAfter === undefined
-      ? undefined
-      : setTimeout(() => {
-          const abortedAt = performance.now();
-          abortStarted = abortedAt;
-          aborting = api.messages.abortList(listIdentifier).then(
-            () => Math.round(performance.now() - abortedAt),
-            () => -1,
-          );
-        }, abortAfter);
+  let abortedAt: number | undefined;
+  let abortMilliseconds: Promise<number> | undefined;
+  const abort = () => {
+    const begun = performance.now();
+    abortedAt = begun;
+    abortMilliseconds = api.messages.abortList(listIdentifier).then(
+      () => Math.round(performance.now() - begun),
+      () => -1,
+    );
+  };
+  const timer = abortAfter === undefined ? undefined : setTimeout(abort, abortAfter);
   const pages: number[] = [];
   const identifiers: number[] = [];
   let firstPageMilliseconds: number | undefined;
+  let finished = false;
   try {
     let next: string | undefined = listIdentifier;
     while (next) {
@@ -59,24 +58,24 @@ export async function searchMessages(api: MailApi, query: Record<string, unknown
       firstPageMilliseconds ??= elapsed();
       pages.push(page.messages.length);
       identifiers.push(...page.messages.map((message) => message.id));
-      if (identifiers.length > MAXIMUM_MESSAGES) {
-        await api.messages.abortList(listIdentifier);
-        throw new Error('Too many search results for the fixture.');
-      }
+      if (identifiers.length > MAXIMUM_MESSAGES) throw new Error('Too many search results for the fixture.');
       next = page.id;
     }
+    finished = true;
   } finally {
     clearTimeout(timer);
+    // A list that stopped early keeps scanning in Thunderbird until it is aborted.
+    if (!finished && abortedAt === undefined) abort();
   }
   const totalMilliseconds = elapsed();
-  const stoppedAfterAbort = abortStarted === undefined ? undefined : Math.round(performance.now() - abortStarted);
+  const stoppedAfterAbort = abortedAt === undefined ? undefined : Math.round(performance.now() - abortedAt);
   return {
     list_milliseconds: listMilliseconds,
     first_page_milliseconds: firstPageMilliseconds,
     total_milliseconds: totalMilliseconds,
-    aborted: abortStarted !== undefined,
+    aborted: abortedAt !== undefined,
     stopped_after_abort_milliseconds: stoppedAfterAbort,
-    abort_call_milliseconds: aborting ? await aborting : undefined,
+    abort_call_milliseconds: abortMilliseconds ? await abortMilliseconds : undefined,
     pages,
     total: identifiers.length,
     duplicates: identifiers.length - new Set(identifiers).size,

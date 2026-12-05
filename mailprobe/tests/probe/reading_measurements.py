@@ -80,7 +80,11 @@ def expunge(client, inbox):
     started = time.monotonic()
 
     def observed():
-        events = [event for event in client.call('events')['events'] if identifier in event['messages']]
+        response = client.command('events')
+        if not response['ok']:
+            # Kept apart from the AssertionError that marks the wait's timeout below.
+            raise RuntimeError(f'The events probe command failed: {response}')
+        events = [event for event in response['result']['events'] if identifier in event['messages']]
         return events or None
 
     try:
@@ -88,10 +92,11 @@ def expunge(client, inbox):
     except AssertionError:
         # A missing event is a compatibility result, recorded as such rather than failing the run.
         events = []
+    after = read(client, identifier)
     return {
         'removed_on_server': removed,
         'event_observed': bool(events),
         'events': [event['event'] for event in events],
         'seconds_to_event': round(time.monotonic() - started) if events else None,
-        'state_after': client.call('message_state', {'message_id': identifier}),
+        'state_after': {step: after[step] for step in ('get', 'inline')},
     }

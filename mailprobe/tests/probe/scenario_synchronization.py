@@ -15,8 +15,11 @@ def subject(folder):
     return f'Raicho synchronization fixture {folder}'
 
 
+SENDER_ACCOUNT = 'Disposable mail fixture'
+
+
 def imap_account(inventory):
-    return next(account for account in inventory['accounts'] if account['type'] == 'imap')
+    return next(account for account in inventory['accounts'] if account.get('name') == SENDER_ACCOUNT)
 
 
 def known_folders(account):

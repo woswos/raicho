@@ -4,7 +4,7 @@ const MAXIMUM_EVENTS = 100;
 
 const MAXIMUM_MESSAGES_PER_EVENT = 50;
 
-export interface RecordedEvent {
+interface RecordedEvent {
   event: 'deleted' | 'moved';
   messages: number[];
   count: number;

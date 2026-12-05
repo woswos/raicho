@@ -7,11 +7,10 @@ from email.utils import format_datetime, make_msgid
 
 MEBIBYTE = 1024 * 1024
 ATTACHMENT_SIZES = {'small': 1 * MEBIBYTE, 'medium': 10 * MEBIBYTE, 'limit': 25 * MEBIBYTE}
-# Base64 grows content by four thirds, so these attachments put the raw message just below and above 40 MiB.
+# Base64 grows content by four thirds, so these attachments put the raw message below and above 40 MiB.
 RAW_LIMIT_SIZES = {'below_raw_limit': 29 * MEBIBYTE, 'above_raw_limit': 32 * MEBIBYTE}
 RAW_LIMIT_BYTES = 40 * MEBIBYTE
 SEEDED_SIZES = {**ATTACHMENT_SIZES, **RAW_LIMIT_SIZES}
-SHAPE_NAMES = ('alternative', 'related', 'nested', 'latin', 'case')
 BULK_COUNT = 120
 BULK_NEEDLE = 'raicho-bulk-needle'
 PLAIN_MARKER = 'Plain fixture marker'
@@ -109,9 +108,7 @@ def offline():
 def shapes():
     case = case_message()
     case.set_content('Case fixture.\n')
-    shaped = {'alternative': alternative(), 'related': related(), 'nested': nested(), 'latin': latin(), 'case': case}
-    assert tuple(shaped) == SHAPE_NAMES
-    return shaped
+    return {'alternative': alternative(), 'related': related(), 'nested': nested(), 'latin': latin(), 'case': case}
 
 
 def attachments():
@@ -121,3 +118,6 @@ def attachments():
 @functools.cache
 def expected_attachment_digests():
     return {name: digest(fixture_bytes(name, size)) for name, size in SEEDED_SIZES.items()}
+
+
+SHAPE_NAMES = tuple(shapes())

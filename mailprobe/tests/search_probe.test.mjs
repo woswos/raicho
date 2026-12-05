@@ -83,3 +83,16 @@ test('search clears the abort timer when the list ends first', async () => {
   assert.deepEqual(aborted, []);
   assert.equal(result.aborted, false);
 });
+
+test('search aborts a list that fails midway and keeps the original error', async () => {
+  const aborted = [];
+  const api = {
+    messages: {
+      query: () => Promise.resolve('broken'),
+      continueList: () => Promise.reject(new Error('Error reading folder')),
+      abortList: (identifier) => (aborted.push(identifier), Promise.reject(new Error('abort failed'))),
+    },
+  };
+  await assert.rejects(dispatchCommand(api, command('search', { query: { subject: 'x' } })), /Error reading folder/);
+  assert.deepEqual(aborted, ['broken']);
+});

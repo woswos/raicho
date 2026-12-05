@@ -42,8 +42,8 @@ def describe_message(uid: bytes, content: bytes) -> dict:
 
 
 @contextlib.contextmanager
-def mailbox(username, folder, readonly=True, timeout=10):
-    with imaplib.IMAP4(HOST, PORT, timeout=timeout) as client:
+def mailbox(username, folder, readonly=True):
+    with imaplib.IMAP4(HOST, PORT, timeout=10) as client:
         client.login(username, PASSWORD)
         status, _result = client.select(folder, readonly=readonly)
         if status != 'OK':
@@ -94,11 +94,15 @@ def ensure_mailboxes() -> None:
 
 
 def expunge_message(username: str, folder: str, subject: str) -> int:
-    if '"' in subject or '\\' in subject:
-        raise ValueError('Fixture subjects cannot contain quotation marks or backslashes')
+    if not subject.isprintable() or not subject.isascii() or '"' in subject or '\\' in subject:
+        raise ValueError('Fixture subjects must be printable ASCII without quotation marks or backslashes')
     with mailbox(username, folder, readonly=False) as client:
         uids = search_uids(client, 'SUBJECT', f'"{subject}"')
         for uid in uids:
-            client.uid('STORE', uid, '+FLAGS', r'(\Deleted)')
-        client.expunge()
+            status, _result = client.uid('STORE', uid, '+FLAGS', r'(\Deleted)')
+            if status != 'OK':
+                raise ValueError('Could not flag a fixture message as deleted')
+        status, _result = client.expunge()
+        if status != 'OK':
+            raise ValueError('Could not expunge fixture messages')
         return len(uids)

@@ -30,7 +30,6 @@ class ReadingFixtureTests(unittest.TestCase):
         sizes = {name: len(message.as_bytes(policy=policy.SMTP)) for name, message in fixtures.attachments().items()}
         self.assertLess(sizes['below_raw_limit'], fixtures.RAW_LIMIT_BYTES)
         self.assertGreater(sizes['above_raw_limit'], fixtures.RAW_LIMIT_BYTES)
-        self.assertEqual(fixtures.fixture_bytes('small', 16), fixtures.fixture_bytes('small', 16))
         message = parsed(fixtures.with_attachment('small', fixtures.ATTACHMENT_SIZES['small']))
         attachment = next(message.iter_attachments())
         self.assertEqual(fixtures.digest(attachment.get_content()), fixtures.expected_attachment_digests()['small'])

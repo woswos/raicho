@@ -2,12 +2,12 @@ import type { MailApi } from './mail_api.js';
 import type { EventRecorder } from './event_recorder.js';
 import type { Command } from './validation.js';
 import { boundedArray, integerValue, objectValue, stringValue } from './validation.js';
-import { markerList, messageState, readAttachment, readSequence, timed } from './reading_probe.js';
+import { markerList, readAttachment, readSequence, timed } from './reading_probe.js';
 import { abortDelay, searchMessages, searchQuery } from './search_probe.js';
 
 type Outcome = Record<string, unknown> & { error?: unknown };
 
-export function firstError(result: unknown): string | undefined {
+function firstError(result: unknown): string | undefined {
   if (!result || typeof result !== 'object') return undefined;
   const outcome = result as Outcome;
   const nested = ['get', 'inline', 'attachments'].map((step) => (outcome[step] as Outcome | undefined)?.error);
@@ -45,8 +45,6 @@ export function dispatchReadingCommand(api: MailApi, recorder: EventRecorder | u
       return readSequence(api, integerValue(parameters.message_id), markerList(parameters.markers));
     case 'read_attachment':
       return readAttachment(api, integerValue(parameters.message_id), stringValue(parameters.part_name));
-    case 'message_state':
-      return messageState(api, integerValue(parameters.message_id));
     case 'search':
       return searchMessages(api, searchQuery(parameters.query), abortDelay(parameters.abort_after_milliseconds));
     case 'read_load':

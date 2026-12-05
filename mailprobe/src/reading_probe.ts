@@ -34,6 +34,7 @@ export function markerList(value: unknown): string[] {
   });
 }
 
+// Markers only ever name text in fictional fixture messages, so matching them reveals no real mail.
 export async function readSequence(api: MailApi, identifier: number, markers: string[]) {
   const header = await timed(() => api.messages.get(identifier));
   const inline = await timed(() => api.messages.listInlineTextParts(identifier));
@@ -70,23 +71,11 @@ export async function readSequence(api: MailApi, identifier: number, markers: st
 }
 
 export async function readAttachment(api: MailApi, identifier: number, partName: string) {
-  const file = await timed(() => api.messages.getAttachmentFile(identifier, partName));
-  if (!file.ok) return { milliseconds: file.milliseconds, error: file.error };
-  const bytes = await file.result.arrayBuffer();
-  return {
-    milliseconds: file.milliseconds,
-    name: file.result.name,
-    type: file.result.type,
-    size: bytes.byteLength,
-    sha256: await sha256(bytes),
-  };
-}
-
-export async function messageState(api: MailApi, identifier: number) {
-  const header = await timed(() => api.messages.get(identifier));
-  const inline = await timed(() => api.messages.listInlineTextParts(identifier));
-  return {
-    get: header.ok ? { found: true } : { error: header.error },
-    inline: inline.ok ? { parts: inline.result.length } : { error: inline.error },
-  };
+  const read = await timed(async () => {
+    const file = await api.messages.getAttachmentFile(identifier, partName);
+    const bytes = await file.arrayBuffer();
+    return { name: file.name, type: file.type, size: bytes.byteLength, sha256: await sha256(bytes) };
+  });
+  if (!read.ok) return { milliseconds: read.milliseconds, error: read.error };
+  return { milliseconds: read.milliseconds, ...read.result };
 }

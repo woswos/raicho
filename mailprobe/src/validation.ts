@@ -18,7 +18,6 @@ const actions = new Set([
   'open_permission_page',
   'read_sequence',
   'read_attachment',
-  'message_state',
   'search',
   'read_load',
   'events',

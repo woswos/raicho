@@ -104,7 +104,7 @@ test('event recorder keeps the latest hundred events and empties on read', async
 });
 
 test('the reading actions are accepted probe commands', () => {
-  for (const action of ['read_sequence', 'read_attachment', 'message_state', 'search', 'read_load', 'events']) {
+  for (const action of ['read_sequence', 'read_attachment', 'search', 'read_load', 'events']) {
     assert.equal(parseCommand({ id: 'one', action, arguments: {} }).action, action);
   }
 });
@@ -119,4 +119,15 @@ test('load reports a failed body read that readSequence returns as a nested erro
   };
   const result = await dispatchCommand(api, command('read_load', { reads: [2], attachments: [] }));
   assert.equal(result.results[0].error, 'Error reading message 2');
+});
+
+test('attachment reads report a failed byte read as an error inside the timing', async () => {
+  const api = {
+    messages: {
+      getAttachmentFile: () => Promise.resolve({ arrayBuffer: () => Promise.reject(new Error('read failed')) }),
+    },
+  };
+  const result = await dispatchCommand(api, command('read_attachment', { message_id: 3, part_name: '1.2' }));
+  assert.equal(result.error, 'read failed');
+  assert.equal(typeof result.milliseconds, 'number');
 });
