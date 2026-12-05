@@ -6,6 +6,7 @@ from mailprobe.tests.probe.reading_measurements import (
     case_searches,
     expunge,
     find,
+    probe,
     read,
     read_attachments,
     search,
@@ -77,6 +78,25 @@ def measure(client):
     client.record('reading', evidence)
     assert evidence['search']['two_accounts']['duplicates'] == 0, evidence['search']['two_accounts']
     assert evidence['search']['bulk_body']['total'] == 1, evidence['search']['bulk_body']
+    assert_reads(evidence)
+
+
+EXPECTED_MARKERS = {
+    'alternative': {fixtures.PLAIN_MARKER, fixtures.HTML_MARKER},
+    'related': {fixtures.PLAIN_MARKER, fixtures.HTML_MARKER},
+    'nested': {fixtures.PLAIN_MARKER},
+    'latin': {fixtures.LATIN_MARKER},
+}
+
+
+def assert_reads(evidence):
+    for name, sequence in evidence['sequences'].items():
+        errors = {step: sequence[step].get('error') for step in ('get', 'inline', 'attachments')}
+        assert not any(errors.values()), (name, errors)
+    for name, expected in EXPECTED_MARKERS.items():
+        found = {marker for part in evidence['sequences'][name]['inline']['parts'] for marker in part['markers']}
+        assert expected <= found, (name, found)
+    assert all(result['matches_seed'] for result in evidence['attachments'].values()), evidence['attachments']
 
 
 def load(client):
@@ -93,9 +113,10 @@ def load(client):
         # The INBOX holds the large messages, so its scan lasts as long as the reads it runs beside.
         'scan': {'body': 'absent text', 'folderId': [recorded['folders']['inbox']]},
     }
-    response = client.command('read_load', arguments, timeout=175, request_timeout=190)
-    assert response['ok'], response
-    client.record('reading_load', response['result'])
+    result = probe(client, 'read_load', arguments, seconds=175)
+    client.record('reading_load', result)
+    failed = [outcome for outcome in result['results'] if outcome.get('error')]
+    assert not failed, failed
 
 
 def memory(client, baseline, peak, limit):

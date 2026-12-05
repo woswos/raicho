@@ -5,7 +5,7 @@ from mailprobe.tests.probe import scenario_synchronization
 
 IMAP_ACCOUNT = {
     'type': 'imap',
-    'name': 'Disposable mail fixture',
+    'name': scenario_synchronization.SENDER_ACCOUNT,
     'rootFolder': {'path': '/', 'id': 'imap:/'},
     'folders': [
         {'path': '/INBOX', 'id': 'imap:/INBOX', 'subFolders': []},

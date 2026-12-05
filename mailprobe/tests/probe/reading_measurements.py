@@ -9,8 +9,8 @@ DISCOVERY_SECONDS = 180
 PROBE_SECONDS = 170
 
 
-def probe(client, action, arguments):
-    response = client.command(action, arguments, timeout=PROBE_SECONDS, request_timeout=PROBE_SECONDS + 20)
+def probe(client, action, arguments, seconds=PROBE_SECONDS):
+    response = client.command(action, arguments, timeout=seconds, request_timeout=seconds + 20)
     assert response['ok'], response
     return response['result']
 
@@ -92,11 +92,12 @@ def expunge(client, inbox):
     except AssertionError:
         # A missing event is a compatibility result, recorded as such rather than failing the run.
         events = []
+    seconds_to_event = round(time.monotonic() - started) if events else None
     after = read(client, identifier)
     return {
         'removed_on_server': removed,
         'event_observed': bool(events),
         'events': [event['event'] for event in events],
-        'seconds_to_event': round(time.monotonic() - started) if events else None,
+        'seconds_to_event': seconds_to_event,
         'state_after': {step: after[step] for step in ('get', 'inline')},
     }

@@ -1,5 +1,5 @@
 import type { MailApi, MessageList } from './mail_api.js';
-import { boundedArray, objectValue, stringValue } from './validation.js';
+import { boundedArray, integerValue, objectValue, stringValue } from './validation.js';
 
 const TEXT_FIELDS = new Set(['subject', 'author', 'recipients', 'body', 'fullText']);
 const MAXIMUM_FOLDERS = 20;
@@ -24,10 +24,9 @@ export function searchQuery(value: unknown) {
 
 export function abortDelay(value: unknown) {
   if (value === undefined) return undefined;
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0 || value > 60000) {
-    throw new Error('Expected an abort delay of at most one minute.');
-  }
-  return value;
+  const delay = integerValue(value);
+  if (delay > 60000) throw new Error('Expected an abort delay of at most one minute.');
+  return delay;
 }
 
 export async function searchMessages(api: MailApi, query: Record<string, unknown>, abortAfter?: number) {
@@ -37,13 +36,16 @@ export async function searchMessages(api: MailApi, query: Record<string, unknown
   if (typeof listIdentifier !== 'string') throw new Error('Thunderbird did not return a message list identifier.');
   const listMilliseconds = elapsed();
   let abortedAt: number | undefined;
-  let abortMilliseconds: Promise<number> | undefined;
+  let abortOutcome: Promise<{ milliseconds: number; error?: string }> | undefined;
   const abort = () => {
     const begun = performance.now();
     abortedAt = begun;
-    abortMilliseconds = api.messages.abortList(listIdentifier).then(
-      () => Math.round(performance.now() - begun),
-      () => -1,
+    abortOutcome = api.messages.abortList(listIdentifier).then(
+      () => ({ milliseconds: Math.round(performance.now() - begun) }),
+      (error: unknown) => ({
+        milliseconds: Math.round(performance.now() - begun),
+        error: error instanceof Error ? error.message.slice(0, 256) : 'abortList failed.',
+      }),
     );
   };
   const timer = abortAfter === undefined ? undefined : setTimeout(abort, abortAfter);
@@ -75,7 +77,7 @@ export async function searchMessages(api: MailApi, query: Record<string, unknown
     total_milliseconds: totalMilliseconds,
     aborted: abortedAt !== undefined,
     stopped_after_abort_milliseconds: stoppedAfterAbort,
-    abort_call_milliseconds: abortMilliseconds ? await abortMilliseconds : undefined,
+    abort_call: abortOutcome ? await abortOutcome : undefined,
     pages,
     total: identifiers.length,
     duplicates: identifiers.length - new Set(identifiers).size,

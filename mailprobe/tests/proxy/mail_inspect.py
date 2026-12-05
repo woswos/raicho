@@ -42,7 +42,7 @@ def describe_message(uid: bytes, content: bytes) -> dict:
 
 
 @contextlib.contextmanager
-def mailbox(username, folder, readonly=True):
+def mailbox(username: str, folder: str, readonly: bool = True):
     with imaplib.IMAP4(HOST, PORT, timeout=10) as client:
         client.login(username, PASSWORD)
         status, _result = client.select(folder, readonly=readonly)
@@ -51,7 +51,7 @@ def mailbox(username, folder, readonly=True):
         yield client
 
 
-def search_uids(client, *criteria):
+def search_uids(client: imaplib.IMAP4, *criteria: str) -> list[bytes]:
     status, result = client.uid('SEARCH', None, *criteria)
     if status != 'OK':
         raise ValueError('Fixture mailbox search failed')

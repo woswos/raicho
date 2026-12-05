@@ -9,13 +9,11 @@ from mailprobe.tests.proxy.mail_inspect import append_message
 FOLDERS = ('INBOX', 'Projects')
 SERVER_FOLDERS = ('Drafts', 'Sent', 'Trash')
 DEADLINE_SECONDS = 150
+SENDER_ACCOUNT = 'Disposable mail fixture'
 
 
 def subject(folder):
     return f'Raicho synchronization fixture {folder}'
-
-
-SENDER_ACCOUNT = 'Disposable mail fixture'
 
 
 def imap_account(inventory):

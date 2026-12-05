@@ -98,7 +98,7 @@ test('event recorder keeps the latest hundred events and empties on read', async
   const { events, dropped } = await dispatchCommand(api, command('events', {}), recorder);
   assert.equal(events.length, 100);
   assert.equal(dropped, 2);
-  assert.deepEqual(events.at(-1), { event: 'moved', messages: [500], count: 1, at: 5 });
+  assert.deepEqual(events.at(-1), { event: 'moved', messages: [500], first_page_count: 1, more_pages: false, at: 5 });
   assert.deepEqual(recorder.take(), { events: [], dropped: 0 });
   await assert.rejects(dispatchCommand(api, command('events', {})));
 });

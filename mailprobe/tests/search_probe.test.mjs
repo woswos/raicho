@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 
 const built = (name) => pathToFileURL(resolve(process.env.RAICHO_EXTENSION_BUILD_DIR, `mailprobe/src/${name}`)).href;
 const { dispatchCommand } = await import(built('dispatcher.js'));
-const { searchQuery } = await import(built('search_probe.js'));
+const { abortDelay, searchQuery } = await import(built('search_probe.js'));
 
 const command = (action, parameters) => ({ id: 'reading', action, arguments: parameters });
 
@@ -19,6 +19,8 @@ test('search queries always list explicit folders without subfolders and return 
     returnMessageListId: true,
   });
   assert.throws(() => searchQuery({ junk: true }));
+  assert.throws(() => abortDelay(60001));
+  assert.equal(abortDelay(60000), 60000);
   assert.throws(() => searchQuery({ folderId: [] }));
 });
 
@@ -47,7 +49,7 @@ test('search aborts after the requested delay and measures how long the list tak
   const api = {
     messages: {
       query: () => Promise.resolve('scan'),
-      continueList: () => new Promise((resolve) => (release = resolve)),
+      continueList: () => new Promise((resolveContinue) => (release = resolveContinue)),
       abortList: (identifier) => {
         aborted.push(identifier);
         release({ messages: [] });
@@ -62,7 +64,7 @@ test('search aborts after the requested delay and measures how long the list tak
   assert.deepEqual(aborted, ['scan']);
   assert.equal(result.total, 0);
   assert.equal(typeof result.stopped_after_abort_milliseconds, 'number');
-  assert.equal(typeof result.abort_call_milliseconds, 'number');
+  assert.equal(typeof result.abort_call.milliseconds, 'number');
   assert.equal(result.aborted, true);
 });
 

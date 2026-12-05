@@ -7,7 +7,8 @@ const MAXIMUM_MESSAGES_PER_EVENT = 50;
 interface RecordedEvent {
   event: 'deleted' | 'moved';
   messages: number[];
-  count: number;
+  first_page_count: number;
+  more_pages: boolean;
   at: number;
 }
 
@@ -30,7 +31,8 @@ export class EventRecorder {
     this.events.push({
       event,
       messages: list.messages.slice(0, MAXIMUM_MESSAGES_PER_EVENT).map((message) => message.id),
-      count: list.messages.length,
+      first_page_count: list.messages.length,
+      more_pages: list.id !== undefined,
       at: this.now(),
     });
   }
