@@ -1,4 +1,4 @@
-"""Wait for a CodeRabbit verdict or a Kilo summary on a pull request from read-only gh queries.
+"""Wait for a CodeRabbit verdict, a Kilo summary, or CI on a pull request from read-only gh queries.
 
 It runs on the host, because the tooling image has no gh login. Every call is
 a GET, so it needs no approval.
@@ -11,6 +11,7 @@ from datetime import datetime
 
 from automation.repository.pr_status import REPOSITORY, all_pages, gh
 from automation.repository.pr_status_summary import CODERABBIT, kilo_summaries, login
+from automation.repository.pr_wait_ci import wait_for_ci
 
 VERDICTS = ('APPROVED', 'CHANGES_REQUESTED')
 TIME_FORMAT = '%Y-%m-%dT%H:%M:%SZ'
@@ -20,6 +21,10 @@ USAGES = {
     'coderabbit': (
         'a pull request number, a UTC time, and a full 40-character commit,'
         ' as in make pr-wait-coderabbit PR=33 SINCE=2026-11-30T10:00:00Z HEAD_SHA=<commit>'
+    ),
+    'ci': (
+        'a pull request number, a full 40-character commit, and optionally a UTC time,'
+        ' as in make pr-wait-ci PR=33 HEAD_SHA=<commit> AFTER=2026-11-30T10:00:00Z'
     ),
     'kilo': (
         'a pull request number, a full 40-character commit, and optionally a UTC time,'
@@ -129,10 +134,11 @@ def waiter(arguments):
     command, number, *values = arguments
     if command == 'coderabbit' and len(values) == 2 and is_utc_time(values[0]) and re.fullmatch(COMMIT, values[1]):
         return lambda: wait_for_coderabbit(number, *values)
-    if command == 'kilo' and len(values) in (1, 2) and re.fullmatch(COMMIT, values[0]):
+    if command in ('kilo', 'ci') and len(values) in (1, 2) and re.fullmatch(COMMIT, values[0]):
         if len(values) == 2 and not is_utc_time(values[1]):
             return None
-        return lambda: wait_for_kilo(number, *values)
+        wait = wait_for_kilo if command == 'kilo' else wait_for_ci
+        return lambda: wait(number, *values)
     return None
 
 

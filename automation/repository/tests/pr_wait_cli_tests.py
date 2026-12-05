@@ -126,6 +126,8 @@ class CommandLineTests(unittest.TestCase):
             (('kilo', '', HEAD), 'make pr-wait-kilo'),
             (('review', '33', SINCE), 'make pr-wait-coderabbit'),
             (('kilo', '33'), 'make pr-wait-kilo'),
+            (('ci', '33', HEAD[:7]), 'make pr-wait-ci PR=33 HEAD_SHA='),
+            (('ci', '33', HEAD, 'yesterday'), 'make pr-wait-ci'),
         ):
             with self.subTest(arguments=arguments):
                 result = self.run_wait(gh, *arguments)
