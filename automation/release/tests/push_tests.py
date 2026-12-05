@@ -44,9 +44,9 @@ class ReleasePushTests(GuardTestCase):
         self.assertEqual(step['run'], f'python3 -B -m {MODULE} "${{TAG}}"')
         return self.run_script(repo.root)
 
-    def run_script(self, directory, environment=None):
+    def run_script(self, directory, environment=None, tag='v0.1.1'):
         return subprocess.run(
-            [sys.executable, '-B', '-m', MODULE, 'v0.1.1'],
+            [sys.executable, '-B', '-m', MODULE, tag],
             cwd=directory,
             env={**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT), **(environment or {})},
             capture_output=True,
@@ -109,6 +109,28 @@ class ReleasePushTests(GuardTestCase):
                 self.assertEqual(self.remote_commit(remote, 'main'), base)
                 tags = subprocess.check_output(['git', '--git-dir', str(remote), 'tag', '--list'], text=True)
                 self.assertEqual(tags, '')
+
+    def test_a_tag_that_is_not_a_version_is_refused_before_any_change(self):
+        for tag in ('+v1', '-v0.1.1', 'v0.1', '0.1.1', 'v0.1.1:refs/heads/main'):
+            with self.subTest(tag=tag):
+                repo, remote, base = self.prepare_remote(reject_tags=False)
+                head = repo.head()
+                result = self.run_script(repo.root, tag=tag)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn('FAIL: the release tag must be v followed by a product version', result.stderr)
+                self.assertIn(repr(tag), result.stderr)
+                self.assertEqual(repo.head(), head)
+                self.assertEqual(self.remote_commit(remote, 'main'), base)
+                staged = subprocess.check_output(['git', 'diff', '--cached', '--name-only'], cwd=repo.root, text=True)
+                self.assertEqual(staged, '')
+                name = subprocess.run(
+                    ['git', 'config', '--local', 'user.name'],
+                    cwd=repo.root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(name.stdout.strip(), 'raicho-release')
 
     def test_success_publishes_main_and_tag_at_same_commit(self):
         for workflow in ('auto-release.yml', 'major-release.yml'):
