@@ -172,7 +172,9 @@ decision record. Every PR is an implementation PR by default. The
 `skip-design-check` label is the escape hatch, with a reason in the PR
 description. Prefer a decision record. The
 [documentation review decision](../decisions/20261130-documentation-review-fixes.md)
-records this threshold.
+records this threshold. Dependabot pull requests that change only dependency
+files are exempt, as the [PR context guards](../reference/ci-cd.md#pr-context-guards)
+describe.
 
 The [PR guard](../reference/ci-cd.md) checks these references, exempts docs-only
 changes, and verifies that a `design` PR really contains only planning documents.

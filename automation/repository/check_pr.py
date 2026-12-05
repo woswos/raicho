@@ -3,7 +3,8 @@
 The design and skip-design-check labels, Markdown-only changes, and Dependabot
 updates of dependency files exempt a pull request from the design link, so the
 exemptions are checked in one place before the design link, changelog,
-description length, and size guards run.
+description length, and size guards run. Dependabot updates also skip the
+description length guard, because their descriptions hold upstream release notes.
 """
 
 import re

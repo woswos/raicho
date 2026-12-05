@@ -10,7 +10,7 @@ DEPENDABOT_CONFIGURATION = Path('.github/dependabot.yml')
 def workflows(root, files):
     require_tools('actionlint', 'shellcheck', 'zizmor')
     sources = [path for path in files if path.parent == WORKFLOW_DIRECTORY and path.suffix in {'.yml', '.yaml'}]
-    audited = [*sources, *(path for path in files if path == DEPENDABOT_CONFIGURATION)]
+    audited = [*sources, *([DEPENDABOT_CONFIGURATION] if DEPENDABOT_CONFIGURATION in files else [])]
     if not audited:
         print('SKIP: no GitHub workflow files.')
         return
