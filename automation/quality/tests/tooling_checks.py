@@ -1,5 +1,7 @@
 import json
+import tomllib
 
+from automation.paths import REPOSITORY_ROOT
 from automation.quality.tests.project_fixture import ProjectFixture
 
 RUST_SOURCE = 'pub fn answer() -> u32 {\n    42\n}\n'
@@ -53,6 +55,22 @@ class ToolingChecks(ProjectFixture):
         self.write('nested/Cargo.lock', CARGO_LOCK)
         self.write('nested/src/lib.rs', 'pub fn answer() -> u32 {\n    return 42;\n}\n')
         self.check('lint-rust', successful=False, diagnostic='needless_return')
+
+    def test_the_workspace_name_lints_reject_single_letter_names(self):
+        manifest = tomllib.loads((REPOSITORY_ROOT / 'Cargo.toml').read_text())
+        lints = manifest['workspace']['lints']['clippy']
+        table = ''.join(f'{name} = {json.dumps(level)}\n' for name, level in lints.items())
+        self.write('clippy.toml', (REPOSITORY_ROOT / 'clippy.toml').read_text())
+        self.rust_project('pub fn answer(value: u32) -> u32 {\n    let x = value;\n    x\n}\n')
+        self.write('Cargo.toml', CARGO_MANIFEST + '\n[lints.clippy]\n' + table)
+        self.check('lint-rust', successful=False, diagnostic='min_ident_chars')
+
+    def test_every_workspace_member_uses_the_workspace_lints(self):
+        manifest = tomllib.loads((REPOSITORY_ROOT / 'Cargo.toml').read_text())
+        for member in manifest['workspace']['members']:
+            with self.subTest(member=member):
+                package = tomllib.loads((REPOSITORY_ROOT / member / 'Cargo.toml').read_text())
+                self.assertEqual(package.get('lints'), {'workspace': True})
 
     def test_rust_format_check_does_not_modify_source(self):
         source = 'pub fn answer()->u32{42}\n'

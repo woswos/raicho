@@ -144,6 +144,11 @@ class WorkflowCoverageTests(unittest.TestCase):
                         target, scope = match.groups()
                         self.assertEqual(target, '*' if scope == 'tooling' else scope)
                         writers.setdefault(scope, []).append(name)
+        # A cache export anywhere else, such as in a run step or another workflow, would escape this check.
+        exports = sum(
+            len(re.findall(r'cache[-_]to', path.read_text())) for path in sorted(WORKFLOW.parent.glob('*.y*ml'))
+        )
+        self.assertEqual(exports, sum(len(scopes) for scopes in writers.values()))
         self.assertEqual(
             writers,
             {
