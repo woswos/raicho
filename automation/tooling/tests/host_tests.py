@@ -44,6 +44,9 @@ class HostMakeTests(unittest.TestCase):
         self.assertNotIn('docker', commands)
         commands = dry_run('pr-wait-kilo', PR='33', HEAD_SHA='f449bb4', AFTER="2026-11-30T10:00:00Z'")
         self.assertIn(f"{module} kilo '33' 'f449bb4' '2026-11-30T10:00:00Z'\\'''\n", commands)
+        commands = dry_run('pr-wait-ci', PR='33', HEAD_SHA='f449bb4', AFTER='2026-11-30T10:00:00Z')
+        self.assertIn(f"{module} ci '33' 'f449bb4' '2026-11-30T10:00:00Z'\n", commands)
+        self.assertNotIn('docker', commands)
 
 
 if __name__ == '__main__':
