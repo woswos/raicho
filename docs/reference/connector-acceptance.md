@@ -114,5 +114,5 @@ states. The runner runs unchanged in CI's `credentials-test` job.
 
 After cached image builds, the connector runner takes about 14 minutes, ten of
 them its idle observation. The credential runner takes about 5 minutes and the
-mail runner about 2. The runners also run unchanged from a linked worktree, which
+mail runner about 3, most of it the reading scenario's seeding and waits. The runners also run unchanged from a linked worktree, which
 tests a fixed commit while editing continues in another checkout.

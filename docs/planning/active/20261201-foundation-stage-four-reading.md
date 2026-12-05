@@ -543,6 +543,20 @@ stage 4 is itself a stage of the foundation plan.
 
 ## Notes
 
+- 2026-12-05 slice 1 results: the
+  [compatibility matrix](../../reference/mail-api-compatibility.md#reading-attachments-and-search)
+  records the reading gate evidence, and it keeps every limit in this design.
+  A 43.8 MiB message read well inside the request deadline, so the 40 MiB raw
+  limit leaves headroom for slower disks and providers, and the 25 MiB
+  attachment limit stands. Nested messages and `cid:` images arrive as
+  attachments, as the body selection and placeholder rules assume. Two
+  questions stay open for slice 2. The run cannot tell whether a message that
+  is not stored offline came from an IMAP fetch or from the preview that
+  Thunderbird fetches at the new-mail check, so slice 2's reading notices
+  treat such a read as an ordinary read. The probe measured memory only for
+  the concurrent load, not per attachment size. The probe times
+  `listInlineTextParts` rather than `getFull`, because the reading operation
+  uses that call.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.
