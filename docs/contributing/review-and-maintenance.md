@@ -82,4 +82,10 @@ needs approval.
   to a one-line outcome with references to its pull request, commit, or record.
   Headings stay, so links into the plan keep working.
 - **Open pull requests.** A record or plan that an open pull request names in
-  its `Design:` or `Decision:` line is not removed or renamed.
+  its `Design:` or `Decision:` line, or changes in its diff, is not removed or
+  renamed. The compaction branch's own pull request does not count.
+- **Nothing lost.** A consolidated record keeps every reason, consequence, and
+  stated limit of the records it replaces, unless a later record replaced it.
+  A statement that the code and reference documents no longer support goes to
+  the user instead of being rewritten. A collapsed stage keeps its stated
+  limits.
