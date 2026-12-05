@@ -21,8 +21,9 @@
 - **Target.** A pull request aims for about 600 changed lines.
 - **Limit.** The pull request guard fails above 1,500 changed lines. It counts
   added plus deleted lines between the merge base and the head, and skips
-  binary files, lockfiles, the hashed tooling requirements, and the protocol
-  generator's outputs, which its own output rule names.
+  binary files, the root `Cargo.lock` and `package-lock.json`, the hashed
+  tooling requirements, and the protocol generator's outputs, which its own
+  output rule names.
 - **Escape.** The `large-pull-request` label with a standalone `Size:` line
   that gives the reason lets a larger change pass. The label relaxes a guard,
   so adding it needs the user's approval. A change to `.gitattributes` or to

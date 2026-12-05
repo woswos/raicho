@@ -226,7 +226,9 @@ rebase, say that earlier runs predate it. Keep the template's sections.
   The pull request guard fails above 400 words.
 - Keep only the latest design-check verdict in Validation.
 - Keep the standalone `Size:` line when the pull request carries the
-  `large-pull-request` label, because the size guard needs it.
+  `large-pull-request` label, because the size guard needs it. Read the current
+  body and labels with `gh pr view` first, because the user may have added
+  them after Step 1.
 
 Apply the result with `timeout 60 gh pr edit "$PR" --body-file ../pr-body.md`. A body edit
 reruns only the pull request guard, so batch edits rather than make many small
