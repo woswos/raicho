@@ -94,7 +94,9 @@ and wait for approval. When the same files conflict in several commits,
 folding the pull request's commits into fewer ones is a proposal that needs
 approval too. Thread replies name commits, so after a fold post one pull
 request comment that maps each old commit a reply names to the new commit
-that holds its change, as `git range-diff` shows. Put the drafted comment in
+that holds its change, as `git range-diff` shows. When it leaves an old
+commit unmatched, find the new commit that holds that change with
+`git log -S` on a line it added. Put the drafted comment in
 the fold proposal, so approving the fold approves that text too.
 
 Verify the result:
