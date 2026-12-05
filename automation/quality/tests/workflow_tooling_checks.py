@@ -18,7 +18,7 @@ class WorkflowToolingChecks(ProjectFixture):
     def write_workflow(self, steps):
         self.write('.github/workflows/sample.yml', HEADER + steps)
 
-    def test_no_workflows_are_reported_as_skipped(self):
+    def test_no_workflow_files_print_a_skip_line(self):
         self.check('lint-workflows', diagnostic='SKIP')
 
     def test_step_output_in_a_script_fails(self):

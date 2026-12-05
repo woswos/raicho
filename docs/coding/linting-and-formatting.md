@@ -180,7 +180,8 @@ and generated lockfile formatting are excluded. Preserve the approved artwork
 and showcase behavior when applying the source formatting baseline.
 
 `lint-workflows` checks the `.yml` and `.yaml` files directly in
-`.github/workflows/`, and prints a `SKIP:` line when there are none. A deliberate exception to a zizmor audit carries an inline
+`.github/workflows/`, and prints a `SKIP:` line when there are none. A
+deliberate exception to a zizmor audit carries an inline
 `# zizmor: ignore[<audit>]` comment, with the reason on the line above.
 
 Discovery excludes `.git`, `node_modules`, `target`, `dist`, `vendor`,

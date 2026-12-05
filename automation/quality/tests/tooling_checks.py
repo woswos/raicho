@@ -11,6 +11,13 @@ CARGO_LOCK = 'version = 4\n\n[[package]]\nname = "quality-fixture"\nversion = "0
 WORKSPACE_MANIFEST = (REPOSITORY_ROOT / 'Cargo.toml').read_text()
 
 
+def toml_value(value):
+    # A lint level is a string or a table such as { level = "warn", priority = -1 }, and JSON scalars are valid TOML.
+    if isinstance(value, dict):
+        return '{ ' + ', '.join(f'{key} = {json.dumps(item)}' for key, item in value.items()) + ' }'
+    return json.dumps(value)
+
+
 class ToolingChecks(ProjectFixture):
     def rust_project(self, source=RUST_SOURCE):
         self.write('Cargo.toml', CARGO_MANIFEST)
@@ -58,11 +65,8 @@ class ToolingChecks(ProjectFixture):
         self.check('lint-rust', successful=False, diagnostic='needless_return')
 
     def test_the_workspace_name_lints_reject_single_letter_names(self):
-        # The table is copied as written, so a level given as a table stays valid TOML.
-        lines = WORKSPACE_MANIFEST.splitlines()
-        start = lines.index('[workspace.lints.clippy]') + 1
-        end = next((index for index in range(start, len(lines)) if lines[index].startswith('[')), len(lines))
-        table = '\n'.join(lines[start:end]).strip()
+        lints = tomllib.loads(WORKSPACE_MANIFEST)['workspace']['lints']['clippy']
+        table = '\n'.join(f'{name} = {toml_value(level)}' for name, level in lints.items())
         self.write('clippy.toml', (REPOSITORY_ROOT / 'clippy.toml').read_text())
         self.write('Cargo.toml', f'{CARGO_MANIFEST}\n[lints.clippy]\n{table}\n')
         self.write('Cargo.lock', CARGO_LOCK)

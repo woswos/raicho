@@ -7,6 +7,16 @@ import yaml
 from automation.paths import REPOSITORY_ROOT
 
 WORKFLOW = REPOSITORY_ROOT / '.github/workflows/repository-checks.yml'
+
+
+def cache_exports(node):
+    if isinstance(node, dict):
+        return sum(key in ('cache-to', 'cache_to') or cache_exports(value) for key, value in node.items())
+    if isinstance(node, list):
+        return sum(cache_exports(item) for item in node)
+    return len(re.findall(r'cache-to', node)) if isinstance(node, str) else 0
+
+
 PULL_REQUEST_EVENT = "${{ github.event_name == 'pull_request' }}"
 GUARD_WORKFLOW = REPOSITORY_ROOT / '.github/workflows/pull-request-guards.yml'
 HOST_MAKEFILE = REPOSITORY_ROOT / 'automation/tooling/host.mk'
@@ -144,13 +154,13 @@ class WorkflowCoverageTests(unittest.TestCase):
                         target, scope = match.groups()
                         self.assertEqual(target, '*' if scope == 'tooling' else scope)
                         writers.setdefault(scope, []).append(name)
-        # The scan above reads only bake set lines, so a cache export in a run step or another workflow would escape it.
-        # Bake also reads cache_to keys from the Compose files it loads.
+        # The scan above reads only bake set lines, so a cache export written directly elsewhere in a workflow, or in a
+        # Compose file that bake loads, would escape it.
         files = [path for path in sorted(WORKFLOW.parent.iterdir()) if path.suffix in {'.yml', '.yaml'}]
         files += sorted(REPOSITORY_ROOT.glob('compose*.yaml')) + sorted(
             REPOSITORY_ROOT.glob('automation/tooling/compose*.yaml')
         )
-        exports = {path.name: len(re.findall(r'cache[-_]to', path.read_text())) for path in files}
+        exports = {path.name: cache_exports(yaml.safe_load(path.read_text())) for path in files}
         self.assertEqual(sum(exports.values()), sum(len(scopes) for scopes in writers.values()), exports)
         self.assertEqual(
             writers,
