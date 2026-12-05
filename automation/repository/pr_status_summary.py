@@ -5,6 +5,7 @@ import re
 CODERABBIT = 'coderabbitai[bot]'
 KILO = 'kilo-code-bot[bot]'
 KILO_MARKER = '<!-- kilo-review -->'
+KILO_HISTORY_MARKER = '<!-- kilo-review-history -->'
 PASSED = {'SUCCESS', 'NEUTRAL'}
 SKIPPED = {'SKIPPED'}
 
@@ -90,8 +91,15 @@ def kilo_line(comments, pushed_at):
     if not summaries:
         return 'Kilo: no summary'
     latest = max(summaries, key=lambda comment: comment['updated_at'])
-    match = re.search(r'\*\*Status:\*\*\s*([^\n]+)', latest['body'])
-    status = match[1].replace('**', '').strip() if match else 'no status line'
+    # Kilo keeps older summaries below the current one, so their status lines describe earlier commits.
+    current = re.split(f'^{re.escape(KILO_HISTORY_MARKER)}', latest['body'], maxsplit=1, flags=re.MULTILINE)[0]
+    match = re.search(r'^\*\*Status:\*\*\s*([^\n]+)', current, re.MULTILINE)
+    if re.search(r'^\*\*This review did not finish\.\*\*', current, re.MULTILINE):
+        status = 'review did not finish'
+    elif match:
+        status = match[1].replace('**', '').strip()
+    else:
+        status = 'no status line'
     if pushed_at is None:
         coverage = 'head push time unknown'
     else:

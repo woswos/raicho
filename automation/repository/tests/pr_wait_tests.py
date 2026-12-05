@@ -287,6 +287,47 @@ class KiloTests(unittest.TestCase):
         self.assertEqual(timeline.sleeps, [60])
         self.assertEqual(timeline.endpoints, [f'{REPOSITORY}/issues/33/comments'])
 
+    def test_a_rerun_in_progress_waits_for_its_own_summary(self):
+        failed = comment(21, '<!-- kilo-review -->\nThis review did not finish.', PUSHED, '2026-11-30T09:20:00Z', KILO)
+        rerun = check_run('in_progress', started='2026-11-30T10:00:00Z')
+        finished = comment(
+            21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, '2026-11-30T10:05:00Z', KILO
+        )
+        timeline = Timeline(
+            {'comments': [failed], 'check_runs': [check_run('completed'), rerun]},
+            {
+                'comments': [finished],
+                'check_runs': [check_run('completed'), check_run('completed', started=rerun['started_at'])],
+            },
+        )
+        self.assertEqual(self.wait(timeline), 'kilo: 21')
+        self.assertEqual(timeline.sleeps, [60])
+
+    def test_a_queued_rerun_without_a_start_time_keeps_the_wait_going(self):
+        failed = comment(21, '<!-- kilo-review -->\nThis review did not finish.', PUSHED, '2026-11-30T09:20:00Z', KILO)
+        queued = check_run('queued', started=None)
+        timeline = Timeline({'comments': [failed], 'check_runs': [check_run('completed'), queued]})
+        self.assertEqual(self.wait(timeline, polls=2, interval=5), 'kilo: none')
+
+    def test_an_after_time_waits_for_the_rerun_to_start(self):
+        failed = comment(21, '<!-- kilo-review -->\nThis review did not finish.', PUSHED, '2026-11-30T09:20:00Z', KILO)
+        finished = comment(
+            21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, '2026-11-30T10:05:00Z', KILO
+        )
+        rerun = check_run('completed', started='2026-11-30T10:00:00Z')
+        timeline = Timeline(
+            {'comments': [failed], 'check_runs': [check_run('completed')]},
+            {'comments': [finished], 'check_runs': [check_run('completed'), rerun]},
+        )
+        self.assertEqual(self.wait(timeline, after='2026-11-30T09:20:00Z'), 'kilo: 21')
+        self.assertEqual(timeline.sleeps, [60])
+
+    def test_a_completed_run_without_a_start_time_is_ignored(self):
+        summary = comment(21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, '2026-11-30T09:20:00Z', KILO)
+        cancelled = check_run('completed', started=None)
+        timeline = Timeline({'comments': [summary], 'check_runs': [check_run('completed'), cancelled]})
+        self.assertEqual(self.wait(timeline), 'kilo: 21')
+
     def test_no_summary_after_thirty_polls_a_minute_apart(self):
         timeline = Timeline({'check_runs': [check_run('completed')]})
         self.assertEqual(self.wait(timeline), 'kilo: none')

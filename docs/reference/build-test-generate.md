@@ -258,7 +258,9 @@ and `python3`. Every call is a read-only query.
 - **Threads.** Unresolved review threads with their path, author, link, and
   thread ID.
 - **Reviewers.** The latest CodeRabbit verdict and the commit it covers, and
-  Kilo's status line with whether it covers the latest push.
+  Kilo's status line with whether it covers the latest push. The status comes
+  from Kilo's current summary only, and reads `review did not finish` when that
+  summary says the review did not finish.
 
 Two more read-only host targets in `automation/repository/pr_wait.py` wait for
 the review bots. They need the same `gh` and `python3`, poll once a minute, and
@@ -272,8 +274,11 @@ print exactly one final line.
   `verdict: <review id> <STATE>`, `verdict: finished without a review`,
   `verdict: rate limited`, or `verdict: none`.
 - **Kilo.** `make pr-wait-kilo PR=<number> HEAD_SHA=<full commit hash>` polls
-  at most 30 times until Kilo's check run on that commit is complete, then
-  reads the Kilo summary if it was updated since that check began. It prints
+  at most 30 times until every Kilo check run on that commit is complete, so a
+  rerun in progress keeps it waiting. It then reads the Kilo summary if it was
+  updated since the latest check began, and after `AFTER=<UTC time>`, such as
+  `2026-11-30T10:00:00Z`, when that is set, as after a rerun of an unfinished
+  review. It prints
   `kilo: <comment id>` or `kilo: none`.
 
 ## Application tooling

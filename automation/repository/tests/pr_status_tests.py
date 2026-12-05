@@ -257,6 +257,46 @@ class SummarizeTests(unittest.TestCase):
         data['comments'][0]['updated_at'] = data['pushed_at']
         self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', '\n'.join(summarize(data)))
 
+    def kilo_status(self, current, older):
+        data = collected()
+        data['comments'][0]['body'] = (
+            f'<!-- kilo-review -->\n\n## Code Review Summary\n\n{current}\n\n'
+            '<!-- kilo-review-history -->\n<details>\n'
+            '<summary><b>Previous Review Summaries</b> (2 snapshots, latest commit c9a234b)</summary>\n\n'
+            f'<!-- kilo-review-history-entry -->\n### Previous review (commit c9a234b)\n\n{older}\n</details>\n'
+        )
+        return '\n'.join(summarize(data))
+
+    def test_an_unfinished_kilo_review_ignores_older_snapshots(self):
+        report = self.kilo_status(
+            '**This review did not finish.** Your provider rejected the request.',
+            '**Status:** 1 Issue Found | **Recommendation:** Address before merge',
+        )
+        self.assertIn('Kilo: review did not finish, covers the head', report)
+        self.assertNotIn('1 Issue Found', report)
+
+    def test_a_finished_kilo_review_ignores_an_older_unfinished_snapshot(self):
+        report = self.kilo_status(
+            '**Status:** No Issues Found | **Recommendation:** Merge',
+            '**This review did not finish.** Your provider rejected the request.',
+        )
+        self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', report)
+
+    def test_a_quoted_history_marker_does_not_cut_the_current_summary(self):
+        report = self.kilo_status(
+            'An issue quotes `<!-- kilo-review-history -->` inline.\n\n**Status:** 1 Issue Found',
+            '**Status:** No Issues Found | **Recommendation:** Merge',
+        )
+        self.assertIn('Kilo: 1 Issue Found, covers the head', report)
+
+    def test_a_quoted_kilo_status_does_not_count(self):
+        report = self.kilo_status(
+            '**Status:** 1 Issue Found | **Recommendation:** Address before merge\n\n'
+            'An issue quotes `**Status:** No Issues Found` and `**This review did not finish.**`.',
+            '**Status:** No Issues Found | **Recommendation:** Merge',
+        )
+        self.assertIn('Kilo: 1 Issue Found | Recommendation: Address before merge, covers the head', report)
+
     def test_missing_reviewers_and_stale_kilo(self):
         data = collected()
         data['reviews'] = []

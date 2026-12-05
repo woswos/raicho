@@ -260,7 +260,10 @@ CodeRabbit approvals (`reviews.auto_approvals.enabled`,
 which replaces the deprecated `request_changes_workflow`). CodeRabbit then
 requests changes for blocking findings and approves once it has reviewed the
 latest commit, its threads are resolved, and its checks pass. A top-level `@coderabbitai approve` comment also
-approves, including from the pull request author. Either approval satisfies the
+approves, including from the pull request author. `prepare-branch-merge` posts
+it only on the maintainer's explicit go, which it asks for at its
+[stop triggers](../../.agents/skills/prepare-branch-merge/SKILL.md#stop-triggers).
+Either approval satisfies the
 one approving review that `main` requires. `main` dismisses an approval when a
 push changes the pull request's diff, so that approval always covers the changes
 being merged. CodeRabbit's Ruff is off because
