@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import imaplib
 from email import policy
@@ -40,17 +41,27 @@ def describe_message(uid: bytes, content: bytes) -> dict:
     return description
 
 
-def inspect_messages(username='recipient', folder='INBOX') -> list[dict]:
-    with imaplib.IMAP4(HOST, PORT, timeout=10) as client:
+@contextlib.contextmanager
+def mailbox(username, folder, readonly=True, timeout=10):
+    with imaplib.IMAP4(HOST, PORT, timeout=timeout) as client:
         client.login(username, PASSWORD)
-        status, _result = client.select(folder, readonly=True)
+        status, _result = client.select(folder, readonly=readonly)
         if status != 'OK':
             raise ValueError(f'Fixture mailbox is unavailable: {folder}')
-        status, result = client.uid('SEARCH', None, 'UNDELETED')
-        if status != 'OK':
-            raise ValueError('Fixture mailbox search failed')
+        yield client
+
+
+def search_uids(client, *criteria):
+    status, result = client.uid('SEARCH', None, *criteria)
+    if status != 'OK':
+        raise ValueError('Fixture mailbox search failed')
+    return result[0].split()
+
+
+def inspect_messages(username='recipient', folder='INBOX') -> list[dict]:
+    with mailbox(username, folder) as client:
         messages = []
-        for uid in result[0].split():
+        for uid in search_uids(client, 'UNDELETED'):
             status, parts = client.uid('FETCH', uid, '(BODY.PEEK[])')
             if status != 'OK':
                 raise ValueError('Fixture message fetch failed')
@@ -62,7 +73,8 @@ def inspect_messages(username='recipient', folder='INBOX') -> list[dict]:
 
 
 def append_message(username: str, folder: str, message: EmailMessage) -> None:
-    with imaplib.IMAP4(HOST, PORT, timeout=10) as client:
+    # Reading fixtures append messages of about 44 MiB.
+    with imaplib.IMAP4(HOST, PORT, timeout=120) as client:
         client.login(username, PASSWORD)
         status, _result = client.append(folder, None, None, message.as_bytes())
         if status != 'OK':
@@ -82,15 +94,10 @@ def ensure_mailboxes() -> None:
 
 
 def expunge_message(username: str, folder: str, subject: str) -> int:
-    with imaplib.IMAP4(HOST, PORT, timeout=10) as client:
-        client.login(username, PASSWORD)
-        status, _result = client.select(folder)
-        if status != 'OK':
-            raise ValueError(f'Fixture mailbox is unavailable: {folder}')
-        status, result = client.uid('SEARCH', None, 'SUBJECT', f'"{subject}"')
-        if status != 'OK':
-            raise ValueError('Fixture mailbox search failed')
-        uids = result[0].split()
+    if '"' in subject or '\\' in subject:
+        raise ValueError('Fixture subjects cannot contain quotation marks or backslashes')
+    with mailbox(username, folder, readonly=False) as client:
+        uids = search_uids(client, 'SUBJECT', f'"{subject}"')
         for uid in uids:
             client.uid('STORE', uid, '+FLAGS', r'(\Deleted)')
         client.expunge()

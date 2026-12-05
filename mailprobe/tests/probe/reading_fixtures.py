@@ -1,3 +1,4 @@
+import functools
 import hashlib
 import random
 from datetime import UTC, datetime, timedelta
@@ -9,6 +10,8 @@ ATTACHMENT_SIZES = {'small': 1 * MEBIBYTE, 'medium': 10 * MEBIBYTE, 'limit': 25 
 # Base64 grows content by four thirds, so these attachments put the raw message just below and above 40 MiB.
 RAW_LIMIT_SIZES = {'below_raw_limit': 29 * MEBIBYTE, 'above_raw_limit': 32 * MEBIBYTE}
 RAW_LIMIT_BYTES = 40 * MEBIBYTE
+SEEDED_SIZES = {**ATTACHMENT_SIZES, **RAW_LIMIT_SIZES}
+SHAPE_NAMES = ('alternative', 'related', 'nested', 'latin', 'case')
 BULK_COUNT = 120
 BULK_NEEDLE = 'raicho-bulk-needle'
 PLAIN_MARKER = 'Plain fixture marker'
@@ -106,12 +109,15 @@ def offline():
 def shapes():
     case = case_message()
     case.set_content('Case fixture.\n')
-    return {'alternative': alternative(), 'related': related(), 'nested': nested(), 'latin': latin(), 'case': case}
+    shaped = {'alternative': alternative(), 'related': related(), 'nested': nested(), 'latin': latin(), 'case': case}
+    assert tuple(shaped) == SHAPE_NAMES
+    return shaped
 
 
 def attachments():
-    return {name: with_attachment(name, size) for name, size in {**ATTACHMENT_SIZES, **RAW_LIMIT_SIZES}.items()}
+    return {name: with_attachment(name, size) for name, size in SEEDED_SIZES.items()}
 
 
+@functools.cache
 def expected_attachment_digests():
-    return {name: digest(fixture_bytes(name, size)) for name, size in {**ATTACHMENT_SIZES, **RAW_LIMIT_SIZES}.items()}
+    return {name: digest(fixture_bytes(name, size)) for name, size in SEEDED_SIZES.items()}

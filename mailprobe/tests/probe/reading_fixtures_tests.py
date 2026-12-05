@@ -26,7 +26,8 @@ class ReadingFixtureTests(unittest.TestCase):
         self.assertIn('Case.Author@Raicho.Test', str(shapes['case']['From']))
 
     def test_attachment_messages_straddle_the_raw_limit_with_stable_content(self):
-        sizes = {name: len(message.as_bytes()) for name, message in fixtures.attachments().items()}
+        # IMAP APPEND stores CRLF line endings, so measure the size the server holds.
+        sizes = {name: len(message.as_bytes(policy=policy.SMTP)) for name, message in fixtures.attachments().items()}
         self.assertLess(sizes['below_raw_limit'], fixtures.RAW_LIMIT_BYTES)
         self.assertGreater(sizes['above_raw_limit'], fixtures.RAW_LIMIT_BYTES)
         self.assertEqual(fixtures.fixture_bytes('small', 16), fixtures.fixture_bytes('small', 16))

@@ -27,9 +27,10 @@ def accounts(client):
 def folders(client):
     sender, reader = accounts(client)
     known = known_folders(sender)
-    if 'Bulk' not in known:
+    reader_known = known_folders(reader)
+    if 'Bulk' not in known or 'INBOX' not in reader_known:
         return None
-    return {'inbox': known['INBOX'], 'bulk': known['Bulk'], 'reader': known_folders(reader)['INBOX']}
+    return {'inbox': known['INBOX'], 'bulk': known['Bulk'], 'reader': reader_known['INBOX']}
 
 
 def prepare(client):
@@ -46,17 +47,17 @@ def prepare(client):
 def measure(client):
     located = wait_until(lambda: folders(client), DISCOVERY_SECONDS, 'Thunderbird did not list the Bulk folder.')
     evidence = {'folders': located}
-    names = [*fixtures.shapes(), *fixtures.attachments()]
+    names = [*fixtures.SHAPE_NAMES, *fixtures.SEEDED_SIZES]
     identifiers = {name: find(client, located['inbox'], name) for name in names}
     identifiers['offline'] = find(client, located['reader'], 'offline')
     evidence['identifiers'] = identifiers
     client.record('reading', evidence)
-    bulk_query = {'subject': 'Raicho reading fixture bulk', 'folderId': [located['bulk']]}
-    bulk = wait_until(
-        lambda: result if (result := search(client, bulk_query))['total'] == fixtures.BULK_COUNT else None,
-        DISCOVERY_SECONDS,
-        'Thunderbird did not list every bulk message.',
-    )
+
+    def bulk_listed():
+        result = search(client, {'subject': 'Raicho reading fixture bulk', 'folderId': [located['bulk']]})
+        return result if result['total'] == fixtures.BULK_COUNT else None
+
+    bulk = wait_until(bulk_listed, DISCOVERY_SECONDS, 'Thunderbird did not list every bulk message.')
     evidence['sequences'] = {name: read(client, identifier, MARKERS) for name, identifier in identifiers.items()}
     client.record('reading', evidence)
     evidence['attachments'] = read_attachments(client, identifiers, evidence['sequences'])
@@ -89,7 +90,8 @@ def load(client):
     arguments = {
         'reads': [identifiers[name] for name in ('below_raw_limit', 'limit', 'medium', 'alternative')],
         'attachments': attachments,
-        'scan': {'body': 'absent text', 'folderId': [recorded['folders']['bulk']]},
+        # The INBOX holds the large messages, so its scan lasts as long as the reads it runs beside.
+        'scan': {'body': 'absent text', 'folderId': [recorded['folders']['inbox']]},
     }
     response = client.command('read_load', arguments, timeout=175, request_timeout=190)
     assert response['ok'], response

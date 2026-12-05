@@ -38,6 +38,11 @@ export function integerValue(value: unknown): number {
   return value;
 }
 
+export function boundedArray(value: unknown, limit: number): unknown[] {
+  if (!Array.isArray(value) || value.length > limit) throw new Error(`Expected at most ${limit} items.`);
+  return value as unknown[];
+}
+
 export function stringValue(value: unknown): string {
   if (typeof value !== 'string' || value.length > 16384) {
     throw new Error('Expected a bounded string.');

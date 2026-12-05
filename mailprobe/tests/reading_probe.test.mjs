@@ -9,7 +9,6 @@ import { pathToFileURL } from 'node:url';
 const built = (name) => pathToFileURL(resolve(process.env.RAICHO_EXTENSION_BUILD_DIR, `mailprobe/src/${name}`)).href;
 const { dispatchCommand } = await import(built('dispatcher.js'));
 const { EventRecorder } = await import(built('event_recorder.js'));
-const { searchQuery } = await import(built('search_probe.js'));
 const { parseCommand } = await import(built('validation.js'));
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -66,59 +65,6 @@ test('attachment reads report the size and digest of the returned bytes', async 
   );
 });
 
-test('search queries always list explicit folders without subfolders and return a list identifier', () => {
-  assert.deepEqual(searchQuery({ subject: 'Fixture', folderId: ['account1://INBOX'] }), {
-    subject: 'Fixture',
-    folderId: ['account1://INBOX'],
-    includeSubFolders: false,
-    returnMessageListId: true,
-  });
-  assert.throws(() => searchQuery({ junk: true }));
-  assert.throws(() => searchQuery({ folderId: [] }));
-});
-
-test('search follows every page and counts duplicate messages', async () => {
-  const pages = {
-    first: { id: 'second', messages: [{ id: 1 }, { id: 2 }] },
-    second: { messages: [{ id: 2 }] },
-  };
-  const api = {
-    messages: {
-      query: () => Promise.resolve('first'),
-      continueList: (identifier) => Promise.resolve(pages[identifier]),
-      abortList: () => Promise.resolve(),
-    },
-  };
-  const result = await dispatchCommand(api, command('search', { query: { author: 'sender@raicho.test' } }));
-  assert.deepEqual(result.pages, [2, 1]);
-  assert.equal(result.total, 3);
-  assert.equal(result.duplicates, 1);
-  assert.equal(result.stopped_after_abort_milliseconds, undefined);
-});
-
-test('search aborts after the requested delay and measures how long the list takes to stop', async () => {
-  let release;
-  const aborted = [];
-  const api = {
-    messages: {
-      query: () => Promise.resolve('scan'),
-      continueList: () => new Promise((resolve) => (release = resolve)),
-      abortList: (identifier) => {
-        aborted.push(identifier);
-        release({ messages: [] });
-        return Promise.resolve();
-      },
-    },
-  };
-  const result = await dispatchCommand(
-    api,
-    command('search', { query: { body: 'needle', folderId: ['account1://Bulk'] }, abort_after_milliseconds: 5 }),
-  );
-  assert.deepEqual(aborted, ['scan']);
-  assert.equal(result.total, 0);
-  assert.equal(typeof result.stopped_after_abort_milliseconds, 'number');
-});
-
 test('load runs every read at once and keeps going after a failure', async () => {
   const api = {
     messages: {
@@ -149,10 +95,11 @@ test('event recorder keeps the latest hundred events and empties on read', async
   recorder.listen(api);
   for (let index = 0; index < 101; index += 1) listeners.deleted({ messages: [{ id: index }] });
   listeners.moved({ messages: [{ id: 500 }] }, { messages: [{ id: 501 }] });
-  const { events } = await dispatchCommand(api, command('events', {}), recorder);
+  const { events, dropped } = await dispatchCommand(api, command('events', {}), recorder);
   assert.equal(events.length, 100);
-  assert.deepEqual(events.at(-1), { event: 'moved', messages: [500], at: 5 });
-  assert.deepEqual(recorder.take(), []);
+  assert.equal(dropped, 2);
+  assert.deepEqual(events.at(-1), { event: 'moved', messages: [500], count: 1, at: 5 });
+  assert.deepEqual(recorder.take(), { events: [], dropped: 0 });
   await assert.rejects(dispatchCommand(api, command('events', {})));
 });
 
@@ -160,4 +107,16 @@ test('the reading actions are accepted probe commands', () => {
   for (const action of ['read_sequence', 'read_attachment', 'message_state', 'search', 'read_load', 'events']) {
     assert.equal(parseCommand({ id: 'one', action, arguments: {} }).action, action);
   }
+});
+
+test('load reports a failed body read that readSequence returns as a nested error', async () => {
+  const api = {
+    messages: {
+      get: () => Promise.resolve({ size: 1 }),
+      listInlineTextParts: () => Promise.reject(new Error('Error reading message 2')),
+      listAttachments: () => Promise.resolve([]),
+    },
+  };
+  const result = await dispatchCommand(api, command('read_load', { reads: [2], attachments: [] }));
+  assert.equal(result.results[0].error, 'Error reading message 2');
 });

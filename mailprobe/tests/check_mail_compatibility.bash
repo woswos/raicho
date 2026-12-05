@@ -112,20 +112,29 @@ memory_file() {
     "${COMPOSE[@]}" exec -T thunderbird cat "/sys/fs/cgroup/${1}"
 }
 
+require_bytes() {
+    if [[ ! ${1} =~ ^[0-9]+$ ]]; then
+        echo "FAIL: Thunderbird's cgroup reported an unexpected memory value: ${1}" >&2
+        exit 1
+    fi
+}
+
 "${COMPOSE[@]}" run --rm driver reading_prepare
 "${COMPOSE[@]}" run --rm driver reading
 BASELINE="$(memory_file memory.current)"
-PEAK="${BASELINE}"
-"${COMPOSE[@]}" run --rm driver reading_load &
-LOAD="${!}"
-while kill -0 "${LOAD}" 2>/dev/null; do
-    CURRENT="$(memory_file memory.current)"
-    if ((CURRENT > PEAK)); then
-        PEAK="${CURRENT}"
-    fi
-    sleep 1
-done
-wait "${LOAD}"
+require_bytes "${BASELINE}"
+SAMPLES="$(mktemp)"
+# One sampler inside the container reads every 200 ms, faster than one docker exec per sample.
+"${COMPOSE[@]}" exec -T thunderbird sh -c \
+    'while [ ! -e /tmp/reading-load-done ]; do cat /sys/fs/cgroup/memory.current; sleep 0.2; done' \
+    >"${SAMPLES}" &
+SAMPLER="${!}"
+"${COMPOSE[@]}" run --rm driver reading_load
+"${COMPOSE[@]}" exec -T thunderbird touch /tmp/reading-load-done
+wait "${SAMPLER}"
+PEAK="$(sort -n "${SAMPLES}" | tail -n 1)"
+rm -f "${SAMPLES}"
+require_bytes "${PEAK}"
 "${COMPOSE[@]}" run --rm driver reading_memory --baseline-bytes "${BASELINE}" --peak-bytes "${PEAK}" \
     --limit "$(memory_file memory.max)"
 

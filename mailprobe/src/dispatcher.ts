@@ -41,8 +41,11 @@ export async function dispatchCommand(api: MailApi, command: Command, recorder?:
         mode,
       });
     }
-    case 'query':
-      return collectMessages(api, await api.messages.query(queryDetails(parameters.query ?? {})));
+    case 'query': {
+      const page = await api.messages.query(queryDetails(parameters.query ?? {}));
+      if (typeof page === 'string') throw new Error('Expected a message page.');
+      return collectMessages(api, page);
+    }
     case 'get_message':
       return inspectMessage(api, integerValue(parameters.message_id));
     case 'begin_new': {

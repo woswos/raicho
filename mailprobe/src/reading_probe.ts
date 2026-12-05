@@ -1,4 +1,5 @@
 import type { MailApi } from './mail_api.js';
+import { boundedArray } from './validation.js';
 
 const MAXIMUM_MARKERS = 8;
 
@@ -10,7 +11,7 @@ async function sha256(bytes: ArrayBuffer | Uint8Array<ArrayBuffer>) {
 type Timed<Result> =
   { ok: true; result: Result; milliseconds: number } | { ok: false; error: string; milliseconds: number };
 
-async function timed<Result>(operation: () => Promise<Result>): Promise<Timed<Result>> {
+export async function timed<Result>(operation: () => Promise<Result>): Promise<Timed<Result>> {
   const started = performance.now();
   try {
     return { ok: true, result: await operation(), milliseconds: Math.round(performance.now() - started) };
@@ -25,8 +26,7 @@ async function timed<Result>(operation: () => Promise<Result>): Promise<Timed<Re
 
 export function markerList(value: unknown): string[] {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > MAXIMUM_MARKERS) throw new Error('Expected at most eight markers.');
-  return value.map((marker) => {
+  return boundedArray(value, MAXIMUM_MARKERS).map((marker) => {
     if (typeof marker !== 'string' || marker.length === 0 || marker.length > 200) {
       throw new Error('Expected a bounded marker.');
     }
