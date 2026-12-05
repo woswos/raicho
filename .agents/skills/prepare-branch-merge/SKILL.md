@@ -119,23 +119,16 @@ wait until they report that it ran. Confirm the new head with `gh pr view`.
 
 ## Step 3: watch CI
 
+Wait in the background with the read-only target, which
+[build, test, and generate](../../../docs/reference/build-test-generate.md#pull-request-checks)
+describes:
+
 ```bash
 HEAD_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
-timeout 60 gh run list --branch "$HEAD" --commit "$HEAD_SHA" --limit 100 --json databaseId,workflowName,status,conclusion,headSha
-```
-
-Right after a push the list can still be empty. Wait in the background with
-the read-only target:
-
-```bash
 make pr-wait-ci PR="$PR" HEAD_SHA="$HEAD_SHA"
 ```
 
-It waits until both workflows, `Repository checks` and `Pull request guards`,
-have a run on `HEAD_SHA` and the latest run of each is `completed`, so a run
-that a newer run of the same workflow cancelled does not count. It reads
-`headRefOid` on each poll and polls at most 90 times, once a minute, which
-covers the longest job's 60-minute timeout plus queueing. Act on its last line:
+Act on its last line:
 `ci: passed` goes on, `ci: moved <commit>` starts this step over for the new
 head, `ci: none` is reported, and a `FAIL:` line, such as an empty head lookup,
 stops and is reported. On `ci: failed <workflow> <run id> <conclusion>`, read
@@ -152,7 +145,7 @@ draft runs a reduced set of jobs, and marking it ready starts the full set.
 For a snapshot at any point, run `make pr-status PR="$PR"` in the clone. It
 prints the head, ahead and behind, merge state, the latest run of each job,
 unresolved threads, and the latest CodeRabbit and Kilo verdicts in one
-read-only call. The reviewer waits in Step 7 poll for a change with their own
+read-only call. The CI wait above and the reviewer waits in Step 7 poll with their own
 read-only targets, which need `gh` and `python3` on the host.
 
 ## Step 4: internal review loop
