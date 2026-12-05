@@ -1,7 +1,7 @@
 # Dependency updates
 
-Dependabot proposes most version updates. The pins below it cannot update stay
-manual. The [Dependabot decision](../decisions/20261205-dependabot-version-updates.md)
+Dependabot proposes most version updates. Pins that it cannot update, listed
+below, stay manual. The [Dependabot decision](../decisions/20261205-dependabot-version-updates.md)
 records the choices. `make audit` reports advisories in the lockfiles, as
 [build, test, and generate](../reference/build-test-generate.md#dependency-audit)
 describes.
@@ -40,7 +40,7 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
 Check these when the monthly Dependabot pull requests arrive, and when an
 upstream security advisory names one of them.
 
-- **Thunderbird.** The ESR archive URL and its SHA-512 in
+- **Thunderbird.** The extended support release (ESR) archive URL and its SHA-512 in
   `deploy/thunderbird/Dockerfile`. Watch Mozilla's ESR releases. A bump needs
   `make acceptance-mail` and `make acceptance-browsing` against the new build,
   and an update of the [compatibility matrix](../reference/mail-api-compatibility.md)
@@ -61,9 +61,13 @@ upstream security advisory names one of them.
   `python` image. A new minor version also needs the requirement wheels locked
   again, as [linting and formatting](../coding/linting-and-formatting.md#versions-and-updates)
   describes.
+- **Nginx stable branch.** Dependabot proposes only patch updates of the
+  `nginx` image, because odd minor versions are mainline releases. Move the
+  gateway to the next even minor version by hand.
 - **GreenMail.** The image digest in `mailprobe/compose.yaml` and
-  `automation/acceptance/browsing/compose.browsing.yaml`. The compatibility
-  matrix records the tested digest, so a bump reruns the experiment.
+  `automation/acceptance/browsing/compose.browsing.yaml`. Dependabot reads no
+  Compose files, because the compatibility matrix records the tested digest,
+  so a bump reruns the experiment.
 
 ## Open follow-ups
 

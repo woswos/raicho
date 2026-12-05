@@ -180,7 +180,7 @@ and generated lockfile formatting are excluded. Preserve the approved artwork
 and showcase behavior when applying the source formatting baseline.
 
 `lint-workflows` checks the `.yml` and `.yaml` files directly in
-`.github/workflows/`. A deliberate exception to a zizmor audit carries an inline
+`.github/workflows/`, and zizmor also audits `.github/dependabot.yml`. A deliberate exception to a zizmor audit carries an inline
 `# zizmor: ignore[<audit>]` comment, with the reason on the line above.
 
 Discovery excludes `.git`, `node_modules`, `target`, `dist`, `vendor`,
@@ -274,26 +274,21 @@ An `overrides` entry in `package.json` pins minimatch 11.0.3. ESLint,
 GHSA-g3hv-75wg-m249 affects every 10.x release. Remove the entry once their
 releases accept minimatch 11.
 
-The contract uses typify 0.8.0 for Rust generation,
-jsonschema 0.59.0 in tests that check the decoders and status documents against the
-schemas, and prettyplease 0.3.0 with
-syn 3.0.9 for generated syntax. Exact direct dependencies live in `Cargo.toml`,
+The contract uses typify for Rust generation,
+jsonschema in tests that check the decoders and status documents against the
+schemas, and prettyplease with syn for generated syntax. Exact direct dependencies live in `Cargo.toml`,
 with the graph locked in `Cargo.lock`. Ajv and esbuild run only during generation.
 They produce a self-contained extension validator with no runtime compiler.
 
-The public listener uses Axum 0.8.9 without its WebSocket support. The connector
-listener accepts WebSockets with tokio-tungstenite 0.29.0, which its socket tests
-also use, futures-util 0.3.34 for socket writes, and getrandom 0.4.3 for session
-generations. The runtime proxy pins an Nginx Alpine image by
+The public listener uses Axum without its WebSocket support. The connector
+listener accepts WebSockets with tokio-tungstenite, which its socket tests
+also use, futures-util for socket writes, and getrandom for session
+generations. `Cargo.toml` and `Cargo.lock` hold their versions. The runtime proxy pins an Nginx Alpine image by
 digest in `deploy/gateway/Dockerfile`.
 
-GitHub checkout stays at v7.0.1, pinned to
-`3d3c42e5aac5ba805825da76410c181273ba90b1`, and setup-python at
-v7.1.0, pinned to `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`. Docker's
-setup-buildx-action stays at v4.4.1, pinned to
-`f87e5991a6d7451dcb8d9637bfbc97413f497069`, and bake-action at v7.5.0, pinned to
-`59cb1203cd42bcefd40a1b6d73b589e48c86040e`. The cache action stays at v6.1.0, pinned to
-`55cc8345863c7cc4c66a329aec7e433d2d1c52a9`. The GitHub-hosted
+The workflows pin checkout, setup-python, Docker's setup-buildx-action and
+bake-action, and the cache actions by commit, with the release tag in a
+comment on the same line. The GitHub-hosted
 runners provide Docker and Compose, not the language-tool versions. Rebuild the tooling
 image after changing pins, then run the same check suite locally and in CI.
 

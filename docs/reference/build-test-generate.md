@@ -152,7 +152,8 @@ misspelling. `make format-spelling` applies its corrections. `make format`
 leaves spelling alone, because a correction changes words in code and prose
 and needs its own review. Add accepted false positives to `.typos.toml`.
 
-`lint-workflows` runs actionlint and then zizmor over `.github/workflows/`.
+`lint-workflows` runs actionlint and then zizmor over `.github/workflows/`, and
+zizmor also over `.github/dependabot.yml`.
 actionlint checks workflow syntax, expressions, and step references, and runs
 ShellCheck on `run:` scripts. zizmor runs its offline security audits. Both
 fail the target on any finding.

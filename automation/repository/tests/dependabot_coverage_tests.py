@@ -1,3 +1,4 @@
+import posixpath
 import re
 import subprocess
 import unittest
@@ -10,17 +11,21 @@ from automation.repository.dependency_updates import DECISION_RECORD, is_depende
 
 CONFIGURATION = REPOSITORY_ROOT / '.github/dependabot.yml'
 RUNBOOK = REPOSITORY_ROOT / 'docs/operations/dependency-updates.md'
-ROOT_MANIFESTS = {
+ROOT_DEPENDENCY_FILES = {
     'cargo': 'Cargo.lock',
     'npm': 'package-lock.json',
     'github-actions': '.github/workflows',
 }
-DIGEST_FROM = re.compile(r'^FROM \S+@sha256:[0-9a-f]{64}', re.MULTILINE)
+DIGEST_FROM = re.compile(r'^FROM (?:--\S+ +)*\S+@sha256:[0-9a-f]{64}', re.MULTILINE)
 
 
 def tracked_files():
     output = subprocess.run(['git', 'ls-files'], cwd=REPOSITORY_ROOT, capture_output=True, text=True, check=True).stdout
     return output.split()
+
+
+def directory_of(path):
+    return '/' + posixpath.dirname(path) if posixpath.dirname(path) else '/'
 
 
 def code_spans(path):
@@ -42,7 +47,7 @@ class DependabotCoverageTests(unittest.TestCase):
         return set(entry.get('directories', [entry.get('directory')]))
 
     def test_every_lockfile_and_workflow_directory_has_its_ecosystem(self):
-        for ecosystem, path in ROOT_MANIFESTS.items():
+        for ecosystem, path in ROOT_DEPENDENCY_FILES.items():
             with self.subTest(ecosystem=ecosystem):
                 self.assertTrue((REPOSITORY_ROOT / path).exists())
                 self.assertEqual(self.directories(ecosystem), {'/'})
@@ -55,7 +60,7 @@ class DependabotCoverageTests(unittest.TestCase):
             if path.rsplit('/', 1)[-1] == 'Dockerfile' and DIGEST_FROM.search((REPOSITORY_ROOT / path).read_text())
         ]
         self.assertTrue(dockerfiles)
-        expected = {'/' + path.rsplit('/', 1)[0] for path in dockerfiles}
+        expected = {directory_of(path) for path in dockerfiles}
         self.assertEqual(self.directories('docker'), expected)
 
     def test_every_file_dependabot_edits_keeps_the_guard_exemption(self):
@@ -65,8 +70,8 @@ class DependabotCoverageTests(unittest.TestCase):
             for path in tracked_files()
             if path.rsplit('/', 1)[-1] in {'Cargo.toml', 'Cargo.lock', 'package.json', 'package-lock.json'}
             or path == 'automation/tooling/requirements.txt'
-            or ('/' + path.rsplit('/', 1)[0] in directories['docker'] and path.endswith('/Dockerfile'))
-            or (path.startswith('.github/workflows/') and path.endswith('.yml'))
+            or (posixpath.basename(path) == 'Dockerfile' and directory_of(path) in directories['docker'])
+            or (path.startswith('.github/workflows/') and path.endswith(('.yml', '.yaml')))
         ]
         self.assertTrue(edited)
         for path in edited:
