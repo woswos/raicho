@@ -25,6 +25,9 @@ env:
 # tooling steps name it.
 # A scope holds one target's layers, so every image has its own. The tooling
 # services share one image, so one target warms it.
+# Pull requests can read caches saved on main but not each other's, so only
+# pushes to main save. lint writes the tooling scope and runtime-test the
+# application scopes, because every job builds the same images.
 jobs:
   changes:
     runs-on: ubuntu-24.04
@@ -88,8 +91,9 @@ jobs:
           set: |
             *.context=.
             *.cache-from=type=gha,scope=tooling
-            *.cache-to=type=gha,scope=tooling,mode=max
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            ${{ github.event_name == 'push' && '*.cache-to=type=gha,scope=tooling,mode=max' || '' }}
+      - id: cargo
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/raicho-cache
           key: rust-${{ github.job }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
@@ -98,6 +102,12 @@ jobs:
         env:
           RAICHO_CACHE_DIRECTORY: ${{ runner.temp }}/raicho-cache
         run: make lint test-python test-tooling
+      - name: Save the Cargo cache from main
+        if: github.event_name == 'push' && steps.cargo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/raicho-cache
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
 
   application-test:
     needs: changes
@@ -123,8 +133,8 @@ jobs:
           set: |
             *.context=.
             *.cache-from=type=gha,scope=tooling
-            *.cache-to=type=gha,scope=tooling,mode=max
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - id: cargo
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/raicho-cache
           key: rust-${{ github.job }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
@@ -134,6 +144,12 @@ jobs:
         env:
           RAICHO_CACHE_DIRECTORY: ${{ runner.temp }}/raicho-cache
         run: make test-server test-web test-extension test-mailprobe test-protocol
+      - name: Save the Cargo cache from main
+        if: github.event_name == 'push' && steps.cargo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/raicho-cache
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
 
   coverage:
     needs: changes
@@ -162,9 +178,8 @@ jobs:
           set: |
             *.context=.
             *.cache-from=type=gha,scope=tooling
-            *.cache-to=type=gha,scope=tooling,mode=max
       - id: cargo
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/raicho-cache
           key: rust-${{ github.job }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
@@ -174,12 +189,18 @@ jobs:
         env:
           RAICHO_CACHE_DIRECTORY: ${{ runner.temp }}/raicho-cache
         run: make check-patch-coverage
-      # Pull requests can restore caches saved on main, but not each other's. An exact key hit saves nothing.
-      - name: Save the coverage build for pull requests
+      # The build only feeds the save step below.
+      - name: Build coverage for pull requests
         if: github.event_name == 'push' && steps.cargo.outputs.cache-hit != 'true'
         env:
           RAICHO_CACHE_DIRECTORY: ${{ runner.temp }}/raicho-cache
         run: make coverage
+      - name: Save the Cargo cache from main
+        if: github.event_name == 'push' && steps.cargo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/raicho-cache
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
 
   runtime-test:
     needs: changes
@@ -209,7 +230,6 @@ jobs:
           set: |
             *.context=.
             *.cache-from=type=gha,scope=tooling
-            *.cache-to=type=gha,scope=tooling,mode=max
       - name: Restore the application image layers
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
@@ -217,11 +237,11 @@ jobs:
           files: compose.yaml
           set: |
             raicho.cache-from=type=gha,scope=raicho
-            raicho.cache-to=type=gha,scope=raicho,mode=max
+            ${{ github.event_name == 'push' && 'raicho.cache-to=type=gha,scope=raicho,mode=max' || '' }}
             gateway.cache-from=type=gha,scope=gateway
-            gateway.cache-to=type=gha,scope=gateway,mode=max
+            ${{ github.event_name == 'push' && 'gateway.cache-to=type=gha,scope=gateway,mode=max' || '' }}
             thunderbird.cache-from=type=gha,scope=thunderbird
-            thunderbird.cache-to=type=gha,scope=thunderbird,mode=max
+            ${{ github.event_name == 'push' && 'thunderbird.cache-to=type=gha,scope=thunderbird,mode=max' || '' }}
       - name: Verify startup, persistence, isolation, and independent readiness
         env:
           RAICHO_ACCEPTANCE_RECORD: ${{ runner.temp }}/raicho-acceptance
@@ -257,7 +277,6 @@ jobs:
           set: |
             *.context=.
             *.cache-from=type=gha,scope=tooling
-            *.cache-to=type=gha,scope=tooling,mode=max
       - name: Restore the application image layers
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
@@ -265,11 +284,8 @@ jobs:
           files: compose.yaml
           set: |
             raicho.cache-from=type=gha,scope=raicho
-            raicho.cache-to=type=gha,scope=raicho,mode=max
             gateway.cache-from=type=gha,scope=gateway
-            gateway.cache-to=type=gha,scope=gateway,mode=max
             thunderbird.cache-from=type=gha,scope=thunderbird
-            thunderbird.cache-to=type=gha,scope=thunderbird,mode=max
       - name: Verify production connector and idle acceptance
         env:
           TMPDIR: ${{ runner.temp }}
@@ -308,7 +324,6 @@ jobs:
           set: |
             *.context=.
             *.cache-from=type=gha,scope=tooling
-            *.cache-to=type=gha,scope=tooling,mode=max
       - name: Restore the application image layers
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
@@ -316,11 +331,8 @@ jobs:
           files: compose.yaml
           set: |
             raicho.cache-from=type=gha,scope=raicho
-            raicho.cache-to=type=gha,scope=raicho,mode=max
             gateway.cache-from=type=gha,scope=gateway
-            gateway.cache-to=type=gha,scope=gateway,mode=max
             thunderbird.cache-from=type=gha,scope=thunderbird
-            thunderbird.cache-to=type=gha,scope=thunderbird,mode=max
       - name: Verify credential rotation, recovery, and revocation
         env:
           TMPDIR: ${{ runner.temp }}
@@ -363,7 +375,6 @@ jobs:
           set: |
             *.context=.
             *.cache-from=type=gha,scope=tooling
-            *.cache-to=type=gha,scope=tooling,mode=max
       - name: Restore the Thunderbird image layers
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:
@@ -372,7 +383,6 @@ jobs:
           targets: thunderbird
           set: |
             thunderbird.cache-from=type=gha,scope=thunderbird
-            thunderbird.cache-to=type=gha,scope=thunderbird,mode=max
       - name: Verify unattended mail API compatibility
         env:
           # The mail runner calls plain docker build, which must use the warmed builder too.

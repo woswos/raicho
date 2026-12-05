@@ -126,7 +126,33 @@ class WorkflowCoverageTests(unittest.TestCase):
                     # Bake reads its definition from Git unless told to use the checkout.
                     self.assertEqual(layers['source'], '.')
                     self.assertIn('cache-from=type=gha', layers['set'])
-                    self.assertIn('cache-to=type=gha', layers['set'])
+
+    def test_only_pushes_to_main_write_each_layer_scope(self):
+        # Pull requests cannot read each other's caches, and every job builds the same images.
+        push_only = re.compile(
+            r"\$\{\{ github\.event_name == 'push' && '([\w*]+)\.cache-to=type=gha,scope=(\w+),mode=max' \|\| '' \}\}"
+        )
+        writers = {}
+        for name, job in self.jobs.items():
+            for step in job['steps']:
+                if not step.get('uses', '').startswith('docker/bake-action@'):
+                    continue
+                for line in step['with']['set'].splitlines():
+                    if 'cache-to' in line:
+                        match = push_only.fullmatch(line)
+                        self.assertIsNotNone(match, f'{name}: {line}')
+                        target, scope = match.groups()
+                        self.assertEqual(target, '*' if scope == 'tooling' else scope)
+                        writers.setdefault(scope, []).append(name)
+        self.assertEqual(
+            writers,
+            {
+                'tooling': ['lint'],
+                'raicho': ['runtime-test'],
+                'gateway': ['runtime-test'],
+                'thunderbird': ['runtime-test'],
+            },
+        )
 
     def test_newer_pull_request_runs_cancel_older_ones(self):
         for path in sorted(WORKFLOW.parent.glob('*.yml')):
@@ -181,10 +207,9 @@ class WorkflowCoverageTests(unittest.TestCase):
         self.assertEqual(self.coverage_steps()['make check-patch-coverage'], "github.event_name == 'pull_request'")
 
     def test_pushes_to_main_save_the_coverage_cache_for_pull_requests(self):
-        self.assertNotIn('event_name', self.jobs['coverage']['if'])
-        # actions/cache saves nothing after an exact key hit, so the build would be wasted then.
+        # The build only feeds the save step, which skips an exact key hit.
         cache = next(
-            step for step in self.jobs['coverage']['steps'] if step.get('uses', '').startswith('actions/cache@')
+            step for step in self.jobs['coverage']['steps'] if step.get('uses', '').startswith('actions/cache/restore@')
         )
         self.assertEqual(
             self.coverage_steps()['make coverage'],
@@ -197,9 +222,33 @@ class WorkflowCoverageTests(unittest.TestCase):
         for name in ('lint', 'application-test', 'coverage'):
             with self.subTest(job=name):
                 steps = self.jobs[name]['steps']
-                cache = next(step for step in steps if step.get('uses', '').startswith('actions/cache@'))
+                cache = next(step for step in steps if step.get('uses', '').startswith('actions/cache/restore@'))
                 self.assertEqual(cache['with']['path'], CACHE_DIRECTORY)
                 for step in steps:
                     if 'make ' in step.get('run', ''):
                         self.assertEqual(step['env']['RAICHO_CACHE_DIRECTORY'], CACHE_DIRECTORY)
                 self.assertIn("hashFiles('Cargo.lock', 'rust-toolchain.toml')", cache['with']['key'])
+
+    def test_writer_jobs_run_on_every_push_to_main(self):
+        self.assertEqual(self.workflow['on']['push'], {'branches': ['main']})
+        for name in ('lint', 'application-test', 'coverage', 'runtime-test'):
+            with self.subTest(job=name):
+                self.assertNotIn('event_name', self.jobs[name].get('if', ''))
+
+    def test_only_pushes_to_main_save_the_cargo_cache(self):
+        uses = [step.get('uses', '') for job in self.jobs.values() for step in job['steps']]
+        # actions/cache saves after any miss, pull requests included.
+        self.assertFalse([action for action in uses if action.startswith('actions/cache@')])
+        for name in ('lint', 'application-test', 'coverage'):
+            with self.subTest(job=name):
+                steps = self.jobs[name]['steps']
+                restore = next(step for step in steps if step.get('uses', '').startswith('actions/cache/restore@'))
+                save = next(step for step in steps if step.get('uses', '').startswith('actions/cache/save@'))
+                self.assertLess(steps.index(restore), steps.index(save))
+                builds = [index for index, step in enumerate(steps) if 'make ' in step.get('run', '')]
+                self.assertLess(max(builds), steps.index(save))
+                self.assertEqual(
+                    save['if'], f"github.event_name == 'push' && steps.{restore['id']}.outputs.cache-hit != 'true'"
+                )
+                self.assertEqual(save['with']['path'], CACHE_DIRECTORY)
+                self.assertEqual(save['with']['key'], f'${{{{ steps.{restore["id"]}.outputs.cache-primary-key }}}}')
