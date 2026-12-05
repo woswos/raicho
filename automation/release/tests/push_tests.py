@@ -118,8 +118,19 @@ class ReleasePushTests(GuardTestCase):
                 result = self.run_script(repo.root, tag=tag)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn('FAIL: the release tag must be v followed by a product version', result.stderr)
+                self.assertIn(repr(tag), result.stderr)
                 self.assertEqual(repo.head(), head)
                 self.assertEqual(self.remote_commit(remote, 'main'), base)
+                staged = subprocess.check_output(['git', 'diff', '--cached', '--name-only'], cwd=repo.root, text=True)
+                self.assertEqual(staged, '')
+                name = subprocess.run(
+                    ['git', 'config', '--local', 'user.name'],
+                    cwd=repo.root,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(name.stdout.strip(), 'raicho-release')
 
     def test_success_publishes_main_and_tag_at_same_commit(self):
         for workflow in ('auto-release.yml', 'major-release.yml'):

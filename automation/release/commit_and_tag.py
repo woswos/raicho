@@ -19,12 +19,13 @@ def git(*arguments):
 
 def check_tag(tag):
     # A tag reaches git tag and git push as an argument, so anything but a version could act as an option or refspec.
+    refusal = ValueError(f'the release tag must be v followed by a product version, not {tag!r}')
+    if not tag.startswith('v'):
+        raise refusal
     try:
-        if not tag.startswith('v'):
-            raise ValueError
         parse_version(tag.removeprefix('v'))
     except ValueError:
-        raise ValueError('the release tag must be v followed by a product version') from None
+        raise refusal from None
 
 
 def commit_and_tag(tag):

@@ -145,9 +145,13 @@ class WorkflowCoverageTests(unittest.TestCase):
                         self.assertEqual(target, '*' if scope == 'tooling' else scope)
                         writers.setdefault(scope, []).append(name)
         # The scan above reads only bake set lines, so a cache export in a run step or another workflow would escape it.
-        workflows = [path for path in sorted(WORKFLOW.parent.iterdir()) if path.suffix in {'.yml', '.yaml'}]
-        exports = sum(len(re.findall(r'cache[-_]to', path.read_text())) for path in workflows)
-        self.assertEqual(exports, sum(len(scopes) for scopes in writers.values()))
+        # Bake also reads cache_to keys from the Compose files it loads.
+        files = [path for path in sorted(WORKFLOW.parent.iterdir()) if path.suffix in {'.yml', '.yaml'}]
+        files += sorted(REPOSITORY_ROOT.glob('compose*.yaml')) + sorted(
+            REPOSITORY_ROOT.glob('automation/tooling/compose*.yaml')
+        )
+        exports = {path.name: len(re.findall(r'cache[-_]to', path.read_text())) for path in files}
+        self.assertEqual(sum(exports.values()), sum(len(scopes) for scopes in writers.values()), exports)
         self.assertEqual(
             writers,
             {
