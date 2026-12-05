@@ -1,0 +1,42 @@
+name: Dependency audit
+
+# Advisories change without a code change, so the audit runs on a schedule instead of on pull requests.
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # A provenance attestation turns each image into a manifest list, which Docker cannot load.
+  BUILDX_NO_DEFAULT_ATTESTATIONS: '1'
+
+# The job reads the tooling layers that lint saves on main and saves nothing itself.
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: default-load=true
+      - name: Restore the tooling image layers
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: automation/tooling/compose.yaml
+          targets: check
+          set: |
+            *.context=.
+            *.cache-from=type=gha,scope=tooling
+      - name: Look up known advisories
+        run: make audit
