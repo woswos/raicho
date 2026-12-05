@@ -1,6 +1,6 @@
 # Audit dependencies with OSV-Scanner
 
-- Status: accepted
+- Status: accepted, amended by `20261205-scheduled-dependency-audit`
 - Date: 2026-11-02
 - Deciders: Barkin Simsek
 
