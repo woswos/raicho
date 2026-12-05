@@ -8,7 +8,8 @@ PR guard on the same PR events and again when the description or labels change o
 the PR returns to draft, so those edits rerun only the guard. Both workflows use a read-only
 token and do not retain checkout credentials. A newer run of either workflow for the
 same pull request cancels its older one, while runs for pushes to `main` and the
-release workflows always finish.
+release workflows always finish. The [scheduled audit](#scheduled-audit) runs
+outside both.
 
 ## Jobs
 
@@ -100,8 +101,8 @@ for scope and limits.
   failure predates the branch, not proof of a flake. Investigate it before
   calling it a flake, because a branch can also make an existing failure worse.
 - **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
-- **Main-only workflows.** The [release workflows](#releases) never run on pull
-  requests, so a green pull request proves only that `make lint-workflows`
+- **Main-only workflows.** The [release workflows](#releases) and the
+  [scheduled audit](#scheduled-audit) never run on pull requests, so a green pull request proves only that `make lint-workflows`
   accepts them statically. Reproduce their runtime behavior locally before
   merging.
 
@@ -168,6 +169,25 @@ the image layers, and evicts the least recently used, so a run after eviction
 rebuilds cold, and the next push to `main` saves again. Pull requests save nothing, so a pull request
 that changes a Dockerfile or a lockfile rebuilds those layers on every push, and
 one that changes `Cargo.lock` starts its Cargo jobs from the older cache of `main`.
+
+## Scheduled audit
+
+[dependency-audit.yml](../../.github/workflows/dependency-audit.yml) runs
+`make audit` every Monday at 06:23 UTC and on manual dispatch, never on pull
+requests or pushes.
+
+- **Permissions.** The token reads repository contents only, checkout keeps no
+  credentials, and the workflow uses no secrets.
+- **Cache.** It reads the `tooling` scope and saves nothing, so `lint` stays the
+  only writer of that scope.
+- **Failures.** A failed run means an advisory applies. GitHub emails the
+  failure to whoever last changed the cron line. The fix is a dependency update
+  in its own pull request.
+- **Inactivity.** GitHub disables the schedule after 60 days without repository
+  activity. Re-enable it in the Actions tab.
+
+The [scheduled audit decision](../decisions/20261205-scheduled-dependency-audit.md)
+records the choices.
 
 ## Repository integrity
 
