@@ -24,7 +24,8 @@ ran the command by hand. Run that day, it reported nine advisories in
   `main` and saves nothing, which keeps the
   [main-only cache policy](20261201-main-only-ci-cache-writes.md).
 - **Notice.** A failed run is the alert. GitHub emails scheduled-workflow
-  failures to whoever last changed the cron line. No issue is opened, because
+  failures to whoever last changed the cron line or last re-enabled the
+  workflow. No issue is opened, because
   that would need write permission.
 
 ## Consequences
@@ -35,6 +36,11 @@ ran the command by hand. Run that day, it reported nine advisories in
   after 60 days without activity. Re-enabling it in the Actions tab restarts
   the schedule.
 - **Fixes.** A reported advisory still needs a separate dependency update. The
-  workflow keeps failing every week until one lands.
+  workflow keeps failing every week until one lands. There is no ignore list,
+  so an advisory without a fixed release keeps it failing until a separate
+  change decides how to handle it.
+- **Other failures.** An OSV API outage, a failed image build, or the timeout
+  also fails the run, so the log tells an advisory from an infrastructure
+  failure.
 - **Coverage.** The scan reads only the three lockfiles. Debian packages inside
   the images and the Thunderbird release are outside it.

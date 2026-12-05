@@ -102,11 +102,12 @@ for scope and limits.
   calling it a flake, because a branch can also make an existing failure worse.
 - **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
 - **Main-only workflows.** The [release workflows](#releases) and the
-  [scheduled audit](#scheduled-audit) never run on pull requests, so a green pull request proves only that `make lint-workflows`
-  accepts them statically. Reproduce their runtime behavior locally before
-  merging. `automation/release/tests/push_tests.py` runs the commit, tag, and
-  atomic push against a local bare repository, and `workflow_tests.py` checks
-  the major release confirmation and the token step. Token permissions, branch
+  [scheduled audit](#scheduled-audit) never run on pull requests, so a green
+  pull request proves only that `make lint-workflows` accepts them statically.
+  Reproduce their runtime behavior locally before merging.
+  `automation/release/tests/push_tests.py` runs the commit, tag, and atomic
+  push against a local bare repository, and `workflow_tests.py` checks the
+  major release confirmation and the token step. Token permissions, branch
   protection, and the real checkout credentials stay untested.
 
 ## Acceptance cleanup
@@ -186,9 +187,13 @@ requests or pushes.
   credentials, and the workflow uses no secrets.
 - **Cache.** It reads the `tooling` scope and saves nothing, so `lint` stays the
   only writer of that scope.
-- **Failures.** A failed run means an advisory applies. GitHub emails the
-  failure to whoever last changed the cron line. The fix is a dependency update
-  in its own pull request.
+- **Failures.** A failed run usually means an advisory applies. Its log then
+  shows the OSV-Scanner table. Otherwise an earlier step, the OSV API, or the
+  timeout failed. GitHub emails the failure to whoever last changed the cron
+  line or last re-enabled the workflow. The fix is a dependency update in its
+  own pull request. There is no ignore list, so an advisory without a fixed
+  release keeps the run failing until a separate change decides how to handle
+  it.
 - **Inactivity.** GitHub disables the schedule after 60 days without repository
   activity. Re-enable it in the Actions tab.
 
