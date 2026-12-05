@@ -59,7 +59,8 @@ merge, with no other merge in between and no Auto release run in progress or
 queued:
 
 - **Edit the description.** Edit the merged description that holds the entry.
-  The cut reads the edited text.
+  The cut reads the edited text, unless the old pull request carries
+  `skip-changelog`, so move the entries in that case.
 - **Move the entries.** In the later pull request, move every entry of the
   old description that still ships to `CHANGELOG.md`, corrected where needed,
   and drop the ones that never will. With the user's approval, as the
