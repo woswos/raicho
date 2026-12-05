@@ -7,9 +7,10 @@
 ## Context
 
 - **Cost.** The counts below are added plus deleted lines from #19 to #38,
-  without lockfiles and generated files. Pull requests under 600 lines drew 0
-  to 8 review threads and at most 7 CodeRabbit reviews. Those above 2,000 lines drew
-  7 to 84 threads, and #27, #33, and #37 needed 27 to 29 CodeRabbit reviews.
+  without lockfiles and generated files. Apart from #35, pull requests under
+  600 lines drew 0 to 8 review threads and at most 7 CodeRabbit reviews. Those
+  above 2,000 lines drew 7 to 84 threads, and #27, #33, and #37 needed 27 to 29
+  CodeRabbit reviews.
 - **Other causes.** #24 (833 lines) and #35 (275 lines of process prose) also
   took many rounds, so size explains most but not all of the cost.
 - **Exceptions.** #25 changed 1,618 lines around generated protocol code and
@@ -32,7 +33,7 @@
 
 ## Consequences
 
-- At 1,500 lines the guard would have stopped 8 of the 17 pull requests from
+- At 1,500 lines the guard would have stopped 8 of the 20 pull requests from
   #19 to #38. Five of them were among the 7 that drew 18 or more CodeRabbit
   reviews.
 - Large work lands as stacks, which the stacked pull request rules already

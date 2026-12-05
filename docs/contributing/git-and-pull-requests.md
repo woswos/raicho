@@ -121,7 +121,8 @@ records the measurements behind these numbers.
   `large-pull-request` label, because it relaxes a guard under the
   [CI trigger rule](workflow.md#implement-and-verify). Then add the label and
   a standalone `Size:` line with the reason. A change to a `.gitattributes`
-  file or to `protocol/generator/outputs.py` needs both too.
+  file, to `protocol/generator/outputs.py`, or to the size guard needs both
+  too.
 - **Prose.** Size is not the only cost. Small pull requests that rewrite
   process documents can still take many rounds, so keep those focused too.
 
