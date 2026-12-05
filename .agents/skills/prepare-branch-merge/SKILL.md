@@ -152,7 +152,10 @@ read-only targets, which need `gh` and `python3` on the host.
 ## Step 4: internal review loop
 
 Run the repository's own review before any external reviewer, once CI has
-passed on the head. Each round:
+passed on the head. When the pull request adds a checker or guard, list the
+gaps it knowingly leaves before round 1, ask the user to accept them, and
+start the ledger with the accepted ones as answered rows, so later rounds do
+not rediscover them. Each round:
 
 1. Start `review-branch` in a fresh context: a new subagent or a new session
    with no history of this pull request's work. Give it the pull request

@@ -103,7 +103,9 @@ for scope and limits.
 - **Main-only workflows.** The [release workflows](#releases) never run on pull
   requests, so a green pull request proves only that `make lint-workflows`
   accepts them statically. Reproduce their runtime behavior locally before
-  merging.
+  merging. `automation/release/tests/push_tests.py` runs the commit, tag, and
+  atomic push against a local bare repository, and `workflow_tests.py` checks
+  the workflow steps, so `make test-python` covers part of that.
 
 ## Acceptance cleanup
 
@@ -150,7 +152,9 @@ replaces whatever its scope held. Every image-building job reads `tooling`.
 `compatibility-test` also reads `thunderbird`, and the other acceptance jobs read
 all three application scopes. Only pushes to
 `main` export layers, from one job per scope: `lint` writes `tooling`, and
-`runtime-test` writes the application scopes. The later Compose and `docker build`
+`runtime-test` writes the application scopes. On other events each
+`cache-to` line of the bake `set` input renders as an empty line, which the
+bake action skips, so check that behavior when updating `docker/bake-action`. The later Compose and `docker build`
 commands run unchanged against the same builder, so they reuse its warm layers. The
 builder loads every image into Docker's image store.
 

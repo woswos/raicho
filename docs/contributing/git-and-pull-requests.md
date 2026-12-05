@@ -25,6 +25,9 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
   with `git diff --cached --stat` and run `git diff --cached --check`. Both are
   read-only and also run for a plain commit request. Report a failure there
   instead of fixing it.
+- In a script that stages, commits, or pushes in several steps, end each git
+  step with `|| exit 1`. A harness can run the script in a way that turns
+  `set -e` off, and a failed `git add` then leaves an incomplete commit to push.
 - Push only when the user asks, when an invoked skill's documented steps push,
   or when [review findings](review-and-maintenance.md#review-findings) authorize the push.
 - When implementation commits are requested, split work into meaningful units.

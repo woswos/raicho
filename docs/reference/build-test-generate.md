@@ -127,6 +127,19 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
   the next build fills it from cold. `make clean` removes it too, along with the
   other output it lists below.
 
+### Configuration changed in another worktree
+
+- **Symptom.** A target stops with `FAIL: eslint.config.mjs changed`, or the
+  same message for `package.json`, `package-lock.json`, or `.npmrc`, although
+  this checkout did not change that file.
+- **Cause.** Every checkout builds the same `raicho-tools:local` image. The
+  entrypoint compares those files with the copies the image was built from, so
+  a rebuild from another worktree whose copy differs makes this checkout's run
+  fail.
+- **Fix.** Run the target again, which rebuilds the image from this checkout.
+  Avoid running image-building targets in two worktrees with different
+  JavaScript configuration at the same time.
+
 ## Checks and formatting
 
 ```bash
