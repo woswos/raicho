@@ -50,11 +50,16 @@ bullet holds, such as a nested list or a fenced example, is fine.
 
 A merged description stays a release note until the next cut, so an entry
 must still hold when that release ships. When a later pull request makes an
-entry wrong, either edit the merged description that holds it, or move every
-entry of that description to `CHANGELOG.md`, corrected where needed, and label
-the old pull request `skip-changelog` with the user's approval, as the
-[CI trigger rule](../contributing/workflow.md#implement-and-verify) requires. The cut then ignores all of that
-description's entries.
+entry wrong, fix it in one of two ways:
+
+- **Edit the description.** After the later pull request merges, edit the
+  merged description that holds the entry. The cut reads the edited text.
+- **Move the entries.** In the later pull request, move every entry of the
+  old description to `CHANGELOG.md`, corrected where needed. With the user's
+  approval, as the [CI trigger rule](../contributing/workflow.md#implement-and-verify)
+  requires, label the old pull request `skip-changelog` right before that
+  merge, with no other merge in between, because every push to `main` can cut
+  a release. The cut then ignores all of the old description's entries.
 
 Anything an operator can notice needs an entry. The changelog guard,
 `automation/repository/check_changelog.py`, treats these paths as shipping:
