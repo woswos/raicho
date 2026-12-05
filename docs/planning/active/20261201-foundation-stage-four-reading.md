@@ -386,7 +386,7 @@ review checkpoint. The plan says slice where the template says stage, because
 stage 4 is itself a stage of the foundation plan.
 
 - [x] Slice 1: Reading gate.
-      Outcome: #47, with its evidence in the [compatibility matrix](../../reference/mail-api-compatibility.md#reading-attachments-and-search) and the [message rendering](../../decisions/20261201-message-rendering.md) and [content transfer](../../decisions/20261201-content-transfer.md) decisions.
+      Outcome: shipped in #47, evidence in the [compatibility matrix](../../reference/mail-api-compatibility.md#reading-attachments-and-search) and the [message rendering](../../decisions/20261201-message-rendering.md) and [content transfer](../../decisions/20261201-content-transfer.md) decisions.
       Add a reading scenario to the mail probe and its driver. It seeds two
       accounts, fictional messages with the MIME shapes above, attachments of
       1, 10, and 25 MiB, one message above the 40 MiB raw limit, one message
