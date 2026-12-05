@@ -1,6 +1,7 @@
 import type { MailApi } from './mail_api.js';
 import { parseConfiguration } from '../../extension/src/configuration.js';
 import { dispatchCommand } from './dispatcher.js';
+import { EventRecorder } from './event_recorder.js';
 import { startProbeTransport } from './probe_transport.js';
 
 declare const messenger: MailApi;
@@ -16,7 +17,9 @@ async function start() {
     extension_version: messenger.runtime.getManifest().version,
     session_id: crypto.randomUUID(),
   };
-  startProbeTransport(configuration.endpoint, metadata, (command) => dispatchCommand(messenger, command));
+  const recorder = new EventRecorder();
+  recorder.listen(messenger);
+  startProbeTransport(configuration.endpoint, metadata, (command) => dispatchCommand(messenger, command, recorder));
 }
 
 void start().catch(() => console.error('Mail API probe could not start.'));

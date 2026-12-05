@@ -16,6 +16,12 @@ const actions = new Set([
   'create_folder',
   'permission_status',
   'open_permission_page',
+  'read_sequence',
+  'read_attachment',
+  'message_state',
+  'search',
+  'read_load',
+  'events',
 ]);
 
 export function objectValue(value: unknown): Record<string, unknown> {

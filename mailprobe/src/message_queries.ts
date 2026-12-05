@@ -13,7 +13,9 @@ export function queryDetails(value: unknown) {
   return query;
 }
 
-export async function collectMessages(api: MailApi, page: MessageList) {
+export async function collectMessages(api: MailApi, first: MessageList | string) {
+  if (typeof first === 'string') throw new Error('Expected a message page.');
+  let page = first;
   const messages = [...page.messages];
   while (page.id) {
     if (messages.length >= 100) throw new Error('Too many fixture messages.');
