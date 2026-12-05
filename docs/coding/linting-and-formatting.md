@@ -215,28 +215,31 @@ before formatting migration files.
 
 The [tooling Dockerfile](../../automation/tooling/Dockerfile) pins each source
 image by digest, and the typos and actionlint release archives, and the OSV-Scanner binary, by SHA-256. It installs Debian
-Bookworm support packages from the `20261018T000000Z` snapshot.
+Bookworm support packages from the `20261018T000000Z` snapshot. Dependabot
+updates most pins monthly, so a version named in this section can trail its pin
+file, which stays authoritative. The
+[dependency update runbook](../operations/dependency-updates.md) lists the pins
+it cannot update.
 
-| Tool                                | Version          |
-| ----------------------------------- | ---------------- |
-| Python                              | 3.13.16          |
-| Node.js                             | 24.22.0          |
-| npm                                 | 11.19.1          |
-| Rust, Clippy, rustfmt, LLVM tools   | 1.99.1 toolchain |
-| Ruff                                | 0.16.8           |
-| ShellCheck                          | 0.11.0           |
-| shfmt                               | 3.14.1           |
-| typos                               | 1.51.1           |
-| OSV-Scanner                         | 2.7.0            |
-| actionlint                          | 1.7.12           |
-| zizmor                              | 1.33.1           |
-| SQLFluff                            | 4.4.0            |
-| coverage.py                         | 7.16.2           |
-| diff-cover                          | 10.6.0           |
-| websockify (test fixtures)          | 0.13.0           |
-| markdown-it-py (guards and release) | 4.3.0            |
-| mdurl (guards and release)          | 0.1.2            |
-| PyYAML (skill guard and tests)      | 6.0.3            |
+| Tool                                | Pinned in                              |
+| ----------------------------------- | -------------------------------------- |
+| Python                              | `python` image                         |
+| Node.js and npm                     | `node` image                           |
+| Rust, Clippy, rustfmt, LLVM tools   | `rust` image and `rust-toolchain.toml` |
+| Ruff                                | `ruff` image and `pyproject.toml`      |
+| ShellCheck                          | `shellcheck` image                     |
+| shfmt                               | `shfmt` image                          |
+| typos                               | checksummed download                   |
+| OSV-Scanner                         | checksummed download                   |
+| actionlint                          | checksummed download                   |
+| zizmor                              | `requirements.txt`                     |
+| SQLFluff                            | `requirements.txt`                     |
+| coverage.py                         | `requirements.txt`                     |
+| diff-cover                          | `requirements.txt`                     |
+| websockify (test fixtures)          | `requirements.txt`                     |
+| markdown-it-py (guards and release) | `requirements.txt`                     |
+| mdurl (guards and release)          | `requirements.txt`                     |
+| PyYAML (skill guard and tests)      | `requirements.txt`                     |
 
 Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.
@@ -253,20 +256,20 @@ Debian package independently.
 JavaScript tools use exact versions in `package.json` and resolved dependencies
 in `package-lock.json`:
 
-| Package                   | Version |
-| ------------------------- | ------- |
-| ESLint                    | 10.13.0 |
-| `@eslint/js`              | 10.0.1  |
-| typescript-eslint         | 8.71.2  |
-| Prettier                  | 3.9.10  |
-| eslint-config-prettier    | 10.1.8  |
-| globals                   | 17.13.0 |
-| TypeScript                | 6.0.3   |
-| Ajv                       | 8.20.0  |
-| json-schema-to-typescript | 16.0.0  |
-| esbuild                   | 0.28.2  |
-| markdownlint-cli2         | 0.24.1  |
-| Preact (browser runtime)  | 10.29.8 |
+| Package                   | Role                              |
+| ------------------------- | --------------------------------- |
+| ESLint                    | JavaScript and TypeScript linting |
+| `@eslint/js`              | ESLint recommended rules          |
+| typescript-eslint         | TypeScript lint rules             |
+| Prettier                  | formatting                        |
+| eslint-config-prettier    | turns off rules Prettier owns     |
+| globals                   | environment globals for ESLint    |
+| TypeScript                | type checking                     |
+| Ajv                       | schema validation in tests        |
+| json-schema-to-typescript | protocol type generation          |
+| esbuild                   | bundling                          |
+| markdownlint-cli2         | Markdown linting                  |
+| Preact (browser runtime)  | browser client                    |
 
 An `overrides` entry in `package.json` pins minimatch 11.0.3. ESLint,
 `@eslint/config-array`, and typescript-eslint still require minimatch 10, and
@@ -283,7 +286,7 @@ They produce a self-contained extension validator with no runtime compiler.
 The public listener uses Axum 0.8.9 without its WebSocket support. The connector
 listener accepts WebSockets with tokio-tungstenite 0.29.0, which its socket tests
 also use, futures-util 0.3.34 for socket writes, and getrandom 0.4.3 for session
-generations. The runtime proxy pins Nginx 1.30.6 Alpine by
+generations. The runtime proxy pins an Nginx Alpine image by
 digest in `deploy/gateway/Dockerfile`.
 
 GitHub checkout stays at v7.0.1, pinned to
