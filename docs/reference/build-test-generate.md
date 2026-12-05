@@ -299,11 +299,11 @@ minute, and print exactly one final line.
 
 - **CI.** `make pr-wait-ci PR=<number> HEAD_SHA=<full commit hash>` polls at
   most 90 times until the latest `Repository checks` and `Pull request guards`
-  runs on that commit are complete. With `AFTER=<UTC time>` it counts only runs
-  created at or after that time. It prints `ci: passed`,
-  `ci: failed <workflow> <run id> <conclusion>`, `ci: moved <commit>` when the
-  pull request head changed, or `ci: none`.
-
+  pull request runs of the head branch on that commit are complete. It keys
+  them by workflow file, so a workflow that fails to parse is reported. With
+  `AFTER=<UTC time>` it counts only runs created at or after that time. It
+  prints `ci: passed`, `ci: failed <workflow> <run id> <conclusion>`,
+  `ci: moved <commit>` when the pull request head changed, or `ci: none`.
 - **CodeRabbit.**
   `make pr-wait-coderabbit PR=<number> SINCE=<UTC timestamp> HEAD_SHA=<full commit hash>`,
   with a timestamp such as `2026-11-30T10:00:00Z`, polls at most 60 times for a

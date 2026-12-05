@@ -86,15 +86,15 @@ entry points by path. `automation/tooling/host.mk` and
 `automation/tooling/container.mk` hold the two modes. Keep Bash for substantive host/Docker orchestration.
 Do not add thin compatibility wrappers or restore a flat helper directory.
 
-| Responsibility                                                                                                                | Package                  |
-| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Agent, naming, link, decision record, changelog, and pull request guards, pull request status, review waits, and audit issues | `automation/repository/` |
-| Language and workflow linting, formatting, and type checking                                                                  | `automation/quality/`    |
-| Development tooling image, entrypoint, Compose files, Make modes, the target guide, deployment health, step logs, and cleanup | `automation/tooling/`    |
-| Cross-component application build/test dispatch and coverage                                                                  | `automation/build/`      |
-| Versioning, changelogs, release preparation, and the release commit, tag, and push                                            | `automation/release/`    |
-| Cross-service disposable deployment checks                                                                                    | `automation/acceptance/` |
-| Fixtures shared by automation tests                                                                                           | `automation/testing/`    |
+| Responsibility                                                                                                                       | Package                  |
+| ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| Agent, naming, link, decision record, changelog, and pull request guards, pull request status, CI and review waits, and audit issues | `automation/repository/` |
+| Language and workflow linting, formatting, and type checking                                                                         | `automation/quality/`    |
+| Development tooling image, entrypoint, Compose files, Make modes, the target guide, deployment health, step logs, and cleanup        | `automation/tooling/`    |
+| Cross-component application build/test dispatch and coverage                                                                         | `automation/build/`      |
+| Versioning, changelogs, release preparation, and the release commit, tag, and push                                                   | `automation/release/`    |
+| Cross-service disposable deployment checks                                                                                           | `automation/acceptance/` |
+| Fixtures shared by automation tests                                                                                                  | `automation/testing/`    |
 
 Cross-service acceptance drivers use `browsing/`, `connector/`, `credentials/`, and
 `runtime/` subpackages, each with its own `run.bash`. The browsing, connector, and credential runners
