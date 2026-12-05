@@ -78,6 +78,9 @@ from that target.
   [shared test image decision](../decisions/20261130-compose-layout-and-sql-quality.md#tooling-image)
   records that boundary. Fixtures and runtime tests live beside their owning
   components, as described in [project structure](project-structure.md#test-code).
+- **Dependencies.** Dependabot proposes monthly version updates. The
+  [dependency update runbook](../operations/dependency-updates.md) lists the
+  pins that stay manual.
 - **SQL.** SQLFluff checks standalone production SQL embedded into the Rust
   executable, with the same tooling image locally and in CI. See the
   [Compose and SQL decision](../decisions/20261130-compose-layout-and-sql-quality.md).

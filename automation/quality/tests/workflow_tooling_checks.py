@@ -34,6 +34,14 @@ class WorkflowToolingChecks(ProjectFixture):
         )
         self.check('lint-workflows')
 
+    def test_dependabot_updates_without_a_cooldown_fail(self):
+        self.write(
+            '.github/dependabot.yml',
+            'version: 2\nupdates:\n  - package-ecosystem: cargo\n'
+            '    directory: /\n    schedule:\n      interval: monthly\n',
+        )
+        self.check('lint-workflows', successful=False, diagnostic='dependabot-cooldown')
+
 
 if __name__ == '__main__':
     unittest.main()

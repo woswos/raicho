@@ -1,8 +1,9 @@
 """Decide which pull request guards apply, then run them.
 
-The design and skip-design-check labels and Markdown-only changes exempt a
-pull request from the design link, so the exemptions are checked in one place
-before the design link, changelog, description length, and size guards run.
+The design and skip-design-check labels, Markdown-only changes, and Dependabot
+updates of dependency files exempt a pull request from the design link, so the
+exemptions are checked in one place before the design link, changelog,
+description length, and size guards run.
 """
 
 import re
@@ -15,6 +16,7 @@ from automation.repository.check_changelog import check_pull_request_changelog
 from automation.repository.check_description_length import check_description_length
 from automation.repository.check_design_link import check_design_reference
 from automation.repository.check_pull_request_size import check_pull_request_size
+from automation.repository.dependency_updates import DECISION_RECORD, is_dependency_update
 from automation.repository.pr_context import (
     changed_paths,
     load_context,
@@ -25,6 +27,7 @@ from automation.repository.pr_context import (
 def evaluate_pr(root):
     context = load_context(root)
     paths = changed_paths(context, root)
+    dependency_update = is_dependency_update(context, paths)
     if 'design' in context['labels']:
         if not paths:
             raise ValueError('design PR needs a comparison base and at least one changed plan')
@@ -44,11 +47,16 @@ def evaluate_pr(root):
         if irregular:
             raise ValueError('changed Markdown path is not a regular file: ' + ', '.join(irregular))
         print('design-link: skipped, PR changes Markdown documentation only')
+    elif dependency_update:
+        print(f'design-link: Dependabot dependency update, covered by {DECISION_RECORD}')
     else:
         path = check_design_reference(context, root)
         print(f'design-link check passed: {path}')
     check_pull_request_changelog(context, paths)
-    check_description_length(context)
+    if dependency_update:
+        print('description-length: skipped, Dependabot writes release notes into the description')
+    else:
+        check_description_length(context)
     check_pull_request_size(context, root)
 
 

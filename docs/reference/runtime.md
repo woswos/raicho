@@ -63,7 +63,7 @@ downloaded application assets use checksums. Installed OS packages are recorded
 in `/opt/raicho/packages.tsv` inside the Raicho and Thunderbird images. Runtime
 support is Linux amd64.
 
-`deploy/gateway/Dockerfile` pins Nginx 1.30.6 Alpine by digest.
+`deploy/gateway/Dockerfile` pins an Nginx Alpine image by digest.
 Its routing configuration lives in `deploy/gateway/nginx.conf`. It writes no access
 log and sends warnings and errors to standard error, which `docker compose logs`
 shows. The connector token never crosses the gateway, so its logs cannot contain it.
