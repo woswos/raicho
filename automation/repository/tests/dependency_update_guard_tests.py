@@ -1,8 +1,8 @@
 import json
 
+from automation.repository.dependency_updates import DECISION_RECORD
 from automation.testing.guard_fixtures import GuardTestCase
 
-DECISION_RECORD = 'docs/decisions/20261205-dependabot-version-updates.md'
 LONG_DESCRIPTION = 'Bumps the cargo group with release notes. ' * 100
 CHANGELOG_ENTRY = '## Changelog\n\n### Security\n\n- The Raicho image moves to a patched Debian base.\n'
 

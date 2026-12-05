@@ -21,19 +21,34 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   no `Decision:` line and may exceed the word limit, because its description
   holds the upstream release notes. The
   [PR context guards](../reference/ci-cd.md#pr-context-guards) list those files.
-- **Changelog.** An update under `deploy/` ships to operators, so it still needs
-  a Changelog bullet in the description, usually under Security or Changed. A
-  base image update an operator cannot notice gets the `skip-changelog` label
-  instead, which needs the maintainer's approval like any guard label.
-  Dependabot rewrites its description when it updates a grouped pull request,
-  which can drop an added bullet. The guard then fails again.
+- **Changelog.** Among dependency files, the guard asks for an entry only for
+  updates under `deploy/`. Add a Changelog bullet to the description, usually
+  under Security or Changed, or the `skip-changelog` label when an operator
+  cannot notice the update, which needs the maintainer's approval like any
+  guard label. A `CHANGELOG.md` entry is not a dependency file, so pushing one
+  ends the exemption. Dependabot rewrites its description when it updates a
+  grouped pull request, which can drop an added bullet, and the guard then
+  fails again. Lockfile updates also change the shipped server and browser
+  client without a guard entry, so add a Security bullet by hand when one fixes
+  an advisory.
 - **Review.** CodeRabbit reviews and approves these pull requests as it does
   others. The maintainer can approve them too, because Dependabot is the
-  author. Every check runs, because Dependabot pull requests are not drafts.
+  author. After the maintainer pushes to a Dependabot branch, wait for
+  CodeRabbit's approval instead, so someone other than the author of that push
+  reviews it. Every check runs, because Dependabot pull requests are not drafts.
 - **Coupled pins.** A Dockerfile base image update can need a newer Debian
   snapshot when an apt package needs an exact version of a base package. Push
   the snapshot change to the Dependabot branch. Dependabot then stops rebasing
   that pull request.
+- **Python lock.** `requirements.txt` is a flat hashed lock without resolver
+  input. When an update needs a new transitive package, the tooling image
+  build fails. Refresh the lock inside Docker, as
+  [linting and formatting](../coding/linting-and-formatting.md#versions-and-updates)
+  describes, and push it to the Dependabot branch.
+- **Coverage test.** `automation/repository/tests/dependabot_coverage_tests.py`
+  fails when a digest-pinned Dockerfile directory or a lockfile is missing
+  from `dependabot.yml`, when an ignored dependency is missing from the manual
+  pins below, or when a file Dependabot edits would lose the guard exemption.
 
 ## Manual pins
 
@@ -53,21 +68,24 @@ upstream security advisory names one of them.
   from it, so it decides the patch level of Thunderbird's libraries.
 - **Release downloads.** typos, actionlint, and OSV-Scanner in
   `automation/tooling/Dockerfile`, each an `ADD --checksum` URL.
-- **Rust.** Dependabot ignores the `rust` image. Bump its tag together with the
-  channel in `rust-toolchain.toml`.
+- **Rust.** Dependabot ignores the `rust` image. Bump its tag in the tooling and
+  Raicho Dockerfiles together with the channel in `rust-toolchain.toml`.
 - **Ruff.** Dependabot ignores the `ghcr.io/astral-sh/ruff` image. Bump its tag
   together with `required-version` in `pyproject.toml`.
 - **Python minor versions.** Dependabot proposes only patch updates of the
   `python` image. A new minor version also needs the requirement wheels locked
   again, as [linting and formatting](../coding/linting-and-formatting.md#versions-and-updates)
   describes.
+- **Node.js long-term support.** Dependabot proposes no major updates of the
+  `node` image, because odd majors are not long-term support releases. Move the
+  tooling, Raicho, and Thunderbird Dockerfiles to the next even major together.
 - **Nginx stable branch.** Dependabot proposes only patch updates of the
   `nginx` image, because odd minor versions are mainline releases. Move the
   gateway to the next even minor version by hand.
 - **GreenMail.** The image digest in `mailprobe/compose.yaml` and
-  `automation/acceptance/browsing/compose.browsing.yaml`. Dependabot reads no
-  Compose files, because the compatibility matrix records the tested digest,
-  so a bump reruns the experiment.
+  `automation/acceptance/browsing/compose.browsing.yaml`. `dependabot.yml` has
+  no `docker-compose` entry, because the compatibility matrix records the
+  tested digest and a bump reruns the experiment.
 
 ## Open follow-ups
 

@@ -28,28 +28,26 @@ limit because of the upstream release notes, and none held a changelog entry.
   Cargo, npm, the Python tooling lock, GitHub Actions, and the Dockerfile base
   images, with a seven-day cooldown. Each ecosystem has one group for minor and
   patch updates, one for major updates, and one for security updates.
-- **Ignored pins.** Dependabot ignores the Rust image, whose tag must match
-  `rust-toolchain.toml`, the Ruff image, whose tag must match `pyproject.toml`,
-  minor and major Python image updates, which need a new wheel lock, and minor
-  and major Nginx updates, because odd minor versions are mainline releases.
-- **Compose files.** No `docker-compose` entry exists, so Dependabot leaves the
-  GreenMail image alone. The compatibility matrix records its tested digest.
-- **Manual list.** The ignored pins, GreenMail, the checksummed downloads, the
-  Thunderbird archive, and the Debian snapshot stay manual in
-  [dependency updates](../operations/dependency-updates.md).
+- **Manual pins.** Dependabot ignores image updates that must move with another
+  file or that would leave a supported release line, and it reads no Compose
+  files, because the compatibility matrix records the GreenMail digest. These,
+  the checksummed downloads, the Thunderbird archive, and the Debian snapshot
+  stay manual. [Dependency updates](../operations/dependency-updates.md) lists
+  each pin and its reason.
 - **Guard exemption.** When GitHub's event names `dependabot[bot]` as the
   author and every changed path is a dependency file, as the
   [PR context guards](../reference/ci-cd.md#pr-context-guards) list them, the PR
   guard accepts this record as the reference and skips the word limit. The
   changelog and size checks still apply.
 - **Review.** CodeRabbit reviews and approves these pull requests like any
-  other.
+  other, as the runbook describes.
 - **Workflow lint.** `make lint-workflows` also runs zizmor over
   `dependabot.yml`.
 
 This amends the word budget in the
-[shared workflow decision](20261130-adopt-shared-workflow.md) and the reference
-threshold in the [documentation review decision](20261130-documentation-review-fixes.md).
+[shared workflow decision](20261130-adopt-shared-workflow.md), the reference
+threshold in the [documentation review decision](20261130-documentation-review-fixes.md),
+and the linted files in the [workflow linting decision](20261201-workflow-linting.md).
 
 ## Consequences
 
@@ -59,11 +57,10 @@ threshold in the [documentation review decision](20261130-documentation-review-f
   included, and so does any workflow file. A collaborator who pushes such a
   change to a Dependabot branch, such as a new download step in a Dockerfile,
   gets the same guard output as a bot bump. Review of the diff is the check.
-- **Changelog.** An image update under `deploy/` still needs a Changelog bullet
-  or the `skip-changelog` label before merge, so release notes keep image
-  patches. Dependabot may rewrite the description and drop the bullet, and the
-  guard then fails again. When a later changelog design replaces the
-  description entries, the Dependabot exception moves to that design.
+- **Changelog.** Image updates under `deploy/` keep the changelog check, so
+  release notes keep image patches. The runbook covers the cases. When a later
+  changelog design replaces the description entries, the Dependabot exception
+  moves to that design.
 - **Load.** A typical month brings four to six pull requests on the first day.
   They are not drafts, so each runs every check, and lockfile and Dockerfile
   changes rebuild their layers on every push.

@@ -108,6 +108,9 @@ updates:
       # The hashed requirement wheels are built for one Python minor version.
       - dependency-name: python
         update-types: [version-update:semver-minor, version-update:semver-major]
+      # Odd Node.js majors are not long-term support releases.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
       # Odd minor versions are Nginx mainline releases, and the gateway follows the stable branch.
       - dependency-name: nginx
         update-types: [version-update:semver-minor, version-update:semver-major]
