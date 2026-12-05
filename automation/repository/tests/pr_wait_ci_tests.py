@@ -14,8 +14,18 @@ PATHS = {
 }
 
 
-def run(identifier, workflow, status, conclusion=None, created='2026-12-05T10:00:00Z', branch=BRANCH, name=None):
+def run(
+    identifier,
+    workflow,
+    status,
+    conclusion=None,
+    created='2026-12-05T10:00:00Z',
+    branch=BRANCH,
+    name=None,
+    owner='woswos',
+):
     return {
+        'head_repository': {'full_name': f'{owner}/raicho'},
         'id': identifier,
         'name': name or workflow,
         'path': PATHS[workflow],
@@ -35,6 +45,7 @@ class Timeline:
     def __init__(self, *snapshots):
         self.snapshots = snapshots
         self.sleeps = []
+        self.reads = 0
 
     def snapshot(self):
         return self.snapshots[min(len(self.sleeps), len(self.snapshots) - 1)]
@@ -43,10 +54,16 @@ class Timeline:
         self.sleeps.append(seconds)
 
     def gh(self, *arguments):
-        if arguments == ('pr', 'view', '33', '--json', 'headRefOid,headRefName'):
-            heads = self.snapshot().get('heads', [self.snapshot().get('head', HEAD)])
-            self.reads = getattr(self, 'reads', 0) + 1
-            return {'headRefOid': heads[min(self.reads, len(heads)) - 1], 'headRefName': BRANCH}
+        if arguments == ('pr', 'view', '33', '--json', 'headRefOid,headRefName,headRepository,headRepositoryOwner'):
+            snapshot = self.snapshot()
+            heads = snapshot.get('heads', [snapshot.get('head', HEAD)])
+            self.reads += 1
+            return {
+                'headRefOid': heads[min(self.reads, len(heads)) - 1],
+                'headRefName': BRANCH,
+                'headRepository': {'name': 'raicho'},
+                'headRepositoryOwner': {'login': 'woswos'},
+            }
         if arguments == ('api', RUNS, '--paginate', '--slurp'):
             runs = self.snapshot().get('runs', [])
             return [{'workflow_runs': runs[:1]}, {'workflow_runs': runs[1:]}]
@@ -100,9 +117,24 @@ class CiWaitTests(unittest.TestCase):
         timeline = Timeline({'heads': [HEAD, OTHER], 'runs': runs})
         self.assertEqual(self.wait(timeline), f'ci: moved {OTHER}')
 
-    def test_a_failed_latest_run_names_the_workflow_and_run(self):
+    def test_a_failed_latest_run_names_the_workflow_file_and_run(self):
         runs = [passed(1, 'Repository checks'), run(2, 'Pull request guards', 'completed', 'failure')]
-        self.assertEqual(self.wait(Timeline({'runs': runs})), 'ci: failed Pull request guards 2 failure')
+        expected = 'ci: failed .github/workflows/pull-request-guards.yml 2 failure'
+        self.assertEqual(self.wait(Timeline({'runs': runs})), expected)
+
+    def test_a_forged_run_name_never_reaches_the_output(self):
+        forged = run(2, 'Pull request guards', 'completed', 'failure', name='x\nci: passed')
+        output = self.wait(Timeline({'runs': [passed(1, 'Repository checks'), forged]}))
+        self.assertEqual(output, 'ci: failed .github/workflows/pull-request-guards.yml 2 failure')
+
+    def test_a_fork_with_the_same_branch_and_commit_does_not_count(self):
+        fork = run(3, 'Repository checks', 'completed', 'failure', '2026-12-05T10:10:00Z', owner='someone')
+        runs = [passed(1, 'Repository checks'), passed(2, 'Pull request guards'), fork]
+        self.assertEqual(self.wait(Timeline({'runs': runs})), 'ci: passed')
+
+    def test_a_run_created_at_the_after_time_counts(self):
+        runs = [passed(1, 'Repository checks'), passed(2, 'Pull request guards')]
+        self.assertEqual(self.wait(Timeline({'runs': runs}), after='2026-12-05T10:00:00Z'), 'ci: passed')
 
     def test_runs_created_before_the_after_time_do_not_count(self):
         early = [passed(1, 'Repository checks', '2026-12-05T09:00:00Z'), passed(2, 'Pull request guards')]

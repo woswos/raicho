@@ -109,6 +109,7 @@ class CommandLineTests(unittest.TestCase):
                 'created_at': '2026-12-05T10:00:00Z',
                 'head_sha': HEAD,
                 'head_branch': 'feature',
+                'head_repository': {'full_name': 'woswos/raicho'},
             }
             for run_id, name, file in (
                 (1, 'Repository checks', 'repository-checks.yml'),
@@ -119,7 +120,15 @@ class CommandLineTests(unittest.TestCase):
             self.state,
             (
                 Response(
-                    ('headRefOid,headRefName',), output=json.dumps({'headRefOid': HEAD, 'headRefName': 'feature'})
+                    ('headRefOid,headRefName,headRepository,headRepositoryOwner',),
+                    output=json.dumps(
+                        {
+                            'headRefOid': HEAD,
+                            'headRefName': 'feature',
+                            'headRepository': {'name': 'raicho'},
+                            'headRepositoryOwner': {'login': 'woswos'},
+                        }
+                    ),
                 ),
                 Response(('--slurp',), output=json.dumps([{'workflow_runs': runs}])),
             ),
