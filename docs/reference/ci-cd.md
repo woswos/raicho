@@ -103,7 +103,8 @@ for scope and limits.
 - **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
 - **Main-only workflows.** The [release workflows](#releases) and the
   [scheduled audit](#scheduled-audit) never run on pull requests, so a green
-  pull request proves only that `make lint-workflows` accepts them statically.
+  pull request proves only that `make lint-workflows` and the workflow unit
+  tests accept them statically.
   Reproduce their runtime behavior locally before merging.
 
 ## Acceptance cleanup

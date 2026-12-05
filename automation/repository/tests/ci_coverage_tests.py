@@ -1,3 +1,4 @@
+import json
 import re
 import subprocess
 import unittest
@@ -252,3 +253,20 @@ class WorkflowCoverageTests(unittest.TestCase):
                 )
                 self.assertEqual(save['with']['path'], CACHE_DIRECTORY)
                 self.assertEqual(save['with']['key'], f'${{{{ steps.{restore["id"]}.outputs.cache-primary-key }}}}')
+
+    def test_other_workflows_write_no_caches(self):
+        paths = sorted([*WORKFLOW.parent.glob('*.yml'), *WORKFLOW.parent.glob('*.yaml')])
+        for path in paths:
+            if path == WORKFLOW:
+                continue
+            workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+            # A job that calls a reusable workflow has no steps.
+            for step in (step for job in workflow['jobs'].values() for step in job.get('steps', [])):
+                with self.subTest(workflow=path.name, step=step.get('name', step.get('uses'))):
+                    action = step.get('uses', '').split('@')[0]
+                    self.assertNotIn(action, {'actions/cache', 'actions/cache/save'})
+                    self.assertNotIn('cache-to', json.dumps(step))
+                    # Other setup actions, such as setup-go and setup-node, cache by default.
+                    if action.startswith('actions/setup-'):
+                        self.assertEqual(action, 'actions/setup-python')
+                        self.assertNotIn('cache', step.get('with', {}))

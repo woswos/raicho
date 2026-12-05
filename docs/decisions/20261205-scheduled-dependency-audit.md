@@ -32,15 +32,13 @@ ran the command by hand. Run that day, it reported nine advisories in
 
 - **Timing.** The schedule avoids the top of the hour, when GitHub delays and
   sometimes drops scheduled runs.
-- **Inactivity.** GitHub disables scheduled workflows in a public repository
-  after 60 days without activity. Re-enabling it in the Actions tab restarts
-  the schedule.
 - **Fixes.** A reported advisory still needs a separate dependency update. The
   workflow keeps failing every week until one lands. There is no ignore list,
   so an advisory without a fixed release keeps it failing until a separate
   change decides how to handle it.
-- **Other failures.** An OSV API outage, a failed image build, or the timeout
-  also fails the run, so the log tells an advisory from an infrastructure
-  failure.
-- **Coverage.** The scan reads only the three lockfiles. Debian packages inside
+- **Ambiguous failures.** An OSV API outage, a failed image build, or the
+  timeout also fails the run. The
+  [scheduled audit](../reference/ci-cd.md#scheduled-audit) section says how to
+  tell them apart and what to do after 60 days without activity.
+- **Coverage.** The scan reads only the lockfiles that `make audit` names. Debian packages inside
   the images and the Thunderbird release are outside it.
