@@ -132,6 +132,7 @@ class AgentConfigTests(GuardTestCase):
             '&root\nname: example\ndescription: Review things.\n',
             'name: example\ndescription: Review things.\n...\n',
             'name : example\ndescription: Review things.\n',
+            'name: example\ndescription: Review\x1c# hidden\n',
             'name: example\ndescription: "Review\\nthings."\n',
             'name: example\ndescription: "Review\\ethings."\n',
             'name: example\ndescription: "Review\\Lthings."\n',

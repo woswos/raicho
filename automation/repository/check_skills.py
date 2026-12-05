@@ -76,7 +76,8 @@ def inspect_skill(directory):
     path = directory / 'SKILL.md'
     if entries != [path] or path.is_symlink() or not path.is_file():
         raise ValueError('each flat skill directory must contain only SKILL.md')
-    lines = path.read_text().splitlines()
+    # splitlines also breaks at control characters, which would hide them from the YAML reader.
+    lines = path.read_text().split('\n')
     if not lines or lines[0] != '---':
         raise ValueError('missing YAML frontmatter opening delimiter')
     try:
