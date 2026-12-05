@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from automation.paths import REPOSITORY_ROOT
-from automation.quality import files, javascript, markdown, python, runner, shell, sql
+from automation.quality import files, javascript, markdown, python, runner, shell, sql, workflows
 from automation.quality.runner import TARGETS
 
 
@@ -72,6 +72,17 @@ class QualityTargetTests(unittest.TestCase):
                 mock.patch.object(sql, 'run') as run,
             ):
                 sql.sql(Path('/workspace'), [Path('query.sql')], 'lint', REPOSITORY_ROOT)
+                self.assertEqual('--quiet' in run.call_args.args[0], present)
+
+    def test_verbose_workflow_checks_drop_the_quiet_flag(self):
+        for verbose, present in (('', True), ('1', False)):
+            with (
+                self.subTest(verbose=verbose),
+                mock.patch.dict(os.environ, {'VERBOSE': verbose}),
+                mock.patch.object(workflows, 'require_tools'),
+                mock.patch.object(workflows, 'run') as run,
+            ):
+                workflows.workflows(Path('/workspace'), [Path('.github/workflows/checks.yml')])
                 self.assertEqual('--quiet' in run.call_args.args[0], present)
 
 

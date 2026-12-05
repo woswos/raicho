@@ -11,7 +11,7 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       type checks, and protocol generation drift.
   make lint-<part>    One part of lint: lint-repo, lint-bash, lint-python,
                       lint-javascript, lint-typescript, lint-rust, lint-sql,
-                      lint-markdown, or lint-spelling.
+                      lint-markdown, lint-spelling, or lint-workflows.
   make format-check   Formatting without edits. One language at a time:
                       format-check-bash, format-check-python,
                       format-check-javascript, format-check-rust,

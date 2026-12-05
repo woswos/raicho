@@ -1,4 +1,6 @@
+import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -8,6 +10,7 @@ from automation.paths import REPOSITORY_ROOT
 from automation.testing.guard_fixtures import GuardTestCase
 
 WORKFLOWS = REPOSITORY_ROOT / '.github/workflows'
+MODULE = 'automation.release.commit_and_tag'
 
 
 class ReleasePushTests(GuardTestCase):
@@ -31,17 +34,64 @@ class ReleasePushTests(GuardTestCase):
             repo.write(name, '0.1.1\n')
         return repo, remote, base
 
-    def run_push_step(self, workflow_name, repo):
+    def check_step_and_run_module(self, workflow_name, repo):
         workflow = yaml.safe_load((WORKFLOWS / workflow_name).read_text())
         step = next(step for step in workflow['jobs']['cut']['steps'] if step.get('name') == 'Commit and tag')
-        script = step['run'].replace('${{ steps.cut.outputs.tag }}', 'v0.1.1')
+        # The tag reaches the script as data, never as expanded script text.
+        self.assertEqual(
+            step['env'], {'TAG': '${{ steps.cut.outputs.tag }}', 'RELEASE_TOKEN': '${{ secrets.RELEASE_TOKEN }}'}
+        )
+        self.assertEqual(step['run'], f'python3 -B -m {MODULE} "${{TAG}}"')
+        return self.run_script(repo.root)
+
+    def run_script(self, directory, environment=None):
         return subprocess.run(
-            ['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', script],
-            cwd=repo.root,
+            [sys.executable, '-B', '-m', MODULE, 'v0.1.1'],
+            cwd=directory,
+            env={**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT), **(environment or {})},
             capture_output=True,
             text=True,
             check=False,
         )
+
+    def credential_fill(self, helper, host):
+        home = tempfile.TemporaryDirectory(prefix='raicho-release-home-')
+        self.addCleanup(home.cleanup)
+        return subprocess.run(
+            ['git', '-c', helper, 'credential', 'fill'],
+            input=f'protocol=https\nhost={host}\n\n',
+            env={
+                'PATH': os.environ['PATH'],
+                'HOME': home.name,
+                'GIT_CONFIG_NOSYSTEM': '1',
+                'GIT_TERMINAL_PROMPT': '0',
+                'RELEASE_TOKEN': 'sample-release-token',
+            },
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def test_push_offers_the_token_only_to_github(self):
+        directory = tempfile.TemporaryDirectory(prefix='raicho-release-mock-')
+        self.addCleanup(directory.cleanup)
+        mocks = Path(directory.name)
+        record = mocks / 'git.log'
+        mock_git = mocks / 'git'
+        mock_git.write_text(f'#!/bin/bash\nprintf "%s\\0" "$@" >> "{record}"\nprintf "\\n" >> "{record}"\n')
+        mock_git.chmod(0o700)
+        result = self.run_script(
+            mocks, {'PATH': f'{mocks}:{os.environ["PATH"]}', 'RELEASE_TOKEN': 'sample-release-token'}
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        push = next(line.split('\0') for line in record.read_text().splitlines() if '\0push\0' in line)
+        self.assertEqual(push[0], '-c')
+        self.assertNotIn('sample-release-token', push[1])
+        github = self.credential_fill(push[1], 'github.com')
+        self.assertEqual(github.returncode, 0, github.stderr)
+        self.assertIn('username=x-access-token\npassword=sample-release-token\n', github.stdout)
+        other = self.credential_fill(push[1], 'example.com')
+        self.assertNotIn('sample-release-token', other.stdout + other.stderr)
 
     def remote_commit(self, remote, ref):
         return subprocess.check_output(
@@ -53,7 +103,7 @@ class ReleasePushTests(GuardTestCase):
         for workflow in ('auto-release.yml', 'major-release.yml'):
             with self.subTest(workflow=workflow):
                 repo, remote, base = self.prepare_remote(reject_tags=True)
-                result = self.run_push_step(workflow, repo)
+                result = self.check_step_and_run_module(workflow, repo)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('hook declined to update refs/tags/v0.1.1', result.stderr)
                 self.assertEqual(self.remote_commit(remote, 'main'), base)
@@ -64,7 +114,7 @@ class ReleasePushTests(GuardTestCase):
         for workflow in ('auto-release.yml', 'major-release.yml'):
             with self.subTest(workflow=workflow):
                 repo, remote, base = self.prepare_remote(reject_tags=False)
-                result = self.run_push_step(workflow, repo)
+                result = self.check_step_and_run_module(workflow, repo)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 released = self.remote_commit(remote, 'main')
                 self.assertNotEqual(released, base)

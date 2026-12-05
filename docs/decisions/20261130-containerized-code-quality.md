@@ -1,6 +1,6 @@
 # Containerize code quality tools
 
-- Status: accepted, amended by `20261130-documentation-review-fixes`
+- Status: accepted, amended by `20261130-documentation-review-fixes` and `20261201-workflow-linting`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 

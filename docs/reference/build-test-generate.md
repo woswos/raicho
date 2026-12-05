@@ -44,7 +44,7 @@ Guards still print one passed line each, and failures print in full.
 
 Add `VERBOSE=1`, as in `make VERBOSE=1 lint`, to restore each tool's normal
 output. The host passes it into the tooling container, where `automation/output.py`
-drops the quiet flags of Ruff, SQLFluff, and Prettier and shows
+drops the quiet flags of Ruff, SQLFluff, Prettier, and zizmor and shows
 markdownlint-cli2's progress. Node suites then use the
 standard `spec` reporter, Python suites list every test, the patch coverage gate
 prints its whole report, and Docker and Cargo show their progress. Python tests
@@ -137,8 +137,8 @@ make format
 `lint-repo` runs the repository guards, including file, directory, skill, and
 database naming. `format-check` checks the selected source and configuration
 formatting without edits, and `typecheck` runs the TypeScript compiler with no
-emitted output. `test-tooling` runs disposable passing and failing Rust,
-TypeScript, SQL, and Markdown fixtures that exercise the runners. `lint-sql` checks owned
+emitted output. `test-tooling` runs disposable passing and failing Bash, Python,
+JavaScript, Rust, TypeScript, SQL, Markdown, spelling, and workflow fixtures that exercise the runners. `lint-sql` checks owned
 SQLite source for syntax and configured lint rules, `format-check-sql` compares
 each SQL source with its formatted output, and `format-sql` rewrites the sources
 using formatting rules only.
@@ -151,6 +151,11 @@ files. Prettier keeps prose wrapping and code inside fences as written.
 misspelling. `make format-spelling` applies its corrections. `make format`
 leaves spelling alone, because a correction changes words in code and prose
 and needs its own review. Add accepted false positives to `.typos.toml`.
+
+`lint-workflows` runs actionlint and then zizmor over `.github/workflows/`.
+actionlint checks workflow syntax, expressions, and step references, and runs
+ShellCheck on `run:` scripts. zizmor runs its offline security audits. Both
+fail the target on any finding.
 
 The guards in `automation/repository/` are Python module entry points. Their
 optional repository-root argument defaults to the repository containing the

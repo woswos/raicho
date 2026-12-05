@@ -10,6 +10,8 @@ markdownlint-cli2 and Prettier.
 The [Compose and SQL decision](../decisions/20261130-compose-layout-and-sql-quality.md)
 extends that tooling to SQLite source, and the
 [spell-checking decision](../decisions/20261026-spell-checking.md) adds typos.
+The [workflow linting decision](../decisions/20261201-workflow-linting.md) adds
+actionlint and zizmor.
 
 | Language or check | Configuration                                                                                                                                        |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,6 +24,7 @@ extends that tooling to SQLite source, and the
 | SQL               | SQLFluff lint and format using the root `.sqlfluff` configuration                                                                                    |
 | Spelling          | typos with `.typos.toml`, which lists accepted false positives                                                                                       |
 | Markdown          | markdownlint-cli2 with `.markdownlint-cli2.jsonc`, Prettier with `.prettierrc.json`                                                                  |
+| GitHub workflows  | actionlint with its ShellCheck integration, zizmor offline audits with the default persona                                                           |
 
 Every formatter uses 120-column lines: Ruff's `line-length`, Prettier's
 `printWidth`, rustfmt's `max_width`, and SQLFluff's `max_line_length`. The
@@ -115,6 +118,10 @@ references, fonts, or vendor artifacts. Dependency directories, build output,
 and generated lockfile formatting are excluded. Preserve the approved artwork
 and showcase behavior when applying the source formatting baseline.
 
+`lint-workflows` checks the `.yml` and `.yaml` files directly in
+`.github/workflows/`. A deliberate exception to a zizmor audit carries an inline
+`# zizmor: ignore[<audit>]` comment, with the reason on the line above.
+
 Discovery excludes `.git`, `node_modules`, `target`, `dist`, `vendor`,
 `__pycache__`, and `assets/brand/references`.
 
@@ -143,7 +150,7 @@ before formatting migration files.
 ## Versions and updates
 
 The [tooling Dockerfile](../../automation/tooling/Dockerfile) pins each source
-image by digest, and the typos release archive and OSV-Scanner binary by SHA-256. It installs Debian
+image by digest, and the typos and actionlint release archives, and the OSV-Scanner binary, by SHA-256. It installs Debian
 Bookworm support packages from the `20261018T000000Z` snapshot.
 
 | Tool                                | Version          |
@@ -157,6 +164,8 @@ Bookworm support packages from the `20261018T000000Z` snapshot.
 | shfmt                               | 3.14.1           |
 | typos                               | 1.51.1           |
 | OSV-Scanner                         | 2.7.0            |
+| actionlint                          | 1.7.12           |
+| zizmor                              | 1.33.1           |
 | SQLFluff                            | 4.4.0            |
 | coverage.py                         | 7.16.2           |
 | diff-cover                          | 10.6.0           |
@@ -168,7 +177,7 @@ Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.
 Its first lines set `--only-binary=:all:` and `--require-hashes`, so the image installs it with a plain
 `pip install -r`. Keep those lines when refreshing the lock.
-Refresh this lock inside Docker when upgrading SQLFluff, coverage, or test dependencies,
+Refresh this lock inside Docker when upgrading SQLFluff, zizmor, coverage, or test dependencies,
 review all dependency changes, and rebuild the image. The entrypoint at
 `automation/tooling/entrypoint.bash` detects a stale requirements
 file.

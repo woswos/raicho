@@ -9,6 +9,11 @@ ADD --checksum=sha256:93c301fd4120ff076e2cc2a6d6a61cab4a4bdb81899287c0938b452e56
     https://github.com/crate-ci/typos/releases/download/v1.51.1/typos-v1.51.1-x86_64-unknown-linux-musl.tar.gz \
     /typos.tar.gz
 RUN tar -xzf /typos.tar.gz -C /usr/local/bin ./typos
+FROM python:3.13.16-slim-bookworm@sha256:a1165e272e578941b84abc79e4ab38a0305cd12803a5c4247979ac7655f4d641 AS actionlint
+ADD --checksum=sha256:8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 \
+    https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+    /actionlint.tar.gz
+RUN tar -xzf /actionlint.tar.gz -C /usr/local/bin actionlint
 FROM python:3.13.16-slim-bookworm@sha256:a1165e272e578941b84abc79e4ab38a0305cd12803a5c4247979ac7655f4d641
 
 RUN rm /etc/apt/sources.list.d/debian.sources && \
@@ -29,6 +34,7 @@ COPY --from=ruff /ruff /usr/local/bin/ruff
 COPY --from=shellcheck /bin/shellcheck /usr/local/bin/shellcheck
 COPY --from=shfmt /bin/shfmt /usr/local/bin/shfmt
 COPY --from=typos /usr/local/bin/typos /usr/local/bin/typos
+COPY --from=actionlint /usr/local/bin/actionlint /usr/local/bin/actionlint
 ADD --checksum=sha256:160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b --chmod=0755 \
     https://github.com/google/osv-scanner/releases/download/v2.7.0/osv-scanner_linux_amd64 \
     /usr/local/bin/osv-scanner
