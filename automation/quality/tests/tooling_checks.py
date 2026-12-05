@@ -12,7 +12,7 @@ WORKSPACE_MANIFEST = (REPOSITORY_ROOT / 'Cargo.toml').read_text()
 
 
 def toml_value(value):
-    # A lint level is a string or a table such as { level = "warn", priority = -1 }, and JSON scalars are valid TOML.
+    # JSON strings and integers are valid TOML, so they render a level or an inline table's values as written.
     if isinstance(value, dict):
         return '{ ' + ', '.join(f'{key} = {json.dumps(item)}' for key, item in value.items()) + ' }'
     return json.dumps(value)
