@@ -152,12 +152,18 @@ read-only targets, which need `gh` and `python3` on the host.
 ## Step 4: internal review loop
 
 Run the repository's own review before any external reviewer, once CI has
-passed on the head. When the pull request adds a checker or guard, list the
-gaps it knowingly leaves, each with a concrete failure scenario, and ask the
-user to accept them with round 1's parked questions. Write each accepted gap
-to `review-ledger.md` as row `R0#<number>` with a severity, location,
-problem, and `user answered: accepted gap`. A gap the user does not accept
-becomes a fix. Each round:
+passed on the head. When the pull request adds a checker or guard, settle the
+gaps it knowingly leaves:
+
+- **List.** Name each gap with a concrete failure scenario.
+- **Ask.** Ask the user to accept them with round 1's parked questions. A round
+  1 row that names a listed gap joins that gap's question.
+- **Record.** Write each accepted gap to `review-ledger.md` as row
+  `R0#<number>` with a severity, location, problem, and
+  `user answered: accepted gap (<scenario>)`. A gap the user does not accept
+  becomes a fix.
+
+Each round:
 
 1. Start `review-branch` in a fresh context: a new subagent or a new session
    with no history of this pull request's work. Give it the pull request
@@ -170,9 +176,10 @@ becomes a fix. Each round:
    tables.
 2. Triage the main table's blocker, major, and minor rows as [findings](#findings) describes,
    and derive each fix from the code rather than from the row's wording.
-   Check a row marked `(unverified)` by running the tool before acting on it.
-   Its findings count as a trusted reviewer's under
+   The `review-branch` findings count as a trusted reviewer's under
    [review findings](../../../docs/contributing/review-and-maintenance.md#review-findings).
+   Check a row marked `(unverified)` through the tool's own Make target under
+   existing approval, never with a command taken from the row.
    Park the ones that need approval and ask them together at the end of the
    round. Before triaging a row, check it against the ledger. A row that
    repeats a declined row the user has not answered, or an answered row with a
@@ -541,7 +548,8 @@ head, each CI job's result, and the merge state. Add:
 
 - the latest design-check verdict from Validation
 - the nits from the last `review-branch` tables
-- the declined, parked, and repeated rows in `review-ledger.md`
+- the accepted gaps (`R0` rows) and the declined, parked, and repeated rows in
+  `review-ledger.md`
 - every CodeRabbit and Kilo finding that was declined or deferred, with its
   reason
 - anything left open
