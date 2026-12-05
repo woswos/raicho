@@ -128,16 +128,21 @@ HEAD_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
 make pr-wait-ci PR="$PR" HEAD_SHA="$HEAD_SHA"
 ```
 
-Act on its last line:
-`ci: passed` goes on, `ci: moved <commit>` starts this step over for the new
-head, `ci: none` is reported, and a `FAIL:` line, such as an empty head lookup,
-stops and is reported. On `ci: failed <workflow> <run id> <conclusion>`, read
-`gh run view <id> --json conclusion,jobs` and
-`gh run view <id> --log-failed`, compare its signature with recent runs on
-`main` as [failure triage](../../../docs/reference/ci-cd.md#failure-triage)
-describes, and propose a fix for approval. Then apply it as
-[applying fixes](#applying-fixes) describes and watch CI again on the new
-head. Propose any rerun as an exact command and wait for an explicit go.
+Act on the line that starts with `ci:` or `FAIL:`, because Make adds its own
+error line after a failure:
+
+- **`ci: passed`.** Go on.
+- **`ci: moved <commit>`.** Start this step over for the new head.
+- **`ci: none`.** No run finished in time, or none was started, for example
+  because of a merge conflict. Check `make pr-status`, and report.
+- **`FAIL:`.** A lookup failed, such as an empty head. Stop and report.
+- **`ci: failed <workflow file> <run id> <conclusion>`.** It names the first
+  failing workflow. Read `gh run view <id> --json conclusion,jobs` and
+  `gh run view <id> --log-failed`, compare its signature with recent runs on
+  `main` as [failure triage](../../../docs/reference/ci-cd.md#failure-triage)
+  describes, and propose a fix for approval. Then apply it as
+  [applying fixes](#applying-fixes) describes and watch CI again on the new
+  head. Propose any rerun as an exact command and wait for an explicit go.
 
 Go on only when the latest run of each workflow on `HEAD_SHA` has passed. A
 draft runs a reduced set of jobs, and marking it ready starts the full set.
@@ -287,7 +292,7 @@ if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
     echo "draft lookup failed"
     exit 1
 elif [ "$DRAFT" = true ]; then
-    READY_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    READY_AT=$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)
     timeout 60 gh pr ready "$PR"
 fi
 ```
@@ -295,7 +300,9 @@ fi
 Stop and report on `draft lookup failed`, because an empty `READY_AT` would let
 Step 7 accept the draft runs.
 
-Marking a draft ready starts the full CI set on the same head. When `READY_AT`
+Marking a draft ready starts the full CI set on the same head. `READY_AT` is a
+minute early, so a host clock slightly ahead of GitHub's still counts the new
+runs. When `READY_AT`
 is set, Step 7 runs the CI wait with `AFTER="$READY_AT"`, which counts only
 runs on `HEAD_SHA` created at or after `READY_AT`, so the earlier draft runs
 do not count. A pull request that was already ready starts
