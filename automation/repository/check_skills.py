@@ -16,7 +16,6 @@ from automation.paths import REPOSITORY_ROOT
 SKILL_NAME = r'[a-z0-9]+(?:-[a-z0-9]+)*'
 
 
-STRING_TAG = 'tag:yaml.org,2002:str'
 RESOLVER = yaml.resolver.Resolver()
 # A YAML 1.2 loader reads these plain values as numbers, booleans, or null, while PyYAML's 1.1 resolver may not.
 CORE_SCHEMA_VALUE = re.compile(
@@ -35,8 +34,10 @@ def frontmatter_value(key, value, lines):
         raise ValueError('remove the comment after the value')
     if value.style is None:
         resolved = RESOLVER.resolve(yaml.ScalarNode, value.value, (True, False))
-        if resolved != STRING_TAG or CORE_SCHEMA_VALUE.fullmatch(value.value):
+        if resolved != yaml.resolver.BaseResolver.DEFAULT_SCALAR_TAG or CORE_SCHEMA_VALUE.fullmatch(value.value):
             raise ValueError('expected a string scalar')
+    if any(ord(character) < 32 or ord(character) == 127 for character in value.value):
+        raise ValueError('remove the escaped control character from the value')
     return value.value
 
 
@@ -46,12 +47,14 @@ def read_frontmatter(text):
     except yaml.YAMLError as error:
         raise ValueError(f'invalid YAML frontmatter: {error}') from None
     body = events[3:-3]
-    if len(events) < 6 or len(body) % 2 or not isinstance(events[2], yaml.MappingStartEvent):
+    if len(events) < 6 or not isinstance(events[2], yaml.MappingStartEvent):
         raise ValueError('frontmatter must be a block mapping')
     if events[2].flow_style or events[2].tag or events[2].anchor or events[1].explicit or events[-2].explicit:
         raise ValueError('frontmatter must be a plain block mapping')
     lines = text.split('\n')
     metadata = {}
+    if len(body) % 2 or not isinstance(events[-3], yaml.MappingEndEvent):
+        raise ValueError('use plain or quoted single-line scalars as values')
     for key, value in zip(body[::2], body[1::2], strict=True):
         name = key.value if isinstance(key, yaml.ScalarEvent) and key.style is None and not key.anchor else None
         if name not in ('name', 'description') or name in metadata or key.tag or key.start_mark.column:
