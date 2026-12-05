@@ -8,6 +8,7 @@ RUST_SOURCE = 'pub fn answer() -> u32 {\n    42\n}\n'
 TYPESCRIPT_SOURCE = 'export const answer = 42;\n'
 CARGO_MANIFEST = '[package]\nname = "quality-fixture"\nversion = "0.1.0"\nedition = "2024"\n'
 CARGO_LOCK = 'version = 4\n\n[[package]]\nname = "quality-fixture"\nversion = "0.1.0"\n'
+WORKSPACE_MANIFEST = (REPOSITORY_ROOT / 'Cargo.toml').read_text()
 
 
 class ToolingChecks(ProjectFixture):
@@ -57,16 +58,19 @@ class ToolingChecks(ProjectFixture):
         self.check('lint-rust', successful=False, diagnostic='needless_return')
 
     def test_the_workspace_name_lints_reject_single_letter_names(self):
-        manifest = tomllib.loads((REPOSITORY_ROOT / 'Cargo.toml').read_text())
-        lints = manifest['workspace']['lints']['clippy']
-        table = ''.join(f'{name} = {json.dumps(level)}\n' for name, level in lints.items())
+        # The table is copied as written, so a level given as a table stays valid TOML.
+        lines = WORKSPACE_MANIFEST.splitlines()
+        start = lines.index('[workspace.lints.clippy]') + 1
+        end = next((index for index in range(start, len(lines)) if lines[index].startswith('[')), len(lines))
+        table = '\n'.join(lines[start:end]).strip()
         self.write('clippy.toml', (REPOSITORY_ROOT / 'clippy.toml').read_text())
-        self.rust_project('pub fn answer(value: u32) -> u32 {\n    let x = value;\n    x\n}\n')
-        self.write('Cargo.toml', CARGO_MANIFEST + '\n[lints.clippy]\n' + table)
+        self.write('Cargo.toml', f'{CARGO_MANIFEST}\n[lints.clippy]\n{table}\n')
+        self.write('Cargo.lock', CARGO_LOCK)
+        self.write('src/lib.rs', 'pub fn answer(x: u32) -> u32 {\n    x\n}\n')
         self.check('lint-rust', successful=False, diagnostic='min_ident_chars')
 
     def test_every_workspace_member_uses_the_workspace_lints(self):
-        manifest = tomllib.loads((REPOSITORY_ROOT / 'Cargo.toml').read_text())
+        manifest = tomllib.loads(WORKSPACE_MANIFEST)
         for member in manifest['workspace']['members']:
             with self.subTest(member=member):
                 package = tomllib.loads((REPOSITORY_ROOT / member / 'Cargo.toml').read_text())
