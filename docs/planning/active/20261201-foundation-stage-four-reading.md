@@ -385,7 +385,8 @@ Each slice is one stacked draft pull request that ends in a working tree and a
 review checkpoint. The plan says slice where the template says stage, because
 stage 4 is itself a stage of the foundation plan.
 
-- [ ] Slice 1: Reading gate.
+- [x] Slice 1: Reading gate.
+      Outcome: #47, with its evidence in the [compatibility matrix](../../reference/mail-api-compatibility.md#reading-attachments-and-search) and the [message rendering](../../decisions/20261201-message-rendering.md) and [content transfer](../../decisions/20261201-content-transfer.md) decisions.
       Add a reading scenario to the mail probe and its driver. It seeds two
       accounts, fictional messages with the MIME shapes above, attachments of
       1, 10, and 25 MiB, one message above the 40 MiB raw limit, one message
@@ -543,20 +544,22 @@ stage 4 is itself a stage of the foundation plan.
 
 ## Notes
 
-- 2026-12-05 slice 1 results: the
+- 2026-12-05 slice 1 results. The
   [compatibility matrix](../../reference/mail-api-compatibility.md#reading-attachments-and-search)
-  records the reading gate evidence, and it keeps every limit in this design.
-  A 43.8 MiB message read well inside the request deadline, so the 40 MiB raw
-  limit leaves headroom for slower disks and providers, and the 25 MiB
-  attachment limit stands. Nested messages and `cid:` images arrive as
-  attachments, as the body selection and placeholder rules assume. Two
-  questions stay open for slice 2. The run cannot tell whether a message that
-  is not stored offline came from an IMAP fetch or from the preview that
-  Thunderbird fetches at the new-mail check, so slice 2's reading notices
-  treat such a read as an ordinary read. The probe measured memory only for
-  the concurrent load, not per attachment size. The probe times
-  `listInlineTextParts` rather than `getFull`, because the reading operation
-  uses that call.
+  records the reading gate evidence.
+  - **Limits.** Every limit in this design holds. A 43.8 MiB message read well
+    inside the request deadline, so the 40 MiB raw limit leaves headroom for
+    slower disks and providers, and the 25 MiB attachment limit stands.
+  - **Parts.** Nested messages and `cid:` images arrive as attachments, as the
+    body selection and placeholder rules assume.
+  - **Offline reads.** The run cannot tell whether a message that is not
+    stored offline came from an IMAP fetch or from the preview that
+    Thunderbird fetches at the new-mail check. Slice 2's reading notices treat
+    such a read as an ordinary read.
+  - **Memory.** The probe measured memory only for the concurrent load, not per
+    attachment size.
+  - **Read call.** The probe times `listInlineTextParts` rather than `getFull`,
+    because the reading operation uses that call.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.
