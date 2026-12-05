@@ -50,8 +50,9 @@ bullet holds, such as a nested list or a fenced example, is fine.
 
 A merged description stays a release note until the next cut, so an entry
 must still hold when that release ships. When a later pull request makes an
-entry wrong while the old pull request is still after the latest release tag,
-fix it in one of two ways. A released entry stays as it is, and the later
+entry wrong while the old pull request has not shipped in a release yet, which
+includes every pull request before the first release, fix it in one of two
+ways. A released entry stays as it is, and the later
 change gets its own entry. Every push to `main` can cut a release, including
 the merge of the later pull request, so do the last step right before that
 merge, with no other merge in between and no Auto release run in progress or
