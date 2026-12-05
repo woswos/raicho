@@ -114,8 +114,8 @@ Name the validation commands of [Step 5](#step-5-verify) in the same message.
 4. Give the new record a heading for every anchor that inbound links use,
    such as `## Listener` for `20261026-thunderbird-connector.md#listener`.
 5. Rerun the open pull request queries from Step 1, and stop if a pull request
-   now names or changes a replaced record. Otherwise remove the replaced
-   records with `git rm`.
+   other than this branch's own now names or changes a replaced record.
+   Otherwise remove the replaced records with `git rm`.
 6. Point every inbound link at the new record and its matching anchor. In the
    Status lines of records outside the chain, replace a removed name with the
    new one.
