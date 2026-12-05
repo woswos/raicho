@@ -134,6 +134,8 @@ class AgentConfigTests(GuardTestCase):
             'name : example\ndescription: Review things.\n',
             'name: example\ndescription: "Review\\nthings."\n',
             'name: example\ndescription: "Review\\ethings."\n',
+            'name: example\ndescription: "Review\\Lthings."\n',
+            'name: example\ndescription: "Review\\Nthings."\n',
         )
         for frontmatter in rejected:
             with self.subTest(frontmatter=frontmatter):

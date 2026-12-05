@@ -7,6 +7,7 @@ matches the directory.
 
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 import yaml
@@ -36,7 +37,8 @@ def frontmatter_value(key, value, lines):
         resolved = RESOLVER.resolve(yaml.ScalarNode, value.value, (True, False))
         if resolved != yaml.resolver.BaseResolver.DEFAULT_SCALAR_TAG or CORE_SCHEMA_VALUE.fullmatch(value.value):
             raise ValueError('expected a string scalar')
-    if any(ord(character) < 32 or ord(character) == 127 for character in value.value):
+    # Control characters and Unicode line or paragraph separators split a value that loaders read as one line.
+    if any(unicodedata.category(character) in ('Cc', 'Zl', 'Zp') for character in value.value):
         raise ValueError('remove the escaped control character from the value')
     return value.value
 
