@@ -1,3 +1,5 @@
+import json
+import re
 import unittest
 
 import yaml
@@ -14,7 +16,8 @@ def load(path):
 
 
 def steps(workflow):
-    return [step for job in workflow['jobs'].values() for step in job['steps']]
+    # A job that calls a reusable workflow has no steps.
+    return [step for job in workflow['jobs'].values() for step in job.get('steps', [])]
 
 
 class DependencyAuditWorkflowTests(unittest.TestCase):
@@ -40,21 +43,24 @@ class DependencyAuditWorkflowTests(unittest.TestCase):
         for step in steps(self.workflow):
             if step.get('uses', '').startswith('actions/checkout@'):
                 self.assertEqual(step['with']['persist-credentials'], 'false')
-        self.assertNotIn('secrets.', AUDIT_WORKFLOW.read_text())
+        self.assertIsNone(re.search(r'\bsecrets\b|github\.token', AUDIT_WORKFLOW.read_text()))
 
     def test_the_audit_runs_the_local_command(self):
         commands = [step['run'] for step in steps(self.workflow) if 'run' in step]
         self.assertIn('make audit', commands)
 
     def test_only_the_repository_checks_write_caches(self):
-        for path in sorted(WORKFLOW_DIRECTORY.glob('*.yml')):
+        paths = sorted([*WORKFLOW_DIRECTORY.glob('*.yml'), *WORKFLOW_DIRECTORY.glob('*.yaml')])
+        for path in paths:
             if path.name == CACHE_WRITING_WORKFLOW:
                 continue
             for step in steps(load(path)):
                 with self.subTest(workflow=path.name, step=step.get('name', step.get('uses'))):
                     action = step.get('uses', '').split('@')[0]
                     self.assertNotIn(action, {'actions/cache', 'actions/cache/save'})
-                    self.assertNotIn('cache-to', step.get('with', {}).get('set', ''))
+                    self.assertNotIn('cache-to', json.dumps(step))
+                    if action.startswith('actions/setup-'):
+                        self.assertNotIn('cache', step.get('with', {}))
 
 
 if __name__ == '__main__':

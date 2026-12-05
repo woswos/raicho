@@ -219,8 +219,10 @@ make audit
 ```
 
 The [dependency audit decision](../decisions/20261102-dependency-audit.md)
-records what `audit` scans, its network access, and why pull requests do not run it.
-The [scheduled audit](ci-cd.md#scheduled-audit) runs the same command weekly.
+records what `audit` scans and its network access. The
+[scheduled audit](ci-cd.md#scheduled-audit) runs the same command weekly, and
+its [decision](../decisions/20261205-scheduled-dependency-audit.md) records why
+pull requests do not run it.
 
 ## Pull request checks
 
