@@ -98,6 +98,39 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(result.stdout, 'kilo: 21\n')
         self.assert_read_only(gh)
 
+    def test_prints_one_ci_line(self):
+        runs = [
+            {
+                'id': run_id,
+                'name': name,
+                'path': f'.github/workflows/{file}',
+                'status': 'completed',
+                'conclusion': 'success',
+                'created_at': '2026-12-05T10:00:00Z',
+                'head_sha': HEAD,
+                'head_branch': 'feature',
+            }
+            for run_id, name, file in (
+                (1, 'Repository checks', 'repository-checks.yml'),
+                (2, 'Pull request guards', 'pull-request-guards.yml'),
+            )
+        ]
+        gh = DockerMock(
+            self.state,
+            (
+                Response(
+                    ('headRefOid,headRefName',), output=json.dumps({'headRefOid': HEAD, 'headRefName': 'feature'})
+                ),
+                Response(('--slurp',), output=json.dumps([{'workflow_runs': runs}])),
+            ),
+            status=1,
+            name='gh',
+        )
+        result = self.run_wait(gh, 'ci', '33', HEAD)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, 'ci: passed\n')
+        self.assert_read_only(gh)
+
     def test_gh_failure_fails_with_its_message(self):
         gh = DockerMock(self.state, (Response((CHECK_RUNS,), status=1, error='No commit found'),), name='gh')
         result = self.run_wait(gh, 'kilo', '33', HEAD)
