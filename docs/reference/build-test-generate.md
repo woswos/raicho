@@ -293,9 +293,16 @@ and `python3`. Every call is a read-only query.
   from Kilo's current summary only, and reads `review did not finish` when that
   summary says the review did not finish.
 
-Two more read-only host targets in `automation/repository/pr_wait.py` wait for
-the review bots. They need the same `gh` and `python3`, poll once a minute, and
-print exactly one final line.
+Three more read-only host targets in `automation/repository/pr_wait.py` wait for
+CI and the review bots. They need the same `gh` and `python3`, poll once a
+minute, and print exactly one final line.
+
+- **CI.** `make pr-wait-ci PR=<number> HEAD_SHA=<full commit hash>` polls at
+  most 90 times until the latest `Repository checks` and `Pull request guards`
+  runs on that commit are complete. With `AFTER=<UTC time>` it counts only runs
+  created at or after that time. It prints `ci: passed`,
+  `ci: failed <workflow> <run id> <conclusion>`, `ci: moved <commit>` when the
+  pull request head changed, or `ci: none`.
 
 - **CodeRabbit.**
   `make pr-wait-coderabbit PR=<number> SINCE=<UTC timestamp> HEAD_SHA=<full commit hash>`,
