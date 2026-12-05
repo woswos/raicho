@@ -70,7 +70,7 @@ upstream security advisory names one of them.
   `automation/tooling/Dockerfile`, each an `ADD --checksum` URL.
 - **Rust.** Dependabot ignores the `rust` image. Bump its tag in the tooling and
   Raicho Dockerfiles together with the channel in `rust-toolchain.toml`.
-- **Ruff.** Dependabot ignores the `ghcr.io/astral-sh/ruff` image. Bump its tag
+- **Ruff.** Dependabot ignores the `astral-sh/ruff` image from `ghcr.io`. Bump its tag
   together with `required-version` in `pyproject.toml`.
 - **Python minor versions.** Dependabot proposes only patch updates of the
   `python` image. A new minor version also needs the requirement wheels locked

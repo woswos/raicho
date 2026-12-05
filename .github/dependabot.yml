@@ -104,7 +104,8 @@ updates:
       # The image tag must match the channel in rust-toolchain.toml.
       - dependency-name: rust
       # The image tag must match required-version in pyproject.toml.
-      - dependency-name: ghcr.io/astral-sh/ruff
+      # Dependabot names Docker dependencies without their registry.
+      - dependency-name: astral-sh/ruff
       # The hashed requirement wheels are built for one Python minor version.
       - dependency-name: python
         update-types: [version-update:semver-minor, version-update:semver-major]
