@@ -292,9 +292,9 @@ it only on the maintainer's explicit go, which it asks for at its
 Either approval satisfies the
 one approving review that `main` requires. `main` dismisses an approval when a
 push changes the pull request's diff, so that approval always covers the changes
-being merged. CodeRabbit reviews Dependabot pull requests the same way, and the
-maintainer can also approve them, because Dependabot is their author. The
-[dependency update runbook](../operations/dependency-updates.md) covers them.
+being merged. The
+[dependency update runbook](../operations/dependency-updates.md) covers the
+review of Dependabot pull requests.
 CodeRabbit's Ruff is off because
 CodeRabbit runs a newer Ruff than the `required-version` pin in `pyproject.toml`
 allows, so it fails without results. The `lint` job runs Ruff at the pinned

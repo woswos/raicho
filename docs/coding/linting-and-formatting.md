@@ -243,11 +243,13 @@ Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.
 Its first lines set `--only-binary=:all:` and `--require-hashes`, so the image installs it with a plain
 `pip install -r`. Keep those lines when refreshing the lock.
-Refresh this lock inside Docker when upgrading SQLFluff, zizmor, coverage, or test dependencies,
-review all dependency changes, and rebuild the image. The entrypoint at
+Dependabot updates the pinned versions and hashes monthly. Refresh this lock
+inside Docker when an update needs a new transitive package, or when upgrading
+SQLFluff, zizmor, coverage, or test dependencies by hand, review all dependency
+changes, and rebuild the image. The entrypoint at
 `automation/tooling/entrypoint.bash` detects a stale requirements
 file.
-The [websockify release](https://pypi.org/project/websockify/0.13.0/) supplies
+The [websockify package](https://pypi.org/project/websockify/) supplies
 the WebSocket fixture server. Thunderbird's optional desktop support retains its
 Debian package independently.
 
