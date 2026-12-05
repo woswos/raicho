@@ -124,16 +124,22 @@ HEAD_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
 timeout 60 gh run list --branch "$HEAD" --commit "$HEAD_SHA" --limit 100 --json databaseId,workflowName,status,conclusion,headSha
 ```
 
-Right after a push the list can still be empty. Wait in the background until
-both workflows, `Repository checks` and `Pull request guards`, have a run on
-`HEAD_SHA`, then until the latest run of each workflow on `HEAD_SHA` is
-`completed`. On each poll, read `headRefOid` again. Stop and report when that
-lookup fails or comes back empty. When it differs from `HEAD_SHA`, end the wait
-and start this step over for the new head. Poll at most 90 times, once a
-minute, which covers the longest job's 60-minute timeout plus queueing, and
-report when that bound is reached. Then read `gh run view <id> --json conclusion,jobs`. A run that a
-newer run of the same workflow cancelled is normal and does not count. On a
-failure, read
+Right after a push the list can still be empty. Wait in the background with
+the read-only target:
+
+```bash
+make pr-wait-ci PR="$PR" HEAD_SHA="$HEAD_SHA"
+```
+
+It waits until both workflows, `Repository checks` and `Pull request guards`,
+have a run on `HEAD_SHA` and the latest run of each is `completed`, so a run
+that a newer run of the same workflow cancelled does not count. It reads
+`headRefOid` on each poll and polls at most 90 times, once a minute, which
+covers the longest job's 60-minute timeout plus queueing. Act on its last line:
+`ci: passed` goes on, `ci: moved <commit>` starts this step over for the new
+head, `ci: none` is reported, and a `FAIL:` line, such as an empty head lookup,
+stops and is reported. On `ci: failed <workflow> <run id> <conclusion>`, read
+`gh run view <id> --json conclusion,jobs` and
 `gh run view <id> --log-failed`, compare its signature with recent runs on
 `main` as [failure triage](../../../docs/reference/ci-cd.md#failure-triage)
 describes, and propose a fix for approval. Then apply it as
@@ -271,9 +277,9 @@ Stop and report on `draft lookup failed`, because an empty `READY_AT` would let
 Step 7 accept the draft runs.
 
 Marking a draft ready starts the full CI set on the same head. When `READY_AT`
-is set, Step 7 waits only for runs on `HEAD_SHA` whose `createdAt` is at or
-after `READY_AT`, with `createdAt` added to the `gh run list` fields, so the
-earlier draft runs do not count. A pull request that was already ready starts
+is set, Step 7 runs the CI wait with `AFTER="$READY_AT"`, which counts only
+runs on `HEAD_SHA` created at or after `READY_AT`, so the earlier draft runs
+do not count. A pull request that was already ready starts
 no new runs, so its existing runs on `HEAD_SHA` count.
 
 ## Step 7: external review loop
