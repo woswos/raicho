@@ -276,7 +276,7 @@ print exactly one final line.
 - **Kilo.** `make pr-wait-kilo PR=<number> HEAD_SHA=<full commit hash>` polls
   at most 30 times until every Kilo check run on that commit is complete, so a
   rerun in progress keeps it waiting. It then reads the Kilo summary if it was
-  updated since the latest check began, and after `AFTER=<UTC time>` when that
+  updated since the latest check began, and after `AFTER=2026-11-30T10:00:00Z` when that
   is set, as after a rerun of an unfinished review. It prints
   `kilo: <comment id>` or `kilo: none`.
 

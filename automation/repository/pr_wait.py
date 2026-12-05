@@ -89,7 +89,8 @@ def kilo_check_start(head):
         for check_run in page['check_runs']
         if (check_run.get('app') or {}).get('slug') == KILO_APP and check_run.get('head_sha') == head
     ]
-    # A rerun starts a new check run, which may be queued without a start time, so any open run means a review is running.
+    # A rerun starts a new check run, which may be queued without a start time,
+    # so any open run means a review is running.
     if any(check_run.get('status') != 'completed' for check_run in runs):
         return None
     return max((check_run['started_at'] for check_run in runs if check_run.get('started_at')), default=None)

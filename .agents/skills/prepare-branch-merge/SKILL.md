@@ -194,8 +194,8 @@ passed on the head. Each round:
    repeat is parked or answered, update every earlier row in its repeat chain
    as well. When an answered row returns with only a higher severity, append
    `answer kept, repeated as <severity>` after the answer in the decision cell
-   of the repeat and of every earlier row in its repeat chain, replacing an
-   earlier `repeated as` note.
+   of the repeat and of every earlier row in its repeat chain. The note
+   replaces an earlier `repeated as` note.
    Record the user's answers there when they arrive.
 5. When the round has fixes, apply them in one push as
    [applying fixes](#applying-fixes) describes, then return to Step 3 for CI on
@@ -378,7 +378,7 @@ the latest of those checks began counts. Act on the last line it prints:
 
 - **`kilo: <comment id>`.** That comment is the summary. Set `KILO` to the id.
   Kilo keeps its older summaries below a `<!-- kilo-review-history -->`
-  marker, so read the status only above it. When that part says "This review
+  marker, so read the status only above the line that starts with it. When that part says "This review
   did not finish", the review stopped, for example because Kilo's provider
   rejected the request. Kilo does not retry it. Read the summary's
   `updated_at` with `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .updated_at`,
@@ -386,12 +386,14 @@ the latest of those checks began counts. Act on the last line it prints:
   confirm, run the wait with `AFTER` set to that time, so its polls skip the
   failed summary until the rerun's check has started and finished.
 - **`kilo: none`.** Kilo's check on the head did not complete in time, or it
-  completed and no summary was updated since it began. See below.
+  completed and no summary was updated since it began, or since `AFTER` when
+  the wait had one. See below, and keep the same `AFTER` on the next wait.
 
 Kilo often finishes while CI runs, so this wait can end at once. After
 `kilo: none`, read the `Kilo Code Review` line among the checks that
 `make pr-status PR="$PR"` prints. When it reads `pending`, Kilo is still
-reviewing, so run the wait again. When the check is absent, Kilo did not start
+reviewing, so run the wait again. When it still reads `pending` after a second
+wait, report it and ask the user, because an abandoned run never completes. When the check is absent, Kilo did not start
 on its own. Ask the user to start a Kilo review of the pull request from
 Kilo's dashboard, and run the wait again after they confirm. When the check
 reads `passed` or `failed` and no summary exists, Kilo's result for the head
@@ -421,7 +423,8 @@ Collect the findings:
   marked "Unverified finding". Like outside-diff items, they have no thread, so
   answer them in the next full review request.
 - **Kilo summary.** `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .body`. Read
-  the status line and the issues above `<!-- kilo-review-history -->` only.
+  the status line and the issues above the line that starts with
+  `<!-- kilo-review-history -->` only.
 - **Kilo inline comments.** The same pull request comments, filtered to
   `kilo-code-bot[bot]` and `updated_at >= PUSHED`.
 - **Threads and decision.** A fresh `make pr-status` snapshot, taken after
