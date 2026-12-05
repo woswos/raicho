@@ -68,8 +68,9 @@ queued:
   requires, label the old pull request `skip-changelog`. The cut then ignores
   all of the old description's entries.
 
-If the later merge does not happen, undo the description edit or the label
-before any other merge, and repeat the step when the merge is retried.
+If the later merge does not happen, undo the description edit, or remove the
+label if this correction added it, before any other merge, and repeat the step
+when the merge is retried.
 
 Anything an operator can notice needs an entry. The changelog guard,
 `automation/repository/check_changelog.py`, treats these paths as shipping:
