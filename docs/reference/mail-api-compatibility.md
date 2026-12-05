@@ -10,14 +10,14 @@ read-only requests are described in the
 
 ## Versions and isolation
 
-| Component                | Tested version                                                                                                                                      |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Thunderbird              | 153.5.0 ESR, Linux amd64                                                                                                                            |
-| Thunderbird build ID     | `20261013011825`                                                                                                                                    |
-| Thunderbird source stamp | `9d5971ae648b0d17ab57509dcdcb0a06d3fdbe14`                                                                                                          |
-| Mail probe               | 0.1.1 full interactive experiment, 0.1.2 unattended restart follow-up, 2026-11-03 synchronization follow-up, persistent Manifest V2 background page |
-| GreenMail                | 2.1.14, Linux amd64                                                                                                                                 |
-| GreenMail image digest   | `sha256:2bcd0470f569af3c8b98509421b23f1ad11ebb2d58c3648f4233bf450f3b5e2b`                                                                           |
+| Component                | Tested version                                                                                                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Thunderbird              | 153.5.0 ESR, Linux amd64                                                                                                                                                          |
+| Thunderbird build ID     | `20261013011825`                                                                                                                                                                  |
+| Thunderbird source stamp | `9d5971ae648b0d17ab57509dcdcb0a06d3fdbe14`                                                                                                                                        |
+| Mail probe               | 0.1.1 full interactive experiment, 0.1.2 unattended restart follow-up, 2026-11-03 synchronization follow-up, 2026-12-01 reading follow-up, persistent Manifest V2 background page |
+| GreenMail                | 2.1.14, Linux amd64                                                                                                                                                               |
+| GreenMail image digest   | `sha256:2bcd0470f569af3c8b98509421b23f1ad11ebb2d58c3648f4233bf450f3b5e2b`                                                                                                         |
 
 The [test Compose deployment](../../mailprobe/compose.yaml) creates a fresh
 Thunderbird profile, fictional accounts, disposable credentials, and an internal
@@ -163,6 +163,39 @@ The final observation checks all four submitted subjects again after 30 seconds,
 requiring exactly one arrival per subject and no queued or rejected deliveries.
 This is bounded experimental evidence, not a universal delivery guarantee.
 
+### Reading, attachments, and search
+
+The 2026-12-01 reading scenario gives the evidence behind the
+[stage 4 design](../planning/active/20261201-foundation-stage-four-reading.md).
+Each row names its evidence kind. Source inspection read `ext-messages.js` and
+`ExtensionMessages.sys.mjs` inside the pinned `omni.ja`. Measured rows come from
+two unattended runs on one Linux workstation, with the second run's figure
+first. The fixture network is internal, so the timings exclude a real
+provider's latency.
+
+| Operation                   | Evidence kind and result                                                                                                                                                                                                                                                                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Whole-message reads         | Source inspection: every body or attachment read streams the complete raw message into one string before parsing. Measured: on a 39.7 MiB message, `listInlineTextParts` took 2.6 and 2.0 seconds and `listAttachments` 0.9 and 0.6 seconds. A 43.8 MiB message took 2.3 and 2.7 seconds, then 1.0 second. A 34.2 MiB message took 0.9 and 0.4 seconds, then 0.5 second. |
+| Attachment bytes            | Measured: `getAttachmentFile` returned 1, 10, 25, and 29 MiB attachments with the seeded SHA-256 digest, in about 20 ms, 0.2 seconds, 0.3 seconds, and 0.4 seconds.                                                                                                                                                                                                      |
+| Read timeout                | Source inspection: a message stream that has not started after 20 seconds fails, which is longer than Raicho's 15-second request deadline. No run reached it.                                                                                                                                                                                                            |
+| Message not stored offline  | Measured: in a second account with offline download and offline auto-sync off, a read returned the body in under 50 ms. The run does not separate an IMAP fetch from the preview that Thunderbird fetches at the new-mail check.                                                                                                                                         |
+| `multipart/alternative`     | Measured: `listInlineTextParts` returned the `text/plain` part, then the `text/html` part.                                                                                                                                                                                                                                                                               |
+| `multipart/related`         | Measured: the plain and HTML parts are inline text parts. The `cid:` image is an attachment with an empty name, part `1.2.2`, and its content ID.                                                                                                                                                                                                                        |
+| Nested `message/rfc822`     | Measured: the nested message is an attachment named `ForwardedMessage.eml`, and its text is not an inline text part of the outer message. Its reported size of 23 bytes counts the body without headers.                                                                                                                                                                 |
+| ISO-8859-1 quoted-printable | Measured: the inline text part arrived decoded with its umlauts intact.                                                                                                                                                                                                                                                                                                  |
+| Search case                 | Measured: a lower-case subject term found nothing, while lower-case author and recipient terms matched mixed-case addresses. Source inspection: subject and body terms use case-sensitive substring tests.                                                                                                                                                               |
+| Search pages                | Measured: with `returnMessageListId`, `messages.query` returned the list at once. A subject query over 120 messages returned pages of 100 and 20.                                                                                                                                                                                                                        |
+| Message-text scan           | Measured: a body scan took 45 and 44 ms over 120 small messages and 1.45 seconds over an INBOX of about 150 MiB. Source inspection: the scan streams and parses every candidate message, one at a time.                                                                                                                                                                  |
+| `abortList`                 | Measured: an abort 200 ms into the INBOX body scan returned in 4 ms, and the list ended 4 ms later.                                                                                                                                                                                                                                                                      |
+| Two accounts                | Measured: an author query over explicit INBOX folders of two accounts returned 10 messages with no duplicates. Source inspection: a query without folders also walks saved-search folders, which can return a message twice, and results follow folder order.                                                                                                            |
+| Expunge by another client   | Measured: Thunderbird fired `messages.onDeleted` 43 and 48 seconds after the expunge, at the one-minute fixture check. Afterwards `messages.get` and `listInlineTextParts` answered `Message not found`.                                                                                                                                                                 |
+| Concurrent load             | Measured: four body reads, two attachment reads of 25 and 29 MiB, and a body scan ran at once and all succeeded within 4.2 and 3.8 seconds. The Thunderbird container's cgroup memory, which includes page cache, rose from 1.55 to 1.80 GB and from 1.00 to 1.60 GB. The fixture sets no memory limit.                                                                  |
+
+These results keep the design's limits. A 43.8 MiB message read well inside the
+deadline here, so the 40 MiB raw limit leaves headroom for slower disks and
+providers. The 25 MiB attachment limit stands. The nested-message and `cid:`
+rows confirm that stage 4 shows those parts as attachments or placeholders.
+
 ## Running the experiment
 
 The [host runner](../../mailprobe/tests/check_mail_compatibility.bash) orchestrates
@@ -190,7 +223,13 @@ bash mailprobe/tests/check_mail_compatibility.bash --native
 - **Cleanup.** The runner removes its own images, containers, networks, and
   volumes.
 
-The default run covers unattended draft checks and restart. After the scenarios,
+- **Reading.** The reading scenario seeds the MIME shapes, attachments of 1 to
+  32 MiB, 120 messages in a `Bulk` folder, and one message in a second account,
+  `reader`, which keeps no offline copies. It records read, search, expunge,
+  and load evidence. While the load phase runs, the host runner samples the
+  Thunderbird container's cgroup `memory.current` once a second.
+
+The default run covers unattended draft checks, restart, and reading. After the scenarios,
 the runner checks fault proxy submission, rejection, lost acknowledgment, and
 Sent-copy rejection against GreenMail from inside the proxy container. The native
 run adds the desktop permission checkpoint, sending scenarios, and native draft

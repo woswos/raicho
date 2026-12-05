@@ -1,6 +1,6 @@
 # Carry read-only mail requests over the authenticated session
 
-- Status: accepted
+- Status: accepted, amended by `20261201-content-transfer`
 - Date: 2026-11-03
 - Deciders: Barkin Simsek
 
