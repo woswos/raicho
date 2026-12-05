@@ -1,7 +1,7 @@
 use std::error::Error as StandardError;
 use std::fmt;
 
-pub type Result<T> = std::result::Result<T, Error>;
+pub type Result<Value> = std::result::Result<Value, Error>;
 
 #[derive(Debug)]
 pub struct Error {

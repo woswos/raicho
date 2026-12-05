@@ -17,7 +17,8 @@ words of an all-lowercase identifier correctly rather than relying only on
 camelCase boundaries. Never use
 single-letter names. The rule covers loop counters, error values, and
 temporaries, for example `index` not `i` and `error` not `e`. A bare `_` for a value that is
-never read is not a name.
+never read is not a name. `make lint` enforces the rule, as
+[single-letter names](linting-and-formatting.md#single-letter-names) describes.
 Use `referenceURI` in existing JavaScript lower-camel identifiers, `ReferenceURI`
 for exported PascalCase names, and `reference_uri` in Python. Prefer full words
 over unexplained abbreviations, while retaining standard protocol acronyms.
@@ -97,7 +98,7 @@ records the rationale and migration.
 
 Name every table, column, index, view, and trigger in lowercase `snake_case`:
 lowercase letters and digits in words separated by one underscore, with a
-letter first, such as `connector_credentials.stored_key`. Never quote an identifier
+letter first and at least two characters, such as `connector_credentials.stored_key`. Never quote an identifier
 to admit spaces, capitals, or a leading digit. `make lint-repo` applies
 `server/migrations/` in order to an in-memory SQLite database and checks every
 name the migrations introduce. Each failure names the migration that introduced it.

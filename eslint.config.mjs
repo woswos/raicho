@@ -5,6 +5,20 @@ import globals from 'globals';
 import typescriptEslint from 'typescript-eslint';
 
 const storageNames = '/^(localStorage|sessionStorage|indexedDB|caches|serviceWorker|getDirectory)$/';
+const singleLetterName = '^[A-Za-z]$';
+// naming-convention has no selector for the parameters of a signature without a body.
+const singleLetterSignatureParameters = {
+  selector: [
+    'TSFunctionType',
+    'TSConstructorType',
+    'TSCallSignatureDeclaration',
+    'TSConstructSignatureDeclaration',
+    'TSMethodSignature',
+  ]
+    .map((signature) => `${signature} > Identifier.params[name=/${singleLetterName}/]`)
+    .join(', '),
+  message: 'Single-letter names break the naming rule.',
+};
 const rawHtmlSinks =
   '/^(innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|parseFromString|setHTMLUnsafe|parseHTMLUnsafe)$/';
 
@@ -22,6 +36,13 @@ export default defineConfig(
   {
     files: ['**/*.{js,mjs,cjs}'],
     extends: [javascript.configs.recommended],
+  },
+  {
+    // The naming rule allows no single-letter names. A bare _ marks a value that is never read.
+    files: ['**/*.{js,mjs,cjs,ts,tsx,mts,cts}'],
+    rules: {
+      'id-length': ['error', { min: 2, exceptions: ['_'] }],
+    },
   },
   {
     files: ['assets/brand/showcase/*.js'],
@@ -45,14 +66,28 @@ export default defineConfig(
         tsconfigRootDir: process.cwd(),
       },
     },
+    rules: {
+      // id-length skips declarations that exist only in TypeScript, such as interfaces, type aliases, and enums.
+      '@typescript-eslint/naming-convention': [
+        'error',
+        {
+          selector: ['typeLike', 'enumMember', 'typeProperty', 'typeMethod', 'parameter', 'parameterProperty'],
+          format: null,
+          custom: { regex: singleLetterName, match: false },
+        },
+      ],
+      'no-restricted-syntax': ['error', singleLetterSignatureParameters],
+    },
   },
   {
     files: ['web/src/**/*.{ts,tsx}'],
     rules: {
       // Mail must not persist in the browser, so the client never uses browser storage.
       'no-restricted-globals': ['error', 'localStorage', 'sessionStorage', 'indexedDB', 'caches'],
+      // This list replaces the TypeScript block's, so it repeats the signature parameter check.
       'no-restricted-syntax': [
         'error',
+        singleLetterSignatureParameters,
         {
           selector: [
             `MemberExpression[property.name=${storageNames}]`,

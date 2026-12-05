@@ -1,4 +1,8 @@
-"""Keep database schema names in snake_case by inspecting the schema migrations build."""
+"""Keep database schema names in snake_case by inspecting the schema migrations build.
+
+SQLFluff accepts run-together names such as `accountpreferences` and skips quoted
+identifiers, so only the schema that SQLite actually builds shows every name.
+"""
 
 import re
 import sqlite3
@@ -41,6 +45,8 @@ def check_schema_naming(root):
                 checked = name.split('.', 1)[1] if kind == 'column' else name
                 if not SNAKE_CASE.fullmatch(checked):
                     failures.append(f'{location}: {kind} {name} must use snake_case')
+                elif len(checked) < 2:
+                    failures.append(f'{location}: {kind} {name} must have at least two characters')
             seen |= current
     return failures
 

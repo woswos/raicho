@@ -8,12 +8,12 @@ tracking. The `CRSV`, `SHRP`, and `slnt` axes are all set to 0.
 The TTF and license are unmodified downloads from the official
 [Google Fonts collection](https://github.com/google/fonts), pinned to commit
 `9710da1eacb3be272583c3224dcb70f9da6eadbb`. Only the TTF's local filename
-has changed; its internal font names are unchanged.
+has changed. Its internal font names are unchanged.
 
 | Local file | Source |
 | --- | --- |
 | `Geologica-Variable.ttf` | [Google Fonts TTF](https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/geologica/Geologica%5BCRSV%2CSHRP%2Cslnt%2Cwght%5D.ttf) |
-| `Geologica-Variable.woff2` | Locally converted from the TTF above; see below |
+| `Geologica-Variable.woff2` | Locally converted from the TTF above (see below) |
 | `OFL.txt` | [Google Fonts license](https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/geologica/OFL.txt) |
 
 [Google Fonts metadata](https://raw.githubusercontent.com/google/fonts/9710da1eacb3be272583c3224dcb70f9da6eadbb/ofl/geologica/METADATA.pb)

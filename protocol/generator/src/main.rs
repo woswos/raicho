@@ -11,6 +11,7 @@ use syn::visit_mut::VisitMut;
 mod diagnostics;
 mod limits;
 mod remove_debug;
+mod renaming;
 
 const CONTRACT: &str = "schema/connector.schema.json";
 const LIMITS: &str = "limits.json";
@@ -30,6 +31,7 @@ fn write_bindings(output: &Path) -> Result<(), Box<dyn Error>> {
     types.add_root_schema(serde_json::from_value(read(CONTRACT)?)?)?;
     let mut syntax = syn::parse2(types.to_stream())?;
     remove_debug::RemoveDebug.visit_file_mut(&mut syntax);
+    renaming::RenameShortNames::default().visit_file_mut(&mut syntax);
     fs::create_dir_all(output)?;
     let files = [
         ("contract_generated.rs", CONTRACT, prettyplease::unparse(&syntax)),

@@ -82,7 +82,8 @@ Use the boundary decoder on untrusted input. Deserializing a generated type or
 calling the schema validator alone does not enforce frame size, phase, generation,
 duplicate-member, or parsing rules. A valid authentication frame does not prove
 that its proof is accepted. Wire structs omit Rust `Debug`, and decoder errors
-contain fixed codes without rejected input.
+contain fixed codes without rejected input. The generator renames typify's
+single-letter parameters, so the generated Rust differs from typify's output.
 
 ## Envelopes and direction
 
@@ -261,7 +262,9 @@ A mailbox listing that a folder event overtakes while Thunderbird answers return
 A Thunderbird failure for a handle that still resolves returns `failed`.
 
 A page holds at most 50 summaries or 200 mailboxes and stays under a byte budget
-4 KiB below the frame limit, so long Unicode text never breaks a frame. Text loses
+4 KiB below the frame limit, so long Unicode text never breaks a frame. The
+account list has no pages, so a list over that budget answers `too_large`, which
+the server reports to the browser as `backend_failed`. Text loses
 control characters and unpaired surrogates and is cut to the schema's code point
 limits. Dates are UTC with second precision, and a date outside the years 0000 to
 9999 becomes the epoch. A messages cursor keeps

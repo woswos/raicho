@@ -148,6 +148,20 @@ test('accounts and identities receive transient handles and clean text', async (
   });
 });
 
+test('an account list over the byte budget answers too_large, because accounts have no pages', async () => {
+  const api = thunderbird();
+  const email = `${'z'.repeat(241)}@raicho.test`;
+  api.accounts.list = async () =>
+    Array.from({ length: 200 }, (_, index) => ({
+      id: `account${String(index)}`,
+      name: `Account ${String(index)}`,
+      type: 'imap',
+      identities: [{ id: `identity${String(index)}`, name: 'Zoë', email }],
+    }));
+  const adapter = createMailAdapter(api);
+  assert.deepEqual(await execute(adapter, { name: 'list_accounts' }), { kind: 'error', code: 'too_large' });
+});
+
 test('mailboxes keep their hierarchy and roles across pages', async () => {
   const folders = [folder('INBOX', ['inbox']), folder('Archives', ['archives']), folder('INBOX/Projects')];
   for (let index = 0; index < 220; index += 1) folders.push(folder(`Many/${String(index).padStart(3, '0')}`));

@@ -1,4 +1,8 @@
-"""Keep first-party source filenames consistent across language boundaries."""
+"""Keep first-party source filenames consistent across language boundaries.
+
+Imports and links name files directly, so mixed hyphen and underscore names turn
+every reference into a guess and every later rename into a cross-language edit.
+"""
 
 import re
 import subprocess

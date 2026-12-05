@@ -54,6 +54,67 @@ ignore personal/nested configurations, and fail on parsing errors. Checks do
 not connect to a database. SQLFluff syntax checks complement SQLite behavior
 tests rather than proving query execution or migration safety.
 
+### Single-letter names
+
+The [naming rule](coding-standards.md#naming-and-structure) allows no
+single-letter names, and these language checks enforce it:
+
+- **Rust.** Clippy's `min_ident_chars` lint is an error for every workspace
+  member, and `clippy.toml` removes its default exceptions such as `i` and `x`.
+- **JavaScript and TypeScript.** ESLint's `id-length` rule allows only `_`.
+  `@typescript-eslint/naming-convention` also checks the declarations that
+  `id-length` skips, and overlaps it elsewhere: type
+  parameters, classes, interfaces, type aliases, enums and their members, type
+  properties and methods, and parameters. A `no-restricted-syntax` selector
+  covers the parameters of function types and signatures without a body.
+- **SQL.** SQLFluff's `AL06` rule needs table aliases of at least two
+  characters, and the schema naming guard rejects one-letter table, column,
+  index, view, and trigger names.
+- **Python.** `automation/quality/python_names.py` runs after Ruff, which has
+  no rule for name length, and reads Python's own syntax tree. It covers
+  assignment and attribute targets, parameters, function, class, and type
+  parameter names, imported names and aliases, `except` and `match` captures, and `global`
+  and `nonlocal` names.
+- **Bash.** `automation/quality/shell_names.py` runs after ShellCheck, which has
+  no rule for name length, and reads shfmt's `--to-json` tree. It covers
+  assignments, declaration built-ins such as `local`, `declare`, `export`, and
+  `readonly`, `for` and `select` names,
+  function and `coproc` names, arithmetic assignments, `${NAME:=value}`
+  defaults, `{NAME}>file` descriptors, and the names that `read`, `mapfile`,
+  `readarray`, `getopts`, `printf -v`, and `wait -p` bind, quoted or not, also
+  behind `builtin` or `command`. Quoted declaration names and array element
+  targets such as `a[0]` count too.
+
+The protocol generator renames only single-letter function and closure
+parameters and their type parameters, because a renamed field or variant would
+change the wire format. A single-letter schema
+property therefore fails in Clippy on `protocol/rust`, not at generation.
+
+Known gaps that no tool exposes:
+
+- **SQL column aliases and `WITH` query names.** No SQLFluff rule checks their
+  length.
+- **Quoted `let` expressions.** shfmt keeps the expression as a string.
+- **Declaration built-ins behind `builtin` or `command`**, such as
+  `builtin readonly X=1`. shfmt parses them as plain commands, not
+  declarations.
+
+Known gaps that a check could close with more code. Close one when a source
+needs the form, or when its check next changes:
+
+- **TypeScript index signature parameters and mapped type keys**, as in
+  `{ [k: string]: number }`, which need more `no-restricted-syntax` selectors.
+- **TypeScript `infer` type parameters**, as in `List extends (infer U)[]`.
+- **Non-ASCII single letters in TypeScript**, because the ESLint pattern
+  matches only ASCII letters.
+- **Bash words that mix quoting or expansions**, such as an expanded subscript
+  in `read -r "x[${INDEX}]"` or a quoted name with an unquoted value in
+  `local "x"=1`, because the check reads only words made of literals or one
+  quoted part.
+
+The [enforcement decision](../decisions/20261201-enforce-descriptive-names.md)
+records why the checks exist.
+
 ## Scope and enforcement
 
 `make lint-repo` runs every module in `REPOSITORY_CHECKS` in `automation/tooling/container.mk`, locally and in CI,
@@ -76,7 +137,7 @@ guards.
 - **`automation.repository.check_schema_naming`.** Database identifiers follow the
   [database naming convention](coding-standards.md#database-names). It builds the schema from `server/migrations/`
   with Python's `sqlite3` instead of parsing SQL, so it also covers quoted identifiers that SQLFluff's capitalization
-  rules ignore.
+  rules ignore. It also rejects one-letter names, which `snake_case` alone allows.
 - **`automation.repository.check_skills`.** Each shared skill follows the
   [skill rules](../contributing/documentation-organisation.md#skills).
 - **`automation.repository.check_links`.** In tracked and non-ignored untracked `.md` files, every relative link
@@ -134,7 +195,9 @@ Generated contract outputs remain under formatting and generation-drift checks.
 ESLint ignores the generated validators, `*validator_generated.js`, entirely.
 Hand-written contract files retain normal checks.
 Regenerate these files instead of editing them. Rust wire types omit `Debug` to
-avoid accidental credential formatting. See the [contract reference](../reference/connector-contract.md).
+avoid accidental credential formatting. The generator also gives typify's
+single-letter parameters full names, and it fails on any other single-letter
+binding, type parameter, or const parameter. See the [contract reference](../reference/connector-contract.md).
 
 `format-check` never rewrites sources. `format` is an explicit writable command
 using the caller's UID/GID. CI runs checks without automatic fixes. SQL format

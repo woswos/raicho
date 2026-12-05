@@ -137,7 +137,16 @@ def browse():
     status, _, _ = first.request('DELETE', '/api/session')
     assert status == 204 and first.get('/api/session')[0] == 401, 'Logout did not end the session'
     assert second.get('/api/session')[0] == 200, 'Logout ended another session'
-    save(session=second.cookie, mailbox=mailbox, cursor=page['cursor'], generation=generation)
+    # Cursors are single-use, so the disconnected check needs its own and leaves the first one for the stale check.
+    status, spare, _ = second.get(f'/api/mail/mailboxes/{quote(mailbox["id"])}/messages')
+    assert status == 200 and 'cursor' in spare, spare
+    save(
+        session=second.cookie,
+        mailbox=mailbox,
+        cursor=page['cursor'],
+        disconnected_cursor=spare['cursor'],
+        generation=generation,
+    )
     print(f'Browsed {len(summaries)} summaries in {len(pages)} pages with two sessions')
 
 
@@ -151,7 +160,12 @@ def disconnected():
     wait_until(stopped, 'Raicho did not report the stopped Thunderbird as disconnected')
     browser = Browser(cookie=state['session'])
     assert browser.get('/api/session')[0] == 200, 'A disconnected Thunderbird ended the browser session'
-    for path in ('/api/mail/accounts', f'/api/mail/mailboxes/{quote(state["mailbox"]["id"])}/messages'):
+    paths = (
+        '/api/mail/accounts',
+        f'/api/mail/mailboxes/{quote(state["mailbox"]["id"])}/messages',
+        f'/api/mail/cursors/{state["disconnected_cursor"]}',
+    )
+    for path in paths:
         status, document, _ = browser.get(path)
         assert (status, document) == (503, {'error': 'backend_disconnected'}), (path, status, document)
     print('A stopped Thunderbird showed as disconnected, and mail routes answered backend_disconnected')
