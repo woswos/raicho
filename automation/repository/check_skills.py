@@ -5,34 +5,66 @@ frontmatter, so each skill is a flat directory with one SKILL.md whose name
 matches the directory.
 """
 
-import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
+
+import yaml
 
 from automation.paths import REPOSITORY_ROOT
 
 SKILL_NAME = r'[a-z0-9]+(?:-[a-z0-9]+)*'
 
 
-def scalar(value):
-    value = value.strip()
-    if not value:
-        raise ValueError('empty scalar')
-    if value.startswith('"'):
-        parsed = json.loads(value)
-        if not isinstance(parsed, str):
-            raise ValueError('expected a quoted string')
-        return parsed
-    if value.startswith("'"):
-        if not re.fullmatch(r"'(?:[^']|'')*'", value):
-            raise ValueError('malformed single-quoted scalar')
-        return value[1:-1].replace("''", "'")
-    if value[0] in '|>!&*[]{},#%@`' or ': ' in value or ' #' in value:
-        raise ValueError('unsupported YAML syntax, use a quoted single-line scalar')
-    if value in {'null', 'true', 'false', '~'} or re.fullmatch(r'[-+]?\d+(?:\.\d+)?', value):
-        raise ValueError('expected a string scalar')
-    return value
+RESOLVER = yaml.resolver.Resolver()
+# A YAML 1.2 loader reads these plain values as numbers, booleans, or null, while PyYAML's 1.1 resolver may not.
+CORE_SCHEMA_VALUE = re.compile(
+    r'[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?|0o[0-7]+|0x[0-9a-fA-F]+'
+    r'|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN)|null|Null|NULL|~|true|True|TRUE|false|False|FALSE'
+)
+
+
+def frontmatter_value(key, value, lines):
+    # Agent loaders read these fields with simpler parsers, so only single-line plain or quoted strings pass.
+    if not isinstance(value, yaml.ScalarEvent) or value.anchor or value.tag or value.style not in (None, "'", '"'):
+        raise ValueError('use a plain or quoted single-line scalar without anchors or tags')
+    if not key.start_mark.line == value.start_mark.line == value.end_mark.line:
+        raise ValueError('put the value on one line with its key')
+    if lines[value.end_mark.line][value.end_mark.column :].strip():
+        raise ValueError('remove the comment after the value')
+    if value.style is None:
+        resolved = RESOLVER.resolve(yaml.ScalarNode, value.value, (True, False))
+        if resolved != yaml.resolver.BaseResolver.DEFAULT_SCALAR_TAG or CORE_SCHEMA_VALUE.fullmatch(value.value):
+            raise ValueError('expected a string scalar')
+    # Control characters and Unicode line or paragraph separators split a value that loaders read as one line.
+    if any(unicodedata.category(character) in ('Cc', 'Zl', 'Zp') for character in value.value):
+        raise ValueError('remove the escaped control character from the value')
+    return value.value
+
+
+def read_frontmatter(text):
+    try:
+        events = list(yaml.parse(text, Loader=yaml.SafeLoader))
+    except yaml.YAMLError as error:
+        raise ValueError(f'invalid YAML frontmatter: {error}') from None
+    body = events[3:-3]
+    if len(events) < 6 or not isinstance(events[2], yaml.MappingStartEvent):
+        raise ValueError('frontmatter must be a block mapping')
+    if events[2].flow_style or events[2].tag or events[2].anchor or events[1].explicit or events[-2].explicit:
+        raise ValueError('frontmatter must be a plain block mapping')
+    lines = text.split('\n')
+    metadata = {}
+    if len(body) % 2 or not isinstance(events[-3], yaml.MappingEndEvent):
+        raise ValueError('use plain or quoted single-line scalars as values')
+    for key, value in zip(body[::2], body[1::2], strict=True):
+        name = key.value if isinstance(key, yaml.ScalarEvent) and key.style is None and not key.anchor else None
+        if name not in ('name', 'description') or name in metadata or key.tag or key.start_mark.column:
+            raise ValueError('unsupported or duplicate frontmatter field')
+        if lines[key.end_mark.line][key.end_mark.column : key.end_mark.column + 1] != ':':
+            raise ValueError('put the colon right after the field name')
+        metadata[name] = frontmatter_value(key, value, lines)
+    return metadata
 
 
 def inspect_skill(directory):
@@ -44,21 +76,15 @@ def inspect_skill(directory):
     path = directory / 'SKILL.md'
     if entries != [path] or path.is_symlink() or not path.is_file():
         raise ValueError('each flat skill directory must contain only SKILL.md')
-    lines = path.read_text().splitlines()
+    # splitlines also breaks at control characters, which would hide them from the YAML reader.
+    lines = path.read_text().split('\n')
     if not lines or lines[0] != '---':
         raise ValueError('missing YAML frontmatter opening delimiter')
     try:
         closing = lines.index('---', 1)
     except ValueError:
         raise ValueError('missing YAML frontmatter closing delimiter') from None
-    metadata = {}
-    for line in lines[1:closing]:
-        if not line.strip():
-            continue
-        match = re.fullmatch(r'(name|description):(?: (.*))?', line)
-        if not match or match[1] in metadata:
-            raise ValueError('unsupported or duplicate frontmatter field')
-        metadata[match[1]] = scalar(match[2] or '')
+    metadata = read_frontmatter('\n'.join(lines[1:closing]))
     if metadata.get('name') != directory.name:
         raise ValueError('frontmatter name must match directory')
     if not metadata.get('description', '').strip():

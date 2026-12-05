@@ -305,7 +305,7 @@ template therefore leaves the placeholder out. The
 | `skip-design-check`   | Bypasses the design-link requirement. Does not bypass planning-only enforcement on a `design` PR. |
 | `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.             |
 | `skip-coverage-check` | Skips only the coverage job.                                                                      |
-| `skip-changelog`      | Skips the changelog entry check. Does not skip design, build, or test checks.                     |
+| `skip-changelog`      | Skips only the changelog entry check. The release cut also ignores the description's entries.     |
 | `large-pull-request`  | Allows a diff above 1,500 lines or a change to what it counts, with a `Size:` line and a reason.  |
 
 ## Skipped jobs

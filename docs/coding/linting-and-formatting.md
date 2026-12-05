@@ -235,6 +235,7 @@ Bookworm support packages from the `20261018T000000Z` snapshot.
 | websockify (test fixtures)          | 0.13.0           |
 | markdown-it-py (guards and release) | 4.3.0            |
 | mdurl (guards and release)          | 0.1.2            |
+| PyYAML (skill guard and tests)      | 6.0.3            |
 
 Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.

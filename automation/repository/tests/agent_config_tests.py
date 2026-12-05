@@ -91,6 +91,57 @@ class AgentConfigTests(GuardTestCase):
             check_skills(repo.root),
         )
 
+    def skill_failures(self, frontmatter):
+        repo = self.repo()
+        repo.write('.agents/skills/example/SKILL.md', f'---\n{frontmatter}---\n\n# Example\n')
+        return check_skills(repo.root)
+
+    def test_frontmatter_accepts_single_line_strings(self):
+        accepted = (
+            'name: example\ndescription: Review things.\n',
+            'name: \'example\'\ndescription: "Review: things."\n',
+            '# reviewers read this\nname: example\n\ndescription: Review things.\n',
+        )
+        for frontmatter in accepted:
+            with self.subTest(frontmatter=frontmatter):
+                self.assertEqual(self.skill_failures(frontmatter), [])
+
+    def test_frontmatter_rejects_what_agent_loaders_may_read_differently(self):
+        rejected = (
+            'name: example\ndescription: yes\n',
+            'name: example\ndescription: 2026-11-30\n',
+            'name: example\ndescription: >\n  Review things.\n',
+            'name: example\ndescription: Review\n  things.\n',
+            'name: example\nname: example\ndescription: Review things.\n',
+            'name: example\ndescription: Review things.\nlicense: MIT\n',
+            '{name: example, description: Review things.}\n',
+            'name: other\ndescription: Review things.\n',
+            'name: example\ndescription: ""\n',
+            'name: example\ndescription: Review things. # note\n',
+            'name: &skill example\ndescription: Review things.\n',
+            'name: &skill example\ndescription: *skill\n',
+            'name: example\ndescription: !!str yes\n',
+            'name: example\ndescription:\n  Review things.\n',
+            '"name": example\ndescription: Review things.\n',
+            'name: example\ndescription: 1e3\n',
+            'name: example\ndescription: 0o17\n',
+            'name: example\ndescription: -.5\n',
+            'name: example\ndescription: ' + '[' * 1100 + ']' * 1100 + '\n',
+            '  name: example\n  description: Review things.\n',
+            '!skill\nname: example\ndescription: Review things.\n',
+            '&root\nname: example\ndescription: Review things.\n',
+            'name: example\ndescription: Review things.\n...\n',
+            'name : example\ndescription: Review things.\n',
+            'name: example\ndescription: Review\x1c# hidden\n',
+            'name: example\ndescription: "Review\\nthings."\n',
+            'name: example\ndescription: "Review\\ethings."\n',
+            'name: example\ndescription: "Review\\Lthings."\n',
+            'name: example\ndescription: "Review\\Nthings."\n',
+        )
+        for frontmatter in rejected:
+            with self.subTest(frontmatter=frontmatter):
+                self.assertNotEqual(self.skill_failures(frontmatter), [])
+
 
 if __name__ == '__main__':
     import unittest

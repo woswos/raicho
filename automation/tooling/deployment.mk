@@ -19,6 +19,8 @@ APPLICATION_ADDRESS := ORIGIN="$$($(DEPLOYMENT_COMPOSE) exec -T raicho printenv 
 DEPLOYMENT_ENV_FILE ?= $(REPOSITORY_ROOT).env
 
 # make clean removes every project with the acceptance marker, which a failed acceptance teardown leaves behind.
+# shortcut: the raicho.acceptance label is also spelled in automation/acceptance/project_record.bash and
+# automation/tooling/project_removal.bash, until a change to the label moves it to one source.
 REFUSE_MARKED_PROJECT := MARKER="$$(docker volume ls --quiet --filter label=raicho.acceptance=$(QUOTED_PROJECT))" && \
     if [ -n "$${MARKER}" ]; then \
         printf '%s carries the raicho.acceptance marker volume %s_acceptance, and make clean removes such a project. Remove that volume first only if this deployment is yours.\n' \
@@ -27,6 +29,7 @@ REFUSE_MARKED_PROJECT := MARKER="$$(docker volume ls --quiet --filter label=raic
     fi
 
 # Parallel Make starts sibling prerequisites together, so the build depends on the check instead.
+# .WAIT would order siblings too, but it needs GNU Make 4.4, and Ubuntu 24.04 ships 4.3.
 .PHONY: unmarked-deployment deployment-images
 unmarked-deployment:
 	@$(REFUSE_MARKED_PROJECT)
