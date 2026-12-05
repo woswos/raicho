@@ -67,6 +67,13 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       behind, checks, unresolved threads, and the latest
                       CodeRabbit and Kilo verdicts. Read-only. Needs gh and
                       python3 on the host.
+  make pr-wait-ci PR=N HEAD_SHA=C [AFTER=T]
+                      Poll once a minute, up to 90 times, until the latest
+                      Repository checks and Pull request guards runs on the
+                      full commit hash C are complete, counting only runs
+                      created at or after the UTC time T when set. Prints
+                      passed, failed with the run, moved with the new head,
+                      or none. Read-only. Needs gh and python3.
   make pr-wait-coderabbit PR=N SINCE=T HEAD_SHA=C
                       Poll pull request N once a minute, up to 60 times, for
                       a CodeRabbit verdict newer than the UTC time T, such
