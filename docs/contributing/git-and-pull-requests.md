@@ -85,7 +85,8 @@ relevant CI guards.
 - **Word budget.** Keep a description within about 300 words. HTML comments,
   the Changelog section, and the Checklist section do not count. The
   [pull request guard](../reference/ci-cd.md#pr-context-guards) fails above
-  400 words.
+  400 words, except on Dependabot pull requests that change only dependency
+  files.
 - **One verdict.** Validation keeps only the latest design-check verdict and
   its open gaps. Replace the earlier verdict rather than appending one per push.
 

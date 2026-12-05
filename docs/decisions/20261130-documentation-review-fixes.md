@@ -1,6 +1,6 @@
 # Guard documentation links and tighten the shared workflow
 
-- Status: accepted
+- Status: accepted, amended by `20261205-dependabot-version-updates`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 

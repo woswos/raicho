@@ -180,7 +180,7 @@ and generated lockfile formatting are excluded. Preserve the approved artwork
 and showcase behavior when applying the source formatting baseline.
 
 `lint-workflows` checks the `.yml` and `.yaml` files directly in
-`.github/workflows/`. A deliberate exception to a zizmor audit carries an inline
+`.github/workflows/`, and zizmor also audits `.github/dependabot.yml`. A deliberate exception to a zizmor audit carries an inline
 `# zizmor: ignore[<audit>]` comment, with the reason on the line above.
 
 Discovery excludes `.git`, `node_modules`, `target`, `dist`, `vendor`,
@@ -214,83 +214,83 @@ before formatting migration files.
 
 The [tooling Dockerfile](../../automation/tooling/Dockerfile) pins each source
 image by digest, and the typos and actionlint release archives, and the OSV-Scanner binary, by SHA-256. It installs Debian
-Bookworm support packages from the `20261018T000000Z` snapshot.
+Bookworm support packages from the `20261018T000000Z` snapshot. Dependabot
+updates most pins monthly, so a version named in this section can trail its pin
+file, which stays authoritative. The
+[dependency update runbook](../operations/dependency-updates.md) lists the pins
+it cannot update.
 
-| Tool                                | Version          |
-| ----------------------------------- | ---------------- |
-| Python                              | 3.13.16          |
-| Node.js                             | 24.22.0          |
-| npm                                 | 11.19.1          |
-| Rust, Clippy, rustfmt, LLVM tools   | 1.99.1 toolchain |
-| Ruff                                | 0.16.8           |
-| ShellCheck                          | 0.11.0           |
-| shfmt                               | 3.14.1           |
-| typos                               | 1.51.1           |
-| OSV-Scanner                         | 2.7.0            |
-| actionlint                          | 1.7.12           |
-| zizmor                              | 1.33.1           |
-| SQLFluff                            | 4.4.0            |
-| coverage.py                         | 7.16.2           |
-| diff-cover                          | 10.6.0           |
-| websockify (test fixtures)          | 0.13.0           |
-| markdown-it-py (guards and release) | 4.3.0            |
-| mdurl (guards and release)          | 0.1.2            |
+| Tool                                | Pinned in                              |
+| ----------------------------------- | -------------------------------------- |
+| Python                              | `python` image                         |
+| Node.js and npm                     | `node` image                           |
+| Rust, Clippy, rustfmt, LLVM tools   | `rust` image and `rust-toolchain.toml` |
+| Ruff                                | `ruff` image and `pyproject.toml`      |
+| ShellCheck                          | `shellcheck` image                     |
+| shfmt                               | `shfmt` image                          |
+| typos                               | checksummed download                   |
+| OSV-Scanner                         | checksummed download                   |
+| actionlint                          | checksummed download                   |
+| zizmor                              | `requirements.txt`                     |
+| SQLFluff                            | `requirements.txt`                     |
+| coverage.py                         | `requirements.txt`                     |
+| diff-cover                          | `requirements.txt`                     |
+| websockify (test fixtures)          | `requirements.txt`                     |
+| markdown-it-py (guards and release) | `requirements.txt`                     |
+| mdurl (guards and release)          | `requirements.txt`                     |
 
 Python tooling dependencies and their wheel hashes are locked in
 `automation/tooling/requirements.txt`, currently for Python 3.13 on Linux amd64.
 Its first lines set `--only-binary=:all:` and `--require-hashes`, so the image installs it with a plain
 `pip install -r`. Keep those lines when refreshing the lock.
-Refresh this lock inside Docker when upgrading SQLFluff, zizmor, coverage, or test dependencies,
-review all dependency changes, and rebuild the image. The entrypoint at
+Dependabot updates the pinned versions and hashes monthly. Refresh this lock
+inside Docker when an update needs a new transitive package, or when upgrading
+SQLFluff, zizmor, coverage, or test dependencies by hand, review all dependency
+changes, and rebuild the image. The entrypoint at
 `automation/tooling/entrypoint.bash` detects a stale requirements
 file.
-The [websockify release](https://pypi.org/project/websockify/0.13.0/) supplies
+The [websockify package](https://pypi.org/project/websockify/) supplies
 the WebSocket fixture server. Thunderbird's optional desktop support retains its
 Debian package independently.
 
 JavaScript tools use exact versions in `package.json` and resolved dependencies
 in `package-lock.json`:
 
-| Package                   | Version |
-| ------------------------- | ------- |
-| ESLint                    | 10.13.0 |
-| `@eslint/js`              | 10.0.1  |
-| typescript-eslint         | 8.71.2  |
-| Prettier                  | 3.9.10  |
-| eslint-config-prettier    | 10.1.8  |
-| globals                   | 17.13.0 |
-| TypeScript                | 6.0.3   |
-| Ajv                       | 8.20.0  |
-| json-schema-to-typescript | 16.0.0  |
-| esbuild                   | 0.28.2  |
-| markdownlint-cli2         | 0.24.1  |
-| Preact (browser runtime)  | 10.29.8 |
+| Package                   | Role                              |
+| ------------------------- | --------------------------------- |
+| ESLint                    | JavaScript and TypeScript linting |
+| `@eslint/js`              | ESLint recommended rules          |
+| typescript-eslint         | TypeScript lint rules             |
+| Prettier                  | formatting                        |
+| eslint-config-prettier    | turns off rules Prettier owns     |
+| globals                   | environment globals for ESLint    |
+| TypeScript                | type checking                     |
+| Ajv                       | schema validation in tests        |
+| json-schema-to-typescript | protocol type generation          |
+| esbuild                   | bundling                          |
+| markdownlint-cli2         | Markdown linting                  |
+| Preact (browser runtime)  | browser client                    |
 
 An `overrides` entry in `package.json` pins minimatch 11.0.3. ESLint,
 `@eslint/config-array`, and typescript-eslint still require minimatch 10, and
 GHSA-g3hv-75wg-m249 affects every 10.x release. Remove the entry once their
 releases accept minimatch 11.
 
-The contract uses typify 0.8.0 for Rust generation,
-jsonschema 0.59.0 in tests that check the decoders and status documents against the
-schemas, and prettyplease 0.3.0 with
-syn 3.0.9 for generated syntax. Exact direct dependencies live in `Cargo.toml`,
+The contract uses typify for Rust generation,
+jsonschema in tests that check the decoders and status documents against the
+schemas, and prettyplease with syn for generated syntax. Exact direct dependencies live in `Cargo.toml`,
 with the graph locked in `Cargo.lock`. Ajv and esbuild run only during generation.
 They produce a self-contained extension validator with no runtime compiler.
 
-The public listener uses Axum 0.8.9 without its WebSocket support. The connector
-listener accepts WebSockets with tokio-tungstenite 0.29.0, which its socket tests
-also use, futures-util 0.3.34 for socket writes, and getrandom 0.4.3 for session
-generations. The runtime proxy pins Nginx 1.30.6 Alpine by
+The public listener uses Axum without its WebSocket support. The connector
+listener accepts WebSockets with tokio-tungstenite, which its socket tests
+also use, futures-util for socket writes, and getrandom for session
+generations. `Cargo.toml` and `Cargo.lock` hold their versions. The runtime proxy pins an Nginx Alpine image by
 digest in `deploy/gateway/Dockerfile`.
 
-GitHub checkout stays at v7.0.1, pinned to
-`3d3c42e5aac5ba805825da76410c181273ba90b1`, and setup-python at
-v7.1.0, pinned to `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`. Docker's
-setup-buildx-action stays at v4.4.1, pinned to
-`f87e5991a6d7451dcb8d9637bfbc97413f497069`, and bake-action at v7.5.0, pinned to
-`59cb1203cd42bcefd40a1b6d73b589e48c86040e`. The cache action stays at v6.1.0, pinned to
-`55cc8345863c7cc4c66a329aec7e433d2d1c52a9`. The GitHub-hosted
+The workflows pin checkout, setup-python, Docker's setup-buildx-action and
+bake-action, and the cache actions by commit, with the release tag in a
+comment on the same line. The GitHub-hosted
 runners provide Docker and Compose, not the language-tool versions. Rebuild the tooling
 image after changing pins, then run the same check suite locally and in CI.
 
