@@ -75,7 +75,10 @@ The entrypoint also compares `package.json`, `package-lock.json`, `.npmrc`,
 copies. `.npmrc` disables install scripts, audits, and funding messages for every
 `npm ci` in the tooling and runtime images. A mismatch stops the command with a rebuild instruction, so stale
 installed dependencies or lint rules never run. Make on the host rebuilds the image first,
-so the mismatch only appears when the container runs without it.
+so the mismatch appears when the container runs without it, or when another
+worktree rebuilds the shared image, as
+[configuration changed in another worktree](#configuration-changed-in-another-worktree)
+describes.
 
 The `check` service mounts the repository read-only. Tool caches and temporary
 outputs live outside that mount. Cargo's registry and build output persist in the
@@ -126,6 +129,22 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
   Removing the volume with `docker volume rm raicho-tools_cache` also works, and
   the next build fills it from cold. `make clean` removes it too, along with the
   other output it lists below.
+
+### Configuration changed in another worktree
+
+- **Symptom.** A target stops with `FAIL: eslint.config.mjs changed`, the
+  same message for `package.json`, `package-lock.json`, or `.npmrc`, or
+  `FAIL: Python tool dependencies changed`, although this checkout did not
+  change that file.
+- **Cause.** Every checkout builds the same `raicho-tools:local` image, and
+  another worktree rebuilt it from different files. Other image inputs, such
+  as tool pins, can change the same way without a failure, so a run can use
+  another checkout's tooling, as the
+  [right checkout](../contributing/workflow.md#implement-and-verify) rule
+  warns.
+- **Fix.** Run the target again, which rebuilds the image from this checkout.
+  Avoid running `make` targets that use the tooling container in two worktrees
+  with different tooling inputs at the same time.
 
 ## Checks and formatting
 
