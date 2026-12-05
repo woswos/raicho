@@ -60,10 +60,14 @@ queued:
 - **Edit the description.** Edit the merged description that holds the entry.
   The cut reads the edited text.
 - **Move the entries.** In the later pull request, move every entry of the
-  old description to `CHANGELOG.md`, corrected where needed. With the user's
-  approval, as the [CI trigger rule](../contributing/workflow.md#implement-and-verify)
+  old description that still ships to `CHANGELOG.md`, corrected where needed,
+  and drop the ones that never will. With the user's approval, as the
+  [CI trigger rule](../contributing/workflow.md#implement-and-verify)
   requires, label the old pull request `skip-changelog`. The cut then ignores
   all of the old description's entries.
+
+If the later merge does not happen, undo the description edit or the label
+before any other merge, and repeat the step when the merge is retried.
 
 Anything an operator can notice needs an entry. The changelog guard,
 `automation/repository/check_changelog.py`, treats these paths as shipping:
