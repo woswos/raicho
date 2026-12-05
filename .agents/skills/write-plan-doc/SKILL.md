@@ -79,7 +79,9 @@ Skip it for any other change. Plan inline and implement after approval.
 
 - **Stage design**: Start with a minimal working version that delivers value,
   then layer complexity. Each stage should be small enough to review and commit
-  in one cycle. Front-load business value so partial completion remains useful.
+  in one cycle, within the
+  [pull request size](../../../docs/contributing/git-and-pull-requests.md#pull-request-size)
+  target. Front-load business value so partial completion remains useful.
 - **Stage flow**: End each stage in a working tree. Include testing tasks and
   quality gates as part of the stage, not after.
 - Keep stages small and ordered so each approved stage is one implementation

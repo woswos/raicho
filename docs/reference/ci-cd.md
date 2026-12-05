@@ -253,6 +253,23 @@ digit, or underscore, such as bullet markers, do not count either. Link text,
 image alt text, and code do. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
 asks for about 300.
 
+The diff may change at most 1,500 lines, counted as added plus deleted lines
+from `git diff --numstat` between the merge base and the head. Binary files,
+`Cargo.lock`, `package-lock.json`, `automation/tooling/requirements.txt`, and
+the protocol generator's outputs do not count. Those are the files that
+`protocol/generator/outputs.py` names as generated in its output folders. A larger pull request needs the
+`large-pull-request` label and a standalone `Size:` line with a reason, read
+like the `Design:` line. So does a change to any `.gitattributes` file,
+because an attribute such as `-diff` makes Git count a file as binary, and a
+change to `protocol/generator/outputs.py`, whose rule names the skipped
+generated files. The guard notes a count above the 600
+line target without failing. Rename
+detection is off, so a moved file counts as deleted and added. The
+[size rule](../contributing/git-and-pull-requests.md#pull-request-size)
+explains the numbers, and the
+[pull request size decision](../decisions/20261201-pull-request-size.md)
+records them. Without a comparison base the local guard skips the count.
+
 ## Automated review
 
 CodeRabbit and Kilo review pull requests outside CI. `.coderabbit.yaml` turns on
@@ -289,6 +306,7 @@ template therefore leaves the placeholder out. The
 | `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.             |
 | `skip-coverage-check` | Skips only the coverage job.                                                                      |
 | `skip-changelog`      | Skips the changelog entry check. Does not skip design, build, or test checks.                     |
+| `large-pull-request`  | Allows a diff above 1,500 lines or a change to what it counts, with a `Size:` line and a reason.  |
 
 ## Skipped jobs
 

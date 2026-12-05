@@ -92,14 +92,15 @@ def visible_text(inline):
     return ''.join(parts)
 
 
-def description_references(description):
+def description_references(description, names=('Design', 'Decision')):
     references = []
     tokens = PARSER.parse(description)
+    pattern = '(' + '|'.join(re.escape(name) for name in names) + r'):[ \t]*(.*)'
     for index, token in enumerate(tokens):
         if token.level != 0 or token.type != 'paragraph_open':
             continue
         for line in visible_text(tokens[index + 1]).split('\n'):
-            match = re.fullmatch(r'(Design|Decision):[ \t]*(.*)', line.strip())
+            match = re.fullmatch(pattern, line.strip())
             if match:
                 references.append((match[1], match[2].strip()))
     return references

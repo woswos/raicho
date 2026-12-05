@@ -105,6 +105,27 @@ interface.
 Repository-wide automatic branch deletion and required checks are separate
 GitHub settings. Creating workflow files does not enable those settings.
 
+### Pull request size
+
+Review cost grows with the diff. The
+[pull request size decision](../decisions/20261201-pull-request-size.md)
+records the measurements behind these numbers.
+
+- **One concern.** Split work into pull requests that each make one reviewable
+  change. A stack of small pull requests reviews faster than one large one.
+- **Target.** Aim for at most about 600 changed lines. The root
+  `Cargo.lock` and `package-lock.json`, `automation/tooling/requirements.txt`,
+  and the protocol generator's outputs do not count.
+- **Limit.** The [pull request guard](../reference/ci-cd.md#pr-context-guards)
+  fails above 1,500 changed lines. When a change cannot be split, such as
+  generated code that must land with its source, ask the user to approve the
+  `large-pull-request` label, because it relaxes a guard under the
+  [CI trigger rule](workflow.md#implement-and-verify). Then add the label and
+  a standalone `Size:` line with the reason. A change to a `.gitattributes`
+  file or to `protocol/generator/outputs.py` needs both too.
+- **Prose.** Size is not the only cost. Small pull requests that rewrite
+  process documents can still take many rounds, so keep those focused too.
+
 ## Issues
 
 Issue text and comments and replies on issues and pull requests follow the

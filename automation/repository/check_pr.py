@@ -2,7 +2,7 @@
 
 The design and skip-design-check labels and Markdown-only changes exempt a
 pull request from the design link, so the exemptions are checked in one place
-before the design link, changelog, and description length guards run.
+before the design link, changelog, description length, and size guards run.
 """
 
 import re
@@ -14,6 +14,7 @@ from automation.paths import REPOSITORY_ROOT
 from automation.repository.check_changelog import check_pull_request_changelog
 from automation.repository.check_description_length import check_description_length
 from automation.repository.check_design_link import check_design_reference
+from automation.repository.check_pull_request_size import check_pull_request_size
 from automation.repository.pr_context import (
     changed_paths,
     load_context,
@@ -48,6 +49,7 @@ def evaluate_pr(root):
         print(f'design-link check passed: {path}')
     check_pull_request_changelog(context, paths)
     check_description_length(context)
+    check_pull_request_size(context, root)
 
 
 def main():
