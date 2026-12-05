@@ -107,8 +107,9 @@ GitHub settings. Creating workflow files does not enable those settings.
 
 ### Pull request size
 
-Review cost grows with the diff. From #19 to #38, pull requests under 600
-changed lines drew 0 to 8 review threads, while those above 2,000 drew 7 to 84.
+Review cost grows with the diff. The
+[pull request size decision](../decisions/20261201-pull-request-size.md)
+records the measurements behind these numbers.
 
 - **One concern.** Split work into pull requests that each make one reviewable
   change. A stack of small pull requests reviews faster than one large one.
