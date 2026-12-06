@@ -10,21 +10,25 @@ export type Capabilities = [];
 export type Signature = string;
 export type Generation = string;
 export type RequestId = number;
-export type Operation = ListAccounts | ListMailboxes | ListMessages | ContinueList | CloseList;
+export type Operation =
+  ListAccounts | ListMailboxes | ListMessages | ContinueList | CloseList | ReadMessage | ReadTransfer | CloseTransfer;
 export type Handle = string;
-export type Outcome = AccountsResult | MailboxesResult | MessagesResult | ClosedResult | FailedResult;
+export type BodyKind = 'plain';
+export type Outcome =
+  AccountsResult | MailboxesResult | MessagesResult | ClosedResult | MessageResult | ChunkResult | FailedResult;
 export type MailboxRole = 'inbox' | 'drafts' | 'sent' | 'trash' | 'archive' | 'junk' | 'templates' | 'outbox';
+export type Notice = 'partial' | 'decryption_failed' | 'too_large' | 'body_truncated';
 export type MailError =
   'invalid_request' | 'stale_handle' | 'stale_cursor' | 'unsupported' | 'busy' | 'too_large' | 'failed';
 
 export interface Challenge {
   type: 'challenge';
-  protocol_version: 2;
+  protocol_version: 3;
   server_nonce: Nonce;
 }
 export interface Authenticate {
   type: 'authenticate';
-  protocol_version: 2;
+  protocol_version: 3;
   backend_kind: string;
   backend_version: string;
   connector_version: string;
@@ -34,28 +38,28 @@ export interface Authenticate {
 }
 export interface Welcome {
   type: 'welcome';
-  protocol_version: 2;
+  protocol_version: 3;
   generation: Generation;
   capabilities: Capabilities;
   server_signature: Signature;
 }
 export interface Ping {
   type: 'ping';
-  protocol_version: 2;
+  protocol_version: 3;
   generation: Generation;
   sequence: number;
   mac: Signature;
 }
 export interface Pong {
   type: 'pong';
-  protocol_version: 2;
+  protocol_version: 3;
   generation: Generation;
   sequence: number;
   mac: Signature;
 }
 export interface ProtocolError {
   type: 'error';
-  protocol_version: 2;
+  protocol_version: 3;
   generation?: Generation;
   code:
     | 'authentication_failed'
@@ -71,7 +75,7 @@ export interface ProtocolError {
 }
 export interface Request {
   type: 'request';
-  protocol_version: 2;
+  protocol_version: 3;
   generation: Generation;
   request_id: RequestId;
   operation: Operation;
@@ -96,16 +100,30 @@ export interface CloseList {
   name: 'close_list';
   cursor: Handle;
 }
+export interface ReadMessage {
+  name: 'read_message';
+  message: Handle;
+  body: BodyKind;
+}
+export interface ReadTransfer {
+  name: 'read_transfer';
+  transfer: Handle;
+  offset: number;
+}
+export interface CloseTransfer {
+  name: 'close_transfer';
+  transfer: Handle;
+}
 export interface Cancel {
   type: 'cancel';
-  protocol_version: 2;
+  protocol_version: 3;
   generation: Generation;
   request_id: RequestId;
   mac: Signature;
 }
 export interface Reply {
   type: 'reply';
-  protocol_version: 2;
+  protocol_version: 3;
   generation: Generation;
   request_id: RequestId;
   result: Outcome;
@@ -152,6 +170,36 @@ export interface MessageSummary {
 }
 export interface ClosedResult {
   kind: 'closed';
+}
+export interface MessageResult {
+  kind: 'message';
+  subject: string;
+  author: string;
+  to: string[];
+  cc: string[];
+  recipients_truncated: boolean;
+  date: string;
+  body?: Transfer;
+  html: 'none' | 'available' | 'oversized';
+  attachments: Attachment[];
+  attachments_truncated: boolean;
+  notices: Notice[];
+}
+export interface Transfer {
+  transfer: Handle;
+  size: number;
+}
+export interface Attachment {
+  id: Handle;
+  name: string;
+  content_type: string;
+  size: number;
+}
+export interface ChunkResult {
+  kind: 'chunk';
+  offset: number;
+  data: string;
+  last: boolean;
 }
 export interface FailedResult {
   kind: 'error';

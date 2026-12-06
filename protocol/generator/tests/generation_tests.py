@@ -90,6 +90,19 @@ class ProtocolGenerationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_wire_integer'):
             validate_sources(schema, self.limits, self.diagnostics)
 
+    def test_chunk_data_matches_the_chunk_limit_and_fits_a_frame(self):
+        schema = copy.deepcopy(self.schema)
+        schema['definitions']['ChunkResult']['properties']['data']['maxLength'] += 4
+        with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
+            validate_sources(schema, self.limits, self.diagnostics)
+        oversized = self.limits | {'maximum_transfer_chunk_bytes': self.limits['maximum_control_bytes']}
+        oversized_schema = copy.deepcopy(self.schema)
+        oversized_schema['definitions']['ChunkResult']['properties']['data']['maxLength'] = 4 * -(
+            -self.limits['maximum_control_bytes'] // 3
+        )
+        with self.assertRaisesRegex(ValueError, 'half the control limit'):
+            validate_sources(oversized_schema, oversized, self.diagnostics)
+
     def test_limits_must_be_positive_integers(self):
         for value in [0, -1, True, 1.5, '4096']:
             with self.subTest(value=value):

@@ -34,7 +34,7 @@ async fn open(socket: &mut Socket, channel: &mut Channel, generation: &str) -> V
 }
 
 async fn reply(socket: &mut Socket, channel: &mut Channel, generation: &str, request_id: &Value, result: Value) {
-    let frame = json!({"type":"reply","protocol_version":2,"generation":generation,
+    let frame = json!({"type":"reply","protocol_version":3,"generation":generation,
         "request_id":request_id,"result":result});
     socket.send(Message::Text(channel.seal(&frame).into())).await.unwrap();
 }
@@ -126,7 +126,7 @@ async fn an_expired_request_is_cancelled_and_its_late_reply_is_ignored() {
 
 async fn pong(socket: &mut Socket, channel: &mut Channel, generation: &str, ping: &Value) {
     assert_eq!(ping["type"], "ping");
-    let pong = json!({"type":"pong","protocol_version":2,"generation":generation,"sequence":ping["sequence"]});
+    let pong = json!({"type":"pong","protocol_version":3,"generation":generation,"sequence":ping["sequence"]});
     socket.send(Message::Text(channel.seal(&pong).into())).await.unwrap();
 }
 

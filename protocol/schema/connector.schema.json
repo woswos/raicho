@@ -68,7 +68,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [2]
+          "enum": [3]
         },
         "server_nonce": {
           "$ref": "#/definitions/Nonce"
@@ -95,7 +95,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [2]
+          "enum": [3]
         },
         "backend_kind": {
           "type": "string",
@@ -137,7 +137,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [2]
+          "enum": [3]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -161,7 +161,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [2]
+          "enum": [3]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -187,7 +187,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [2]
+          "enum": [3]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -213,7 +213,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [2]
+          "enum": [3]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -259,7 +259,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [2]
+          "enum": [3]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -286,7 +286,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [2]
+          "enum": [3]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -310,7 +310,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [2]
+          "enum": [3]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -342,6 +342,15 @@
         },
         {
           "$ref": "#/definitions/CloseList"
+        },
+        {
+          "$ref": "#/definitions/ReadMessage"
+        },
+        {
+          "$ref": "#/definitions/ReadTransfer"
+        },
+        {
+          "$ref": "#/definitions/CloseTransfer"
         }
       ]
     },
@@ -412,6 +421,60 @@
         }
       }
     },
+    "ReadMessage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "message", "body"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": ["read_message"]
+        },
+        "message": {
+          "$ref": "#/definitions/Handle"
+        },
+        "body": {
+          "$ref": "#/definitions/BodyKind"
+        }
+      }
+    },
+    "BodyKind": {
+      "type": "string",
+      "enum": ["plain"]
+    },
+    "ReadTransfer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "transfer", "offset"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": ["read_transfer"]
+        },
+        "transfer": {
+          "$ref": "#/definitions/Handle"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "CloseTransfer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "transfer"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "enum": ["close_transfer"]
+        },
+        "transfer": {
+          "$ref": "#/definitions/Handle"
+        }
+      }
+    },
     "Outcome": {
       "oneOf": [
         {
@@ -425,6 +488,12 @@
         },
         {
           "$ref": "#/definitions/ClosedResult"
+        },
+        {
+          "$ref": "#/definitions/MessageResult"
+        },
+        {
+          "$ref": "#/definitions/ChunkResult"
         },
         {
           "$ref": "#/definitions/FailedResult"
@@ -595,6 +664,148 @@
         "kind": {
           "type": "string",
           "enum": ["closed"]
+        }
+      }
+    },
+    "MessageResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "subject",
+        "author",
+        "to",
+        "cc",
+        "recipients_truncated",
+        "date",
+        "html",
+        "attachments",
+        "attachments_truncated",
+        "notices"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["message"]
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 998
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 998
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 998
+          }
+        },
+        "cc": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 998
+          }
+        },
+        "recipients_truncated": {
+          "type": "boolean"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "body": {
+          "$ref": "#/definitions/Transfer"
+        },
+        "html": {
+          "type": "string",
+          "enum": ["none", "available", "oversized"]
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Attachment"
+          }
+        },
+        "attachments_truncated": {
+          "type": "boolean"
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Notice"
+          }
+        }
+      }
+    },
+    "Transfer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transfer", "size"],
+      "properties": {
+        "transfer": {
+          "$ref": "#/definitions/Handle"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "Attachment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "content_type", "size"],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Handle"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "content_type": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "Notice": {
+      "type": "string",
+      "enum": ["partial", "decryption_failed", "too_large", "body_truncated"]
+    },
+    "ChunkResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "offset", "data", "last"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["chunk"]
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 43692,
+          "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+        },
+        "last": {
+          "type": "boolean"
         }
       }
     },

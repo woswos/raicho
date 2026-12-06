@@ -267,6 +267,10 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
           case 'close_list':
             lists.close(operation.cursor);
             return { kind: 'closed' };
+          case 'read_message':
+          case 'read_transfer':
+          case 'close_transfer':
+            return failure('unsupported');
         }
       } catch {
         return failure('failed');

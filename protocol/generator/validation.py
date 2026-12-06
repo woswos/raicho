@@ -35,6 +35,11 @@ LIMIT_NAMES = {
     'maximum_pending_requests',
     'maximum_open_lists',
     'list_idle_timeout_ms',
+    'maximum_transfer_chunk_bytes',
+    'maximum_body_transfers',
+    'transfer_idle_timeout_ms',
+    'maximum_raw_message_bytes',
+    'maximum_body_part_bytes',
     'authentication_failure_close_code',
     'protocol_failure_close_code',
     'session_replaced_close_code',
@@ -132,4 +137,10 @@ def validate_sources(schema, limits, diagnostics):
         raise ValueError('Authentication frames cannot exceed the control limit.')
     if limits['heartbeat_interval_ms'] >= limits['heartbeat_timeout_ms']:
         raise ValueError('Heartbeat timeout must exceed its interval.')
+    chunk_data = definitions.get('ChunkResult', {}).get('properties', {}).get('data', {})
+    if chunk_data.get('maxLength') != 4 * -(-limits['maximum_transfer_chunk_bytes'] // 3):
+        raise ValueError('Protocol schema disagrees with limit maximum_transfer_chunk_bytes.')
+    # A chunk reply carries the base64 data plus its envelope, which must fit one frame.
+    if 2 * limits['maximum_transfer_chunk_bytes'] > limits['maximum_control_bytes']:
+        raise ValueError('A transfer chunk must stay within half the control limit.')
     validate_diagnostics(diagnostics, schema)

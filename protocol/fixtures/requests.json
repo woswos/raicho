@@ -6,7 +6,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -22,7 +22,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -39,7 +39,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -56,7 +56,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -73,7 +73,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -90,7 +90,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "cancel",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -103,7 +103,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "cancel",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 2147483647,
       "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -117,7 +117,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "cancel",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 2147483648,
       "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -131,7 +131,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "cancel",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 0,
       "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -145,7 +145,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -162,7 +162,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "cancel",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -176,7 +176,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -193,7 +193,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "ffffffffffffffffffffffffffffffff",
       "request_id": 1,
       "operation": {
@@ -210,7 +210,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "cancel",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1
     }
@@ -223,7 +223,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -239,7 +239,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -256,7 +256,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -274,7 +274,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -291,7 +291,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -320,7 +320,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -349,7 +349,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -377,7 +377,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -396,7 +396,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -420,7 +420,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "request",
-      "protocol_version": 3,
+      "protocol_version": 4,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "operation": {
@@ -437,7 +437,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -453,7 +453,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -471,7 +471,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -489,7 +489,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -513,7 +513,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -541,7 +541,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -568,7 +568,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -596,7 +596,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -622,7 +622,7 @@
     "valid": false,
     "error": "invalid_message",
     "generation": "0123456789abcdef0123456789abcdef",
-    "raw": "{\"type\": \"reply\", \"protocol_version\": 2, \"generation\": \"0123456789abcdef0123456789abcdef\", \"request_id\": 1, \"result\": {\"kind\": \"messages\", \"messages\": [{\"id\": \"B-_9BBBBBBBBBBBBBBBBBB\", \"subject\": \"tab\\t\", \"author\": \"Zo\\u00eb <zoe@raicho.test>\", \"recipients\": \"sender@raicho.test\", \"date\": \"2026-11-03T08:00:00Z\", \"read\": false, \"flagged\": true}]}, \"mac\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+    "raw": "{\"type\": \"reply\", \"protocol_version\": 3, \"generation\": \"0123456789abcdef0123456789abcdef\", \"request_id\": 1, \"result\": {\"kind\": \"messages\", \"messages\": [{\"id\": \"B-_9BBBBBBBBBBBBBBBBBB\", \"subject\": \"tab\\t\", \"author\": \"Zo\\u00eb <zoe@raicho.test>\", \"recipients\": \"sender@raicho.test\", \"date\": \"2026-11-03T08:00:00Z\", \"read\": false, \"flagged\": true}]}, \"mac\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
   },
   {
     "name": "unpaired surrogate in a subject",
@@ -630,14 +630,14 @@
     "valid": false,
     "error": "invalid_message",
     "generation": "0123456789abcdef0123456789abcdef",
-    "raw": "{\"type\": \"reply\", \"protocol_version\": 2, \"generation\": \"0123456789abcdef0123456789abcdef\", \"request_id\": 1, \"result\": {\"kind\": \"messages\", \"messages\": [{\"id\": \"B-_9BBBBBBBBBBBBBBBBBB\", \"subject\": \"\\ud800\", \"author\": \"Zo\\u00eb <zoe@raicho.test>\", \"recipients\": \"sender@raicho.test\", \"date\": \"2026-11-03T08:00:00Z\", \"read\": false, \"flagged\": true}]}, \"mac\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+    "raw": "{\"type\": \"reply\", \"protocol_version\": 3, \"generation\": \"0123456789abcdef0123456789abcdef\", \"request_id\": 1, \"result\": {\"kind\": \"messages\", \"messages\": [{\"id\": \"B-_9BBBBBBBBBBBBBBBBBB\", \"subject\": \"\\ud800\", \"author\": \"Zo\\u00eb <zoe@raicho.test>\", \"recipients\": \"sender@raicho.test\", \"date\": \"2026-11-03T08:00:00Z\", \"read\": false, \"flagged\": true}]}, \"mac\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
   },
   {
     "name": "escaped non-ASCII subject",
     "phase": "client_control",
     "valid": true,
     "generation": "0123456789abcdef0123456789abcdef",
-    "raw": "{\"type\": \"reply\", \"protocol_version\": 2, \"generation\": \"0123456789abcdef0123456789abcdef\", \"request_id\": 1, \"result\": {\"kind\": \"messages\", \"messages\": [{\"id\": \"B-_9BBBBBBBBBBBBBBBBBB\", \"subject\": \"Gr\\u00fc\\u00dfe\", \"author\": \"Zo\\u00eb <zoe@raicho.test>\", \"recipients\": \"sender@raicho.test\", \"date\": \"2026-11-03T08:00:00Z\", \"read\": false, \"flagged\": true}]}, \"mac\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+    "raw": "{\"type\": \"reply\", \"protocol_version\": 3, \"generation\": \"0123456789abcdef0123456789abcdef\", \"request_id\": 1, \"result\": {\"kind\": \"messages\", \"messages\": [{\"id\": \"B-_9BBBBBBBBBBBBBBBBBB\", \"subject\": \"Gr\\u00fc\\u00dfe\", \"author\": \"Zo\\u00eb <zoe@raicho.test>\", \"recipients\": \"sender@raicho.test\", \"date\": \"2026-11-03T08:00:00Z\", \"read\": false, \"flagged\": true}]}, \"mac\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
   },
   {
     "name": "DEL, C1, and line separator in a subject",
@@ -646,7 +646,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -671,7 +671,7 @@
     "phase": "client_control",
     "valid": true,
     "generation": "0123456789abcdef0123456789abcdef",
-    "raw": "{\"type\": \"reply\", \"protocol_version\": 2, \"generation\": \"0123456789abcdef0123456789abcdef\", \"request_id\": 1, \"result\": {\"kind\": \"messages\", \"messages\": [{\"id\": \"B-_9BBBBBBBBBBBBBBBBBB\", \"subject\": \"\\u007f\\u009b\\u2028\\ud83d\\udc26\", \"author\": \"Zo\\u00eb <zoe@raicho.test>\", \"recipients\": \"sender@raicho.test\", \"date\": \"2026-11-03T08:00:00Z\", \"read\": false, \"flagged\": true}]}, \"mac\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+    "raw": "{\"type\": \"reply\", \"protocol_version\": 3, \"generation\": \"0123456789abcdef0123456789abcdef\", \"request_id\": 1, \"result\": {\"kind\": \"messages\", \"messages\": [{\"id\": \"B-_9BBBBBBBBBBBBBBBBBB\", \"subject\": \"\\u007f\\u009b\\u2028\\ud83d\\udc26\", \"author\": \"Zo\\u00eb <zoe@raicho.test>\", \"recipients\": \"sender@raicho.test\", \"date\": \"2026-11-03T08:00:00Z\", \"read\": false, \"flagged\": true}]}, \"mac\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
   },
   {
     "name": "unknown member in a summary",
@@ -681,7 +681,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {
@@ -710,7 +710,7 @@
     "generation": "0123456789abcdef0123456789abcdef",
     "message": {
       "type": "reply",
-      "protocol_version": 2,
+      "protocol_version": 3,
       "generation": "0123456789abcdef0123456789abcdef",
       "request_id": 1,
       "result": {

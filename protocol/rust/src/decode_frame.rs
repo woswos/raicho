@@ -50,28 +50,22 @@ pub(crate) fn decode_value(
 // The generated types enforce every other schema rule, but not these bounds.
 fn check_schema_bounds(message: &Value) -> Result<(), ContractError> {
     let capabilities = message.get("capabilities").and_then(Value::as_array);
-    let oversized = |name| {
-        message
-            .get(name)
-            .and_then(Value::as_u64)
-            .is_some_and(|value| value > MAXIMUM_WIRE_INTEGER as u64)
-    };
-    if capabilities.is_some_and(|capabilities| !capabilities.is_empty())
-        || oversized("sequence")
-        || oversized("request_id")
-        || contains_null(message)
-    {
+    if capabilities.is_some_and(|capabilities| !capabilities.is_empty()) || violates_value_rules(message) {
         return Err(ContractError::InvalidMessage);
     }
     Ok(())
 }
 
-// The schema allows no null, but Serde reads one as an omitted optional member.
-fn contains_null(message: &Value) -> bool {
+// Serde reads a null as an omitted optional member, and the generated types drop the
+// range of integers that start at zero. Every schema integer lies within the wire range.
+fn violates_value_rules(message: &Value) -> bool {
     let mut pending = vec![message];
     while let Some(value) = pending.pop() {
         match value {
             Value::Null => return true,
+            Value::Number(number) if number.as_u64().is_none_or(|value| value > MAXIMUM_WIRE_INTEGER as u64) => {
+                return true;
+            }
             Value::Array(values) => pending.extend(values),
             Value::Object(properties) => pending.extend(properties.values()),
             _ => {}
