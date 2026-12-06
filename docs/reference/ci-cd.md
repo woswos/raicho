@@ -217,7 +217,7 @@ the guard needs only Python, Git, and the hashed markdown-it-py wheels from
 `automation/tooling/requirements.txt`, and a tooling image build would dominate
 its runtime. `make lint-pr` runs the same module in the tooling image. Body, labels, and commit IDs are parsed as data and
 never interpolated into shell commands. The changed-path
-comparison uses `base...head`, disables rename detection to inspect both sides
+comparison for the guards' path checks uses `base...head`, disables rename detection to inspect both sides
 of moves, and includes deletions. Missing or invalid context fails closed.
 
 The description must contain exactly one standalone `Design:` or `Decision:`
