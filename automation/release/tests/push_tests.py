@@ -160,9 +160,10 @@ class ReleasePushTests(GuardTestCase):
 
     def test_a_tag_that_is_not_a_version_is_refused(self):
         repo, remote, temporary = self.release_repository()
-        bundle = self.fold_and_bundle(repo, temporary, tag='v0.1')
+        bundle = self.fold_and_bundle(repo, temporary)
         result = self.push(bundle, remote, temporary, tag='v0.1')
         self.assertNotEqual(result.returncode, 0)
+        self.assertIn('is not a version tag', result.stdout + result.stderr)
         self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.1'), '')
 
     def assert_refused(self, edit, message):
