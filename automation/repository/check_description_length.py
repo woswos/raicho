@@ -1,7 +1,7 @@
 """Fail when a pull request description exceeds its word budget.
 
-HTML comments and the Changelog and Checklist sections do not count, because
-the template fills them and their length is fixed by policy, not prose.
+HTML comments and the Checklist section do not count, because the template
+fills them and their length is fixed by policy, not prose.
 """
 
 import re
@@ -9,7 +9,7 @@ import re
 from markdown_it import MarkdownIt
 
 MAXIMUM_WORDS = 400
-EXCLUDED_SECTIONS = {'changelog', 'checklist'}
+EXCLUDED_SECTIONS = {'checklist'}
 SECTION_LEVELS = {'h1', 'h2'}
 INLINE_TEXT = {'text', 'code_inline'}
 INLINE_BREAKS = {'softbreak', 'hardbreak', 'html_inline'}
@@ -58,7 +58,7 @@ def check_description_length(context):
     if count > MAXIMUM_WORDS:
         raise ValueError(
             f'description has {count} words, above the {MAXIMUM_WORDS} word limit. '
-            'Comments, Changelog, and Checklist do not count. '
+            'Comments and the Checklist do not count. '
             'Shorten it to about 300 words.'
         )
     print(f'description-length: {count} of {MAXIMUM_WORDS} words')

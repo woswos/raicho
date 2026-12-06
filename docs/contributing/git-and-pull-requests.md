@@ -97,8 +97,8 @@ implementation PR with a `Design:` line, run the
 Review the description before publication. Body and label edits retrigger the
 relevant CI guards.
 
-- **Word budget.** Keep a description within about 300 words. HTML comments,
-  the Changelog section, and the Checklist section do not count. The
+- **Word budget.** Keep a description within about 300 words. HTML comments
+  and the Checklist section do not count. The
   [pull request guard](../reference/ci-cd.md#pr-context-guards) fails above
   400 words, except on Dependabot pull requests that change only dependency
   files.

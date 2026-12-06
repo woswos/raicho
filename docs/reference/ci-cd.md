@@ -303,8 +303,8 @@ comparison base the local guard skips that check and says so.
 
 The description may hold at most 400 words, counted from markdown-it-py's
 CommonMark parse. HTML comments do not count, and neither does a top-level
-`## Changelog` or `## Checklist` section, up to the next top-level level-one or
-level-two heading. Link destinations, HTML tags, and tokens without a letter,
+`## Checklist` section, up to the next top-level level-one or level-two
+heading. Link destinations, HTML tags, and tokens without a letter,
 digit, or underscore, such as bullet markers, do not count either. Link text,
 image alt text, and code do. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
 asks for about 300.

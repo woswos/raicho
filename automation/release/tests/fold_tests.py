@@ -327,7 +327,7 @@ class FoldTests(GuardTestCase):
         repo.commit('version')
         repo.git('tag', 'v0.0.65535')
         self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 75)
-        with self.assertRaises(ValueError):
+        with self.assertRaisesRegex(ValueError, '65535'):
             fold(repo.root, TODAY, write=False)
 
     def test_a_squash_merge_subject_gives_the_number(self):
