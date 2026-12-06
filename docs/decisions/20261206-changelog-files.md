@@ -33,11 +33,15 @@ section of each pull request description, and cut a release from both.
 - **Content rules.** Bullets move into `CHANGELOG.md` and GitHub release notes,
   so relative links and images, bare `@name` mentions, `TODO:` bullets, and any
   text outside kind sections are refused.
-- **Exception.** The `skip-changelog` label is the only exception. It needs the
-  maintainer's approval like any label that relaxes a guard, with standing
-  approval for planning-only and Markdown-only pull requests. Dependabot pull
-  requests carry it through their configuration. A pull request with the label may repair existing
-  changelog files and `VERSION`.
+- **Every pull request.** Documentation-only, Markdown-only, and planning-only
+  `design` pull requests carry a file too, usually `.patch.md`. The maintainer
+  wants to skip the changelog as rarely as possible.
+- **Exception.** The `skip-changelog` label is the only exception, and a rare
+  one. Dependabot version updates carry it through their configuration. Any
+  other use needs the maintainer's approval each time, like any label that
+  relaxes a guard. A Dependabot security update loses the label and gets a
+  `.patch.md` file pushed to its branch. A pull request with the label may
+  repair existing changelog files and `VERSION`.
 - **Version.** The root `VERSION` file is the source of truth. The Cargo
   workspace version and the extension manifests must match it, and the fold
   writes all of them in one commit.
@@ -73,6 +77,10 @@ section of each pull request description, and cut a release from both.
 - **Bot commits.** Each bumping merge adds a release commit to `main` that
   changes `Cargo.lock`, so CI runs twice per merge and the Rust caches start
   cold.
+- **Documentation merges.** A documentation-only merge also becomes a patch
+  version, with a tag, a GitHub release, a release commit, and a second run of
+  the repository checks on `main`, about 16 minutes on 2026-12-05. The
+  maintainer chose that on 2026-12-06 over exempting such pull requests.
 - **Old bases.** A pull request built on an older base can bring a crate or an
   extension manifest at an older version. The version check on `main` fails
   until the next fold rewrites every versioned file.
