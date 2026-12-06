@@ -13,9 +13,11 @@ from automation.release.changelog import KINDS, PARSER, source_lines
 STEM = re.compile(r'[A-Za-z0-9._-]{1,100}')
 FILE_NAME = re.compile(rf'(?P<stem>{STEM.pattern})\.(?P<kind>patch|minor|major)\.md')
 NUMBER_SUFFIX = re.compile(r'\(#\d+\)$')
-# A GitHub login after a space or punctuation, not inside a word or an address.
-MENTION = re.compile(r'(?<![\w@./-])@[A-Za-z0-9][A-Za-z0-9-]*')
+# GitHub links a login after any character that is not part of a word, so only addresses pass.
+MENTION = re.compile(r'(?<!\w)@[A-Za-z0-9][A-Za-z0-9-]*')
 ABSOLUTE_SCHEMES = ('http', 'https', 'mailto')
+# Control characters other than tab and line ends, and the bidirectional overrides that hide text.
+UNSAFE_CHARACTERS = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]')
 
 
 def stem_for_branch(branch):
@@ -60,6 +62,9 @@ def check_inline(tokens, source):
 
 def read_entries(text, source, number):
     """Return the bullets of one changelog file by kind, with the pull request number appended."""
+    control = UNSAFE_CHARACTERS.search(text)
+    if control:
+        raise ValueError(f'{source}: remove the control character U+{ord(control.group(0)):04X}.')
     lines = source_lines(text)
     references = {}
     tokens = PARSER.parse(text, references)
@@ -71,46 +76,38 @@ def read_entries(text, source, number):
         raise ValueError(f'{source}: write Markdown instead of the HTML {html.content.strip()!r}.')
     check_inline(tokens, source)
     entries = {}
-    covered = set()
     kind = None
     for index, token in enumerate(tokens):
-        if token.level != 0 or not token.map or token.type.endswith('_close') or token.type == 'inline':
-            continue
-        covered.update(range(*token.map))
-        if token.type == 'heading_open':
+        if token.level == 0 and token.type == 'heading_open':
             title = tokens[index + 1].content
             if token.tag != 'h3' or title not in KINDS:
                 raise ValueError(
                     f'{source}: "{lines[token.map[0]]}" is not one of the kind headings {", ".join(KINDS)}.'
                 )
             kind = title
-        elif token.type == 'bullet_list_open' and kind:
-            continue
-        else:
+        elif token.level == 0 and token.map and not (token.type == 'bullet_list_open' and kind):
             raise ValueError(
                 f'{source}: only bullets may follow a kind heading, so move or reword: {lines[token.map[0]]}'
             )
-    # A top-level reference definition leaves no token, so every source line must belong to a block.
-    for line_index, line in enumerate(lines):
-        if line.strip() and line_index not in covered:
-            raise ValueError(f'{source}: only bullets may follow a kind heading, so move or reword: {line.strip()}')
-    for index, token in enumerate(tokens):
-        if token.type == 'heading_open' and token.level == 0:
-            kind = tokens[index + 1].content
-        if token.type != 'list_item_open' or token.level != 1:
-            continue
-        item = lines[token.map[0] : token.map[1]]
-        lead = tokens[index + 1]
-        if item[0][:1].isspace():
-            raise ValueError(f'{source}: start each bullet at the left margin: {item[0].strip()}')
-        if lead.type != 'paragraph_open':
-            raise ValueError(f'{source}: start each bullet with a sentence: {item[0].strip()}')
-        if tokens[index + 2].content.startswith('TODO:'):
-            raise ValueError(f'{source}: replace the placeholder bullet: {item[0].strip()}')
-        last = lead.map[1] - token.map[0] - 1
-        if number and not NUMBER_SUFFIX.search(item[last].rstrip()):
-            item[last] = f'{item[last].rstrip()} (#{number})'
-        entries.setdefault(kind, []).append('\n'.join(item).rstrip())
+        elif token.type == 'list_item_open' and token.level == 1:
+            entries.setdefault(kind, []).append(read_item(tokens, index, lines, source, number))
     if not entries:
         raise ValueError(f'{source}: add at least one bullet under a kind heading.')
     return entries
+
+
+def read_item(tokens, index, lines, source, number):
+    token = tokens[index]
+    item = lines[token.map[0] : token.map[1]]
+    lead = tokens[index + 1]
+    if item[0][:1].isspace():
+        raise ValueError(f'{source}: start each bullet at the left margin: {item[0].strip()}')
+    if lead.type != 'paragraph_open':
+        raise ValueError(f'{source}: start each bullet with a sentence: {item[0].strip()}')
+    lead_text = tokens[index + 2].content
+    if lead_text.startswith('TODO:'):
+        raise ValueError(f'{source}: replace the placeholder bullet: {item[0].strip()}')
+    last = lead.map[1] - token.map[0] - 1
+    if number and not NUMBER_SUFFIX.search(lead_text.rstrip()):
+        item[last] = f'{item[last].rstrip()} (#{number})'
+    return '\n'.join(item).rstrip()

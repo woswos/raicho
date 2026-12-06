@@ -49,7 +49,7 @@ class FoldTests(GuardTestCase):
             + '### Fixed\n\n- First fix. (#12)\n\n'
             + OLDER,
         )
-        self.assertFalse((repo.root / 'changelog').exists() and any((repo.root / 'changelog').iterdir()))
+        self.assertEqual(list((repo.root / 'changelog').iterdir()), [])
         self.assertEqual(check_product_version(repo.root), [])
 
     def test_highest_kind_bumps_from_the_highest_tag(self):
@@ -121,6 +121,47 @@ class FoldTests(GuardTestCase):
         with self.assertRaises(ValueError):
             fold(repo.root, TODAY, write=True)
         self.assertTrue((outside.root / 'elsewhere/fix.patch.md').exists())
+
+    def test_a_dangling_changelog_link_is_refused(self):
+        repo = self.workspace()
+        os.symlink('missing', repo.root / 'changelog')
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=False)
+
+    def test_an_oversized_file_is_refused(self):
+        repo = self.workspace()
+        self.merge(repo, 'big.patch.md', '### Fixed\n\n- ' + 'x' * 70000 + '\n', 77)
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=False)
+
+    def test_tags_beyond_the_manifest_limit_do_not_count(self):
+        repo = self.workspace()
+        repo.git('tag', 'v0.1.0')
+        repo.git('tag', 'v70000.0.0')
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 78)
+        self.assertEqual(fold(repo.root, TODAY, write=False), '0.1.1')
+
+    def test_a_merge_subject_wins_over_a_branch_name_number(self):
+        repo = self.workspace()
+        repo.write('changelog/fix.patch.md', '### Fixed\n\n- A fix.\n')
+        repo.commit('Merge pull request #5 from someone/fix(#99)')
+        fold(repo.root, TODAY, write=True)
+        self.assertIn('- A fix. (#5)', self.read(repo, 'CHANGELOG.md'))
+
+    def test_a_renamed_file_keeps_the_number_of_its_first_merge(self):
+        repo = self.workspace()
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 79)
+        repo.git('mv', 'changelog/fix.patch.md', 'changelog/fix.minor.md')
+        repo.commit('Merge pull request #80 from woswos/repair')
+        fold(repo.root, TODAY, write=True)
+        self.assertIn('- A fix. (#79)', self.read(repo, 'CHANGELOG.md'))
+
+    def test_a_dry_run_finds_a_broken_lockfile(self):
+        repo = self.workspace()
+        repo.write('Cargo.lock', 'version = 4\n')
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 81)
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=False)
 
     def test_kept_numbers_and_files_without_a_pull_request(self):
         repo = self.workspace()

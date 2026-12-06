@@ -35,7 +35,7 @@ def replace_lock_version(root, cargo_text, lock_text, version):
     names = workspace_package_names(root, cargo_text)
     tomllib.loads(lock_text)
     # A pull request built on an older base can bring a crate at an older version, so each entry keeps its own.
-    previous = {}
+    previous_versions = {}
     blocks = []
     for block in PACKAGE_START.split(lock_text):
         packages = tomllib.loads(block).get('package', [])
@@ -43,20 +43,20 @@ def replace_lock_version(root, cargo_text, lock_text, version):
             package = packages[0]
             name = package.get('name')
             if name in names and 'source' not in package:
-                if name in previous or not isinstance(package.get('version'), str):
+                if name in previous_versions or not isinstance(package.get('version'), str):
                     raise ValueError(f'Cargo.lock has an inconsistent entry for {name}.')
                 block, count = PACKAGE_VERSION.subn(lambda match: f'{match.group(1)}{version}{match.group(2)}', block)
                 if count != 1:
                     raise ValueError(f'Cargo.lock must contain one version for {name}.')
-                previous[name] = package['version']
+                previous_versions[name] = package['version']
         blocks.append(block)
-    missing = names - previous.keys()
+    missing = names - previous_versions.keys()
     if missing:
         raise ValueError(f'Cargo.lock is missing workspace packages: {sorted(missing)}.')
     updated = ''.join(blocks)
     for name in sorted(names):
         reference = re.compile(
-            rf'(?m)^([ \t]*"{re.escape(name)} ){re.escape(previous[name])}'
+            rf'(?m)^([ \t]*"{re.escape(name)} ){re.escape(previous_versions[name])}'
             r'("[ \t]*,?[ \t]*(?:#.*)?$)'
         )
         updated = reference.sub(lambda match: f'{match.group(1)}{version}{match.group(2)}', updated)

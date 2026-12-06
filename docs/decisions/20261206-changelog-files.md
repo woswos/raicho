@@ -31,8 +31,9 @@ section of each pull request description, and cut a release from both.
   The kind is `patch`, `minor`, or `major` and alone decides the bump. The file
   holds Keep a Changelog kind headings with at least one bullet.
 - **Content rules.** Bullets move into `CHANGELOG.md` and GitHub release notes,
-  so relative links and images, bare `@name` mentions, `TODO:` bullets, and any
-  text outside kind sections are refused.
+  so relative links and images, HTML, reference definitions, control
+  characters, bare `@name` mentions, `TODO:` bullets, and any text outside kind
+  sections are refused.
 - **Every pull request.** Documentation-only, Markdown-only, and planning-only
   `design` pull requests carry a file too, usually `.patch.md`. The maintainer
   wants to skip the changelog as rarely as possible.
@@ -43,8 +44,8 @@ section of each pull request description, and cut a release from both.
   `.patch.md` file pushed to its branch. A pull request with the label may
   repair existing changelog files and `VERSION`.
 - **Version.** The root `VERSION` file is the source of truth. The Cargo
-  workspace version and the extension manifests must match it, and the fold
-  writes all of them in one commit.
+  workspace version and the extension manifests must match it, and the release
+  commit changes all of them together.
 - **Releases.** Every push to `main` that leaves changelog files becomes one
   version: the fold dates a new section, bumps `VERSION` by the highest kind,
   deletes the files, tags `vX.Y.Z`, and publishes a GitHub release. With no

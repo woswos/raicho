@@ -147,6 +147,11 @@ def check_product_version(root):
 
 
 def write_product_version(root, version):
+    for path, text in product_version_files(root, version).items():
+        path.write_text(text)
+
+
+def product_version_files(root, version):
     cargo = root / 'Cargo.toml'
     lockfile = root / 'Cargo.lock'
     cargo_text = cargo.read_text()
@@ -158,8 +163,7 @@ def write_product_version(root, version):
     for relative in extension_manifests(root):
         path = root / relative
         replacements[path] = replace_manifest_version(path.read_text(), version)
-    for path, text in replacements.items():
-        path.write_text(text)
+    return replacements
 
 
 def main():

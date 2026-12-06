@@ -514,7 +514,9 @@ enter the archive.
 ## Releases
 
 Product versions are cut from the changelog. The commands and the bump rules
-are in [versioning](versioning.md). A dry run writes nothing:
+are in [versioning](versioning.md). A dry run writes nothing. The fold applies
+to `changelog/` files and refuses them while `CHANGELOG.md` has an Unreleased
+section:
 
 ```bash
 python3 -B -m automation.release.cut_release

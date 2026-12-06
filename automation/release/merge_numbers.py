@@ -8,22 +8,20 @@ MERGE_NUMBER = re.compile(r'^Merge pull request #(\d+) ')
 
 
 def numbers_in_subject(subject):
-    numbers = []
-    match = SUBJECT_NUMBER.search(subject)
-    if match:
-        numbers.append(match.group(1))
+    # A merge subject names the pull request first, and its branch name may end in (#N) too.
     match = MERGE_NUMBER.match(subject)
     if match:
-        numbers.append(match.group(1))
-    return numbers
+        return [match.group(1)]
+    match = SUBJECT_NUMBER.search(subject)
+    return [match.group(1)] if match else []
 
 
 def pull_request_number(root, path):
     # The latest first-parent commit that added the file is the merge of the pull request that wrote it.
+    # Following renames keeps that number when a labeled repair renames the file to another kind.
     subject = subprocess.check_output(
-        ['git', 'log', '--first-parent', '--diff-filter=A', '--max-count=1', '--format=%s', '--', path],
+        ['git', 'log', '--first-parent', '--follow', '--diff-filter=A', '--max-count=1', '--format=%s', '--', path],
         cwd=root,
-        stderr=subprocess.PIPE,
         text=True,
     ).strip()
     numbers = numbers_in_subject(subject)

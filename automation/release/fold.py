@@ -20,36 +20,42 @@ from automation.release.changelog import KINDS, PARSER, source_lines, top_headin
 from automation.release.changelog_files import parse_name, read_entries
 from automation.release.merge_numbers import pull_request_number
 from automation.release.version import (
-    VERSION_TEXT,
     format_version,
     parse_version,
     product_version,
-    write_product_version,
+    product_version_files,
 )
+
+# Far below the GitHub release body limit, and far above any real entry.
+MAXIMUM_FILE_BYTES = 32768
 
 
 def release_tags(root):
     # Only version tags that main already contains count, so a stray tag cannot move the version.
-    output = subprocess.check_output(
-        ['git', 'tag', '--list', 'v*', '--merged', 'HEAD'],
-        cwd=root,
-        stderr=subprocess.PIPE,
-        text=True,
-    )
-    return [parse_version(tag[1:]) for tag in output.split() if VERSION_TEXT.fullmatch(tag[1:])]
+    output = subprocess.check_output(['git', 'tag', '--list', 'v*', '--merged', 'HEAD'], cwd=root, text=True)
+    tags = []
+    for tag in output.split():
+        try:
+            tags.append(parse_version(tag[1:]))
+        except ValueError:
+            continue
+    return tags
 
 
 def changelog_files(root):
     directory = root / 'changelog'
-    if not directory.exists():
+    if not os.path.lexists(directory):
         return []
     if not stat.S_ISDIR(os.lstat(directory).st_mode):
         raise ValueError('changelog must be a directory, not a link.')
     found = []
     for path in sorted(directory.iterdir()):
         kind = parse_name(path.name)[1]
-        if not stat.S_ISREG(os.lstat(path).st_mode):
+        status = os.lstat(path)
+        if not stat.S_ISREG(status.st_mode):
             raise ValueError(f'changelog/{path.name} must be a regular file.')
+        if status.st_size > MAXIMUM_FILE_BYTES:
+            raise ValueError(f'changelog/{path.name} is larger than {MAXIMUM_FILE_BYTES} bytes.')
         found.append((path, kind))
     return found
 
@@ -100,14 +106,19 @@ def fold(root, today, write):
     entries = {}
     for path in paths:
         relative = f'changelog/{path.name}'
-        for kind, items in read_entries(path.read_text(), relative, pull_request_number(root, relative)).items():
+        text = path.read_text(encoding='utf-8')
+        for kind, items in read_entries(text, relative, pull_request_number(root, relative)).items():
             entries.setdefault(kind, []).extend(items)
     version = next_version(product_version(root), release_tags(root), [kind for path, kind in files])
     changelog_path = root / 'CHANGELOG.md'
-    updated = insert_section(changelog_path.read_text(), version, render_section(version, today, entries))
+    updated = insert_section(
+        changelog_path.read_text(encoding='utf-8'), version, render_section(version, today, entries)
+    )
+    versioned = product_version_files(root, version)
     if write:
-        write_product_version(root, version)
-        changelog_path.write_text(updated)
+        for versioned_path, versioned_text in versioned.items():
+            versioned_path.write_text(versioned_text)
+        changelog_path.write_text(updated, encoding='utf-8')
         for path in paths:
             path.unlink()
     return version

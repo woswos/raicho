@@ -345,8 +345,8 @@ and are not part of the current workflow.
 
 [auto-release.yml](../../.github/workflows/auto-release.yml) runs on pushes to
 `main`. When `RELEASE_TOKEN` is set and the changelog has something to
-release, it commits the dated changelog, `VERSION`, the product version, and
-the updated Cargo lockfile, and pushes an annotated `v*` tag. Without that token it records that nothing was
+release, it commits the dated changelog, `VERSION`, `Cargo.toml`, the
+extension manifests, and the updated Cargo lockfile, and pushes an annotated `v*` tag. Without that token it records that nothing was
 released. The token must be allowed to push to `main` and to push tags,
 because a push made with the default token does not start another workflow.
 The workflow skips a push whose head commit message starts with

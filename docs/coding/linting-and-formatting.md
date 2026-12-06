@@ -174,9 +174,9 @@ For Markdown it keeps the existing prose wrapping, the default `proseWrap`, and
 leaves code inside fences as written. markdownlint-cli2 applies every rule
 except line length (`MD013`) and the first-line heading (`MD041`), and it
 allows the HTML elements of the README's logo block. Duplicate headings
-(`MD024`) are refused only among siblings, because every version in
-`CHANGELOG.md` repeats kind headings such as Added. Both tools skip the font
-provenance in `assets/brand/fonts/`, which quotes its license verbatim.
+(`MD024`) are refused only among siblings, because each released version in
+`CHANGELOG.md` can repeat kind headings such as Added. Prettier and
+markdownlint-cli2 both skip the font provenance in `assets/brand/fonts/`, which quotes its license verbatim.
 Do not broaden Prettier to HTML, CSS, SVG, exported previews, historical
 references, fonts, or vendor artifacts. Dependency directories, build output,
 and generated lockfile formatting are excluded. Preserve the approved artwork
