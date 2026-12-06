@@ -21,7 +21,7 @@ outside both.
   and lints every workflow file, the release workflows included.
   It first validates every runtime and fixture Compose configuration.
 - `pr-guards`, in `pull-request-guards.yml`: PR context checks, including the
-  changelog entry required for user-visible changes.
+  changelog file every pull request adds.
 - `application-test`: the `test-server`, `test-web`, `test-extension`, `test-mailprobe`,
   and `test-protocol` suites. `lint` runs the Python suites, so this job leaves them out.
 - `runtime-test`: builds all runtime images, then checks unattended startup, HTTP isolation, SQLite/profile persistence,
@@ -282,8 +282,9 @@ block quotes do not count.
 - `Decision: docs/decisions/YYYYMMDD-slug.md` must name a regular Markdown file
   at the PR head commit. It may be introduced in the same PR.
 
-A design PR can change only dated Markdown files directly in
-`docs/planning/active/`. All changed paths must meet that rule. A local run with
+A design PR changes at least one dated Markdown file directly in
+`docs/planning/active/`, only such files, and adds its changelog file. All
+changed paths must meet that rule. A local run with
 no comparison base cannot claim this exemption.
 
 For other PRs, a reference is unnecessary when every changed path is a
@@ -299,10 +300,10 @@ a `.yml` or `.yaml` file in `.github/workflows/`. The guard prints the
 reference. The changelog and size checks still apply. A local run has no event,
 so it cannot claim this exemption.
 
-User-visible changes also need a changelog entry in the description or in
-`CHANGELOG.md`. The paths and the entry format are in
-[versioning](versioning.md). Without a comparison base the local guard skips
-that check and says so.
+Every pull request adds one changelog file, or carries `skip-changelog`, as
+[versioning](versioning.md#changelog-files) describes. Dependabot version
+updates carry the label through `labels:` in `dependabot.yml`. Without a
+comparison base the local guard skips that check and says so.
 
 The description may hold at most 400 words, counted from markdown-it-py's
 CommonMark parse. HTML comments do not count, and neither does a top-level
@@ -366,14 +367,14 @@ template therefore leaves the placeholder out. The
 
 ## Labels
 
-| Label                 | Effect                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| `design`              | Validates planning-only changes and exempts the reference check.                                  |
-| `skip-design-check`   | Bypasses the design-link requirement. Does not bypass planning-only enforcement on a `design` PR. |
-| `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.             |
-| `skip-coverage-check` | Skips only the coverage job.                                                                      |
-| `skip-changelog`      | Skips only the changelog entry check. The release cut also ignores the description's entries.     |
-| `large-pull-request`  | Allows a diff above 1,500 lines or a change to what it counts, with a `Size:` line and a reason.  |
+| Label                 | Effect                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `design`              | Validates planning-only changes and exempts the reference check.                                   |
+| `skip-design-check`   | Bypasses the design-link requirement. Does not bypass planning-only enforcement on a `design` PR.  |
+| `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.              |
+| `skip-coverage-check` | Skips only the coverage job.                                                                       |
+| `skip-changelog`      | Replaces the changelog file with a repair or nothing. Does not skip design, build, or test checks. |
+| `large-pull-request`  | Allows a diff above 1,500 lines or a change to what it counts, with a `Size:` line and a reason.   |
 
 ## Skipped jobs
 
@@ -408,6 +409,9 @@ Future image-publication checks belong to the
 and are not part of the current workflow.
 
 ## Releases
+
+[Versioning](versioning.md#cutting-a-release) explains why this cut releases
+nothing.
 
 [auto-release.yml](../../.github/workflows/auto-release.yml) runs on pushes to
 `main`. When `RELEASE_TOKEN` is set and the changelog has something to release,

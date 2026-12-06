@@ -1,8 +1,10 @@
 # Pins that Dependabot cannot update are listed in docs/operations/dependency-updates.md.
+# labels replaces the default labels, so each entry restates dependencies and its ecosystem label.
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: /
+    labels: [dependencies, rust, skip-changelog]
     schedule:
       interval: monthly
     cooldown:
@@ -22,6 +24,7 @@ updates:
         patterns: ['*']
   - package-ecosystem: npm
     directory: /
+    labels: [dependencies, javascript, skip-changelog]
     schedule:
       interval: monthly
     cooldown:
@@ -41,6 +44,7 @@ updates:
         patterns: ['*']
   - package-ecosystem: pip
     directory: /automation/tooling
+    labels: [dependencies, python, skip-changelog]
     schedule:
       interval: monthly
     cooldown:
@@ -60,6 +64,7 @@ updates:
         patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
+    labels: [dependencies, github_actions, skip-changelog]
     schedule:
       interval: monthly
     cooldown:
@@ -83,6 +88,7 @@ updates:
       - /deploy/gateway
       - /deploy/raicho
       - /deploy/thunderbird
+    labels: [dependencies, docker, skip-changelog]
     schedule:
       interval: monthly
     cooldown:

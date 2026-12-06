@@ -98,7 +98,8 @@ request is only to commit.
   command. A past approval does not carry over to the next run. A push of
   approved commits is not a separate trigger, and neither is a description edit
   that this workflow or an invoked skill calls for, or the `design` label on a
-  pull request that holds only planning documents. Any other label change that
+  pull request that holds only planning documents. Dependabot version updates
+  carry `skip-changelog` through their configuration. Any other label change that
   skips or restores jobs or checks, such as a `skip-` label, or that relaxes a
   guard, such as `large-pull-request`, needs explicit approval. Read-only CI and
   pull request queries, such as `make pr-status`, `gh run view`, and
@@ -150,7 +151,8 @@ persisted schema, or is planned as more than one implementation pull request.
 Such a change uses two pull requests:
 
 1. Write a plan in `docs/planning/active/` with `write-plan-doc`. Open a PR
-   containing only dated planning documents, labeled `design`. Discuss and merge
+   containing only dated planning documents and its changelog file, labeled
+   `design`. Discuss and merge
    it into its target branch before implementation.
 2. Open a separate implementation PR. Its description names the merged plan:
    `Design: docs/planning/active/YYYYMMDD-slug.md`.
@@ -177,7 +179,8 @@ files are exempt, as the [PR context guards](../reference/ci-cd.md#pr-context-gu
 describe.
 
 The [PR guard](../reference/ci-cd.md) checks these references, exempts docs-only
-changes, and verifies that a `design` PR really contains only planning documents.
+changes, and verifies that a `design` PR really contains only planning documents
+and its changelog file.
 
 ## Design changes and completion
 

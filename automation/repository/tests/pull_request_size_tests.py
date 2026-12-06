@@ -1,5 +1,5 @@
 from automation.repository.check_pull_request_size import check_pull_request_size
-from automation.testing.guard_fixtures import GuardTestCase
+from automation.testing.guard_fixtures import MAIN_CHANGELOG, GuardTestCase
 
 
 def lines(count):
@@ -157,7 +157,8 @@ class PullRequestSizeTests(GuardTestCase):
         self.assertIsNone(check_pull_request_size(context, repo.root))
 
     def test_the_pull_request_guard_runs_the_size_check(self):
-        repo, environment = self.pull_request({'docs/notes.md': lines(1501)})
+        # The changelog file adds three lines, so the total is 1501.
+        repo, environment = self.pull_request({'docs/notes.md': lines(1498), **MAIN_CHANGELOG})
         result = self.run_guard(repo, 'check_pr.py', {**environment, 'PR_DESCRIPTION': '', 'PR_LABELS': ''})
         self.assertEqual(result.returncode, 1)
         self.assertIn('1501 changed lines', result.stderr)

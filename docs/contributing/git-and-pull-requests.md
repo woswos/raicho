@@ -57,8 +57,9 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 
 Use `gh pr create --draft` after checking authentication and authorization to publish.
 Assign an owner, normally `--assignee @me`. Use `--label design` for a planning
-PR and the design template with `--template design.md`. GitHub does not apply
-labels from slash commands in descriptions.
+PR and the design template with `--template design.md`. A planning PR also adds
+its changelog file. GitHub does not apply labels from slash commands in
+descriptions.
 
 Create both design and implementation PRs as drafts. Convert a PR with
 `gh pr ready` only after the repository maintainer has reviewed it and explicitly
@@ -104,15 +105,14 @@ relevant CI guards.
 - **One verdict.** Validation keeps only the latest design-check verdict and
   its open gaps. Replace the earlier verdict rather than appending one per push.
 
-A change an operator can notice also needs a changelog entry. Put it in the
-description's Changelog section, or under `## [Unreleased]` in `CHANGELOG.md`.
-The kinds, the `skip-changelog` label, and the version bump rules are in
-[versioning](../reference/versioning.md).
+Every pull request adds one changelog file named after its branch, as
+[versioning](../reference/versioning.md#changelog-files) describes. That
+includes documentation, planning, and Markdown-only pull requests.
 
 While a pull request is open, keep queued follow-up changes on its branch, even
-unrelated ones, until the user says otherwise. Extend its existing
-changelog section rather than add a second one. After it merges, start a new
-branch and pull request.
+unrelated ones, until the user says otherwise. Extend its changelog file rather
+than add a second one, and rename it when the bump kind grows. After it merges,
+start a new branch and pull request.
 
 Every merge deletes its source branch. When a merge is authorized, use
 `gh pr merge --delete-branch`, or delete the branch after merging in the web

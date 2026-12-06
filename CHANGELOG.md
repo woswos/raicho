@@ -2,7 +2,10 @@
 
 Notable changes to Raicho. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[semantic versioning](https://semver.org/spec/v2.0.0.html).
+[semantic versioning](https://semver.org/spec/v2.0.0.html). Each pull request
+adds its entries as a file in `changelog/`, and a release moves
+them here, as [versioning](docs/reference/versioning.md#changelog-files)
+describes.
 
 ## [0.9.2] - 2026-12-05
 

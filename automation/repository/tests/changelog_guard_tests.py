@@ -1,103 +1,81 @@
-from automation.repository.check_changelog import is_shipping
-from automation.testing.guard_fixtures import GuardTestCase
+import os
 
-GATEWAY_PATHS = ('deploy/gateway/nginx.conf', 'deploy/gateway/Dockerfile')
+from automation.testing.changelog_fixtures import ENTRY, EXPECTED, ChangelogGuardTestCase
 
 
-class ChangelogGuardTests(GuardTestCase):
-    def test_shipping_paths_are_the_running_product(self):
-        self.assertTrue(is_shipping('server/src/http.rs'))
-        self.assertTrue(is_shipping('server/queries/read_sqlite_version.sql'))
-        self.assertTrue(is_shipping('web/public/index.html'))
-        self.assertTrue(is_shipping('web/src/status_validator_generated.js'))
-        self.assertTrue(is_shipping('web/src/mail_view.tsx'))
-        self.assertTrue(is_shipping('deploy/thunderbird/supervisor.py'))
-        for path in GATEWAY_PATHS:
+class ChangelogGuardTests(ChangelogGuardTestCase):
+    def test_the_branch_file_satisfies_the_guard(self):
+        result = self.guard({'server/src/main.rs': 'fn main() {}\n', EXPECTED: ENTRY})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f'changelog: {EXPECTED}', result.stdout)
+
+    def test_every_change_needs_a_file(self):
+        for path in ('server/src/main.rs', 'docs/guide.md', 'automation/tool.py'):
             with self.subTest(path=path):
-                self.assertTrue(is_shipping(path))
-        self.assertTrue(is_shipping('deploy/credentials/connector.bash'))
-        self.assertTrue(is_shipping('deploy/raicho/Dockerfile'))
-        self.assertTrue(is_shipping('extension/manifest.json'))
-        self.assertTrue(is_shipping('protocol/typescript/src/decode_frame.ts'))
-        self.assertTrue(is_shipping('protocol/typescript/src/validator_generated.js'))
-        self.assertFalse(is_shipping('protocol/typescript/tests/contract.test.mjs'))
-        self.assertFalse(is_shipping('server/tests/http.rs'))
-        self.assertFalse(is_shipping('deploy/thunderbird/tests/supervisor_tests.py'))
-        self.assertFalse(is_shipping('deploy/thunderbird/tests/fixture.py'))
-        self.assertFalse(is_shipping('deploy/gateway/tests/nginx.conf'))
-        self.assertFalse(is_shipping('deploy/gateway/tests/fixture.conf'))
-        self.assertFalse(is_shipping('deploy/credentials/tests/wrapper_tests.py'))
-        self.assertFalse(is_shipping('mailprobe/src/dispatcher.ts'))
-        self.assertFalse(is_shipping('mailprobe/manifest.json'))
-        self.assertFalse(is_shipping('web/tests/status.test.mjs'))
-        self.assertFalse(is_shipping('extension/tests/lifecycle.test.mjs'))
-        self.assertFalse(is_shipping('automation/release/version.py'))
-        self.assertFalse(is_shipping('docs/reference/versioning.md'))
-        self.assertFalse(is_shipping('deploy/raicho/Dockerfile.dockerignore'))
-        self.assertFalse(is_shipping('deploy/gateway/Dockerfile.dockerignore'))
-        self.assertFalse(is_shipping('deploy/gateway/README.md'))
+                self.assert_fails(self.guard({path: 'changed\n'}), 'changelog/feature-status.<patch|minor|major>.md')
 
-    def test_shipping_change_requires_an_entry(self):
-        repo, environment = self.shipping_change()
-        result = self.run_guard(repo, 'check_pr.py', environment)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('no changelog entry', result.stderr)
-        self.assertIn('server/src/main.rs', result.stderr)
+    def test_a_wrong_name_names_the_expected_path(self):
+        self.assert_fails(self.guard({'changelog/other.patch.md': ENTRY}), 'changelog/feature-status.')
 
-    def test_description_entry_satisfies_the_guard(self):
-        repo, environment = self.shipping_change()
-        environment['PR_DESCRIPTION'] += '\n\n## Changelog\n\n### Fixed\n\n- The status page names the build.\n'
+    def test_two_files_fail(self):
+        changes = {EXPECTED: ENTRY, 'changelog/feature-status.minor.md': ENTRY}
+        self.assert_fails(self.guard(changes), 'exactly one')
+
+    def test_changing_another_file_fails(self):
+        base = {'changelog/older.minor.md': ENTRY}
+        modified = {EXPECTED: ENTRY, 'changelog/older.minor.md': '### Fixed\n\n- Other.\n'}
+        self.assert_fails(self.guard(modified, base_files=base), 'changelog/older.minor.md')
+        deleted = {EXPECTED: ENTRY, 'changelog/older.minor.md': None}
+        self.assert_fails(self.guard(deleted, base_files=base), 'changelog/older.minor.md')
+
+    def test_version_changes_belong_to_the_release_commit(self):
+        result = self.guard({EXPECTED: ENTRY, 'VERSION': '0.2.0\n'}, base_files={'VERSION': '0.1.0\n'})
+        self.assert_fails(result, 'VERSION')
+
+    def test_invalid_content_fails(self):
+        self.assert_fails(self.guard({EXPECTED: 'Loose text.\n'}), EXPECTED)
+        self.assert_fails(self.guard({EXPECTED: '### Fixed\n\n- See [guide](../docs/guide.md).\n'}), 'mailto URL')
+
+    def test_a_symbolic_link_fails(self):
+        repo, environment = self.change({'README.md': 'changed\n'})
+        (repo.root / 'changelog').mkdir()
+        os.symlink('../README.md', repo.root / EXPECTED)
+        repo.commit()
+        environment['PR_HEAD_SHA'] = repo.head()
+        self.assert_fails(self.run_guard(repo, 'check_pr.py', environment), 'regular file')
+
+    def test_slashes_in_branch_names_become_dashes(self):
+        result = self.guard({'changelog/a-b-c.minor.md': ENTRY}, branch='a/b/c')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_unsafe_or_missing_branch_names_fail(self):
+        self.assert_fails(self.guard({EXPECTED: ENTRY}, branch='feature<x>'), 'rename the branch')
+        self.assert_fails(self.guard({EXPECTED: ENTRY}, branch='x' * 101), 'rename the branch')
+
+    def test_a_detached_head_without_a_branch_fails(self):
+        repo, environment = self.change({EXPECTED: ENTRY}, branch=None)
+        repo.git('checkout', '-q', '--detach')
+        self.assert_fails(self.run_guard(repo, 'check_pr.py', environment), 'PR_HEAD_REF')
+
+    def test_the_current_branch_names_the_file_locally(self):
+        result = self.guard({'changelog/main.patch.md': ENTRY}, branch=None)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_stacked_base_needs_only_its_own_file(self):
+        repo, environment = self.change({'changelog/lower.minor.md': ENTRY}, branch='lower')
+        environment['PR_BASE_SHA'] = repo.head()
+        repo.write('changelog/upper.patch.md', ENTRY)
+        repo.commit()
+        environment['PR_HEAD_SHA'] = repo.head()
+        environment['PR_HEAD_REF'] = 'upper'
         result = self.run_guard(repo, 'check_pr.py', environment)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('description has an entry', result.stdout)
 
-    def test_gateway_changes_require_an_entry(self):
-        for path in GATEWAY_PATHS:
-            with self.subTest(path=path):
-                repo, environment = self.shipping_change(path)
-                result = self.run_guard(repo, 'check_pr.py', environment)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn('no changelog entry', result.stderr)
-                self.assertIn(path, result.stderr)
+    def test_an_oversized_file_fails(self):
+        self.assert_fails(self.guard({EXPECTED: '### Fixed\n\n- ' + 'x' * 40000 + '\n'}), '32768 bytes')
 
-    def test_description_entry_satisfies_gateway_changes(self):
-        for path in GATEWAY_PATHS:
-            with self.subTest(path=path):
-                repo, environment = self.shipping_change(path)
-                environment['PR_DESCRIPTION'] += '\n\n## Changelog\n\n### Fixed\n\n- Update the connector gateway.\n'
-                result = self.run_guard(repo, 'check_pr.py', environment)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn('description has an entry', result.stdout)
-
-    def test_changelog_file_or_label_satisfies_the_guard(self):
-        repo, environment = self.shipping_change()
-        environment['PR_LABELS'] = 'skip-changelog'
-        labeled = self.run_guard(repo, 'check_pr.py', environment)
-        self.assertEqual(labeled.returncode, 0, labeled.stderr)
-        self.assertIn('skip-changelog label', labeled.stdout)
-
-        repo.write('CHANGELOG.md', '# Changelog\n\n## [Unreleased]\n\n- Noted.\n')
-        repo.commit()
-        environment = {
-            'PR_BASE_SHA': environment['PR_BASE_SHA'],
-            'PR_HEAD_SHA': repo.head(),
-            'PR_DESCRIPTION': environment['PR_DESCRIPTION'],
-        }
-        updated = self.run_guard(repo, 'check_pr.py', environment)
-        self.assertEqual(updated.returncode, 0, updated.stderr)
-        self.assertIn('CHANGELOG.md was updated', updated.stdout)
-
-    def shipping_change(self, path='server/src/main.rs'):
-        repo = self.repo()
-        decision = 'docs/decisions/20261018-test-decision.md'
-        repo.write('README.md', 'base\n')
-        repo.write(decision, '# Decision\n')
-        repo.commit()
-        base = repo.head()
-        repo.write(path, 'fn main() {}\n')
-        repo.commit()
-        return repo, {
-            'PR_BASE_SHA': base,
-            'PR_HEAD_SHA': repo.head(),
-            'PR_DESCRIPTION': f'Decision: {decision}\n',
-        }
+    def test_a_waiting_file_with_the_same_stem_asks_for_a_rename(self):
+        for waiting in (EXPECTED, 'changelog/feature-status.minor.md'):
+            with self.subTest(waiting=waiting):
+                result = self.guard({EXPECTED: '### Fixed\n\n- Again.\n'}, base_files={waiting: ENTRY})
+                self.assert_fails(result, 'rename the branch')

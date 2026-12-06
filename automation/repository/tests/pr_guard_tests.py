@@ -1,4 +1,4 @@
-from automation.testing.guard_fixtures import GuardTestCase
+from automation.testing.guard_fixtures import MAIN_CHANGELOG, GuardTestCase
 
 
 class PullRequestGuardTests(GuardTestCase):
@@ -8,6 +8,8 @@ class PullRequestGuardTests(GuardTestCase):
         repo.commit()
         base = repo.head()
         repo.write('docs/guide.md', 'more\n')
+        for path, content in MAIN_CHANGELOG.items():
+            repo.write(path, content)
         repo.commit()
         result = self.run_guard(
             repo,
@@ -27,6 +29,8 @@ class PullRequestGuardTests(GuardTestCase):
         repo.commit()
         base = repo.head()
         (repo.root / 'docs' / 'guide.md').unlink()
+        for path, content in MAIN_CHANGELOG.items():
+            repo.write(path, content)
         repo.commit()
         result = self.run_guard(
             repo,
@@ -56,7 +60,7 @@ class PullRequestGuardTests(GuardTestCase):
             },
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('changed Markdown path is not a regular file: notes.md', result.stderr)
+        self.assertIn("changed Markdown path is not a regular file: 'notes.md'", result.stderr)
 
     def test_code_change_still_requires_a_reference(self):
         repo = self.repo()

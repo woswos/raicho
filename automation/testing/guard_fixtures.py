@@ -8,12 +8,16 @@ from pathlib import Path
 from automation.paths import REPOSITORY_ROOT
 from automation.repository.check_agent_config import REQUIRED_IMPORTS
 
+# Fixture repositories sit on main, so a pull request from them adds this changelog file.
+MAIN_CHANGELOG = {'changelog/main.patch.md': '### Fixed\n\n- A fix.\n'}
+
 CLEARED_ENVIRONMENT = (
     'GITHUB_EVENT_PATH',
     'PR_DESCRIPTION',
     'PR_LABELS',
     'PR_BASE_SHA',
     'PR_HEAD_SHA',
+    'PR_HEAD_REF',
 )
 
 

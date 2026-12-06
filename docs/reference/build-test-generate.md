@@ -254,6 +254,8 @@ pull requests do not run it.
 The `lint-pr` target runs the PR policy guard. GitHub supplies `GITHUB_EVENT_PATH`.
 For local use, provide `PR_BASE_SHA` and `PR_HEAD_SHA` as full commit hashes,
 `PR_DESCRIPTION` as text, and `PR_LABELS` as a comma-separated list of label names.
+`PR_HEAD_REF` names the branch whose changelog file the guard expects. Without
+it the guard uses the current branch, and a detached `HEAD` fails.
 The base and head commits must already exist locally. References are checked in
 those commits, so a new uncommitted ADR cannot satisfy a check against `HEAD`.
 No network fetch occurs. This example uses an existing committed decision:
@@ -263,6 +265,7 @@ PR_BASE_SHA="$(git rev-parse origin/main)" \
 PR_HEAD_SHA="$(git rev-parse HEAD)" \
 PR_DESCRIPTION="Decision: docs/decisions/20261130-adopt-shared-workflow.md" \
 PR_LABELS="" \
+PR_HEAD_REF="$(git branch --show-current)" \
 make lint-pr
 ```
 
@@ -270,7 +273,8 @@ Without a local base, the guard conservatively requires a design or decision,
 and it skips the size count. With a base, a branch above the size limit, or one
 that changes a `.gitattributes` file or `protocol/generator/outputs.py`, fails unless `PR_LABELS` holds `large-pull-request` and the
 description has a `Size:` line with a reason.
-A `design` label needs both commits to prove that only planning docs changed.
+A `design` label needs both commits to prove that only planning docs and the
+changelog file changed.
 GitHub event metadata always takes precedence over local overrides.
 
 When `GITHUB_EVENT_PATH` is set, Make adds `automation/tooling/compose.ci.yaml`,

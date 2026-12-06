@@ -117,9 +117,9 @@ class GuardCliTests(GuardTestCase):
                 {
                     'pull_request': {
                         'body': f'Decision: {DECISION}',
-                        'labels': [],
+                        'labels': [{'name': 'skip-changelog'}],
                         'base': {'sha': base},
-                        'head': {'sha': repo.head()},
+                        'head': {'sha': repo.head(), 'ref': 'feature'},
                     }
                 }
             ),

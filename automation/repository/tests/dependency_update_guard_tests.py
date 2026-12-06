@@ -4,17 +4,18 @@ from automation.repository.dependency_updates import DECISION_RECORD
 from automation.testing.guard_fixtures import GuardTestCase
 
 LONG_DESCRIPTION = 'Bumps the cargo group with release notes. ' * 100
-CHANGELOG_ENTRY = '## Changelog\n\n### Security\n\n- The Raicho image moves to a patched Debian base.\n'
+BRANCH = 'dependabot/docker/deploy/raicho/debian-1'
 
 
 class DependencyUpdateGuardTests(GuardTestCase):
-    def check(self, changes, author='dependabot[bot]', description=LONG_DESCRIPTION):
+    # Dependabot version updates carry skip-changelog from dependabot.yml.
+    def check(self, changes, author='dependabot[bot]', labels=('skip-changelog',)):
         repo, environment = self.pull_request(changes)
         pull_request = {
-            'body': description,
-            'labels': [],
+            'body': LONG_DESCRIPTION,
+            'labels': [{'name': label} for label in labels],
             'base': {'sha': environment['PR_BASE_SHA']},
-            'head': {'sha': environment['PR_HEAD_SHA']},
+            'head': {'sha': environment['PR_HEAD_SHA'], 'ref': BRANCH},
         }
         if author is not None:
             pull_request['user'] = {'login': author}
@@ -56,10 +57,11 @@ class DependencyUpdateGuardTests(GuardTestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn('Design', result.stderr)
 
-    def test_dependabot_image_updates_that_ship_still_need_a_changelog_entry(self):
+    def test_dependabot_updates_need_the_label_or_a_changelog_file(self):
         changes = {'deploy/raicho/Dockerfile': 'FROM debian\n'}
-        result = self.check(changes)
+        result = self.check(changes, labels=())
         self.assertEqual(result.returncode, 1)
-        self.assertIn('no changelog entry', result.stderr)
-        result = self.check(changes, description=CHANGELOG_ENTRY + LONG_DESCRIPTION)
+        self.assertIn('Add exactly one changelog file', result.stderr)
+        result = self.check(changes)
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('maintainer', result.stdout)

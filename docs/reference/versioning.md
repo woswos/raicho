@@ -2,12 +2,13 @@
 
 Raicho has one product version. The changelog decides when it changes, and a
 tag named `vMAJOR.MINOR.PATCH` is a release. The
-[versioning decision](../decisions/20261130-product-versioning.md) records why.
+[versioning decision](../decisions/20261130-product-versioning.md) and the
+[changelog files decision](../decisions/20261206-changelog-files.md) record why.
 
 ## See also
 
 - [Git and pull requests](../contributing/git-and-pull-requests.md) covers the
-  changelog text expected in a pull request.
+  changelog file expected in a pull request.
 - [Continuous integration](ci-cd.md) covers the release workflows and the
   `skip-changelog` label.
 - [Runtime](runtime.md) covers the status fields and `RAICHO_COMMIT`.
@@ -24,123 +25,81 @@ zeros, because that is what a Thunderbird extension manifest can store.
 from `0.1.0` to `0.9.2`, one for each merged pull request that had a changelog
 entry. A `vX.Y.Z` tag on each original merge commit marks them as released.
 
-## Changelog entries
+## Changelog files
 
-`CHANGELOG.md` follows Keep a Changelog. Entries wait under `## [Unreleased]`
-until a release dates them.
+`CHANGELOG.md` follows Keep a Changelog and holds only dated versions. Entries
+waiting for a version live in `changelog/`, one file per pull request.
 
-A pull request can instead put its entries in a `## Changelog` section of its
-description. Use one of these headings: Added, Changed, Deprecated, Removed,
-Fixed, Security. A bullet under that heading becomes the release note, with
-the pull request number added after its first paragraph when the release is
-cut. A bullet carries everything its list item holds, such as a nested list or
-a second paragraph. It must start at the left margin and with text.
-HTML comments outside bullets, a heading that lists several kinds separated by
-`|`, a bullet that starts with `TODO:`, and anything else that is not a bullet
-are ignored. A comment written inside a bullet stays part of that entry, so
-keep notes for reviewers outside the bullets.
+- **Name.** `changelog/<stem>.<kind>.md`. The stem is the head branch with every
+  `/` replaced by `-`, in ASCII letters, digits, `.`, `_`, and `-`, at most 100
+  characters. Rename a branch that does not fit. The kind is `patch`, `minor`,
+  or `major`, and it alone decides the bump.
+- **Content.** Kind headings at level three (`### Added`, `### Changed`,
+  `### Deprecated`, `### Removed`, `### Fixed`, `### Security`) with bullets at
+  the left margin that start with a `-` marker, and at least one bullet. A bullet keeps what its list item
+  holds, such as a nested list or a fenced example, and starts with text. Text
+  before the first heading, other headings at any depth, text between bullets,
+  `TODO:` bullets, HTML, reference definitions, links and images without an
+  `http`, `https`, or `mailto` URL, and a bare `@name` outside a code span
+  fail. So does any character other than letters, marks, digits, punctuation,
+  symbols, and ordinary spaces, also when an entity spells it, because the
+  bullets move into `CHANGELOG.md` and the GitHub release notes. A file holds
+  at most 32 KiB of UTF-8.
+- **Guard.** `automation/repository/check_changelog.py` requires every pull
+  request to add exactly one such file under its own name, for every base
+  branch. Documentation, Markdown-only, and planning-only `design` pull
+  requests are no exception, so every merge without the label brings an entry. A `design` pull
+  request may hold its changelog file next to its plans. The guard refuses a
+  file over 32 KiB, changes to other changelog files and to `VERSION`, and new
+  sections in `CHANGELOG.md`, which only a release adds. It also refuses a
+  removed or demoted version section, while a corrected date still passes.
+- **Label.** `skip-changelog` replaces the file, and it is a rare exception.
+  Dependabot version updates carry it through their configuration. Any other
+  use needs the maintainer's approval each time, as the
+  [CI trigger rule](../contributing/workflow.md#implement-and-verify) says, and
+  the guard prints who carries it. A labeled pull request adds no changelog
+  file, and may repair pending changelog files or `VERSION` instead, which
+  includes renaming a pending file to another kind. A file the base branch has
+  already released is not pending, even when an older branch still holds it.
+  For a Dependabot security
+  update the maintainer removes the label and pushes a `.patch.md` file to the
+  branch.
+- **Stacks.** Each stacked pull request carries its own file. Right after a
+  retarget to `main` the diff still holds the lower layer's file, so the guard
+  fails until the lower layer merges and the branch is rebuilt.
+- **Reused names.** A file waits until the next release folds it. A pull
+  request from a branch name whose file of any kind still waits fails and needs
+  another branch name.
 
-Each entry goes in exactly one of those two places. The release cut joins the
-`CHANGELOG.md` entries with the entries collected from merged descriptions, and
-merges entries of the same kind under one heading. Under a kind heading,
-`## [Unreleased]` may hold only bullets that start at the left margin. A
-paragraph, a subheading, a code block, or an indented bullet there stops the
-cut with an error that names the heading, because
-joining free text with collected bullets can change what it means. Text a
-bullet holds, such as a nested list or a fenced example, is fine.
-
-A merged description stays a release note until the next cut, so an entry
-must still hold when that release ships. When a later pull request makes an
-entry wrong while the old pull request has not shipped in a release yet, which
-includes every pull request before the first release, fix it in one of two
-ways. A released entry stays as it is, and the later
-change gets its own entry. Every push to `main` can cut a release, including
-the merge of the later pull request, so do the last step right before that
-merge, with no other merge in between and no Auto release run in progress or
-queued:
-
-- **Edit the description.** Edit the merged description that holds the entry.
-  The cut reads the edited text, unless the old pull request carries
-  `skip-changelog`, so move the entries in that case. Move them too when the
-  later pull request changes shipping code and has no entry of its own,
-  because its changelog guard then needs the `CHANGELOG.md` change.
-- **Move the entries.** In the later pull request, move every entry of the
-  old description that still ships to `CHANGELOG.md`, corrected where needed,
-  and drop the ones that never will. With the user's approval, as the
-  [CI trigger rule](../contributing/workflow.md#implement-and-verify)
-  requires, label the old pull request `skip-changelog`. The cut then ignores
-  all of the old description's entries.
-
-If the later merge does not happen, undo the description edit, or remove the
-label if this correction added it, before any other merge, and repeat the step
-when the merge is retried.
-
-Anything an operator can notice needs an entry. The changelog guard,
-`automation/repository/check_changelog.py`, treats these paths as shipping:
-
-- Rust sources in `server/src/` and `protocol/rust/src/`.
-- SQL in `server/queries/` and `server/migrations/`.
-- TypeScript, JavaScript, and CSS in `web/src/`, and HTML, CSS, and SVG in
-  `web/public/`.
-- TypeScript and JavaScript in `protocol/typescript/src/`.
-- Manifests and TypeScript, HTML, and CSS sources under `extension/`.
-- Every file under `deploy/`, which holds the image recipes, runtime code
-  and configuration, and the credential wrapper.
-
-Paths in a `tests/` directory, names ending in `_tests.py` or `_test.rs` or
-containing `.test.`, `.dockerignore` filters, and Markdown files never ship. The
-root Compose files, documentation, repository tooling, and tests need no entry.
-The mail probe in `mailprobe/` is a test artifact outside these paths, so its
-manifest and source are exempt. The `skip-changelog` label skips the check when
-a change is genuinely invisible. Any update to `CHANGELOG.md` in the same pull
-request also satisfies the check.
-
-Write `Unreleased` entries against the last release, not the branch history.
-Describe what an operator gains, loses, or must do differently. Do not record
-moves, renames, or refactors that happen entirely within the pull request,
-because no release ever contained the earlier state. The kinds chosen also set
-the version bump, so a feature listed only under Changed ships as a patch.
-
-Added or Removed selects the next minor version. Every other kind selects the
-next patch. A major bump is never inferred. Ask for it with
-`python3 -B -m automation.release.cut_release --major` or the major-release
-workflow, which requires the confirmation text `MAJOR` and must be dispatched on
-`main`.
+Write entries against the last release, not the branch history. Describe what
+an operator gains, loses, or must do differently. Do not record moves, renames,
+or refactors that happen entirely within the pull request, because no release
+ever contained the earlier state. Pick `minor` when something is added or
+removed, `patch` for fixes and other changes, and `major` only for a break
+the maintainer agreed to. While the version is `0.x`, a `major` file releases
+`1.0.0`.
 
 ## Folding changelog files
 
 `automation.release.fold` turns the files in `changelog/` into the next
 version. The [changelog files decision](../decisions/20261206-changelog-files.md)
-records the design. The changelog guard does not ask for these files yet, and
-no workflow runs the fold yet, because the auto-release workflow still runs
-the cut below. Entries still follow the rules above, and the fold refuses to
-fold files while `CHANGELOG.md` has an Unreleased section.
+records the design.
 
-- **Names.** A file is `changelog/<stem>.<kind>.md`. The stem is the branch
-  name with every `/` replaced by `-`, in ASCII letters, digits, `.`, `_`, and
-  `-`, at most 100 characters. The kind is `patch`, `minor`, or `major`.
-- **Content.** Kind headings at level three, such as `### Added`, with bullets
-  at the left margin that start with text, and at least one bullet. Text before
-  the first heading, other headings at any depth, text between bullets, `TODO:`
-  bullets, HTML, reference definitions, links and images without an `http`,
-  `https`, or `mailto` URL, and a bare `@name` outside a code span fail. So does
-  any character other than letters, marks, digits, punctuation, symbols, and
-  ordinary spaces, also when an entity spells it. The bullets move into
-  `CHANGELOG.md` and the GitHub release notes, so hidden text must not. A file
-  holds at most 32 KiB and must be UTF-8.
+- **Input.** The files and rules of [changelog files](#changelog-files).
 - **Version.** With no version tag that `HEAD` contains, the fold releases
   `VERSION` unchanged. Otherwise `VERSION` must equal the highest such tag, and
   the highest kind among the files bumps it.
 - **Output.** A dated section goes above the previous version, with the pull
   request number from the merge that added each file after each bullet's first
-  paragraph. A bullet whose first paragraph already ends in `(#N)` keeps it,
-  and a file added
-  outside a pull request merge gets no number. `--write` stores the
-  version in `VERSION`, `Cargo.toml`, `Cargo.lock`, and the extension
-  manifests, whatever version they held, and deletes the folded files.
+  paragraph. A bullet whose first paragraph already ends in `(#N)` keeps it and
+  gets no other, and a file added outside a pull request merge gets no number.
+  `--write` stores the version in `VERSION`, `Cargo.toml`, `Cargo.lock`, and
+  the extension manifests, whatever version they held, and deletes the folded
+  files.
 - **Refusals.** The fold stops before any change when `CHANGELOG.md` still has
-  an Unreleased section or already a section for the new version, or when
-  `changelog/` is a link or holds another name, a link, or an invalid file.
+  an Unreleased section or already a section for the new version, when
+  `changelog/` is a link or holds another name, a link, or an invalid file,
+  when a release file is a link, or when the clone is shallow.
 
 ```bash
 python3 -B -m automation.release.fold
@@ -160,9 +119,16 @@ python3 -B -m automation.release.cut_release --write
 
 `--write` dates `CHANGELOG.md` and stores the new version in `VERSION`,
 `Cargo.toml`, `Cargo.lock`, and any extension manifests. It leaves the changes
-uncommitted. On a push to `main`, the auto-release workflow does the same thing
-and then commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The
-release commit and tag are pushed atomically: if either ref is rejected, neither
+uncommitted. `CHANGELOG.md` has no Unreleased section, so when the merged pull
+request descriptions it reads hold no Changelog entry, the cut finds nothing to
+release, exits successfully, and changes nothing. A description entry makes
+`--write` fail, because no Unreleased heading is left to date, and so does a
+failed read of the descriptions. Until the version workflow
+replaces it, as the [changelog files decision](../decisions/20261206-changelog-files.md)
+plans, files in `changelog/` wait without a release.
+On a push to `main`, the auto-release workflow does the same thing and then
+commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The release
+commit and tag are pushed atomically: if either ref is rejected, neither
 advances. Without that token the workflow reports that nothing was released.
 
 The tag push runs the release workflow, which publishes the matching changelog

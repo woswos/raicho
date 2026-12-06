@@ -335,8 +335,8 @@ only the documents beyond them:
   routes updates every affected part of the [runtime reference](../../reference/runtime.md):
   the route list, the error table, the framing and body limit paragraphs, the
   cursor paragraph, and its statements about planned features.
-- **Changelog.** Each slice that changes what an operator or user sees adds a
-  changelog entry, as [versioning](../../reference/versioning.md) describes.
+- **Changelog.** Each slice adds its changelog file, as
+  [versioning](../../reference/versioning.md#changelog-files) describes.
 - **Verification.** Every slice checks its documents against the final
   implementation and runs `make lint-repo`, which checks local links and
   decision record headers.

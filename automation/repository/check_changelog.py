@@ -1,68 +1,138 @@
-"""Fail when a user-visible change has no changelog entry.
+"""Require one changelog file per pull request, as docs/reference/versioning.md describes."""
 
-The entry belongs in the pull request description, where it is reviewed with
-the change, or under Unreleased in CHANGELOG.md. Refactors, tests, docs, and
-tooling do not need one. The "skip-changelog" label is the escape hatch when an
-operator would notice nothing.
-"""
-
+import os
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 from automation.paths import REPOSITORY_ROOT
-from automation.release.changelog import parse_description_entries
-from automation.repository.pr_context import changed_paths, load_context
+from automation.release.changelog import PARSER, top_headings
+from automation.release.changelog_files import parse_name, read_entries, stem_for_branch
+from automation.release.fold import MAXIMUM_FILE_BYTES
+from automation.repository.pr_context import changed_entries, git_output, load_context, regular_file_at
+
+FOLDER = 'changelog/'
+DEPENDABOT = 'dependabot[bot]'
 
 
-def is_shipping(path):
-    name = path.rsplit('/', 1)[-1]
-    if '/tests/' in f'/{path}' or name.endswith(('_tests.py', '_test.rs')):
-        return False
-    if '.test.' in name or name.endswith(('.dockerignore', '.md')):
-        return False
-    if path.startswith(('server/src/', 'protocol/rust/src/')) and name.endswith('.rs'):
-        return True
-    if path.startswith(('server/queries/', 'server/migrations/')) and name.endswith('.sql'):
-        return True
-    if path.startswith('web/src/') and name.endswith(('.ts', '.tsx', '.js', '.css')):
-        return True
-    if path.startswith('protocol/typescript/src/') and name.endswith(('.ts', '.js')):
-        return True
-    if path.startswith('web/public/') and name.endswith(('.html', '.css', '.svg')):
-        return True
-    if path.startswith('extension/') and (name == 'manifest.json' or name.endswith(('.ts', '.html', '.css'))):
-        return True
-    if path.startswith('deploy/'):
-        return True
-    return False
+def check_file(context, path, root):
+    name = path.removeprefix(FOLDER)
+    if '/' in name:
+        raise ValueError(f'{path!r}: changelog files sit directly in {FOLDER}.')
+    parse_name(name)
+    if not regular_file_at(context['head'], path, root):
+        raise ValueError(f'{path!r} must be a regular file.')
+    size = int(git_output('cat-file', '-s', f'{context["head"]}:{path}', root=root))
+    if size > MAXIMUM_FILE_BYTES:
+        raise ValueError(f'{path!r} is larger than {MAXIMUM_FILE_BYTES} bytes.')
+    text = git_output('show', f'{context["head"]}:{path}', root=root).decode()
+    read_entries(text, path, None)
 
 
-def check_pull_request_changelog(context, paths):
-    if 'skip-changelog' in context['labels']:
-        print('changelog: skipped via skip-changelog label')
-        return
-    if paths is None:
+def section_versions(commit, root):
+    try:
+        text = git_output('show', f'{commit}:CHANGELOG.md', root=root).decode()
+    except subprocess.CalledProcessError:
+        return Counter()
+    # A section is known by its [version] part, so correcting its date adds no section, but a second copy does.
+    return Counter(heading[2].split(']', 1)[0] + ']' for heading in top_headings(PARSER.parse(text), 'h2'))
+
+
+def check_changelog_sections(context, root):
+    # Only the release commit adds a version section, and the fold refuses an Unreleased one.
+    fork = git_output('merge-base', context['base'], context['head'], root=root).decode().strip()
+    head = section_versions(context['head'], root)
+    before = section_versions(fork, root)
+    added = head - before
+    if added:
+        raise ValueError(f'CHANGELOG.md gains sections only from a release: {", ".join(map(repr, sorted(added)))}')
+    removed = before - head
+    if removed:
+        raise ValueError(f'CHANGELOG.md keeps every released section: {", ".join(map(repr, sorted(removed)))}')
+
+
+def waiting_paths(context, root):
+    output = git_output('ls-tree', '-z', '--name-only', context['base'], '--', FOLDER, root=root)
+    return {os.fsdecode(name) for name in output.split(b'\0') if name}
+
+
+def waiting_stems(context, root):
+    return {parse_name_or_none(path) for path in waiting_paths(context, root)}
+
+
+def check_pull_request_changelog(context, root, changes):
+    if changes is None:
         print('changelog: skipped, no comparison base')
         return
-    shipping = [path for path in paths if is_shipping(path)]
-    if not shipping:
-        print('changelog: no shipping change')
+    if any(path == FOLDER.rstrip('/') for status, path in changes):
+        raise ValueError(f'{FOLDER.rstrip("/")!r} must stay a folder of changelog files.')
+    if any(path == 'CHANGELOG.md' for status, path in changes):
+        if not regular_file_at(context['head'], 'CHANGELOG.md', root):
+            raise ValueError('CHANGELOG.md must stay a regular file.')
+        check_changelog_sections(context, root)
+    pending = [(status, path) for status, path in changes if path.startswith(FOLDER)]
+    added = [path for status, path in pending if status == 'A']
+    others = [path for status, path in pending if status != 'A']
+    if 'skip-changelog' in context['labels']:
+        # A repair may rename a pending file to another kind, which Git reports as a delete and an add.
+        # Paths, not stems, so a reused branch name cannot bring a folded entry back.
+        deleted_paths = {path for status, path in pending if status == 'D'}
+        # Each deleted file covers one added file of the same stem.
+        deleted = Counter(parse_name_or_none(path) for path in deleted_paths)
+        new = []
+        for path in added:
+            stem = parse_name_or_none(path)
+            if deleted[stem]:
+                deleted[stem] -= 1
+            else:
+                new.append(path)
+        released = {path for status, path in pending if status != 'A'} - waiting_paths(context, root)
+        if released:
+            raise ValueError(
+                f'A repair may change only waiting changelog files, and these are already released: {sorted(released)!r}'
+            )
+        if new:
+            raise ValueError(
+                'A pull request labeled skip-changelog adds no changelog file, because the release would still '
+                f'fold it. Remove the label or the file: {", ".join(map(repr, new))}'
+            )
+        for status, path in pending:
+            if status != 'D':
+                check_file(context, path, root)
+        print('changelog: skipped via skip-changelog label')
+        if context['author'] != DEPENDABOT:
+            author = context['author'] or 'an unknown author'
+            print(f"changelog: skip-changelog on a pull request by {author} needs the maintainer's approval")
         return
-    if 'CHANGELOG.md' in paths:
-        print('changelog: CHANGELOG.md was updated')
-        return
-    if parse_description_entries(context['description']):
-        print('changelog: description has an entry')
-        return
-    listed = '\n'.join(f'  {path}' for path in shipping)
-    raise ValueError(
-        'This change touches code that ships and has no changelog entry:\n'
-        f'{listed}\n'
-        'Fill in the Changelog block of the description, or add an entry under '
-        '"## [Unreleased]" in CHANGELOG.md.\n'
-        'If an operator would notice nothing, add the "skip-changelog" label.'
-    )
+    if any(path == 'VERSION' for status, path in changes):
+        raise ValueError('Only the release commit changes VERSION. A repair needs the skip-changelog label.')
+    if not context['branch']:
+        raise ValueError('Set PR_HEAD_REF to the branch name, because HEAD is detached.')
+    stem = stem_for_branch(context['branch'])
+    expected = f'{FOLDER}{stem}.<patch|minor|major>.md'
+    if stem in waiting_stems(context, root):
+        raise ValueError(
+            f'A changelog file for {stem} still waits for a release from an earlier pull request on this branch '
+            'name, so rename the branch.'
+        )
+    if others:
+        raise ValueError(
+            'Only the release commit and labeled repairs change existing changelog files: '
+            f'{", ".join(map(repr, others))}'
+        )
+    if len(added) != 1 or parse_name_or_none(added[0]) != stem:
+        found = ', '.join(map(repr, added)) or 'none'
+        raise ValueError(f'Add exactly one changelog file named {expected}. Found: {found}')
+    check_file(context, added[0], root)
+    print(f'changelog: {added[0]}')
+
+
+def parse_name_or_none(path):
+    try:
+        return parse_name(path.removeprefix(FOLDER))[0]
+    except ValueError:
+        return None
 
 
 def main():
@@ -72,7 +142,7 @@ def main():
     root = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else REPOSITORY_ROOT
     try:
         context = load_context(root)
-        check_pull_request_changelog(context, changed_paths(context, root))
+        check_pull_request_changelog(context, root, changed_entries(context, root))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f'FAIL: {error}', file=sys.stderr)
         return 1

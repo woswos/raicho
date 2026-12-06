@@ -33,7 +33,9 @@ of the relevant plan, or in a decision record.
 Use lowercase `kebab-slug.md` filenames. Plans and ADRs use a `YYYYMMDD-` creation
 or acceptance date prefix. `README.md`, `CHANGELOG.md`, `AGENTS.md`, `LICENSE.md`,
 and skill entry points named `SKILL.md` retain their canonical names.
-`template.md` is allowed in planning and decision directories.
+`template.md` is allowed in planning and decision directories. Files in
+`changelog/` are named after branches, as
+[versioning](../reference/versioning.md#changelog-files) describes.
 
 GitHub requires its own template directory conventions. Existing third-party
 font license and provenance filenames remain intact. The naming guard covers

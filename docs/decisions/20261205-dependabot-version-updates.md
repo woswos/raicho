@@ -1,6 +1,6 @@
 # Propose dependency updates with Dependabot
 
-- Status: accepted
+- Status: accepted, amended by `20261206-changelog-files`
 - Date: 2026-12-05
 - Deciders: Barkin Simsek
 
@@ -58,11 +58,11 @@ and the linted files in the [workflow linting decision](20261201-workflow-lintin
   collaborator who pushes such a change to a Dependabot branch, such as a new
   download step in a Dockerfile, gets the same guard output as a bot bump.
   Review of the diff is the check.
-- **Changelog.** Image updates under `deploy/` keep the changelog check, so
-  release notes keep image patches. The runbook covers the cases. When the
-  planned changelog redesign replaces the description entries, the
-  `skip-changelog` label on Dependabot version updates, set through `labels:`
-  in `dependabot.yml`, becomes its one standing exception.
+- **Changelog.** The `skip-changelog` label on Dependabot version updates,
+  set through `labels:` in `dependabot.yml`, is the one standing exception to
+  the changelog file rule of `20261206-changelog-files`. A security update that
+  fixes an advisory drops the label and brings a `.patch.md` file. The runbook
+  covers the cases.
 - **Load.** A typical month brings four to six pull requests on the first day.
   They are not drafts, so each runs every check, and lockfile and Dockerfile
   changes rebuild their layers on every push.

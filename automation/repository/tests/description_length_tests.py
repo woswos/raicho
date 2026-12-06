@@ -5,7 +5,7 @@ from automation.repository.check_description_length import (
     check_description_length,
     counted_words,
 )
-from automation.testing.guard_fixtures import GuardTestCase
+from automation.testing.guard_fixtures import MAIN_CHANGELOG, GuardTestCase
 
 
 def words(count):
@@ -104,6 +104,8 @@ class PullRequestGuardLengthTests(GuardTestCase):
         repo.commit()
         base = repo.head()
         repo.write('docs/guide.md', 'more\n')
+        for path, content in MAIN_CHANGELOG.items():
+            repo.write(path, content)
         repo.commit()
         result = self.run_guard(
             repo,
