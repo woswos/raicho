@@ -192,9 +192,9 @@ unless named otherwise:
   lines, its Date equals the filename date prefix, its Status uses the template
   vocabulary, and every record it names after `amended by` or `superseded by`
   exists.
-- **Product version.** `automation.release.version` checks the declared product
-  version in `VERSION` and the Cargo workspace version and extension manifests
-  that share it.
+- **Product version.** `automation.release.version` checks the version in
+  `VERSION`, and that the Cargo workspace version and the extension manifests
+  share it.
 
 The naming guards cover tracked and untracked non-ignored documentation,
 including tracked paths missing from the worktree. The link guard reads only
@@ -350,8 +350,8 @@ manifests, and the updated Cargo lockfile, and pushes an annotated `v*` tag.
 Without that token it records that nothing was released. The token must be
 allowed to push to `main` and to push tags, because a push made with the default
 token does not start another workflow. The workflow skips a push whose head
-commit message starts with
-`chore(release):`, so the release commit it pushes does not start another cut.
+commit message starts with `chore(release):`, so the release commit it pushes
+does not start another cut.
 
 [major-release.yml](../../.github/workflows/major-release.yml) is manual. The
 confirmation text is `MAJOR`, supplied as data through an environment variable.

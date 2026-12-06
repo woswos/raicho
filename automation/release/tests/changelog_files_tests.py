@@ -1,6 +1,7 @@
+import unicodedata
 import unittest
 
-from automation.release.changelog_files import parse_name, read_entries, stem_for_branch
+from automation.release.changelog_files import UNICODE_VERSION, parse_name, read_entries, stem_for_branch
 
 VALID = """### Added
 
@@ -59,6 +60,19 @@ class ChangelogFileContentTests(unittest.TestCase):
     def test_no_number_leaves_bullets_alone(self):
         self.assertEqual(read_entries('### Fixed\n\n- A fix.\n', 'changelog/x.patch.md', None), {'Fixed': ['- A fix.']})
 
+    def test_the_invisible_list_matches_the_unicode_version(self):
+        # The list of invisible letters and marks comes from DerivedCoreProperties of this Unicode version.
+        self.assertEqual(unicodedata.unidata_version, UNICODE_VERSION)
+
+    def test_a_scheme_is_named_when_refused(self):
+        with self.assertRaisesRegex(ValueError, 'javascript'):
+            read_entries('### Added\n\n- See [x](javascript:alert(1)).\n', 'changelog/x.minor.md', None)
+
+    def test_an_unsafe_file_name_is_quoted(self):
+        with self.assertRaises(ValueError) as raised:
+            parse_name('x\n::add-mask::y.md')
+        self.assertNotIn('\n', str(raised.exception))
+
     def test_ordinary_text_outside_ascii_is_fine(self):
         text = '### Added\n\n- Café, naïve, 日本語, emoji 🎉, and a\u00a0non-breaking space are fine.\n'
         self.assertEqual(len(read_entries(text, 'changelog/x.minor.md', None)['Added']), 1)
@@ -93,6 +107,13 @@ class ChangelogFileContentTests(unittest.TestCase):
             'script link': '### Added\n\n- See [this](javascript:alert(1)).\n',
             'data link': '### Added\n\n- See [this](data:text/html,hi).\n',
             'tag character': '### Added\n\n- Hidden\U000e0041text.\n',
+            'Hangul filler': '### Added\n\n- Fix \u3164 thing.\n',
+            'Hangul choseong filler': '### Added\n\n- Fix \u115f thing.\n',
+            'Braille blank': '### Added\n\n- Fix \u2800 thing.\n',
+            'variation selector': '### Added\n\n- Heart \u2764\ufe0f.\n',
+            'supplementary variation selector': '### Added\n\n- Odd\U000e0100char.\n',
+            'combining grapheme joiner': '### Added\n\n- Odd\u034fchar.\n',
+            'star bullet': '### Added\n\n* Item.\n',
             'zero-width space': '### Added\n\n- Hidden\u200btext.\n',
             'byte order mark': '\ufeff### Added\n\n- Item.\n',
             'soft hyphen': '### Added\n\n- Soft\u00adhyphen.\n',

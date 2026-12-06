@@ -219,6 +219,13 @@ class FoldTests(GuardTestCase):
         with self.assertRaisesRegex(ValueError, 'changelog/latin.patch.md'):
             fold(repo.root, TODAY, write=False)
 
+    def test_a_section_over_the_release_body_limit_is_refused(self):
+        repo = self.workspace()
+        for index in range(5):
+            self.merge(repo, f'big{index}.patch.md', '### Fixed\n\n- ' + 'x' * 30000 + '\n', 100 + index)
+        with self.assertRaisesRegex(ValueError, 'release'):
+            fold(repo.root, TODAY, write=False)
+
     def test_kept_numbers_and_files_without_a_pull_request(self):
         repo = self.workspace()
         repo.write('changelog/migration.minor.md', '### Added\n\n- Moved entry. (#5)\n- Unnumbered entry.\n')

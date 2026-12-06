@@ -5,6 +5,7 @@ fold moves the bullets into CHANGELOG.md and the GitHub release notes, so text
 that would break or misbehave there is refused here.
 """
 
+import itertools
 import re
 import unicodedata
 from urllib.parse import urlsplit
@@ -22,6 +23,19 @@ ABSOLUTE_SCHEMES = ('http', 'https', 'mailto')
 # Only visible text and ordinary spaces reach the release notes, so hidden, control, and format characters cannot.
 ALLOWED_CATEGORIES = frozenset('LMNPS')
 ALLOWED_SPACES = frozenset(' \u00a0\t\n\r')
+# Default_Ignorable_Code_Point entries of this Unicode version that are letters or marks by category, and the blank
+# Braille pattern. Python's unicodedata has no such property, so a test pins the version these ranges came from.
+UNICODE_VERSION = '15.1.0'
+INVISIBLE = frozenset(
+    itertools.chain(
+        (0x034F, 0x180F, 0x2800, 0x3164, 0xFFA0),
+        range(0x115F, 0x1161),
+        range(0x17B4, 0x17B6),
+        range(0x180B, 0x180E),
+        range(0xFE00, 0xFE10),
+        range(0xE0100, 0xE01F0),
+    )
+)
 # The default parser turns javascript: and data: links into text, so the reader parses without that filter.
 PARSER = MarkdownIt('commonmark')
 PARSER.validateLink = lambda url: True
@@ -40,7 +54,9 @@ def stem_for_branch(branch):
 def parse_name(name):
     match = FILE_NAME.fullmatch(name)
     if not match:
-        raise ValueError(f'changelog/{name} is not named <branch>.patch.md, <branch>.minor.md, or <branch>.major.md.')
+        raise ValueError(
+            f'{"changelog/" + name!r} is not named <branch>.patch.md, <branch>.minor.md, or <branch>.major.md.'
+        )
     return match['stem'], match['kind']
 
 
@@ -52,7 +68,8 @@ def descendants(tokens):
 
 def check_characters(text, source):
     for character in text:
-        if character not in ALLOWED_SPACES and unicodedata.category(character)[0] not in ALLOWED_CATEGORIES:
+        visible = unicodedata.category(character)[0] in ALLOWED_CATEGORIES and ord(character) not in INVISIBLE
+        if character not in ALLOWED_SPACES and not visible:
             raise ValueError(f'{source}: remove the character U+{ord(character):04X}.')
 
 
@@ -67,7 +84,7 @@ def check_inline(tokens, source):
         if child.type in ('link_open', 'image'):
             target = child.attrGet('href') if child.type == 'link_open' else child.attrGet('src')
             if urlsplit(target or '').scheme not in ABSOLUTE_SCHEMES:
-                raise ValueError(f'{source}: use an absolute URL instead of the relative link {target!r}.')
+                raise ValueError(f'{source}: links need an http, https, or mailto URL, not {target!r}.')
         elif child.type == 'text':
             mention = MENTION.search(child.content)
             if mention:
@@ -116,6 +133,8 @@ def read_item(tokens, index, lines, source, number):
     token = tokens[index]
     item = lines[token.map[0] : token.map[1]]
     lead = tokens[index + 1]
+    if not item[0].startswith('- '):
+        raise ValueError(f'{source}: start each bullet with "- " at the left margin: {item[0].strip()}')
     if item[0][:1].isspace():
         raise ValueError(f'{source}: start each bullet at the left margin: {item[0].strip()}')
     if lead.type != 'paragraph_open':

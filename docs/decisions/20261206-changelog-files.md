@@ -27,7 +27,8 @@ section of each pull request description, and cut a release from both.
 
 - **Changelog files.** Every pull request adds exactly one
   `changelog/<stem>.<kind>.md`. The stem is the head branch with `/` replaced by
-  `-`, limited to ASCII letters, digits, `.`, `_`, and `-` and 100 characters.
+  `-`, limited to ASCII letters, digits, `.`, `_`, and `-`, at most 100
+  characters.
   The kind is `patch`, `minor`, or `major` and alone decides the bump. The file
   holds Keep a Changelog kind headings with at least one bullet.
 - **Content rules.** Bullets move into `CHANGELOG.md` and GitHub release notes,
@@ -35,6 +36,12 @@ section of each pull request description, and cut a release from both.
   punctuation, symbols, and ordinary spaces, and only `http`, `https`, and
   `mailto` links. HTML, reference definitions, nested headings, bare `@name`
   mentions, `TODO:` bullets, and any text outside kind sections are refused.
+  Some letters and marks are invisible, such as Hangul fillers and variation
+  selectors. The reader refuses them from a list taken from Unicode 15.1, which
+  the Python 3.13 of the tooling image ships. Python has no such property, so a
+  test pins that version. When the image's Python moves to a newer Unicode, the
+  test fails until someone checks the list against that version's
+  Default_Ignorable_Code_Point entries.
 - **Every pull request.** Documentation-only, Markdown-only, and planning-only
   `design` pull requests carry a file too, usually `.patch.md`. The maintainer
   wants to skip the changelog as rarely as possible.

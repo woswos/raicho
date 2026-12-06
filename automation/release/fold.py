@@ -19,11 +19,13 @@ from automation.paths import REPOSITORY_ROOT
 from automation.release.changelog import KINDS, PARSER, source_lines, top_headings
 from automation.release.changelog_files import parse_name, read_entries
 from automation.release.merge_numbers import pull_request_number
-from automation.release.version import format_version, parse_version, product_version
+from automation.release.version import extension_manifests, format_version, parse_version, product_version
 from automation.release.version_files import product_version_files
 
 # Far below the GitHub release body limit, and far above any real entry.
 MAXIMUM_FILE_BYTES = 32768
+# A GitHub release body holds at most this many characters.
+MAXIMUM_SECTION_CHARACTERS = 125000
 
 
 def release_tags(root):
@@ -129,13 +131,15 @@ def fold(root, today, write):
         for kind, items in read_entries(text, relative, pull_request_number(root, relative)).items():
             entries.setdefault(kind, []).extend(items)
     version = next_version(product_version(root), release_tags(root), [kind for path, kind in files])
+    section = render_section(version, today, entries)
+    if len(section) > MAXIMUM_SECTION_CHARACTERS:
+        raise ValueError(f'The {version} section is longer than a GitHub release can hold. Fold fewer files at once.')
     changelog_path = root / 'CHANGELOG.md'
-    updated = insert_section(
-        changelog_path.read_text(encoding='utf-8'), version, render_section(version, today, entries)
-    )
+    updated = insert_section(changelog_path.read_text(encoding='utf-8'), version, section)
+    # Links are refused before any versioned file is read.
+    for manifest in extension_manifests(root):
+        require_regular(root, root / manifest)
     versioned = product_version_files(root, version)
-    for versioned_path in versioned:
-        require_regular(root, versioned_path)
     if write:
         for versioned_path, versioned_text in versioned.items():
             versioned_path.write_text(versioned_text)
