@@ -52,13 +52,14 @@ def ci_result(number, head, after):
     latest = latest_runs(number, head, branch, repository, after)
     if any(workflow not in latest or latest[workflow]['status'] != 'completed' for workflow in WORKFLOWS):
         return None
-    failed = next((workflow for workflow in WORKFLOWS if latest[workflow]['conclusion'] != 'success'), None)
-    if failed is None:
-        return 'passed'
-    # A push in the meantime cancels the runs on the old head, so report the move instead of the cancellation.
+    # A push in the meantime cancels the runs on the old head, and their results no longer describe the pull
+    # request, so report the move instead.
     current_head = pull_request_head(number)[0]
     if current_head != head:
         return f'moved {current_head}'
+    failed = next((workflow for workflow in WORKFLOWS if latest[workflow]['conclusion'] != 'success'), None)
+    if failed is None:
+        return 'passed'
     # The run name comes from the head's workflow file, so print the trusted workflow path instead.
     run = latest[failed]
     return f'failed {failed} {run["id"]} {run["conclusion"]}'

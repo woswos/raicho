@@ -119,6 +119,11 @@ class CiWaitTests(unittest.TestCase):
         timeline = Timeline({'heads': [HEAD, OTHER], 'runs': runs})
         self.assertEqual(self.wait(timeline), f'ci: moved {OTHER}')
 
+    def test_passing_runs_of_a_head_that_moved_meanwhile_report_the_move(self):
+        runs = [passed(1, 'Repository checks'), passed(2, 'Pull request guards')]
+        timeline = Timeline({'heads': [HEAD, OTHER], 'runs': runs})
+        self.assertEqual(self.wait(timeline), f'ci: moved {OTHER}')
+
     def test_a_failed_latest_run_names_the_workflow_file_and_run(self):
         runs = [passed(1, 'Repository checks'), run(2, 'Pull request guards', 'completed', 'failure')]
         expected = 'ci: failed .github/workflows/pull-request-guards.yml 2 failure'
