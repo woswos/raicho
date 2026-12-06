@@ -21,7 +21,8 @@ def pull_request_head(number):
 
 
 def for_this_pull_request(run, number):
-    # GitHub leaves pull_requests empty for a fork's runs, and the branch and repository checks cover those.
+    # GitHub leaves pull_requests empty for a fork's runs, and the branch and repository checks cover those. It lists
+    # every open pull request of the head branch, so two open from one branch at one commit stay indistinguishable.
     numbers = [str(pull.get('number')) for pull in run.get('pull_requests') or []]
     return not numbers or number in numbers
 

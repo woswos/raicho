@@ -300,8 +300,11 @@ once a minute, and print exactly one final line. The CI wait lives in
 
 - **CI.** `make pr-wait-ci PR=<number> HEAD_SHA=<full commit hash>` polls at
   most 90 times until the latest `Repository checks` and `Pull request guards`
-  pull request runs of the head branch and repository on that commit, and of
-  no other pull request, are complete. It keys them by workflow file, so a workflow that fails to parse is
+  pull request runs of the head branch and repository on that commit are
+  complete. It drops a run that names only other pull requests, but GitHub
+  lists every open pull request of the head branch on each run, so two open
+  pull requests from the same branch at the same commit cannot be told apart.
+  It keys runs by workflow file, so a workflow that fails to parse is
   reported, and prints that file rather than the run name, which the pull
   request controls. With `AFTER=<UTC time>` it counts only runs created at or
   after that time. It prints `ci: passed`,
