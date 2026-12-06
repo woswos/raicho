@@ -163,6 +163,39 @@ class FoldTests(GuardTestCase):
         with self.assertRaises(ValueError):
             fold(repo.root, TODAY, write=False)
 
+    def test_linked_release_files_are_refused(self):
+        for name in ('CHANGELOG.md', 'VERSION', 'Cargo.lock', 'extension/manifest.json'):
+            with self.subTest(name=name):
+                repo = self.workspace()
+                outside = self.repo()
+                original = self.read(repo, name)
+                outside.write('target', original)
+                (repo.root / name).unlink()
+                os.symlink(outside.root / 'target', repo.root / name)
+                self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 82)
+                with self.assertRaises(ValueError):
+                    fold(repo.root, TODAY, write=True)
+                self.assertEqual((outside.root / 'target').read_text(), original)
+                self.assertTrue((repo.root / 'changelog/fix.patch.md').exists())
+
+    def test_a_shallow_clone_is_refused(self):
+        repo = self.workspace()
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 83)
+        shallow = self.repo()
+        shallow.git('fetch', '-q', '--depth', '1', f'file://{repo.root}', 'main')
+        shallow.git('checkout', '-q', 'FETCH_HEAD')
+        with self.assertRaises(ValueError):
+            fold(shallow.root, TODAY, write=False)
+
+    def test_a_blank_line_inside_a_fence_keeps_the_list_tight(self):
+        repo = self.workspace()
+        bullet = '- First.\n\n  ```text\n  one\n\n  two\n  ```\n'
+        self.merge(
+            repo, 'fence.patch.md', '### Fixed\n\n' + bullet.replace('- First.\n\n', '- First.\n') + '- Second.\n', 84
+        )
+        fold(repo.root, TODAY, write=True)
+        self.assertIn('  ```\n- Second. (#84)\n', self.read(repo, 'CHANGELOG.md'))
+
     def test_kept_numbers_and_files_without_a_pull_request(self):
         repo = self.workspace()
         repo.write('changelog/migration.minor.md', '### Added\n\n- Moved entry. (#5)\n- Unnumbered entry.\n')

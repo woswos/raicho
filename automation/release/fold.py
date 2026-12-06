@@ -19,12 +19,8 @@ from automation.paths import REPOSITORY_ROOT
 from automation.release.changelog import KINDS, PARSER, source_lines, top_headings
 from automation.release.changelog_files import parse_name, read_entries
 from automation.release.merge_numbers import pull_request_number
-from automation.release.version import (
-    format_version,
-    parse_version,
-    product_version,
-    product_version_files,
-)
+from automation.release.version import format_version, parse_version, product_version
+from automation.release.version_files import product_version_files
 
 # Far below the GitHub release body limit, and far above any real entry.
 MAXIMUM_FILE_BYTES = 32768
@@ -74,14 +70,31 @@ def next_version(declared, tags, kinds):
     return format_version((major, minor, patch + 1))
 
 
+def is_loose(item):
+    # A bullet with several paragraphs shows its paragraphs, which a blank line inside a fence does not do.
+    return any(token.type == 'paragraph_open' and not token.hidden for token in PARSER.parse(item))
+
+
 def render_section(version, today, entries):
     parts = [f'## [{version}] - {today}']
     for kind in KINDS:
         if entries.get(kind):
-            # One bullet with several paragraphs makes the whole list loose, so every bullet gets a blank line.
-            separator = '\n\n' if any('\n\n' in item for item in entries[kind]) else '\n'
+            # One loose bullet makes the whole list loose, so every bullet then gets a blank line.
+            separator = '\n\n' if any(is_loose(item) for item in entries[kind]) else '\n'
             parts.append(f'### {kind}\n\n' + separator.join(entries[kind]))
     return '\n\n'.join(parts)
+
+
+def require_regular(root, path):
+    if not stat.S_ISREG(os.lstat(path).st_mode):
+        raise ValueError(f'{path.relative_to(root)} must be a regular file, not a link.')
+
+
+def require_full_history(root):
+    # A shallow clone hides the merges that name pull requests and the tags that set the version.
+    shallow = subprocess.check_output(['git', 'rev-parse', '--is-shallow-repository'], cwd=root, text=True)
+    if shallow.strip() == 'true':
+        raise ValueError('The fold needs the full history and tags, but this clone is shallow.')
 
 
 def insert_section(original, version, section):
@@ -102,6 +115,9 @@ def fold(root, today, write):
     files = changelog_files(root)
     if not files:
         return None
+    require_full_history(root)
+    for name in ('CHANGELOG.md', 'VERSION', 'Cargo.toml', 'Cargo.lock'):
+        require_regular(root, root / name)
     paths = [path for path, kind in files]
     entries = {}
     for path in paths:
@@ -115,6 +131,8 @@ def fold(root, today, write):
         changelog_path.read_text(encoding='utf-8'), version, render_section(version, today, entries)
     )
     versioned = product_version_files(root, version)
+    for versioned_path in versioned:
+        require_regular(root, versioned_path)
     if write:
         for versioned_path, versioned_text in versioned.items():
             versioned_path.write_text(versioned_text)
@@ -124,8 +142,8 @@ def fold(root, today, write):
     return version
 
 
-def main(argv=None):
-    arguments = sys.argv[1:] if argv is None else argv
+def main():
+    arguments = sys.argv[1:]
     write = '--write' in arguments
     others = [argument for argument in arguments if argument != '--write']
     if len(others) > 1 or any(argument.startswith('-') for argument in others):

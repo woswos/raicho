@@ -55,8 +55,8 @@ section of each pull request description, and cut a release from both.
   server and the packaged extension, each component is an integer from 0 to
   65535 because a Thunderbird manifest stores no more, the server reports that
   version with the build commit, and the label keeps the `skip-changelog` name.
-- **Push credential.** The maintainer's fine-grained token, limited to this
-  repository with Contents read and write and a 90-day expiry, stored as
+- **Push credential.** The push uses the maintainer's fine-grained token,
+  limited to this repository with Contents read and write and a 90-day expiry, stored as
   `RELEASE_TOKEN` in an environment limited to `main`. Only a push job that
   runs no repository code receives it. Classic protection does not enforce
   admins, so the owner's token can push the release commit past review.

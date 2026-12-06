@@ -8,16 +8,21 @@ that would break or misbehave there is refused here.
 import re
 from urllib.parse import urlsplit
 
+from markdown_it import MarkdownIt
+
 from automation.release.changelog import KINDS, PARSER, source_lines
+from automation.release.merge_numbers import SUBJECT_NUMBER
 
 STEM = re.compile(r'[A-Za-z0-9._-]{1,100}')
 FILE_NAME = re.compile(rf'(?P<stem>{STEM.pattern})\.(?P<kind>patch|minor|major)\.md')
-NUMBER_SUFFIX = re.compile(r'\(#\d+\)$')
 # GitHub links a login after any character that is not part of a word, so only addresses pass.
-MENTION = re.compile(r'(?<!\w)@[A-Za-z0-9][A-Za-z0-9-]*')
+MENTION = re.compile(r'(?<!\w)@[A-Za-z0-9][A-Za-z0-9-]*', re.ASCII)
 ABSOLUTE_SCHEMES = ('http', 'https', 'mailto')
-# Control characters other than tab and line ends, and the bidirectional overrides that hide text.
-UNSAFE_CHARACTERS = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]')
+# Control characters other than tab and line ends, line separators, and the bidirectional marks that hide text.
+UNSAFE_CHARACTERS = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]')
+# The default parser turns javascript: and data: links into text, so the link check parses without that filter.
+LINK_PARSER = MarkdownIt('commonmark')
+LINK_PARSER.validateLink = lambda url: True
 
 
 def stem_for_branch(branch):
@@ -37,15 +42,14 @@ def parse_name(name):
     return match['stem'], match['kind']
 
 
-def inline_children(tokens):
+def descendants(tokens):
     for token in tokens:
-        for child in token.children or ():
-            yield child
-            yield from inline_children([child])
+        yield token
+        yield from descendants(token.children or ())
 
 
 def check_inline(tokens, source):
-    for child in inline_children(tokens):
+    for child in descendants(tokens):
         if child.type == 'html_inline':
             raise ValueError(f'{source}: write Markdown instead of the HTML {child.content!r}.')
         if child.type in ('link_open', 'image'):
@@ -74,7 +78,7 @@ def read_entries(text, source, number):
     html = next((token for token in tokens if token.type == 'html_block'), None)
     if html:
         raise ValueError(f'{source}: write Markdown instead of the HTML {html.content.strip()!r}.')
-    check_inline(tokens, source)
+    check_inline(LINK_PARSER.parse(text), source)
     entries = {}
     kind = None
     for index, token in enumerate(tokens):
@@ -108,6 +112,6 @@ def read_item(tokens, index, lines, source, number):
     if lead_text.startswith('TODO:'):
         raise ValueError(f'{source}: replace the placeholder bullet: {item[0].strip()}')
     last = lead.map[1] - token.map[0] - 1
-    if number and not NUMBER_SUFFIX.search(lead_text.rstrip()):
+    if number and not SUBJECT_NUMBER.search(lead_text):
         item[last] = f'{item[last].rstrip()} (#{number})'
     return '\n'.join(item).rstrip()

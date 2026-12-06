@@ -24,7 +24,8 @@ from automation.release.changelog import (
 )
 from automation.release.pull_requests import collect_entries
 from automation.release.sections import release_section
-from automation.release.version import parse_version, write_product_version
+from automation.release.version import parse_version
+from automation.release.version_files import write_product_version
 
 
 def latest_release(root):

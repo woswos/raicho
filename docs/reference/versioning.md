@@ -84,9 +84,10 @@ workflow, which requires the confirmation text `MAJOR` and must be dispatched on
 
 `automation.release.fold` turns the files in `changelog/` into the next
 version. The [changelog files decision](../decisions/20261206-changelog-files.md)
-records the design. The changelog guard does not ask for these files yet, so
-entries still follow the rules above, and the fold refuses to fold files while
-`CHANGELOG.md` has an Unreleased section.
+records the design. The changelog guard does not ask for these files yet, and
+no workflow runs the fold yet, because the auto-release workflow still runs
+the cut below. Entries still follow the rules above, and the fold refuses to
+fold files while `CHANGELOG.md` has an Unreleased section.
 
 - **Names.** A file is `changelog/<stem>.<kind>.md`. The stem is the branch
   name with every `/` replaced by `-`, in ASCII letters, digits, `.`, `_`, and
@@ -129,11 +130,11 @@ python3 -B -m automation.release.cut_release --write
 ```
 
 `--write` dates `CHANGELOG.md` and stores the new version in `VERSION`,
-`Cargo.toml`, `Cargo.lock`, and any extension manifests. It leaves the changes uncommitted.
-On a push to `main`, the auto-release workflow does the same thing and then
-commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The release commit and tag
-are pushed atomically: if either ref is rejected, neither advances. Without
-that token the workflow reports that nothing was released.
+`Cargo.toml`, `Cargo.lock`, and any extension manifests. It leaves the changes
+uncommitted. On a push to `main`, the auto-release workflow does the same thing
+and then commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The
+release commit and tag are pushed atomically: if either ref is rejected, neither
+advances. Without that token the workflow reports that nothing was released.
 
 The tag push runs the release workflow, which publishes the matching changelog
 section as GitHub release notes. It does not build or publish images. Pushing

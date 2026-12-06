@@ -167,20 +167,20 @@ symlink among those files without following it. Scope includes Bash (`.bash`,
 `.cjs`), TypeScript (`.ts`, `.tsx`, `.mts`, `.cts`), Rust (`.rs` and Cargo
 projects), SQL (`.sql`), and Markdown (`.md`).
 
-Prettier also covers every tracked JSON and YAML file, including package, manifest,
-and TypeScript configuration, every Compose file, the GitHub workflows, and the
-protocol schemas, limits, and fixtures.
-For Markdown it keeps the existing prose wrapping, the default `proseWrap`, and
-leaves code inside fences as written. markdownlint-cli2 applies every rule
-except line length (`MD013`) and the first-line heading (`MD041`), and it
-allows the HTML elements of the README's logo block. Duplicate headings
-(`MD024`) are refused only among siblings, because each released version in
-`CHANGELOG.md` can repeat kind headings such as Added. Prettier and
-markdownlint-cli2 both skip the font provenance in `assets/brand/fonts/`, which quotes its license verbatim.
-Do not broaden Prettier to HTML, CSS, SVG, exported previews, historical
-references, fonts, or vendor artifacts. Dependency directories, build output,
-and generated lockfile formatting are excluded. Preserve the approved artwork
-and showcase behavior when applying the source formatting baseline.
+Prettier also covers every tracked JSON and YAML file, including package,
+manifest, and TypeScript configuration, every Compose file, the GitHub
+workflows, and the protocol schemas, limits, and fixtures. For Markdown it keeps
+the existing prose wrapping, the default `proseWrap`, and leaves code inside
+fences as written. markdownlint-cli2 applies every rule except line length
+(`MD013`) and the first-line heading (`MD041`), and it allows the HTML elements
+of the README's logo block. Duplicate headings (`MD024`) are refused only among
+siblings, because each released version in `CHANGELOG.md` can repeat kind
+headings such as Added. Prettier and markdownlint-cli2 both skip the font
+provenance in `assets/brand/fonts/`, which quotes its license verbatim. Do not
+broaden Prettier to HTML, CSS, SVG, exported previews, historical references,
+fonts, or vendor artifacts. Dependency directories, build output, and generated
+lockfile formatting are excluded. Preserve the approved artwork and showcase
+behavior when applying the source formatting baseline.
 
 `lint-workflows` checks the `.yml` and `.yaml` files directly in
 `.github/workflows/`, and prints a `SKIP:` line when there are none. A

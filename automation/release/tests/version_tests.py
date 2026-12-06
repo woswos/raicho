@@ -15,12 +15,8 @@ from automation.release.changelog import (
 from automation.release.cut_release import latest_release
 from automation.release.merge_numbers import numbers_in_subject
 from automation.release.sections import release_section
-from automation.release.version import (
-    check_product_version,
-    parse_version,
-    replace_manifest_version,
-    replace_workspace_version,
-)
+from automation.release.version import check_product_version, parse_version
+from automation.release.version_files import replace_manifest_version, replace_workspace_version
 from automation.testing.guard_fixtures import GuardTestCase
 
 CHANGELOG = """# Changelog
