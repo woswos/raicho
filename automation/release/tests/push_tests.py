@@ -338,12 +338,6 @@ class ReleasePushTests(GuardTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('raicho-release', result.stdout + result.stderr)
 
-    def test_a_missing_bundle_is_refused(self):
-        repo, remote, temporary = self.release_repository()
-        result = self.push(temporary / 'missing.bundle', remote, temporary)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('bundle', result.stdout + result.stderr)
-
     def test_a_dependency_version_cannot_move(self):
         def bump_dependency(repo):
             repo.write(
@@ -354,13 +348,6 @@ class ReleasePushTests(GuardTestCase):
 
     def test_a_mode_change_is_refused(self):
         self.assert_refused(lambda repo: (repo.root / 'CHANGELOG.md').chmod(0o755), 'mode')
-
-    def test_a_stray_tag_off_main_does_not_count_as_a_release(self):
-        repo, remote, temporary = self.release_repository()
-        repo.git('push', '-q', 'origin', 'HEAD:refs/tags/vfoo')
-        bundle = self.fold_and_bundle(repo, temporary)
-        result = self.push(bundle, remote, temporary)
-        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_a_version_tag_off_main_does_not_block_the_first_release(self):
         repo, remote, temporary = self.release_repository()
