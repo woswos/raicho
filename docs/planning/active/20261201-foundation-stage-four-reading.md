@@ -564,10 +564,11 @@ stage 4 is itself a stage of the foundation plan.
   deferred, because slice 1's probe cannot answer them without a design
   change. Slice 2 owns the offline-read question and treats such a read as an
   ordinary read. Slice 4 measures memory per attachment size before it sets
-  the attachment budget. Slice 2 also treats `Error reading message` while
-  Thunderbird syncs fresh mail as a retryable failure, as the
+  the attachment budget. The read failures during sync came from a GreenMail
+  2.1.14 bug and need no product rule, as the
   [reads during sync](../../reference/mail-api-compatibility.md#reading-attachments-and-search)
-  row records.
+  row records. Slice 2 adds a read that forces a chunked fetch of a large
+  message before offline sync stores it, since no run tested that on 2.1.16.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.
