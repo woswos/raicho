@@ -80,6 +80,47 @@ class PullRequestSizeTests(GuardTestCase):
         with self.assertRaisesRegex(ValueError, 'uncommitted .gitattributes'):
             check_pull_request_size(context, repo.root)
 
+    def test_a_pure_move_counts_nothing(self):
+        base = {'docs/old.md': lines(1600)}
+        repo, context = self.context({'docs/old.md': None, 'docs/new.md': lines(1600)}, base_files=base)
+        self.assertEqual(check_pull_request_size(context, repo.root), 0)
+
+    def test_a_move_with_an_edit_counts_as_deleted_and_added(self):
+        base = {'docs/old.md': lines(800)}
+        repo, context = self.context({'docs/old.md': None, 'docs/new.md': lines(800) + 'extra\n'}, base_files=base)
+        with self.assertRaisesRegex(ValueError, '1601 changed lines'):
+            check_pull_request_size(context, repo.root)
+
+    def test_a_copy_counts_as_added(self):
+        base = {'docs/source.md': lines(1501)}
+        repo, context = self.context({'docs/copy.md': lines(1501)}, base_files=base)
+        with self.assertRaisesRegex(ValueError, '1501 changed lines'):
+            check_pull_request_size(context, repo.root)
+
+    def test_an_edited_move_into_a_generator_folder_still_counts_its_deletion(self):
+        base = {'docs/notes.md': lines(800)}
+        changes = {'docs/notes.md': None, 'web/src/notes_generated.ts': lines(800) + 'extra\n'}
+        repo, context = self.context(changes, base_files=base)
+        self.assertEqual(check_pull_request_size(context, repo.root), 800)
+
+    def test_moving_a_counting_rule_file_needs_the_label(self):
+        for old, new in (
+            ('docs/.gitattributes', 'other/.gitattributes'),
+            ('protocol/generator/outputs.py', 'protocol/generator/outputs_moved.py'),
+        ):
+            with self.subTest(old=old):
+                repo, context = self.context({old: None, new: '# rule\n'}, base_files={old: '# rule\n'})
+                with self.assertRaisesRegex(ValueError, f'changes {old}'):
+                    check_pull_request_size(context, repo.root)
+
+    def test_exact_moves_ignore_the_rename_limit(self):
+        base = {f'docs/old{number}.md': lines(600) + f'{number}\n' for number in range(3)}
+        changes = {name: None for name in base}
+        changes.update({name.replace('old', 'new'): content for name, content in base.items()})
+        repo, context = self.context(changes, base_files=base)
+        repo.git('config', 'diff.renameLimit', '1')
+        self.assertEqual(check_pull_request_size(context, repo.root), 0)
+
     def test_binary_files_do_not_count(self):
         repo, context = self.context({'docs/notes.md': lines(10)})
         (repo.root / 'image.bin').write_bytes(b'\0' * 100_000)
