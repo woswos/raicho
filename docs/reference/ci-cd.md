@@ -415,7 +415,7 @@ and are not part of the current workflow.
 
 [version.yml](../../.github/workflows/version.yml) runs on every push to `main`
 and by hand. It turns the waiting changelog files into one version, as
-[versioning](versioning.md#releases) describes, in three jobs:
+[versioning](versioning.md#releases) describes, in four jobs:
 
 - **Fold.** Checks out the tip of `main`, installs the hashed markdown-it-py
   wheels, runs `automation.release.fold --write`, and has
@@ -424,18 +424,25 @@ and by hand. It turns the waiting changelog files into one version, as
   no secret.
 - **Push.** The only job in the `release` environment and the only one that
   receives `RELEASE_TOKEN`. It downloads the bundle and runs inline shell only:
-  it refuses a tag that is not a version, a commit whose parent is no longer the
-  tip of `main`, and a commit that changes anything but the release files. Then
-  it pushes `main` and the tag atomically, with hooks and global and system Git
-  configuration turned off.
-- **Release.** Runs after the other two unless the run was cancelled, with
-  `contents: write` on the default token. For every version tag that `main`
-  contains and that has no GitHub release, it publishes that version's section
-  of `CHANGELOG.md` at the tag. A later run therefore repairs an earlier one.
+  it refuses a tag that is not a version or does not name the release commit, a
+  commit with more than one parent, a `VERSION` other than the tag, removed
+  `CHANGELOG.md` lines, any file but the release files, and any change in the
+  versioned files other than the new version number. When `main` moved after
+  the fold, it pushes nothing and succeeds, because the run for the newer push
+  folds the same files. Otherwise it pushes `main` and the tag atomically, with
+  hooks and global and system Git configuration turned off.
+- **Notes.** Runs after the other two unless the run was cancelled, with a
+  read-only token. For every version tag that `main` contains and that has no
+  GitHub release, it extracts that version's section of `CHANGELOG.md` at the
+  tag and hands the notes on as an artifact. A later run therefore repairs an
+  earlier one.
+- **Publish.** The only job with `contents: write`. It runs no repository code
+  and creates the missing releases from the notes, oldest version first.
 
 One concurrency group keeps runs in order and never cancels a running one. The
 push with the owner's token starts the workflow again, and that run finds no
-files and exits. `docs/operations/release-token.md` describes the token. The
+files and exits. The [release token procedure](../operations/release-token.md)
+describes the token. The
 [changelog files decision](../decisions/20261206-changelog-files.md) records
 the trade-offs. Nothing builds or publishes images.
 

@@ -5,15 +5,20 @@ commit and tag to protected `main` with the maintainer's fine-grained token.
 Only the maintainer creates, stores, rotates, and revokes it. Never paste the
 token into a chat, an issue, a commit, or a command line that lands in shell
 history. The [changelog files decision](../decisions/20261206-changelog-files.md)
-records why this token and its limits.
+records why the workflow uses this token and what limits it.
 
 ## Create it
 
-1. Check that no repository-level secret of the same name exists, because the
-   workflow reads it only from the environment:
+Finish these steps before the pull request that adds the version workflow
+merges, because that merge is the workflow's first run. If the environment does
+not exist then, GitHub creates it without the `main` limit.
+
+1. Check that no repository-level secret of the same name exists. A repository
+   secret reaches every workflow on every branch, so delete one if it is there:
 
    ```bash
    gh secret list --repo woswos/raicho
+   gh secret delete RELEASE_TOKEN --repo woswos/raicho
    ```
 
 2. Create the `release` environment and limit its deployment branches to
@@ -36,7 +41,7 @@ records why this token and its limits.
 
 ## First run
 
-The first push to `main` after the version workflow lands runs it. With no
+The merge that adds the version workflow runs it for the first time. With no
 version tag yet, it releases `0.1.0` with every waiting changelog file. Check
 it with read-only commands:
 

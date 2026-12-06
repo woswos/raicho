@@ -32,7 +32,7 @@ def commit_and_tag(tag):
     check_tag(tag)
     git('config', 'user.name', 'raicho-release')
     git('config', 'user.email', 'raicho-release@users.noreply.github.com')
-    # Only the files the fold writes, so a stray change in the checkout never reaches main.
+    # Only the files the fold writes, so a stray change to another file never reaches main.
     git('add', '--', *RELEASE_FILES, *extension_manifests(Path.cwd()))
     git('add', '--update', '--', 'changelog')
     git('commit', '-m', f'chore(release): {tag}')

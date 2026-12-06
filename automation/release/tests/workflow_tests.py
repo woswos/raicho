@@ -59,8 +59,8 @@ class VersionWorkflowTests(unittest.TestCase):
                         self.assertNotIn('secrets.', text)
         self.assertEqual(self.jobs['push']['environment'], 'release')
         self.assertEqual(self.jobs['push']['permissions'], {})
-        self.assertNotIn('environment', self.jobs['fold'])
-        self.assertNotIn('environment', self.jobs['release'])
+        for name in ('fold', 'notes', 'publish'):
+            self.assertNotIn('environment', self.jobs[name])
 
     def test_the_push_job_runs_no_repository_code(self):
         job = self.jobs['push']
@@ -76,14 +76,31 @@ class VersionWorkflowTests(unittest.TestCase):
         for setting in ('GIT_CONFIG_GLOBAL=/dev/null', 'GIT_CONFIG_NOSYSTEM=1', 'core.hooksPath=/dev/null'):
             self.assertIn(setting, script)
 
-    def test_the_release_job_repairs_missing_releases(self):
-        job = self.jobs['release']
-        self.assertEqual(job['needs'], ['fold', 'push'])
-        self.assertIn('!cancelled()', job['if'])
-        self.assertEqual(job['permissions'], {'contents': 'write'})
-        tokens = [item.get('name') for item in steps(job) if 'GH_TOKEN' in item.get('env', {})]
-        self.assertEqual(tokens, ['Publish missing releases'])
-        self.assertIn('--verify-tag', step(job, 'Publish missing releases')['run'])
+    def test_releases_are_repaired_without_repository_code_near_the_write_token(self):
+        notes = self.jobs['notes']
+        self.assertEqual(notes['needs'], ['fold', 'push'])
+        self.assertIn('!cancelled()', notes['if'])
+        self.assertEqual(notes['permissions'], {'contents': 'read'})
+        self.assertEqual(notes['outputs'], {'count': '${{ steps.notes.outputs.count }}'})
+        publish = self.jobs['publish']
+        self.assertEqual(publish['needs'], 'notes')
+        self.assertIn("needs.notes.outputs.count != '0'", publish['if'])
+        self.assertEqual(publish['permissions'], {'contents': 'write'})
+        uses = [item['uses'] for item in steps(publish) if 'uses' in item]
+        self.assertEqual(len(uses), 1)
+        self.assertTrue(uses[0].startswith('actions/download-artifact@'))
+        script = step(publish, 'Publish the releases')['run']
+        for forbidden in ('python', 'make ', 'automation', './'):
+            self.assertNotIn(forbidden, script)
+        self.assertIn('--verify-tag', script)
+        self.assertIn('sort -V', script)
+
+    def test_steps_that_pipe_set_pipefail(self):
+        for job in ('push', 'notes', 'publish'):
+            for item in steps(self.jobs[job]):
+                if 'run' in item and '|' in item['run']:
+                    with self.subTest(job=job, step=item.get('name')):
+                        self.assertTrue(item['run'].startswith('set -euo pipefail\n'))
 
     def test_the_fold_job_hands_over_a_bundle(self):
         job = self.jobs['fold']

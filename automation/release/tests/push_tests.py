@@ -25,7 +25,7 @@ class ReleasePushTests(GuardTestCase):
         repo.write('Cargo.toml', CARGO)
         repo.write('server/Cargo.toml', '[package]\nname = "raicho-server"\nversion.workspace = true\n')
         repo.write('Cargo.lock', LOCKFILE)
-        repo.write('extension/manifest.json', '{"version": "0.1.0"}\n')
+        repo.write('extension/manifest.json', '{\n  "manifest_version": 2,\n  "version": "0.1.0"\n}\n')
         repo.write('CHANGELOG.md', '# Changelog\n')
         repo.write('README.md', 'base\n')
         repo.commit('initial')
@@ -49,7 +49,8 @@ class ReleasePushTests(GuardTestCase):
             **environment,
         }
         return subprocess.run(
-            ['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', item['run']],
+            # GitHub runs a step without a shell setting as bash -e, so the step sets pipefail itself.
+            ['bash', '--noprofile', '--norc', '-e', '-c', item['run']],
             cwd=directory,
             env=full,
             text=True,
@@ -135,7 +136,8 @@ class ReleasePushTests(GuardTestCase):
         moved = self.remote_ref(remote, 'refs/heads/main')
         self.assertNotEqual(moved, base)
         result = self.push(bundle, remote, temporary)
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('main moved', result.stdout)
         self.assertEqual(self.remote_ref(remote, 'refs/heads/main'), moved)
         self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
 
@@ -158,3 +160,72 @@ class ReleasePushTests(GuardTestCase):
         result = self.push(bundle, remote, temporary, tag='v0.1')
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.1'), '')
+
+    def assert_refused(self, edit, message):
+        repo, remote, temporary = self.release_repository()
+        bundle = self.fold_and_bundle(repo, temporary, edit=edit)
+        result = self.push(bundle, remote, temporary)
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn(message, result.stdout + result.stderr)
+        self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
+
+    def test_other_changes_inside_the_release_files_are_refused(self):
+        cases = {
+            'Cargo.toml': lambda text: text + '\n[patch.crates-io]\nserde = { path = "../serde" }\n',
+            'extension/manifest.json': lambda text: text.replace(
+                '"version"', '"update_url": "https://example.com",\n  "version"'
+            ),
+            'Cargo.lock': lambda text: text.replace('name = "raicho-server"', 'name = "raicho-other"'),
+        }
+        for name, change in cases.items():
+            with self.subTest(name=name):
+
+                def edit(repo, name=name, change=change):
+                    repo.write(name, change((repo.root / name).read_text()))
+
+                self.assert_refused(edit, name)
+
+    def test_a_version_that_does_not_match_the_tag_is_refused(self):
+        self.assert_refused(lambda repo: repo.write('VERSION', '9.9.9\n'), 'VERSION')
+
+    def test_removed_changelog_lines_are_refused(self):
+        self.assert_refused(lambda repo: repo.write('CHANGELOG.md', ''), 'CHANGELOG.md')
+
+    def test_a_merge_commit_is_refused(self):
+        repo, remote, temporary = self.release_repository()
+        self.fold_and_bundle(repo, temporary)
+
+        def output(*arguments):
+            return subprocess.check_output(['git', *arguments], cwd=repo.root, text=True).strip()
+
+        parent = output('rev-parse', 'HEAD~1')
+        side = output('commit-tree', output('rev-parse', 'HEAD~1^{tree}'), '-m', 'side')
+        merged = output('commit-tree', output('rev-parse', 'HEAD^{tree}'), '-p', parent, '-p', side, '-m', 'merged')
+        repo.git('update-ref', 'refs/heads/main', merged)
+        repo.git('tag', '-f', '-a', 'v0.2.0', merged, '-m', 'v0.2.0')
+        bundle = temporary / 'merged.bundle'
+        repo.git('bundle', 'create', str(bundle), 'refs/heads/main', 'refs/tags/v0.2.0', f'^{parent}')
+        result = self.push(bundle, remote, temporary)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('one parent', result.stdout + result.stderr)
+        self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
+
+    def test_notes_are_collected_only_for_missing_releases(self):
+        repo, remote, temporary = self.release_repository()
+        self.fold_and_bundle(repo, temporary)
+        bin_directory = temporary / 'bin'
+        bin_directory.mkdir()
+        fake = bin_directory / 'gh'
+        # The fake GitHub CLI knows a release for v0.1.0 only.
+        fake.write_text('#!/bin/sh\n[ "$1 $2 $3" = "release view v0.1.0" ]\n')
+        fake.chmod(0o755)
+        environment = {
+            'RUNNER_TEMP': str(temporary),
+            'PATH': f'{bin_directory}:{os.environ["PATH"]}',
+            'GITHUB_OUTPUT': str(temporary / 'output'),
+        }
+        result = self.run_step('notes', 'Collect the notes', repo.root, environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(sorted(path.name for path in (temporary / 'notes').iterdir()), ['v0.2.0.md'])
+        self.assertIn('A feature. (#7)', (temporary / 'notes/v0.2.0.md').read_text())
+        self.assertEqual((temporary / 'output').read_text(), 'count=1\n')
