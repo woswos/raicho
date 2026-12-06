@@ -37,19 +37,21 @@ def check_file(context, path, root):
     read_entries(text, path, None)
 
 
-def section_titles(context, commit, root):
+def section_versions(commit, root):
     try:
         text = git_output('show', f'{commit}:CHANGELOG.md', root=root).decode()
     except subprocess.CalledProcessError:
         return set()
-    return {title for line, body, title in top_headings(PARSER.parse(text), 'h2')}
+    # A section is known by its [version] part, so correcting its date adds no section.
+    return {title.split(']', 1)[0] + ']' for line, body, title in top_headings(PARSER.parse(text), 'h2')}
 
 
 def check_changelog_sections(context, root):
     # Only the release commit adds a version section, and the fold refuses an Unreleased one.
-    added = section_titles(context, context['head'], root) - section_titles(context, context['base'], root)
+    fork = git_output('merge-base', context['base'], context['head'], root=root).decode().strip()
+    added = section_versions(context['head'], root) - section_versions(fork, root)
     if added:
-        raise ValueError(f'CHANGELOG.md gains sections only from a release: {", ".join(sorted(added))}')
+        raise ValueError(f'CHANGELOG.md gains sections only from a release: {", ".join(map(repr, sorted(added)))}')
 
 
 def waiting_stems(context, root):
@@ -70,6 +72,11 @@ def check_pull_request_changelog(context, root):
     if 'skip-changelog' in context['labels']:
         # A repair may rename a pending file to another kind, which Git reports as a delete and an add.
         new = [path for path in added if parse_name_or_none(path) not in deleted]
+        released = deleted - waiting_stems(context, root)
+        if released:
+            raise ValueError(
+                f'A repair may change only waiting changelog files, and these are already released: {sorted(released)!r}'
+            )
         if new:
             raise ValueError(
                 'A pull request labeled skip-changelog adds no changelog file, because the release would still '

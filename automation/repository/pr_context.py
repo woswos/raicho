@@ -75,7 +75,7 @@ def load_context(root):
 
 def current_branch(root):
     try:
-        return git_output('symbolic-ref', '--short', '-q', 'HEAD', root=root).decode().strip() or None
+        return git_output('branch', '--show-current', root=root).decode().strip() or None
     except subprocess.CalledProcessError:
         return None
 

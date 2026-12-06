@@ -197,3 +197,47 @@ class ChangelogGuardTests(GuardTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('skipped via skip-changelog label', result.stdout)
         self.assertNotIn('needs the maintainer', result.stdout)
+
+    def stale_branch(self, main_changes, branch_changes, labels='', base_files=None):
+        repo, environment = self.change({'README.md': 'fork\n'}, base_files=base_files, labels=labels)
+        fork = repo.head()
+        for name, content in main_changes.items():
+            if content is None:
+                (repo.root / name).unlink()
+            else:
+                repo.write(name, content)
+        repo.commit('main moves on')
+        main = repo.head()
+        repo.git('checkout', '-q', '-b', 'feature/status', fork)
+        for name, content in branch_changes.items():
+            if content is None:
+                (repo.root / name).unlink()
+            else:
+                repo.write(name, content)
+        repo.commit('branch work')
+        environment['PR_BASE_SHA'] = main
+        environment['PR_HEAD_SHA'] = repo.head()
+        return self.run_guard(repo, 'check_pr.py', environment)
+
+    def test_sections_compare_against_the_merge_base(self):
+        changelog = '# Changelog\n\n## [Unreleased]\n\n- Old.\n'
+        result = self.stale_branch(
+            {'CHANGELOG.md': '# Changelog\n'},
+            {'CHANGELOG.md': changelog.replace('Old.', 'Older.'), EXPECTED: ENTRY},
+            base_files={'CHANGELOG.md': changelog},
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_repair_cannot_bring_back_a_folded_entry(self):
+        result = self.stale_branch(
+            {'changelog/older.patch.md': None},
+            {'changelog/older.patch.md': None, 'changelog/older.minor.md': ENTRY, 'automation/tool.py': 'x\n'},
+            labels='skip-changelog',
+            base_files={'changelog/older.patch.md': ENTRY},
+        )
+        self.assert_fails(result, 'already released')
+
+    def test_correcting_a_release_date_is_no_new_section(self):
+        base = {'CHANGELOG.md': '# Changelog\n\n## [0.1.0] - 2026-12-06\n\n### Added\n\n- Old.\n'}
+        corrected = {EXPECTED: ENTRY, 'CHANGELOG.md': base['CHANGELOG.md'].replace('2026-12-06', '2026-12-07')}
+        self.assertEqual(self.guard(corrected, base_files=base).returncode, 0)
