@@ -436,6 +436,22 @@ class ReleasePushTests(GuardTestCase):
         mock.chmod(0o755)
         return f'{bin_directory}:{os.environ["PATH"]}'
 
+    def test_one_tag_without_notes_does_not_stall_the_others(self):
+        repo, remote, temporary = self.release_repository()
+        self.fold_and_bundle(repo, temporary)
+        path = self.mock_gh(temporary, 'exit 0\n')
+        environment = {
+            'RUNNER_TEMP': str(temporary),
+            'PATH': path,
+            'GITHUB_OUTPUT': str(temporary / 'output'),
+            'GITHUB_REPOSITORY': 'woswos/raicho',
+        }
+        result = self.run_step('notes', 'Collect the notes', repo.root, environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('v0.1.0', result.stdout + result.stderr)
+        self.assertEqual(sorted(path.name for path in (temporary / 'notes').iterdir()), ['v0.2.0.md'])
+        self.assertEqual((temporary / 'output').read_text(), 'count=1\nfailed=1\n')
+
     def test_publish_skips_existing_releases_and_continues_after_a_failure(self):
         repo, remote, temporary = self.release_repository()
         bundle = self.fold_and_bundle(repo, temporary)

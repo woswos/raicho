@@ -107,8 +107,13 @@ for scope and limits.
   [scheduled audit](#scheduled-audit) never run on pull requests, and the
   audit writes issues only on `main`, so a green pull request proves only that
   `make lint-workflows` and the workflow unit tests accept them statically.
-  Reproduce their runtime behavior locally before merging. The audit's issue
-  writes rely on the unit tests of `automation/repository/audit_report.py`.
+  Reproduce their runtime behavior locally before merging.
+  `automation/release/tests/push_tests.py` runs the fold, the commit, the
+  bundle, and the push step's shell against a local bare repository, and
+  `workflow_tests.py` checks the job structure. Token permissions, branch
+  protection, the `release` environment, and the real credentials stay
+  untested. The audit's issue writes rely on the unit tests of
+  `automation/repository/audit_report.py`.
 
 ## Acceptance cleanup
 
