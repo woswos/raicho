@@ -60,7 +60,9 @@ queued:
 
 - **Edit the description.** Edit the merged description that holds the entry.
   The cut reads the edited text, unless the old pull request carries
-  `skip-changelog`, so move the entries in that case.
+  `skip-changelog`, so move the entries in that case. Move them too when the
+  later pull request changes shipping code and has no entry of its own,
+  because its changelog guard then needs the `CHANGELOG.md` change.
 - **Move the entries.** In the later pull request, move every entry of the
   old description that still ships to `CHANGELOG.md`, corrected where needed,
   and drop the ones that never will. With the user's approval, as the
