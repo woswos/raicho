@@ -58,9 +58,10 @@ and the linted files in the [workflow linting decision](20261201-workflow-lintin
   change to a Dependabot branch, such as a new download step in a Dockerfile,
   gets the same guard output as a bot bump. Review of the diff is the check.
 - **Changelog.** Image updates under `deploy/` keep the changelog check, so
-  release notes keep image patches. The runbook covers the cases. When a later
-  changelog design replaces the description entries, the Dependabot exception
-  moves to that design.
+  release notes keep image patches. The runbook covers the cases. When the
+  planned changelog redesign replaces the description entries, the
+  `skip-changelog` label on Dependabot version updates, set through `labels:`
+  in `dependabot.yml`, becomes its one standing exception.
 - **Load.** A typical month brings four to six pull requests on the first day.
   They are not drafts, so each runs every check, and lockfile and Dockerfile
   changes rebuild their layers on every push.

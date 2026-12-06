@@ -30,7 +30,9 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   grouped pull request, which can drop an added bullet, and the guard then
   fails again. Lockfile updates also change the shipped server and browser
   client without a guard entry, so add a Security bullet by hand when one fixes
-  an advisory.
+  an advisory. A planned changelog redesign makes `skip-changelog`, set through
+  `labels:` in `dependabot.yml`, the one standing exception, for Dependabot
+  version updates only. Until it lands, the rules above apply.
 - **Review.** CodeRabbit reviews and approves these pull requests as it does
   others. The maintainer can approve them too, because Dependabot is the
   author. After the maintainer pushes to a Dependabot branch, wait for
