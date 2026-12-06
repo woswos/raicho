@@ -1,7 +1,8 @@
 """Fail when a pull request changes more lines than one review can cover.
 
 Lockfiles and the protocol generator's outputs do not count, because reviewers
-check their sources instead, and neither does a file moved without edits. A larger change needs the large-pull-request label and a
+check their sources instead. A file moved without edits counts nothing either,
+unless the pull request re-creates its old path. A larger change needs the large-pull-request label and a
 Size: line in the description that says why it cannot be split. Attributes
 such as -diff make Git print a file as binary, and the generator's output rule
 names the skipped files, so a change to either needs the label too.

@@ -264,8 +264,9 @@ because an attribute such as `-diff` makes Git count a file as binary, and a
 change to `protocol/generator/outputs.py`, whose rule names the skipped
 generated files. The guard notes a count above the 600
 line target without failing. Only exact
-renames count as moves, so a pure move counts nothing, while a moved and edited
-file counts as deleted and added, and a copy as added. The
+renames count as moves, so a pure move counts nothing unless the pull request
+re-creates the old path, while a moved and edited file counts as deleted and
+added, and a copy as added. The
 [size rule](../contributing/git-and-pull-requests.md#pull-request-size)
 explains the numbers, and the
 [pull request size decision](../decisions/20261201-pull-request-size.md)

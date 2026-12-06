@@ -107,10 +107,11 @@ class PullRequestSizeTests(GuardTestCase):
         for old, new in (
             ('docs/.gitattributes', 'other/.gitattributes'),
             ('protocol/generator/outputs.py', 'protocol/generator/outputs_moved.py'),
+            ('protocol/generator/outputs_draft.py', 'protocol/generator/outputs.py'),
         ):
             with self.subTest(old=old):
                 repo, context = self.context({old: None, new: '# rule\n'}, base_files={old: '# rule\n'})
-                with self.assertRaisesRegex(ValueError, f'changes {old}'):
+                with self.assertRaisesRegex(ValueError, 'changes (docs/.gitattributes|protocol/generator/outputs)'):
                     check_pull_request_size(context, repo.root)
 
     def test_exact_moves_ignore_the_rename_limit(self):

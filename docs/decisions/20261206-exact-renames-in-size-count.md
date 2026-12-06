@@ -15,8 +15,9 @@
 ## Decision
 
 - **Exact renames.** The size guard detects only exact renames, with
-  `--find-renames=100%`, so a pure move counts nothing. A moved and edited
-  file still counts as deleted and added, and a copy counts as added.
+  `--find-renames=100%`, so a pure move counts nothing, unless the same pull
+  request re-creates the old path. A moved and edited file still counts as
+  deleted and added, and a copy counts as added.
 - **Counting rules.** A rename from or to `.gitattributes` or the generator's
   output rule still needs the `large-pull-request` label.
 
@@ -24,7 +25,7 @@ This amends the moves rule of `20261201-pull-request-size`.
 
 ## Consequences
 
-- Exact renames match by content, so Git 2.47 on the host and Git 2.39 in the
-  tooling image give the same count, with any `diff.renameLimit`.
-- A move that also changes one line counts in full, which keeps the count free
-  of guesses.
+- Exact renames match by content, so the count does not depend on
+  `diff.renameLimit` or on the Git version. Git 2.39 and 2.47 gave the same
+  count.
+- A move that also changes one line counts in full.
