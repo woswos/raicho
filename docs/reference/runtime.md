@@ -103,10 +103,12 @@ External Thunderbird mail directories require their own explicit mounts.
 | `/api/mail/accounts/{account}/mailboxes` | One account's mailboxes                                                              |
 | `/api/mail/mailboxes/{mailbox}/messages` | The first page of a mailbox's message summaries                                      |
 | `/api/mail/cursors/{cursor}`             | The next page of summaries                                                           |
+| `/api/mail/messages/{message}`           | One message's headers, plain text, attachment list, and notices                      |
 | `/`                                      | Static browser client                                                                |
 
-`HEAD` on the first summary page and cursor routes answers `405` with
-`Allow: GET`, because those `GET` requests issue or consume single-use cursors.
+`HEAD` on the first summary page, cursor, and message routes answers `405` with
+`Allow: GET`, because those `GET` requests issue or consume single-use cursors or
+read a whole message from Thunderbird.
 
 `/api` and `/health` responses use `Cache-Control: no-store`. Page files use
 `no-cache`, so browsers revalidate them after an upgrade, because their names carry
@@ -123,8 +125,11 @@ and shows the connection beside every view.
 
 The client is a Preact page bundled into `main.js`. It signs in, applies the theme
 preference, lists each account's mailboxes with special folders first, and shows
-summaries newest first with a button for older pages. Loading, empty, error, stale,
-and disconnected states each have their own message. A stale mailbox or cursor
+summaries newest first with a button for older pages. Choosing a summary opens a
+reading pane with the headers, the plain text, notices, and the attachment list,
+which replaces the lists behind a back button at narrow widths. A busy read is
+retried once. Loading, empty, error, stale, and disconnected states each have their
+own message, and an open message stays visible while Thunderbird is disconnected. A stale mailbox or cursor
 offers a reload instead of reusing the old handle, and a reconnect reloads the
 mailboxes. Mail lives only in the page's memory, and signing out discards it.
 Sign-out finishes only when the server confirms it. Otherwise the view stays

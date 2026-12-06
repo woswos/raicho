@@ -16,12 +16,13 @@ use super::mock_backend::MockBackend;
 
 pub const PASSWORD: &str = "correct horse battery";
 
-const DOCUMENTS: [&str; 6] = [
+const DOCUMENTS: [&str; 7] = [
     "SessionDocument",
     "PreferencesDocument",
     "AccountsDocument",
     "MailboxesDocument",
     "MessagesDocument",
+    "MessageDocument",
     "ErrorDocument",
 ];
 
@@ -59,6 +60,7 @@ fn document(path: &str) -> &'static str {
         path if path.starts_with("/api/mail/accounts/") && path.ends_with("/mailboxes") => "MailboxesDocument",
         path if path.starts_with("/api/mail/mailboxes/") && path.ends_with("/messages") => "MessagesDocument",
         path if path.starts_with("/api/mail/cursors/") => "MessagesDocument",
+        path if path.starts_with("/api/mail/messages/") => "MessageDocument",
         path => panic!("{path} returns no API document"),
     }
 }

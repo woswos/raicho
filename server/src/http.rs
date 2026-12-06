@@ -132,6 +132,10 @@ pub fn router<Backend: MailBackend>(
             "/mail/cursors/{cursor}",
             get(mail_routes::next_page::<Backend>).head(method_not_allowed),
         )
+        .route(
+            "/mail/messages/{message}",
+            get(mail_routes::message::<Backend>).head(method_not_allowed),
+        )
         .fallback(not_found)
         .layer(middleware::from_fn_with_state(
             state.clone(),
@@ -210,7 +214,8 @@ async fn not_found() -> StatusCode {
     StatusCode::NOT_FOUND
 }
 
-// HEAD would run the GET handler, which issues or consumes a single-use cursor and then drops the page.
+// HEAD would run the GET handler, which issues or consumes a single-use cursor or reads a whole message
+// from Thunderbird, and then drops the result.
 async fn method_not_allowed() -> impl axum::response::IntoResponse {
     (StatusCode::METHOD_NOT_ALLOWED, [(ALLOW, "GET")])
 }

@@ -18,6 +18,9 @@
       "$ref": "#/definitions/MessagesDocument"
     },
     {
+      "$ref": "#/definitions/MessageDocument"
+    },
+    {
       "$ref": "#/definitions/ErrorDocument"
     }
   ],
@@ -202,6 +205,105 @@
           "type": "boolean"
         }
       }
+    },
+    "MessageDocument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subject",
+        "author",
+        "to",
+        "cc",
+        "recipients_truncated",
+        "date",
+        "html",
+        "attachments",
+        "attachments_truncated",
+        "notices"
+      ],
+      "properties": {
+        "subject": {
+          "type": "string",
+          "maxLength": 998
+        },
+        "author": {
+          "type": "string",
+          "maxLength": 998
+        },
+        "to": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 998
+          }
+        },
+        "cc": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 998
+          }
+        },
+        "recipients_truncated": {
+          "type": "boolean"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 20,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 2097152
+        },
+        "html": {
+          "type": "string",
+          "enum": ["none", "available", "oversized"]
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/AttachmentSummary"
+          }
+        },
+        "attachments_truncated": {
+          "type": "boolean"
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Notice"
+          }
+        }
+      }
+    },
+    "AttachmentSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "content_type", "size"],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/Handle"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "content_type": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "Notice": {
+      "type": "string",
+      "enum": ["partial", "decryption_failed", "too_large", "body_truncated"]
     },
     "ErrorDocument": {
       "type": "object",

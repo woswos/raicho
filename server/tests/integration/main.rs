@@ -2,6 +2,7 @@ mod support;
 
 mod browser_login;
 mod browser_mail;
+mod browser_reading;
 mod configuration;
 mod connector_authentication;
 mod connector_frames;
@@ -16,6 +17,7 @@ mod credential_tokens;
 mod http;
 mod http_headers;
 mod mail_connector_backend;
+mod mail_reading;
 mod persistence_contention;
 mod persistence_initialization;
 mod persistence_migrations;

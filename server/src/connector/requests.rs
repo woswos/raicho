@@ -2,7 +2,9 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use raicho_protocol::channel::Channel;
-use raicho_protocol::contract_generated::{Generation, Operation, Outcome, Reply};
+use raicho_protocol::contract_generated::{
+    CloseTransfer, CloseTransferName, Generation, Handle, Operation, Outcome, Reply,
+};
 use raicho_protocol::diagnostics_generated::BackendError;
 use raicho_protocol::limits_generated::{MAXIMUM_PENDING_REQUESTS, MAXIMUM_WIRE_INTEGER, REQUEST_TIMEOUT_MS};
 use tokio::sync::{mpsc, oneshot};
@@ -107,17 +109,54 @@ impl Requests {
         Ok(())
     }
 
-    pub fn complete(&mut self, reply: Reply) -> Result<(), Failure> {
+    pub fn complete(
+        &mut self,
+        outbox: &Outbox,
+        generation: &Generation,
+        channel: &mut Channel,
+        reply: Reply,
+    ) -> Result<(), Failure> {
         let identifier = reply.request_id.get();
-        match self.pending.remove(&identifier) {
-            Some(pending) => {
-                let _ = pending.reply.send(Ok(reply.result));
-                Ok(())
-            }
+        let ignored = match self.pending.remove(&identifier) {
+            Some(pending) => pending.reply.send(Ok(reply.result)).err().and_then(Result::ok),
             // A reply can still arrive after its request expired and was cancelled.
-            None if identifier < self.next_identifier => Ok(()),
-            None => Err(Failure::new(BackendError::UnexpectedMessage)),
+            None if identifier < self.next_identifier => Some(reply.result),
+            None => return Err(Failure::new(BackendError::UnexpectedMessage)),
+        };
+        match ignored.and_then(opened_transfer) {
+            Some(transfer) => self.close_transfer(outbox, generation, channel, transfer),
+            None => Ok(()),
         }
+    }
+
+    // Nobody pulls the transfer of an ignored reply, so the session closes it without awaiting the reply.
+    fn close_transfer(
+        &mut self,
+        outbox: &Outbox,
+        generation: &Generation,
+        channel: &mut Channel,
+        transfer: Handle,
+    ) -> Result<(), Failure> {
+        if self.next_identifier > MAXIMUM_WIRE_INTEGER as u64 {
+            return Err(Failure::new(BackendError::ServerBusy));
+        }
+        let identifier = self.next_identifier;
+        self.next_identifier += 1;
+        let operation = Operation::CloseTransfer(CloseTransfer {
+            name: CloseTransferName::CloseTransfer,
+            transfer,
+        });
+        outbox
+            .reserve()?
+            .send(wire::request(generation, identifier, operation, channel));
+        Ok(())
+    }
+}
+
+fn opened_transfer(outcome: Outcome) -> Option<Handle> {
+    match outcome {
+        Outcome::MessageResult(message) => message.body.map(|body| body.transfer),
+        _ => None,
     }
 }
 

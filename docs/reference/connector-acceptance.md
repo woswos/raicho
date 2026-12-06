@@ -44,8 +44,8 @@ establish a hosted GitHub Actions result.
 
 ## Limits
 
-- Production reads accounts, mailboxes, and summaries. Message bodies,
-  search, mutations, and compose are planned in the
+- Production reads accounts, mailboxes, summaries, and plain-text messages.
+  HTML bodies, attachments, search, mutations, and compose are planned in the
   [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md).
 - Browsing acceptance covers the fixture's INBOX. Stale handles after a message
   move or folder rename need Thunderbird-side changes that production permissions

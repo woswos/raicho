@@ -22,9 +22,10 @@ machine and open your mail in a browser wherever you work.
 
 > **In development.** The containerized foundation runs a Rust/SQLite server,
 > a Preact browser client, and our own Thunderbird image. After browser login,
-> the client lists accounts, mailboxes, and message summaries, which the packaged
-> extension reads from Thunderbird over an authenticated control connection.
-> Reading message bodies and changing mail are not implemented yet.
+> the client lists accounts, mailboxes, and message summaries and shows a message's
+> headers and plain text, which the packaged extension reads from Thunderbird over
+> an authenticated control connection. HTML bodies, attachment downloads, search,
+> and changing mail are not implemented yet.
 
 ## Why Raicho
 

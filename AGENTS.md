@@ -4,8 +4,8 @@ Raicho is a browser interface for Thunderbird. Its containerized foundation
 provides a Rust/SQLite server and a Preact browser client alongside Thunderbird.
 Its packaged extension connects through an authenticated control protocol,
 reports connection health, and answers read-only requests for accounts, mailboxes,
-and message summaries, which the browser client lists after sign-in. Message
-bodies and mail changes are still planned.
+message summaries, and plain-text messages, which the browser client shows after
+sign-in. HTML bodies, attachments, search, and mail changes are still planned.
 
 Read the documents below before working in this repository. The `@` lines are
 file references. If your agent does not expand them automatically, open each

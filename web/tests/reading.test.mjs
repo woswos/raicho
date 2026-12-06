@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import process from 'node:process';
+import { test } from 'node:test';
+import { pathToFileURL } from 'node:url';
+
+const outputDirectory = process.env.RAICHO_WEB_BUILD_DIR ?? 'web/dist';
+const load = (name) => import(pathToFileURL(resolve(outputDirectory, name)).href);
+const { NOTICE_TEXT, readMessage, readingFailureMessage } = await load('reading.js');
+
+const message = {
+  subject: 'Quarterly notes',
+  author: 'Zoë <zoe@raicho.test>',
+  to: ['reader@raicho.test'],
+  cc: [],
+  recipients_truncated: false,
+  date: '2026-12-01T09:30:00Z',
+  text: 'Hello',
+  html: 'none',
+  attachments: [],
+  attachments_truncated: false,
+  notices: [],
+};
+const busy = { ok: false, failure: { kind: 'api', code: 'backend_busy' } };
+const noWait = async () => undefined;
+
+function answers(...results) {
+  const paths = [];
+  const request = async (path) => {
+    paths.push(path);
+    return results.shift();
+  };
+  return { paths, request };
+}
+
+test('a busy read is retried once and a second busy answer is reported', async () => {
+  const retried = answers(busy, { ok: true, document: message });
+  assert.deepEqual(await readMessage('gen.a/b', retried.request, noWait), { ok: true, document: message });
+  assert.deepEqual(retried.paths, ['/api/mail/messages/gen.a%2Fb', '/api/mail/messages/gen.a%2Fb']);
+  const twice = answers(busy, busy, { ok: true, document: message });
+  assert.deepEqual(await readMessage('gen.a', twice.request, noWait), busy);
+  assert.equal(twice.paths.length, 2);
+});
+
+test('other failures and empty answers are not retried', async () => {
+  const stale = { ok: false, failure: { kind: 'api', code: 'stale_handle' } };
+  const failed = answers(stale);
+  assert.deepEqual(await readMessage('gen.a', failed.request, noWait), stale);
+  assert.equal(failed.paths.length, 1);
+  const empty = answers({ ok: true, document: null });
+  assert.deepEqual(await readMessage('gen.a', empty.request, noWait), { ok: false, failure: { kind: 'invalid' } });
+});
+
+test('every notice has text, and a stale message says it moved', () => {
+  assert.deepEqual(Object.keys(NOTICE_TEXT).sort(), ['body_truncated', 'decryption_failed', 'partial', 'too_large']);
+  assert.match(readingFailureMessage({ kind: 'api', code: 'stale_handle' }), /moved or was deleted/u);
+  assert.match(readingFailureMessage({ kind: 'api', code: 'backend_busy' }), /busy/u);
+});

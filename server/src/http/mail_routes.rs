@@ -7,7 +7,7 @@ use serde::Serialize;
 use super::ApplicationState;
 use super::api_error::ApiError;
 use super::guard::BrowserSession;
-use crate::mail::{Account, MailBackend, MessagePage, MessageSummary};
+use crate::mail::{Account, MailBackend, Message, MessagePage, MessageSummary};
 
 #[derive(Serialize)]
 pub struct AccountsDocument {
@@ -81,6 +81,14 @@ pub async fn next_page<Backend: MailBackend>(
             Err(failure.into())
         }
     }
+}
+
+pub async fn message<Backend: MailBackend>(
+    State(state): State<ApplicationState<Backend>>,
+    _session: BrowserSession,
+    message: Result<Path<String>, PathRejection>,
+) -> Result<Json<Message>, ApiError> {
+    Ok(Json(state.backend.read_message(&handle(message)?).await?))
 }
 
 fn document<Backend: MailBackend>(

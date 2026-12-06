@@ -1,11 +1,18 @@
 // Generated from protocol/schema/api.schema.json.
 
 export type ApiDocument =
-  SessionDocument | PreferencesDocument | AccountsDocument | MailboxesDocument | MessagesDocument | ErrorDocument;
+  | SessionDocument
+  | PreferencesDocument
+  | AccountsDocument
+  | MailboxesDocument
+  | MessagesDocument
+  | MessageDocument
+  | ErrorDocument;
 export type Theme = 'system' | 'light' | 'dark';
 export type Handle = string;
 export type MailboxRole = 'inbox' | 'drafts' | 'sent' | 'trash' | 'archive' | 'junk' | 'templates' | 'outbox';
 export type Cursor = string;
+export type Notice = 'partial' | 'decryption_failed' | 'too_large' | 'body_truncated';
 export type ApiError =
   | 'unauthenticated'
   | 'forbidden_origin'
@@ -63,6 +70,25 @@ export interface MessageSummary {
   date: string;
   read: boolean;
   flagged: boolean;
+}
+export interface MessageDocument {
+  subject: string;
+  author: string;
+  to: string[];
+  cc: string[];
+  recipients_truncated: boolean;
+  date: string;
+  text?: string;
+  html: 'none' | 'available' | 'oversized';
+  attachments: AttachmentSummary[];
+  attachments_truncated: boolean;
+  notices: Notice[];
+}
+export interface AttachmentSummary {
+  id: Handle;
+  name: string;
+  content_type: string;
+  size: number;
 }
 export interface ErrorDocument {
   error: ApiError;
