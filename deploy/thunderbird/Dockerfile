@@ -8,7 +8,7 @@ COPY extension/ extension/
 COPY protocol/typescript/ protocol/typescript/
 RUN node extension/build.mjs --output-directory /artifact
 
-FROM debian:bookworm-slim@sha256:7c7b2c966bc9ee8cedfeef67e0e279108992c77681fa595db4a9d65c06ccc587 AS download
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS download
 
 RUN rm /etc/apt/sources.list.d/debian.sources && \
     printf '%s\n' \
@@ -36,7 +36,7 @@ RUN curl --fail --location --retry 3 \
     mkdir /opt/novnc && tar -xzf /tmp/novnc.tar.gz --strip-components=1 -C /opt/novnc && \
     rm /tmp/novnc.tar.gz
 
-FROM debian:bookworm-slim@sha256:7c7b2c966bc9ee8cedfeef67e0e279108992c77681fa595db4a9d65c06ccc587
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
 COPY --from=download /etc/apt/sources.list /etc/apt/sources.list
 RUN rm /etc/apt/sources.list.d/debian.sources && \
