@@ -72,12 +72,6 @@ section of each pull request description, and cut a release from both.
   `RELEASE_TOKEN` in an environment limited to `main`. Only a push job that
   runs no repository code receives it. Classic protection does not enforce
   administrators, so the owner's token can push the release commit past review.
-  For the same reason the push job checks the release commit with shell line
-  checks instead of the repository's Markdown parser. This exception holds only
-  while that job checks out and runs no repository code. The `main` limit on the
-  environment, not a job condition, keeps the token from runs on other refs,
-  including those that `dependabot[bot]`, `coderabbitai[bot]`, and
-  `kody-ai[bot]` start.
 - **Migration.** The Unreleased bullets and the entries in merged descriptions
   move into one changelog file with their original pull request numbers, and
   the wrong #11, #27, and #28 entries are corrected there instead of in the

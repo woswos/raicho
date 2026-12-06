@@ -46,13 +46,15 @@ not exist then, GitHub creates it without the `main` limit.
 
 ## First run
 
-The merge that adds the version workflow runs it for the first time. With no
-version tag yet, it releases `0.1.0` with every waiting changelog file. Check
-it with read-only commands:
+The merge that adds the version workflow runs it for the first time. The past
+version tags `v0.1.0` to `v0.9.2` must exist by then, or the fold finds the
+`0.9.2` section already in `CHANGELOG.md` and refuses. The first run releases
+the next version with every waiting changelog file and publishes a release for
+each past tag. Check it with read-only commands:
 
 ```bash
 gh run list --workflow version.yml --repo woswos/raicho
-gh release view v0.1.0 --repo woswos/raicho
+gh release list --repo woswos/raicho
 ```
 
 A push rejected by branch protection means the owner's bypass does not cover
