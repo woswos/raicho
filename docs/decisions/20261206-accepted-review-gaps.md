@@ -23,10 +23,13 @@
 - **Ledger from round 1.** Whenever the ledger exists, every round, round 1
   included, receives a copy of it.
 
-This amends the ledger rule of `20261130-review-loop-convergence`.
+This amends the ledger rule of `20261130-review-loop-convergence`, and the
+answered findings rule of `20261201-merge-preparation-limits`, under which a
+higher severity alone keeps an answer.
 
 ## Consequences
 
 - Later rounds keep an accepted gap answered unless they name a failure
-  scenario that its recorded scenario does not cover.
+  scenario that its recorded scenario does not cover, or report it at a higher
+  severity, which goes back to the maintainer.
 - The question comes before any review, so round 1 waits for the answer.

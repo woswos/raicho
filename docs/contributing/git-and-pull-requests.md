@@ -29,8 +29,8 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
   with `|| exit 1` and set `pipefail`. `set -e` is ignored in conditions and
   before the last `&&` or `||` of a list, so a failed `cd`, formatter, or
   `git add` could otherwise leave an incomplete commit to push. Declare a
-  `local` apart from its command substitution, because the check otherwise
-  sees the status of `local`.
+  `local`, `export`, or `readonly` apart from its command substitution, because
+  the check otherwise sees the status of that declaration.
 - Push only when the user asks, when an invoked skill's documented steps push,
   or when [review findings](review-and-maintenance.md#review-findings) authorize the push.
 - When implementation commits are requested, split work into meaningful units.

@@ -189,14 +189,16 @@ Each round:
    repeats a declined row the user has not answered, or an answered row with a
    failure scenario the answer did not address, is parked for the user. A
    repeat of an answered row that raises only the severity keeps the answer,
-   and item 4 notes the new severity for the report. A row
+   and item 4 notes the new severity for the report, except that a
+   higher-severity repeat of an `R0` row is parked for the user. A row
    that repeats a parked row joins that question.
 3. Triage the Repeats table. Check each row against the ledger row it cites,
    with the conditions in
    [earlier rounds](../review-branch/SKILL.md#step-5-earlier-rounds-and-verdict).
    A row that cites no ledger row, names another defect, or meets a still-new
    condition is triaged as new under item 2. Otherwise a repeat of a row the
-   user answered keeps that answer, and a repeat of a parked row joins that
+   user answered keeps that answer, unless it repeats an `R0` row at a higher
+   severity, which is parked for the user. A repeat of a parked row joins that
    question. A repeat of a fixed row needs nothing more when its reported
    scenario no longer fails at the current head, and is otherwise triaged as
    new.
@@ -211,7 +213,8 @@ Each round:
    `repeat of R<round>#<number>, fix holds`, or the user's answer, followed by
    `fixed in <commit>` when the answer leads to a fix. When a
    repeat is parked or answered, update every earlier row in its repeat chain
-   as well. When an answered row returns with only a higher severity, append
+   as well. When an answered row other than an `R0` row returns with only a
+   higher severity, append
    `answer kept, repeated as <severity>` after the answer in the decision cell
    of the repeat and of every earlier row in its repeat chain. The note
    replaces an earlier `repeated as` note.
@@ -460,7 +463,8 @@ a later commit already fixed or that a resolved thread already answered.
 Compare each finding with the earlier threads and with `review-ledger.md`.
 Drop the ones already fixed whose reported scenario no longer fails at the
 current head, and the repeats of rows the user answered that raise no failure
-scenario the answer did not address, even at a higher severity. A fixed row
+scenario the answer did not address, even at a higher severity. A
+higher-severity repeat of an `R0` row is the exception: park it. A fixed row
 whose scenario still fails is triaged as new. A finding the user chose to keep
 stays kept, even though its scenario still fails. Park a repeat of an answered
 row that raises such a scenario, and ask before triage.
@@ -522,7 +526,8 @@ dismisses an approval, and spends CodeRabbit and Kilo allowance.
 
 Stop and ask the user when any reviewer repeats a declined finding, unless
 the user answered it for this pull request and the repeat raises no failure
-scenario the answer did not address. Stop too when a round's findings
+scenario the answer did not address. A higher-severity repeat of an `R0` row
+also stops the loop. Stop too when a round's findings
 do not shrink in count or severity compared with the round before, or when the
 same code needs a third fix. Stop and ask too when a round leaves nothing to
 fix while the exit conditions are unmet, such as a declined thread that the
