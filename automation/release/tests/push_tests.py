@@ -10,7 +10,11 @@ from automation.testing.guard_fixtures import GuardTestCase
 
 WORKFLOW = REPOSITORY_ROOT / '.github/workflows/version.yml'
 CARGO = '[workspace]\nmembers = ["server"]\n\n[workspace.package]\nversion = "0.1.0"\n'
-LOCKFILE = 'version = 4\n\n[[package]]\nname = "raicho-server"\nversion = "0.1.0"\n'
+LOCKFILE = (
+    'version = 4\n\n[[package]]\nname = "example"\nversion = "1.0.0"\n'
+    'source = "registry+https://github.com/rust-lang/crates.io-index"\n\n'
+    '[[package]]\nname = "raicho-server"\nversion = "0.1.0"\n'
+)
 
 
 def workflow_step(job, name):
@@ -230,7 +234,7 @@ class ReleasePushTests(GuardTestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(sorted(path.name for path in (temporary / 'notes').iterdir()), ['v0.2.0.md'])
         self.assertIn('A feature. (#7)', (temporary / 'notes/v0.2.0.md').read_text())
-        self.assertEqual((temporary / 'output').read_text(), 'count=1\n')
+        self.assertEqual((temporary / 'output').read_text(), 'count=1\nfailed=0\n')
 
     def test_the_version_must_be_the_next_step_from_main(self):
         def far_future(repo):
@@ -327,3 +331,87 @@ class ReleasePushTests(GuardTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('VERSION on main', result.stdout + result.stderr)
         self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
+
+    def rebundle(self, repo, temporary, author='raicho-release <raicho-release@users.noreply.github.com>'):
+        repo.git('commit', '-q', '--amend', '--no-edit', f'--author={author}')
+        repo.git('tag', '-f', '-a', 'v0.2.0', '-m', 'v0.2.0')
+        bundle = temporary / 'amended.bundle'
+        repo.git('bundle', 'create', str(bundle), 'refs/heads/main', 'refs/tags/v0.2.0', '^HEAD~1')
+        return bundle
+
+    def test_a_release_commit_by_someone_else_is_refused(self):
+        repo, remote, temporary = self.release_repository()
+        self.fold_and_bundle(repo, temporary)
+        bundle = self.rebundle(repo, temporary, author='Someone <someone@example.com>')
+        result = self.push(bundle, remote, temporary)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('raicho-release', result.stdout + result.stderr)
+
+    def test_a_missing_bundle_is_refused(self):
+        repo, remote, temporary = self.release_repository()
+        result = self.push(temporary / 'missing.bundle', remote, temporary)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('bundle', result.stdout + result.stderr)
+
+    def test_a_dependency_version_cannot_move(self):
+        def bump_dependency(repo):
+            repo.write(
+                'Cargo.lock', (repo.root / 'Cargo.lock').read_text().replace('version = "1.0.0"', 'version = "0.2.0"')
+            )
+
+        self.assert_refused(bump_dependency, 'Cargo.lock')
+
+    def test_a_mode_change_is_refused(self):
+        self.assert_refused(lambda repo: (repo.root / 'CHANGELOG.md').chmod(0o755), 'mode')
+
+    def test_a_stray_tag_off_main_does_not_count_as_a_release(self):
+        repo, remote, temporary = self.release_repository()
+        repo.git('push', '-q', 'origin', 'HEAD:refs/tags/vfoo')
+        bundle = self.fold_and_bundle(repo, temporary)
+        result = self.push(bundle, remote, temporary)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def mock_gh(self, temporary, script):
+        bin_directory = temporary / 'bin'
+        bin_directory.mkdir(exist_ok=True)
+        mock = bin_directory / 'gh'
+        mock.write_text('#!/bin/sh\n' + script)
+        mock.chmod(0o755)
+        return f'{bin_directory}:{os.environ["PATH"]}'
+
+    def test_one_tag_without_notes_does_not_stall_the_others(self):
+        repo, remote, temporary = self.release_repository()
+        self.fold_and_bundle(repo, temporary)
+        path = self.mock_gh(temporary, 'echo "release not found" >&2\nexit 1\n')
+        environment = {'RUNNER_TEMP': str(temporary), 'PATH': path, 'GITHUB_OUTPUT': str(temporary / 'output')}
+        result = self.run_step('notes', 'Collect the notes', repo.root, environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('v0.1.0', result.stdout + result.stderr)
+        self.assertEqual(sorted(path.name for path in (temporary / 'notes').iterdir()), ['v0.2.0.md'])
+        self.assertEqual((temporary / 'output').read_text(), 'count=1\nfailed=1\n')
+
+    def test_publish_skips_existing_releases_and_continues_after_a_failure(self):
+        repo, remote, temporary = self.release_repository()
+        bundle = self.fold_and_bundle(repo, temporary)
+        self.assertEqual(self.push(bundle, remote, temporary).returncode, 0)
+        notes = temporary / 'publish-notes'
+        notes.mkdir()
+        for tag in ('v0.1.0', 'v0.2.0'):
+            (notes / f'{tag}.md').write_text('- Notes.\n')
+        log = temporary / 'gh.log'
+        script = f'echo "$*" >> {log}\n[ "$1 $2 $3" = "release view v0.1.0" ] && exit 0\n[ "$1 $2" = "release view" ] && exit 1\nexit 0\n'
+        path = self.mock_gh(temporary, script)
+        work = temporary / 'publish'
+        work.mkdir()
+        environment = {
+            'NOTES': str(notes),
+            'REMOTE': str(remote),
+            'PATH': path,
+            'GITHUB_REPOSITORY': 'woswos/raicho',
+            'GITHUB_STEP_SUMMARY': str(temporary / 'summary'),
+        }
+        result = self.run_step('publish', 'Publish the releases', work, environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = log.read_text()
+        self.assertNotIn('release create v0.1.0', calls)
+        self.assertIn('release create v0.2.0', calls)

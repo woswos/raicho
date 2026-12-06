@@ -436,12 +436,17 @@ and by hand. It turns the waiting changelog files into one version, as
   off.
 - **Notes.** Runs after the other two unless the run was cancelled, with a
   read-only token. It stops on any GitHub error other than a missing release.
+  It also refuses a release commit or tag that `raicho-release` did not make,
+  a file mode change, and a removed version line older than `main`'s version
+  that is not the same line with the new number.
   For every version tag that `main` contains and that has no GitHub release, it extracts that version's section of `CHANGELOG.md` at the
   tag and hands the notes on as an artifact. A later run therefore repairs an
   earlier one.
-- **Publish.** The only job with `contents: write`. It runs only when the notes
-  job succeeded, runs no repository code, and creates the missing releases from
-  the notes, oldest version first, only for tags that `main` contains.
+- **Publish.** The only job with `contents: write`. It runs when the notes
+  upload succeeded, runs no repository code, skips releases that exist, and
+  creates the missing ones from the notes, oldest version first, only for tags
+  that `main` contains. A tag without notes or a failed release fails the run
+  without holding back the others.
 
 One concurrency group keeps runs in order and never cancels a running one. The
 push with the owner's token starts the workflow again, and that run finds no

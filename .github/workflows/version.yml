@@ -94,10 +94,12 @@ jobs:
           }
           [[ "${TAG}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || refuse "${TAG} is not a version tag."
           new_version="${TAG#v}"
+          [ -f "${BUNDLE}" ] || refuse "The release bundle is missing."
           release_git init -q release
           cd release
           release_git fetch -q --no-tags "${REMOTE}" refs/heads/main:refs/remotes/origin/main
-          release_git fetch -q --no-tags "${BUNDLE}" refs/heads/main:refs/heads/release "refs/tags/${TAG}:refs/tags/${TAG}"
+          release_git bundle verify -q "${BUNDLE}" || refuse "The release bundle does not verify against main."
+          release_git -c transfer.fsckObjects=true fetch -q --no-tags "${BUNDLE}" refs/heads/main:refs/heads/release "refs/tags/${TAG}:refs/tags/${TAG}"
           main=$(release_git rev-parse refs/remotes/origin/main)
           commit=$(release_git rev-parse refs/heads/release)
           parents=$(release_git rev-list --parents -n 1 "${commit}" | wc -w)
@@ -108,6 +110,14 @@ jobs:
           fi
           [ "$(release_git rev-parse "refs/tags/${TAG}^{commit}")" = "${commit}" ] || refuse "${TAG} does not name the release commit."
           [ "$(release_git show "${commit}:VERSION")" = "${new_version}" ] || refuse "VERSION in the release commit is not ${new_version}."
+          releaser='raicho-release <raicho-release@users.noreply.github.com>'
+          [ "$(release_git log -1 --format='%an <%ae>|%cn <%ce>|%s' "${commit}")" = "${releaser}|${releaser}|chore(release): ${TAG}" ] ||
+            refuse "The release commit must come from raicho-release with the subject chore(release): ${TAG}."
+          [ "$(release_git for-each-ref --format='%(taggername) %(taggeremail)|%(contents)' "refs/tags/${TAG}")" = "${releaser}|${TAG}" ] ||
+            refuse "${TAG} must be tagged by raicho-release with the message ${TAG}."
+          if release_git diff --summary "${main}" "${commit}" | grep -q 'mode change'; then
+            refuse "The release commit changes a file mode."
+          fi
           # The new version is the next step from main, or main's own version before the first release.
           main_version=$(release_git show "${main}:VERSION")
           # Shell arithmetic would run text it is given, so only a plain version reaches it.
@@ -115,7 +125,8 @@ jobs:
           major=${BASH_REMATCH[1]}
           minor=${BASH_REMATCH[2]}
           patch=${BASH_REMATCH[3]}
-          released=$(release_git ls-remote --tags "${REMOTE}" 'refs/tags/v*' | wc -l)
+          released=$(release_git ls-remote --tags --refs "${REMOTE}" 'refs/tags/v*' | cut -f2 |
+            { grep -cE '^refs/tags/v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$' || true; })
           case "${new_version}" in
             "$((major + 1)).0.0" | "${major}.$((minor + 1)).0" | "${major}.${minor}.$((patch + 1))") ;;
             "${main_version}") [ "${released}" = 0 ] || refuse "${new_version} is already released, so it is not the next version." ;;
@@ -136,24 +147,29 @@ jobs:
           read -r added removed _ < <(release_git diff --numstat --no-renames "${main}" "${commit}" -- CHANGELOG.md) || true
           [ "${removed:-0}" = 0 ] || refuse "The release commit removes lines from CHANGELOG.md."
           [ "${deleted}" -gt 0 ] && [ "${added:-0}" -gt 0 ] || refuse "The release commit must fold changelog files into new CHANGELOG.md lines."
-          # Inside the versioned files each removed version line has one added line with the new number, nothing else.
+          # Inside the versioned files each removed version line turns into the same line with the new version, and
+          # its old version is at most main's, so a dependency entry cannot move.
           escaped="${new_version//[.]/[.]}"
           old_line='^-[[:space:]]*(version = "[0-9.]+"|"version": "[0-9.]+",?|"[A-Za-z0-9_-]+ [0-9.]+",?|[0-9.]+)$'
           new_line="^[+][[:space:]]*(version = \"${escaped}\"|\"version\": \"${escaped}\",?|\"[A-Za-z0-9_-]+ ${escaped}\",?|${escaped})$"
+          paired() {
+            [[ "$1" =~ ^([^0-9]*|.*[^0-9.])([0-9]+)\.([0-9]+)\.([0-9]+)([^0-9.].*)?$ ]] || return 1
+            [ "${BASH_REMATCH[1]}${new_version}${BASH_REMATCH[5]}" = "$2" ] || return 1
+            (( 10#${BASH_REMATCH[2]} < major || (10#${BASH_REMATCH[2]} == major && (10#${BASH_REMATCH[3]} < minor ||
+              (10#${BASH_REMATCH[3]} == minor && 10#${BASH_REMATCH[4]} <= patch))) ))
+          }
           unexpected=$(release_git diff --text -U0 --no-renames "${main}" "${commit}" -- VERSION Cargo.toml Cargo.lock ':(glob)extension/**/manifest.json' |
             {
               header=0
               file=''
-              minus=0
-              plus=0
-              report() { [ -z "${file}" ] || [ "${minus}" = "${plus}" ] || echo "${file}: ${minus} lines removed, ${plus} added"; }
+              removed=()
+              leftover() { [ "${#removed[@]}" = 0 ] || echo "${file}: ${#removed[@]} removed lines without a new version"; }
               while IFS= read -r line; do
                 if [[ "${line}" == 'diff '* ]]; then
-                  report
+                  leftover
                   header=1
                   file=''
-                  minus=0
-                  plus=0
+                  removed=()
                 elif [ "${header}" = 1 ]; then
                   case "${line}" in
                     '+++ b/'*) file="${line#+++ b/}" ;;
@@ -162,19 +178,24 @@ jobs:
                   esac
                 else
                   case "${line}" in
-                    '@@'*) ;;
+                    '@@'*)
+                      leftover
+                      removed=()
+                      ;;
                     -*)
-                      minus=$((minus + 1))
                       [[ "${line}" =~ ${old_line} ]] || echo "${file}: ${line}"
+                      removed+=("${line#-}")
                       ;;
                     +*)
-                      plus=$((plus + 1))
-                      [[ "${line}" =~ ${new_line} ]] || echo "${file}: ${line}"
+                      if [[ ! "${line}" =~ ${new_line} ]] || [ "${#removed[@]}" = 0 ] || ! paired "${removed[0]}" "${line#+}"; then
+                        echo "${file}: ${line}"
+                      fi
+                      removed=("${removed[@]:1}")
                       ;;
                   esac
                 fi
               done
-              report
+              leftover
             })
           [ -z "${unexpected}" ] || refuse "The release commit changes more than version numbers: ${unexpected}"
           # The token reaches Git only through this helper, which reads it from the environment.
@@ -183,6 +204,10 @@ jobs:
             -c 'credential.https://github.com.helper=!f() { echo username=x-access-token; echo "password=${RELEASE_TOKEN}"; }; f' \
             push --atomic --force-with-lease="refs/heads/main:${main}" "${REMOTE}" "${commit}:refs/heads/main" "refs/tags/${TAG}:refs/tags/${TAG}"; then
             now=$(release_git ls-remote "${REMOTE}" refs/heads/main | cut -f1)
+            if [ "${now}" = "${commit}" ]; then
+              echo "::warning::The push reached main although Git reported an error."
+              exit 0
+            fi
             if [ "${now}" != "${main}" ]; then
               echo "::notice::main moved during the push, so nothing was pushed. The run for the newer push folds these files."
               exit 0
@@ -200,6 +225,7 @@ jobs:
       contents: read
     outputs:
       count: ${{ steps.notes.outputs.count }}
+      uploaded: ${{ steps.uploaded.outputs.uploaded }}
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -226,7 +252,9 @@ jobs:
           set -euo pipefail
           mkdir -p "${RUNNER_TEMP}/notes"
           count=0
-          for tag in $(git tag --list 'v*' --merged HEAD | sort -V); do
+          failed=0
+          tags=$(git tag --list 'v*' --merged HEAD | sort -V)
+          for tag in ${tags}; do
             [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || continue
             if view=$(gh release view "${tag}" 2>&1); then
               continue
@@ -236,11 +264,18 @@ jobs:
               echo "::error::Cannot tell whether ${tag} has a release: ${view}"
               exit 1
             }
-            git show "${tag}:CHANGELOG.md" > "${RUNNER_TEMP}/changelog.md"
-            python3 -B -m automation.release.notes "${tag}" "${RUNNER_TEMP}/changelog.md" > "${RUNNER_TEMP}/notes/${tag}.md"
+            # One tag without notes must not hold back the releases of the others.
+            if ! { git show "${tag}:CHANGELOG.md" > "${RUNNER_TEMP}/changelog.md" &&
+              python3 -B -m automation.release.notes "${tag}" "${RUNNER_TEMP}/changelog.md" > "${RUNNER_TEMP}/notes/${tag}.md"; }; then
+              echo "::error::Found no release notes for ${tag}."
+              rm -f "${RUNNER_TEMP}/notes/${tag}.md"
+              failed=$((failed + 1))
+              continue
+            fi
             count=$((count + 1))
           done
           echo "count=${count}" >> "${GITHUB_OUTPUT}"
+          echo "failed=${failed}" >> "${GITHUB_OUTPUT}"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.notes.outputs.count != '0'
@@ -250,10 +285,19 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+      - name: Mark the upload
+        id: uploaded
+        if: steps.notes.outputs.count != '0'
+        run: echo "uploaded=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Fail for missing notes
+        if: steps.notes.outputs.failed != '0'
+        run: exit 1
+
   publish:
     name: Publish missing releases
     needs: notes
-    if: ${{ !cancelled() && github.repository == 'woswos/raicho' && needs.notes.result == 'success' && needs.notes.outputs.count != '0' }}
+    if: ${{ !cancelled() && github.repository == 'woswos/raicho' && needs.notes.outputs.uploaded == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -277,9 +321,18 @@ jobs:
           git init -q tags
           git -C tags -c core.hooksPath=/dev/null fetch -q --filter=blob:none "${REMOTE}" refs/heads/main:refs/heads/main 'refs/tags/v*:refs/tags/v*'
           # Oldest first, so the newest version ends up as the latest release.
-          for tag in $(find "${NOTES}" -maxdepth 1 -name 'v*.md' -printf '%f\n' | sed 's/\.md$//' | sort -V); do
+          tags=$(find "${NOTES}" -maxdepth 1 -name 'v*.md' -printf '%f\n' | sed 's/\.md$//' | sort -V)
+          failed=0
+          for tag in ${tags}; do
             [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || continue
             git -C tags merge-base --is-ancestor "refs/tags/${tag}" refs/heads/main || continue
-            gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${tag}" --notes-file "${NOTES}/${tag}.md"
+            # A rerun skips what an earlier attempt already published.
+            gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 && continue
+            if ! gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${tag}" --notes-file "${NOTES}/${tag}.md"; then
+              echo "::error::Could not publish ${tag}."
+              failed=$((failed + 1))
+              continue
+            fi
             echo "Released ${tag}." >> "${GITHUB_STEP_SUMMARY}"
           done
+          [ "${failed}" = 0 ]

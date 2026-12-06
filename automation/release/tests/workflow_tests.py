@@ -81,11 +81,13 @@ class VersionWorkflowTests(unittest.TestCase):
         self.assertEqual(notes['needs'], ['fold', 'push'])
         self.assertIn('!cancelled()', notes['if'])
         self.assertEqual(notes['permissions'], {'contents': 'read'})
-        self.assertEqual(notes['outputs'], {'count': '${{ steps.notes.outputs.count }}'})
+        self.assertEqual(
+            notes['outputs'],
+            {'count': '${{ steps.notes.outputs.count }}', 'uploaded': '${{ steps.uploaded.outputs.uploaded }}'},
+        )
         publish = self.jobs['publish']
         self.assertEqual(publish['needs'], 'notes')
-        self.assertIn("needs.notes.outputs.count != '0'", publish['if'])
-        self.assertIn("needs.notes.result == 'success'", publish['if'])
+        self.assertIn("needs.notes.outputs.uploaded == 'true'", publish['if'])
         self.assertEqual(publish['permissions'], {'contents': 'write'})
         uses = [item['uses'] for item in steps(publish) if 'uses' in item]
         self.assertEqual(len(uses), 1)
