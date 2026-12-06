@@ -8,7 +8,7 @@ PR guard on the same PR events and again when the description or labels change o
 the PR returns to draft, so those edits rerun only the guard. Both workflows use a read-only
 token and do not retain checkout credentials. A newer run of either workflow for the
 same pull request cancels its older one, while runs for pushes to `main` and the
-release workflows always finish. The [scheduled audit](#scheduled-audit) runs
+version workflow always finish. The [scheduled audit](#scheduled-audit) runs
 outside both.
 
 ## Jobs
@@ -18,7 +18,7 @@ outside both.
 - `lint`: repository integrity, every Python unit suite, language linting,
   formatting checks, TypeScript type checking, and runner fixture tests on
   pushes and PRs, including designs. `make lint` also checks protocol generation drift
-  and lints every workflow file, the release workflows included.
+  and lints every workflow file, the version workflow included.
   It first validates every runtime and fixture Compose configuration.
 - `pr-guards`, in `pull-request-guards.yml`: PR context checks, including the
   changelog file every pull request adds.
@@ -43,8 +43,8 @@ outside both.
 The acceptance jobs run `make acceptance-runtime`, `make acceptance-connector`,
 `make acceptance-credentials`, `make acceptance-browsing`, and
 `make acceptance-mail`, each under `setsid`.
-There are no image publication or deployment jobs. Changelog
-releases are separate workflows described below. Runtime tests
+There are no image publication or deployment jobs. Releases are a separate
+workflow described below. Runtime tests
 use no accounts and remove only their job-specific resources, as
 [acceptance cleanup](#acceptance-cleanup) describes.
 
@@ -55,8 +55,8 @@ and the mail test extension build. Thunderbird and GreenMail retain their own
 runtime images. Sources remain read-only, with separate cache/temp storage. No
 formatter writes or lint fixes run in CI. Jobs run on GitHub-hosted
 `ubuntu-24.04` runners, which provide Docker Engine with Compose and Buildx, Git,
-GNU Make, Bash, `flock`, `setsid`, `timeout`, and the GitHub CLI. The release
-workflows and the PR guard install Python 3.13 with `actions/setup-python`, and
+GNU Make, Bash, `flock`, `setsid`, `timeout`, and the GitHub CLI. The version
+workflow and the PR guard install Python 3.13 with `actions/setup-python`, and
 the scheduled audit runs its standard-library report script on the runner's
 `python3`.
 Other language tools come from the image. Every job starts on a fresh machine,
@@ -103,16 +103,17 @@ for scope and limits.
   failure predates the branch, not proof of a flake. Investigate it before
   calling it a flake, because a branch can also make an existing failure worse.
 - **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
-- **Main-only workflows.** The [release workflows](#releases) and the
+- **Main-only workflows.** The [version workflow](#releases) and the
   [scheduled audit](#scheduled-audit) never run on pull requests, and the
   audit writes issues only on `main`, so a green pull request proves only that
   `make lint-workflows` and the workflow unit tests accept them statically.
-  Reproduce the release behavior locally before merging.
-  `automation/release/tests/push_tests.py` runs the commit, tag, and atomic
-  push against a local bare repository, and `workflow_tests.py` checks the
-  major release confirmation and the token step. Token permissions, branch
-  protection, and the real checkout credentials stay untested. The audit's
-  issue writes rely on the unit tests of `automation/repository/audit_report.py`.
+  Reproduce their runtime behavior locally before merging.
+  `automation/release/tests/push_tests.py` runs the fold, the commit, the
+  bundle, and the push step's shell against a local bare repository, and
+  `workflow_tests.py` checks the job structure. Token permissions, branch
+  protection, the `release` environment, and the real credentials stay
+  untested. The audit's issue writes rely on the unit tests of
+  `automation/repository/audit_report.py`.
 
 ## Acceptance cleanup
 
@@ -402,7 +403,9 @@ every job of both workflows as a status check: `changes`, `lint`,
 a Markdown-only change skips counts as passed. A draft cannot merge, and
 marking it ready runs the jobs it skipped. PRs can change their own
 workflow files, so this is a contributor workflow check rather than a
-tamper-proof governance boundary.
+tamper-proof governance boundary. Admins are not enforced, so the release
+commit that the version workflow pushes with the owner's token passes these
+rules without a review.
 
 Future image-publication checks belong to the
 [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md#future-ci-jobs)
@@ -410,40 +413,36 @@ and are not part of the current workflow.
 
 ## Releases
 
-[Versioning](versioning.md#cutting-a-release) explains why this cut releases
-nothing.
+[version.yml](../../.github/workflows/version.yml) runs on every push to `main`
+and by hand. It turns the waiting changelog files into one version, as
+[versioning](versioning.md#releases) describes, in three jobs:
 
-[auto-release.yml](../../.github/workflows/auto-release.yml) runs on pushes to
-`main`. When `RELEASE_TOKEN` is set and the changelog has something to release,
-it commits the dated changelog, `VERSION`, `Cargo.toml`, the extension
-manifests, and the updated Cargo lockfile, and pushes an annotated `v*` tag.
-Without that token it records that nothing was released. The token must be
-allowed to push to `main` and to push tags, because a push made with the default
-token does not start another workflow. The workflow skips a push whose head
-commit message starts with `chore(release):`, so the release commit it pushes
-does not start another cut.
+- **Fold.** Checks out the tip of `main`, installs the hashed markdown-it-py
+  wheels, runs `automation.release.fold --write`, and has
+  `automation.release.commit_and_tag` commit the release files and tag the
+  commit. It hands the commit and the tag on as a Git bundle artifact. It holds
+  no secret.
+- **Push.** The only job in the `release` environment and the only one that
+  receives `RELEASE_TOKEN`. It downloads the bundle and runs inline shell only:
+  it refuses a tag that is not a version, a commit whose parent is no longer the
+  tip of `main`, and a commit that changes anything but the release files. Then
+  it pushes `main` and the tag atomically, with hooks and global and system Git
+  configuration turned off.
+- **Release.** Runs after the other two unless the run was cancelled, with
+  `contents: write` on the default token. For every version tag that `main`
+  contains and that has no GitHub release, it publishes that version's section
+  of `CHANGELOG.md` at the tag. A later run therefore repairs an earlier one.
 
-[major-release.yml](../../.github/workflows/major-release.yml) is manual. The
-confirmation text is `MAJOR`, supplied as data through an environment variable.
-The job accepts only dispatches targeting `main` and explicitly checks out `main`.
+One concurrency group keeps runs in order and never cancels a running one. The
+push with the owner's token starts the workflow again, and that run finds no
+files and exits. `docs/operations/release-token.md` describes the token. The
+[changelog files decision](../decisions/20261206-changelog-files.md) records
+the trade-offs. Nothing builds or publishes images.
 
-All three release workflows install the hashed markdown-it-py wheels from
-`automation/tooling/requirements.txt` before they run the release code,
-because that code reads the changelog and pull request descriptions through
-the parser. The [workflow linting decision](../decisions/20261201-workflow-linting.md)
-records how their scripts receive step outputs and `RELEASE_TOKEN`, and
-`automation.release.commit_and_tag` makes the release commit, tag, and push.
-`commit_and_tag` refuses a tag that is not `v` followed by a product version
-before it changes anything, so the tag can never act as a Git option or refspec.
-
-[release.yml](../../.github/workflows/release.yml) runs on `v*` tags and
-publishes that version's changelog section as GitHub release notes. It does
-not build or publish images. Publication concurrency is scoped to each tag, so
-a newer tag cannot cancel another tag's pending publication. Release behavior
-is specified in [versioning](versioning.md).
-
-These workflows do not run on pull requests. A `design` pull request therefore
-does not cut a release. The repository-checks workflow stays read-only.
+This workflow does not run on pull requests, so no pull request run proves it.
+`automation/release/tests/push_tests.py` runs the fold, the commit, the bundle,
+and the push step's shell against a local bare repository, and
+`workflow_tests.py` checks the job structure.
 
 See [GitHub events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
 and [delivery workflow](../contributing/workflow.md) for context.

@@ -1,6 +1,5 @@
 import os
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
@@ -9,135 +8,153 @@ import yaml
 from automation.paths import REPOSITORY_ROOT
 from automation.testing.guard_fixtures import GuardTestCase
 
-WORKFLOWS = REPOSITORY_ROOT / '.github/workflows'
-MODULE = 'automation.release.commit_and_tag'
+WORKFLOW = REPOSITORY_ROOT / '.github/workflows/version.yml'
+CARGO = '[workspace]\nmembers = ["server"]\n\n[workspace.package]\nversion = "0.1.0"\n'
+LOCKFILE = 'version = 4\n\n[[package]]\nname = "raicho-server"\nversion = "0.1.0"\n'
+
+
+def workflow_step(job, name):
+    workflow = yaml.safe_load(WORKFLOW.read_text())
+    return next(item for item in workflow['jobs'][job]['steps'] if item.get('name') == name)
 
 
 class ReleasePushTests(GuardTestCase):
-    def prepare_remote(self, reject_tags):
+    def release_repository(self):
         repo = self.repo()
-        for name in ('VERSION', 'Cargo.toml', 'Cargo.lock', 'CHANGELOG.md'):
-            repo.write(name, '0.1.0\n')
-        repo.commit()
-        base = repo.head()
+        repo.write('VERSION', '0.1.0\n')
+        repo.write('Cargo.toml', CARGO)
+        repo.write('server/Cargo.toml', '[package]\nname = "raicho-server"\nversion.workspace = true\n')
+        repo.write('Cargo.lock', LOCKFILE)
+        repo.write('extension/manifest.json', '{"version": "0.1.0"}\n')
+        repo.write('CHANGELOG.md', '# Changelog\n')
+        repo.write('README.md', 'base\n')
+        repo.commit('initial')
+        repo.git('tag', 'v0.1.0')
+        repo.write('changelog/feature.minor.md', '### Added\n\n- A feature.\n')
+        repo.commit('Merge pull request #7 from woswos/feature')
         directory = tempfile.TemporaryDirectory(prefix='raicho-release-remote-')
         self.addCleanup(directory.cleanup)
-        remote = Path(directory.name)
+        remote = Path(directory.name) / 'remote.git'
         subprocess.run(['git', 'init', '--bare', '-q', str(remote)], check=True)
         repo.git('remote', 'add', 'origin', str(remote))
-        repo.git('push', '-q', 'origin', 'HEAD:main')
-        if reject_tags:
-            hook = remote / 'hooks/update'
-            hook.write_text('#!/bin/sh\ncase "$1" in refs/tags/*) exit 1;; esac\n')
-            hook.chmod(0o700)
-        for name in ('VERSION', 'Cargo.toml', 'Cargo.lock', 'CHANGELOG.md'):
-            repo.write(name, '0.1.1\n')
-        return repo, remote, base
+        repo.git('push', '-q', 'origin', 'HEAD:main', 'v0.1.0')
+        return repo, remote, Path(directory.name)
 
-    def check_step_and_run_module(self, workflow_name, repo):
-        workflow = yaml.safe_load((WORKFLOWS / workflow_name).read_text())
-        step = next(step for step in workflow['jobs']['cut']['steps'] if step.get('name') == 'Commit and tag')
-        # The tag reaches the script as data, never as expanded script text.
-        self.assertEqual(
-            step['env'], {'TAG': '${{ steps.cut.outputs.tag }}', 'RELEASE_TOKEN': '${{ secrets.RELEASE_TOKEN }}'}
-        )
-        self.assertEqual(step['run'], f'python3 -B -m {MODULE} "${{TAG}}"')
-        return self.run_script(repo.root)
-
-    def run_script(self, directory, environment=None, tag='v0.1.1'):
+    def run_step(self, job, name, directory, environment):
+        item = workflow_step(job, name)
+        full = {
+            'PATH': os.environ['PATH'],
+            'HOME': str(directory),
+            'PYTHONPATH': str(REPOSITORY_ROOT),
+            **environment,
+        }
         return subprocess.run(
-            [sys.executable, '-B', '-m', MODULE, tag],
+            ['bash', '--noprofile', '--norc', '-e', '-o', 'pipefail', '-c', item['run']],
             cwd=directory,
-            env={**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT), **(environment or {})},
+            env=full,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+
+    def fold_and_bundle(self, repo, temporary, tag='v0.2.0', edit=None):
+        subprocess.run(
+            ['python3', '-B', '-m', 'automation.release.fold', '--write', str(repo.root)],
+            cwd=repo.root,
+            env={**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT)},
+            check=True,
+            capture_output=True,
+        )
+        if edit:
+            edit(repo)
+        result = self.run_step(
+            'fold', 'Commit, tag, and bundle', repo.root, {'TAG': tag, 'RUNNER_TEMP': str(temporary)}
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return temporary / 'release.bundle'
+
+    def push(self, bundle, remote, temporary, tag='v0.2.0'):
+        work = temporary / 'push'
+        work.mkdir(exist_ok=True)
+        environment = {'BUNDLE': str(bundle), 'TAG': tag, 'REMOTE': str(remote), 'RELEASE_TOKEN': 'unused'}
+        return self.run_step('push', 'Push the release', work, environment)
+
+    def remote_ref(self, remote, reference):
+        result = subprocess.run(
+            ['git', '--git-dir', str(remote), 'rev-parse', '--verify', '-q', reference],
             capture_output=True,
             text=True,
             check=False,
         )
+        return result.stdout.strip()
 
-    def credential_fill(self, helper, host):
-        home = tempfile.TemporaryDirectory(prefix='raicho-release-home-')
-        self.addCleanup(home.cleanup)
-        return subprocess.run(
-            ['git', '-c', helper, 'credential', 'fill'],
-            input=f'protocol=https\nhost={host}\n\n',
-            env={
-                'PATH': os.environ['PATH'],
-                'HOME': home.name,
-                'GIT_CONFIG_NOSYSTEM': '1',
-                'GIT_TERMINAL_PROMPT': '0',
-                'RELEASE_TOKEN': 'sample-release-token',
-            },
+    def test_the_release_commit_holds_only_the_release_files(self):
+        repo, remote, temporary = self.release_repository()
+        bundle = self.fold_and_bundle(repo, temporary, edit=lambda repo: repo.write('README.md', 'stray\n'))
+        changed = subprocess.run(
+            ['git', 'show', '--name-status', '--format=%s', 'HEAD'],
+            cwd=repo.root,
             capture_output=True,
             text=True,
-            check=False,
+            check=True,
+        ).stdout.split('\n')
+        self.assertEqual(changed[0], 'chore(release): v0.2.0')
+        self.assertEqual(
+            sorted(line for line in changed[1:] if line),
+            sorted(
+                [
+                    'M\tCHANGELOG.md',
+                    'M\tCargo.lock',
+                    'M\tCargo.toml',
+                    'M\tVERSION',
+                    'M\textension/manifest.json',
+                    'D\tchangelog/feature.minor.md',
+                ]
+            ),
         )
+        self.assertTrue(bundle.exists())
 
-    def test_push_offers_the_token_only_to_github(self):
-        directory = tempfile.TemporaryDirectory(prefix='raicho-release-mock-')
-        self.addCleanup(directory.cleanup)
-        mocks = Path(directory.name)
-        record = mocks / 'git.log'
-        mock_git = mocks / 'git'
-        mock_git.write_text(f'#!/bin/bash\nprintf "%s\\0" "$@" >> "{record}"\nprintf "\\n" >> "{record}"\n')
-        mock_git.chmod(0o700)
-        result = self.run_script(
-            mocks, {'PATH': f'{mocks}:{os.environ["PATH"]}', 'RELEASE_TOKEN': 'sample-release-token'}
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        push = next(line.split('\0') for line in record.read_text().splitlines() if '\0push\0' in line)
-        self.assertEqual(push[0], '-c')
-        self.assertNotIn('sample-release-token', push[1])
-        github = self.credential_fill(push[1], 'github.com')
-        self.assertEqual(github.returncode, 0, github.stderr)
-        self.assertIn('username=x-access-token\npassword=sample-release-token\n', github.stdout)
-        other = self.credential_fill(push[1], 'example.com')
-        self.assertNotIn('sample-release-token', other.stdout + other.stderr)
+    def test_a_good_bundle_reaches_main_and_the_tag(self):
+        repo, remote, temporary = self.release_repository()
+        bundle = self.fold_and_bundle(repo, temporary)
+        result = self.push(bundle, remote, temporary)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.remote_ref(remote, 'refs/heads/main'), repo.head())
+        self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0^{commit}'), repo.head())
 
-    def remote_commit(self, remote, ref):
-        return subprocess.check_output(
-            ['git', '--git-dir', str(remote), 'rev-parse', ref + '^{commit}'],
-            text=True,
-        ).strip()
+    def test_a_moved_main_is_refused(self):
+        repo, remote, temporary = self.release_repository()
+        base = repo.head()
+        other = self.repo()
+        other.git('fetch', '-q', str(remote), 'main')
+        other.git('checkout', '-q', '-B', 'main', 'FETCH_HEAD')
+        other.write('later.txt', 'later\n')
+        other.commit('Merge pull request #8 from woswos/later')
+        other.git('push', '-q', str(remote), 'HEAD:main')
+        bundle = self.fold_and_bundle(repo, temporary)
+        moved = self.remote_ref(remote, 'refs/heads/main')
+        self.assertNotEqual(moved, base)
+        result = self.push(bundle, remote, temporary)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.remote_ref(remote, 'refs/heads/main'), moved)
+        self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
 
-    def test_tag_rejection_leaves_main_unchanged(self):
-        for workflow in ('auto-release.yml', 'major-release.yml'):
-            with self.subTest(workflow=workflow):
-                repo, remote, base = self.prepare_remote(reject_tags=True)
-                result = self.check_step_and_run_module(workflow, repo)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn('hook declined to update refs/tags/v0.1.1', result.stderr)
-                self.assertEqual(self.remote_commit(remote, 'main'), base)
-                tags = subprocess.check_output(['git', '--git-dir', str(remote), 'tag', '--list'], text=True)
-                self.assertEqual(tags, '')
+    def test_a_commit_with_other_files_is_refused(self):
+        repo, remote, temporary = self.release_repository()
 
-    def test_a_tag_that_is_not_a_version_is_refused_before_any_change(self):
-        for tag in ('+v1', '-v0.1.1', 'v0.1', '0.1.1', 'v0.1.1:refs/heads/main'):
-            with self.subTest(tag=tag):
-                repo, remote, base = self.prepare_remote(reject_tags=False)
-                head = repo.head()
-                result = self.run_script(repo.root, tag=tag)
-                self.assertEqual(result.returncode, 1)
-                self.assertIn('FAIL: the release tag must be v followed by a product version', result.stderr)
-                self.assertIn(repr(tag), result.stderr)
-                self.assertEqual(repo.head(), head)
-                self.assertEqual(self.remote_commit(remote, 'main'), base)
-                staged = subprocess.check_output(['git', 'diff', '--cached', '--name-only'], cwd=repo.root, text=True)
-                self.assertEqual(staged, '')
-                name = subprocess.run(
-                    ['git', 'config', '--local', 'user.name'],
-                    cwd=repo.root,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                self.assertNotEqual(name.stdout.strip(), 'raicho-release')
+        def sneak(repo):
+            repo.write('README.md', 'sneaked\n')
+            repo.git('add', 'README.md')
 
-    def test_success_publishes_main_and_tag_at_same_commit(self):
-        for workflow in ('auto-release.yml', 'major-release.yml'):
-            with self.subTest(workflow=workflow):
-                repo, remote, base = self.prepare_remote(reject_tags=False)
-                result = self.check_step_and_run_module(workflow, repo)
-                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                released = self.remote_commit(remote, 'main')
-                self.assertNotEqual(released, base)
-                self.assertEqual(self.remote_commit(remote, 'v0.1.1'), released)
+        bundle = self.fold_and_bundle(repo, temporary, edit=sneak)
+        result = self.push(bundle, remote, temporary)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('README.md', result.stderr)
+        self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
+
+    def test_a_tag_that_is_not_a_version_is_refused(self):
+        repo, remote, temporary = self.release_repository()
+        bundle = self.fold_and_bundle(repo, temporary, tag='v0.1')
+        result = self.push(bundle, remote, temporary, tag='v0.1')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.1'), '')

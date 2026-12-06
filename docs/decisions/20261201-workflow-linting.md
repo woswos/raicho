@@ -1,6 +1,6 @@
 # Lint GitHub workflows with actionlint and zizmor
 
-- Status: accepted, amended by `20261205-dependabot-version-updates`
+- Status: accepted, amended by `20261205-dependabot-version-updates` and `20261206-changelog-files`
 - Date: 2026-12-01
 - Deciders: Barkin Simsek
 

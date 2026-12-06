@@ -1,15 +1,15 @@
-"""Commit a cut release, tag it, and push main and the tag together with RELEASE_TOKEN."""
+"""Commit a folded release and tag it, without pushing.
+
+The push happens in a separate workflow job that holds RELEASE_TOKEN and runs
+no repository code, so this module never sees the token.
+"""
 
 import subprocess
 import sys
 from pathlib import Path
 
-from automation.release.version import parse_version
+from automation.release.version import extension_manifests, parse_version
 
-# The helper reads the token from the environment, so it never reaches the arguments or .git/config.
-CREDENTIAL_HELPER = (
-    'credential.https://github.com.helper=!f() { echo username=x-access-token; echo "password=${RELEASE_TOKEN}"; }; f'
-)
 RELEASE_FILES = ('VERSION', 'CHANGELOG.md', 'Cargo.toml', 'Cargo.lock')
 
 
@@ -32,12 +32,11 @@ def commit_and_tag(tag):
     check_tag(tag)
     git('config', 'user.name', 'raicho-release')
     git('config', 'user.email', 'raicho-release@users.noreply.github.com')
-    git('add', *RELEASE_FILES)
-    if Path('extension').is_dir():
-        git('add', '--update', '--', 'extension')
+    # Only the files the fold writes, so a stray change in the checkout never reaches main.
+    git('add', '--', *RELEASE_FILES, *extension_manifests(Path.cwd()))
+    git('add', '--update', '--', 'changelog')
     git('commit', '-m', f'chore(release): {tag}')
     git('tag', '-a', tag, '-m', tag)
-    git('-c', CREDENTIAL_HELPER, 'push', '--atomic', 'origin', 'HEAD:main', tag)
 
 
 def main():

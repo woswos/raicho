@@ -149,6 +149,14 @@ def fold(root, today, write):
     return version
 
 
+def report(tag):
+    # The workflow commits, tags, and pushes only when the fold wrote a version.
+    path = os.environ.get('GITHUB_OUTPUT')
+    if path:
+        with open(path, 'a', encoding='utf-8') as handle:
+            handle.write(f'tag={tag}\n')
+
+
 def main():
     arguments = sys.argv[1:]
     write = '--write' in arguments
@@ -162,6 +170,7 @@ def main():
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f'FAIL: {error}', file=sys.stderr)
         return 1
+    report(f'v{version}' if write and version else '')
     if version is None:
         print('No changelog files wait, so there is nothing to fold.')
     elif write:

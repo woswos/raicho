@@ -1,0 +1,173 @@
+name: Version
+
+# Every push to main that leaves changelog files becomes one version. The fold
+# job commits and tags without any secret. The push job alone holds
+# RELEASE_TOKEN and runs no repository code. The release job publishes every
+# version tag that has no GitHub release yet, so a later run repairs an earlier
+# one. docs/reference/versioning.md describes the flow.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+jobs:
+  fold:
+    name: Fold the changelog files
+    if: ${{ github.repository == 'woswos/raicho' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.fold.outputs.tag }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install the Markdown parser
+        run: |
+          grep -E '^(--|markdown-it-py==|mdurl==)' automation/tooling/requirements.txt > "${RUNNER_TEMP}/release-requirements.txt"
+          python3 -m pip install --quiet --disable-pip-version-check -r "${RUNNER_TEMP}/release-requirements.txt"
+
+      - name: Fold the changelog files
+        id: fold
+        run: python3 -B -m automation.release.fold --write
+
+      - name: Commit, tag, and bundle
+        if: steps.fold.outputs.tag != ''
+        env:
+          TAG: ${{ steps.fold.outputs.tag }}
+        run: |
+          python3 -B -m automation.release.commit_and_tag "${TAG}"
+          git bundle create "${RUNNER_TEMP}/release.bundle" refs/heads/main "refs/tags/${TAG}" ^HEAD~1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.fold.outputs.tag != ''
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release.bundle
+          retention-days: 1
+          if-no-files-found: error
+
+  push:
+    name: Push the release
+    needs: fold
+    if: ${{ github.repository == 'woswos/raicho' && needs.fold.outputs.tag != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions: {}
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/bundle
+
+      - name: Push the release
+        env:
+          BUNDLE: ${{ runner.temp }}/bundle/release.bundle
+          TAG: ${{ needs.fold.outputs.tag }}
+          REMOTE: https://github.com/${{ github.repository }}.git
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          release_git() { git -c core.hooksPath=/dev/null "$@"; }
+          if ! [[ "${TAG}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]]; then
+            echo "::error::${TAG} is not a version tag."
+            exit 1
+          fi
+          release_git init -q release
+          cd release
+          release_git fetch -q --no-tags "${REMOTE}" refs/heads/main:refs/remotes/origin/main
+          release_git fetch -q --no-tags "${BUNDLE}" refs/heads/main:refs/heads/release "refs/tags/${TAG}:refs/tags/${TAG}"
+          main=$(release_git rev-parse refs/remotes/origin/main)
+          commit=$(release_git rev-parse refs/heads/release)
+          if [ "$(release_git rev-parse "${commit}^")" != "${main}" ]; then
+            echo "::error::main moved after the fold. The next run folds the files again." >&2
+            exit 1
+          fi
+          if [ "$(release_git rev-parse "refs/tags/${TAG}^{commit}")" != "${commit}" ]; then
+            echo "::error::${TAG} does not name the release commit." >&2
+            exit 1
+          fi
+          disallowed=$(release_git diff --name-status --no-renames "${main}" "${commit}" |
+            while IFS=$'\t' read -r status path; do
+              case "${status} ${path}" in
+                'M VERSION' | 'M CHANGELOG.md' | 'M Cargo.toml' | 'M Cargo.lock') ;;
+                'M extension/manifest.json' | 'M extension/'*'/manifest.json') ;;
+                'D changelog/'*'.md') ;;
+                *) echo "${status} ${path}" ;;
+              esac
+            done)
+          if [ -n "${disallowed}" ]; then
+            echo "::error::The release commit changes files a fold never writes: ${disallowed}" >&2
+            exit 1
+          fi
+          # The token reaches Git only through this helper, which reads it from the environment.
+          # shellcheck disable=SC2016 # The helper, not this shell, expands RELEASE_TOKEN.
+          release_git -c credential.helper= \
+            -c 'credential.https://github.com.helper=!f() { echo username=x-access-token; echo "password=${RELEASE_TOKEN}"; }; f' \
+            push --atomic "${REMOTE}" "${commit}:refs/heads/main" "refs/tags/${TAG}:refs/tags/${TAG}"
+
+  release:
+    name: Publish missing releases
+    needs: [fold, push]
+    if: ${{ !cancelled() && github.repository == 'woswos/raicho' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install the Markdown parser
+        run: |
+          grep -E '^(--|markdown-it-py==|mdurl==)' automation/tooling/requirements.txt > "${RUNNER_TEMP}/release-requirements.txt"
+          python3 -m pip install --quiet --disable-pip-version-check -r "${RUNNER_TEMP}/release-requirements.txt"
+
+      - name: Collect the release notes
+        run: |
+          mkdir -p "${RUNNER_TEMP}/notes"
+          for tag in $(git tag --list 'v*' --merged HEAD); do
+            if [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]]; then
+              git show "${tag}:CHANGELOG.md" > "${RUNNER_TEMP}/changelog.md"
+              python3 -B -m automation.release.notes "${tag}" "${RUNNER_TEMP}/changelog.md" > "${RUNNER_TEMP}/notes/${tag}.md"
+            fi
+          done
+
+      - name: Publish missing releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for notes in "${RUNNER_TEMP}"/notes/*.md; do
+            [ -e "${notes}" ] || continue
+            tag=$(basename "${notes}" .md)
+            if ! gh release view "${tag}" >/dev/null 2>&1; then
+              gh release create "${tag}" --verify-tag --title "${tag}" --notes-file "${notes}"
+              echo "Released ${tag}." >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done

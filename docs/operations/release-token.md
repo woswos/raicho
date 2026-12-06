@@ -1,0 +1,72 @@
+# Release token
+
+The [version workflow](../reference/ci-cd.md#releases) pushes each release
+commit and tag to protected `main` with the maintainer's fine-grained token.
+Only the maintainer creates, stores, rotates, and revokes it. Never paste the
+token into a chat, an issue, a commit, or a command line that lands in shell
+history. The [changelog files decision](../decisions/20261206-changelog-files.md)
+records why this token and its limits.
+
+## Create it
+
+1. Check that no repository-level secret of the same name exists, because the
+   workflow reads it only from the environment:
+
+   ```bash
+   gh secret list --repo woswos/raicho
+   ```
+
+2. Create the `release` environment and limit its deployment branches to
+   `main`: repository Settings → Environments → New environment → Deployment
+   branches and tags → Selected branches and tags → add `main`.
+3. Create a fine-grained personal access token: GitHub Settings → Developer
+   settings → Fine-grained tokens → Generate new token.
+   - **Resource owner.** `woswos`.
+   - **Expiration.** 90 days.
+   - **Repository access.** Only `woswos/raicho`.
+   - **Repository permissions.** Contents: read and write. GitHub adds
+     Metadata: read on its own. Grant nothing else, Workflows included, so the
+     token cannot push a workflow change.
+4. Store it in the environment. The command prompts for the value, so it never
+   reaches shell history:
+
+   ```bash
+   gh secret set RELEASE_TOKEN --repo woswos/raicho --env release
+   ```
+
+## First run
+
+The first push to `main` after the version workflow lands runs it. With no
+version tag yet, it releases `0.1.0` with every waiting changelog file. Check
+it with read-only commands:
+
+```bash
+gh run list --workflow version.yml --repo woswos/raicho
+gh release view v0.1.0 --repo woswos/raicho
+```
+
+A push rejected by branch protection means the owner's bypass does not cover
+the token. The changelog files stay in place. Revoke the token and decide on a
+GitHub App with a ruleset bypass instead.
+
+## Rotate it
+
+Before the expiry, create a new token with the same settings, store it with the
+same `gh secret set` command, and revoke the old token in GitHub Settings. An
+expired token fails only the push job. The files wait in `changelog/`, and the
+next run after the rotation folds them. To fold at once:
+
+```bash
+gh workflow run version.yml --repo woswos/raicho --ref main
+```
+
+## Revoke it
+
+Revoke the token in GitHub Settings and delete the secret:
+
+```bash
+gh secret delete RELEASE_TOKEN --repo woswos/raicho --env release
+```
+
+Do this at once after any suspected leak. The token acts as the maintainer and
+can push any branch or tag of this repository past review until it is revoked.

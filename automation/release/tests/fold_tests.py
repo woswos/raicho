@@ -1,5 +1,9 @@
 import os
+import subprocess
+import tempfile
+from pathlib import Path
 
+from automation.paths import REPOSITORY_ROOT
 from automation.release.fold import fold
 from automation.release.version import check_product_version
 from automation.testing.guard_fixtures import GuardTestCase
@@ -278,3 +282,29 @@ class FoldTests(GuardTestCase):
         os.symlink('../CHANGELOG.md', repo.root / 'changelog/link.patch.md')
         with self.assertRaises(ValueError):
             fold(repo.root, TODAY, write=True)
+
+    def test_the_workflow_learns_the_tag_and_reads_the_notes(self):
+        repo = self.workspace()
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 70)
+        environment = {**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT)}
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'output'
+            command = ['python3', '-B', '-m', 'automation.release.fold', '--write', str(repo.root)]
+            folded = subprocess.run(
+                command, env={**environment, 'GITHUB_OUTPUT': str(output)}, capture_output=True, text=True
+            )
+            self.assertEqual(folded.returncode, 0, folded.stderr)
+            self.assertEqual(output.read_text(), 'tag=v0.1.0\n')
+            again = subprocess.run(
+                command, env={**environment, 'GITHUB_OUTPUT': str(output)}, capture_output=True, text=True
+            )
+            self.assertEqual(again.returncode, 0, again.stderr)
+            self.assertEqual(output.read_text(), 'tag=v0.1.0\ntag=\n')
+        notes = subprocess.run(
+            ['python3', '-B', '-m', 'automation.release.notes', '0.1.0', str(repo.root / 'CHANGELOG.md')],
+            env=environment,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(notes.returncode, 0, notes.stderr)
+        self.assertEqual(notes.stdout, '### Fixed\n\n- A fix. (#70)\n')

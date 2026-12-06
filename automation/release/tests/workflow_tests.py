@@ -1,93 +1,104 @@
 import re
-import subprocess
-import tempfile
 import unittest
-from pathlib import Path
 
 import yaml
 
 from automation.paths import REPOSITORY_ROOT
 
 WORKFLOWS = REPOSITORY_ROOT / '.github/workflows'
+PINNED = re.compile(r'[\w./-]+@[0-9a-f]{40}')
 
 
-def interpolate(text, context):
-    return re.sub(
-        r'\$\{\{\s*([^{}]+?)\s*\}\}',
-        lambda match: context[match.group(1).strip()],
-        text,
-    )
+def load(name):
+    return yaml.safe_load((WORKFLOWS / name).read_text())
 
 
-class ReleaseWorkflowTests(unittest.TestCase):
-    def confirmation_step(self):
-        workflow = yaml.safe_load((WORKFLOWS / 'major-release.yml').read_text())
-        return next(
-            step
-            for step in workflow['jobs']['cut']['steps']
-            if step.get('name') == 'Check the confirmation and the token'
-        )
+def steps(job):
+    return job['steps']
 
-    def run_confirmation(self, root, confirmation, token='configured'):
-        step = self.confirmation_step()
-        context = {'inputs.confirm': confirmation, 'secrets.RELEASE_TOKEN': token}
-        environment = {'PATH': '/usr/bin:/bin'}
-        environment.update({name: interpolate(value, context) for name, value in step.get('env', {}).items()})
-        return subprocess.run(
-            [
-                'bash',
-                '--noprofile',
-                '--norc',
-                '-e',
-                '-o',
-                'pipefail',
-                '-c',
-                interpolate(step['run'], context),
-            ],
-            cwd=root,
-            env=environment,
-            text=True,
-            capture_output=True,
-            check=False,
-        )
 
-    def test_explicit_confirmation_with_token_succeeds(self):
-        with tempfile.TemporaryDirectory(prefix='raicho-release-workflow-') as root:
-            result = self.run_confirmation(root, 'MAJOR')
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+def step(job, name):
+    return next(item for item in job['steps'] if item.get('name') == name)
 
-    def test_confirmation_requires_exact_text(self):
-        with tempfile.TemporaryDirectory(prefix='raicho-release-workflow-') as root:
-            for confirmation in ('', 'major', 'MAJOR ', ' MAJOR', 'MAJOR\n'):
-                with self.subTest(confirmation=confirmation):
-                    result = self.run_confirmation(root, confirmation)
-                    self.assertNotEqual(result.returncode, 0)
-                    self.assertIn('Type MAJOR to confirm', result.stdout)
 
-    def test_confirmation_cannot_execute_shell_commands(self):
-        with tempfile.TemporaryDirectory(prefix='raicho-release-workflow-') as root:
-            result = self.run_confirmation(root, '$(touch injected)')
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn('Type MAJOR to confirm', result.stdout)
-            self.assertFalse((Path(root) / 'injected').exists())
+class VersionWorkflowTests(unittest.TestCase):
+    def setUp(self):
+        self.workflow = load('version.yml')
+        self.jobs = self.workflow['jobs']
 
-    def test_release_code_runs_after_the_parser_install(self):
-        for name in ('auto-release.yml', 'major-release.yml', 'release.yml'):
-            workflow = yaml.safe_load((WORKFLOWS / name).read_text())
-            for job_name, job in workflow['jobs'].items():
-                steps = job['steps']
-                release_steps = [
-                    index for index, step in enumerate(steps) if 'automation.release' in step.get('run', '')
-                ]
-                if not release_steps:
+    def test_it_runs_only_on_main_and_by_hand(self):
+        # PyYAML reads the bare key "on" as True.
+        self.assertEqual(self.workflow[True], {'push': {'branches': ['main']}, 'workflow_dispatch': None})
+        self.assertEqual(self.workflow['permissions'], {'contents': 'read'})
+        self.assertEqual(self.workflow['concurrency'], {'group': 'version', 'cancel-in-progress': False})
+        for name, job in self.jobs.items():
+            with self.subTest(job=name):
+                self.assertIn("github.repository == 'woswos/raicho'", job['if'])
+                self.assertNotIn('concurrency', job)
+
+    def test_actions_are_pinned_and_checkouts_keep_no_credentials(self):
+        for name, job in self.jobs.items():
+            for item in steps(job):
+                if 'uses' not in item:
                     continue
-                with self.subTest(workflow=name, job=job_name):
-                    names = [step.get('name') for step in steps]
-                    self.assertIn('Install the Markdown parser', names)
-                    self.assertLess(names.index('Install the Markdown parser'), release_steps[0])
+                with self.subTest(job=name, uses=item['uses']):
+                    self.assertRegex(item['uses'], PINNED)
+                    if item['uses'].startswith('actions/checkout@'):
+                        self.assertIs(item['with']['persist-credentials'], False)
+                        self.assertEqual(item['with']['fetch-depth'], 0)
+                        self.assertEqual(item['with']['ref'], 'main')
 
-    def test_missing_token_stops_the_release(self):
-        with tempfile.TemporaryDirectory(prefix='raicho-release-workflow-') as root:
-            result = self.run_confirmation(root, 'MAJOR', token='')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('No RELEASE_TOKEN is set', result.stdout)
+    def test_only_the_push_step_sees_the_token(self):
+        for name, job in self.jobs.items():
+            for item in steps(job):
+                text = yaml.safe_dump(item)
+                with self.subTest(job=name, step=item.get('name') or item.get('uses')):
+                    if name == 'push' and item.get('name') == 'Push the release':
+                        self.assertEqual(item['env']['RELEASE_TOKEN'], '${{ secrets.RELEASE_TOKEN }}')
+                    else:
+                        self.assertNotIn('secrets.', text)
+        self.assertEqual(self.jobs['push']['environment'], 'release')
+        self.assertEqual(self.jobs['push']['permissions'], {})
+        self.assertNotIn('environment', self.jobs['fold'])
+        self.assertNotIn('environment', self.jobs['release'])
+
+    def test_the_push_job_runs_no_repository_code(self):
+        job = self.jobs['push']
+        self.assertEqual(job['needs'], 'fold')
+        self.assertIn("needs.fold.outputs.tag != ''", job['if'])
+        uses = [item['uses'] for item in steps(job) if 'uses' in item]
+        self.assertEqual(len(uses), 1)
+        self.assertTrue(uses[0].startswith('actions/download-artifact@'))
+        self.assertTrue(all('uses' not in item for item in steps(job)[1:]))
+        script = step(job, 'Push the release')['run']
+        for forbidden in ('python', 'make ', 'automation', './'):
+            self.assertNotIn(forbidden, script)
+        for setting in ('GIT_CONFIG_GLOBAL=/dev/null', 'GIT_CONFIG_NOSYSTEM=1', 'core.hooksPath=/dev/null'):
+            self.assertIn(setting, script)
+
+    def test_the_release_job_repairs_missing_releases(self):
+        job = self.jobs['release']
+        self.assertEqual(job['needs'], ['fold', 'push'])
+        self.assertIn('!cancelled()', job['if'])
+        self.assertEqual(job['permissions'], {'contents': 'write'})
+        tokens = [item.get('name') for item in steps(job) if 'GH_TOKEN' in item.get('env', {})]
+        self.assertEqual(tokens, ['Publish missing releases'])
+        self.assertIn('--verify-tag', step(job, 'Publish missing releases')['run'])
+
+    def test_the_fold_job_hands_over_a_bundle(self):
+        job = self.jobs['fold']
+        self.assertEqual(job['outputs'], {'tag': '${{ steps.fold.outputs.tag }}'})
+        self.assertEqual(step(job, 'Fold the changelog files')['run'], 'python3 -B -m automation.release.fold --write')
+        self.assertNotIn('permissions', job)
+
+    def test_no_other_workflow_uses_the_release_credential(self):
+        names = sorted(path.name for path in WORKFLOWS.glob('*.yml'))
+        for name in ('auto-release.yml', 'major-release.yml', 'release.yml'):
+            self.assertNotIn(name, names)
+        for name in names:
+            if name == 'version.yml':
+                continue
+            text = (WORKFLOWS / name).read_text()
+            with self.subTest(workflow=name):
+                self.assertNotIn('RELEASE_TOKEN', text)
+                self.assertIsNone(re.search(r'environment:\s*release\b', text))
