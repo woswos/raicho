@@ -18,7 +18,7 @@ outside both.
 - `lint`: repository integrity, every Python unit suite, language linting,
   formatting checks, TypeScript type checking, and runner fixture tests on
   pushes and PRs, including designs. `make lint` also checks protocol generation drift
-  and lints every workflow file, the version workflow included.
+  and lints every workflow file, the release workflows included.
   It first validates every runtime and fixture Compose configuration.
 - `pr-guards`, in `pull-request-guards.yml`: PR context checks, including the
   changelog file every pull request adds.
@@ -43,8 +43,8 @@ outside both.
 The acceptance jobs run `make acceptance-runtime`, `make acceptance-connector`,
 `make acceptance-credentials`, `make acceptance-browsing`, and
 `make acceptance-mail`, each under `setsid`.
-There are no image publication or deployment jobs. Releases are a separate
-workflow described below. Runtime tests
+There are no image publication or deployment jobs. Changelog
+releases are separate workflows described below. Runtime tests
 use no accounts and remove only their job-specific resources, as
 [acceptance cleanup](#acceptance-cleanup) describes.
 
@@ -403,9 +403,7 @@ every job of both workflows as a status check: `changes`, `lint`,
 a Markdown-only change skips counts as passed. A draft cannot merge, and
 marking it ready runs the jobs it skipped. PRs can change their own
 workflow files, so this is a contributor workflow check rather than a
-tamper-proof governance boundary. Admins are not enforced, so the release
-commit that the version workflow pushes with the owner's token passes these
-rules without a review.
+tamper-proof governance boundary.
 
 Future image-publication checks belong to the
 [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md#future-ci-jobs)
@@ -413,52 +411,11 @@ and are not part of the current workflow.
 
 ## Releases
 
-[version.yml](../../.github/workflows/version.yml) runs on every push to `main`
-and by hand. It turns the waiting changelog files into one version, as
-[versioning](versioning.md#releases) describes, in four jobs:
-
-- **Fold.** Checks out the tip of `main`, installs the hashed markdown-it-py
-  wheels, runs `automation.release.fold --write`, and has
-  `automation.release.commit_and_tag` commit the release files and tag the
-  commit. It hands the commit and the tag on as a Git bundle artifact. It holds
-  no secret.
-- **Push.** The only job in the `release` environment and the only one that
-  receives `RELEASE_TOKEN`. It downloads the bundle and runs inline shell only:
-  it refuses a tag that is not a version or does not name the release commit, a
-  commit without exactly one parent, a `VERSION` other than the tag or other
-  than the next step from `main`, removed `CHANGELOG.md` lines, deleted files
-  other than top-level changelog files, deletions without new `CHANGELOG.md`
-  lines, any other file, and any change in the versioned files other than one
-  new version line for each old one. When `main` moved after the fold or
-  during the push, it pushes nothing and succeeds, because the run for the
-  newer push folds the same files. Otherwise it pushes `main` with a lease and
-  the tag atomically, with hooks and global and system Git configuration turned
-  off.
-- **Notes.** Runs after the other two unless the run was cancelled, with a
-  read-only token. It stops on any GitHub error other than a missing release.
-  It also refuses a release commit or tag that `raicho-release` did not make,
-  a file mode change, and a removed version line older than `main`'s version
-  that is not the same line with the new number.
-  For every version tag that `main` contains and that has no GitHub release, it extracts that version's section of `CHANGELOG.md` at the
-  tag and hands the notes on as an artifact. A later run therefore repairs an
-  earlier one.
-- **Publish.** The only job with `contents: write`. It runs when the notes
-  upload succeeded, runs no repository code, skips releases that exist, and
-  creates the missing ones from the notes, oldest version first, only for tags
-  that `main` contains. A tag without notes or a failed release fails the run
-  without holding back the others.
-
-One concurrency group keeps runs in order and never cancels a running one. The
-push with the owner's token starts the workflow again, and that run finds no
-files and exits. The [release token procedure](../operations/release-token.md)
-describes the token. The
-[changelog files decision](../decisions/20261206-changelog-files.md) records
-the trade-offs. Nothing builds or publishes images.
-
-This workflow does not run on pull requests, so no pull request run proves it.
-`automation/release/tests/push_tests.py` runs the fold, the commit, the bundle,
-and the push step's shell against a local bare repository, and
-`workflow_tests.py` checks the job structure.
+[version.yml](../../.github/workflows/version.yml) runs on pushes to `main` and
+turns waiting changelog files into a version, as
+[versioning](versioning.md#releases) describes. Only its push job receives
+`RELEASE_TOKEN`, as the [release token procedure](../operations/release-token.md)
+describes.
 
 See [GitHub events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
 and [delivery workflow](../contributing/workflow.md) for context.
