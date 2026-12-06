@@ -87,7 +87,7 @@ def check_pull_request_changelog(context, root, changes):
                 deleted[stem] -= 1
             else:
                 new.append(path)
-        released = deleted_paths - waiting_paths(context, root)
+        released = {path for status, path in pending if status != 'A'} - waiting_paths(context, root)
         if released:
             raise ValueError(
                 f'A repair may change only waiting changelog files, and these are already released: {sorted(released)!r}'

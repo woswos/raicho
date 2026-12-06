@@ -113,6 +113,15 @@ class ChangelogRepairTests(ChangelogGuardTestCase):
         )
         self.assert_fails(result, 'already released')
 
+    def test_a_repair_cannot_edit_a_file_the_base_released(self):
+        result = self.stale_branch(
+            {'changelog/older.patch.md': None},
+            {'changelog/older.patch.md': '### Fixed\n\n- Reworded.\n', 'automation/tool.py': 'x\n'},
+            labels='skip-changelog',
+            base_files={'changelog/older.patch.md': ENTRY},
+        )
+        self.assert_fails(result, 'already released')
+
     def test_changelog_md_keeps_its_version_sections(self):
         base = {
             'CHANGELOG.md': '# Changelog\n\n## [0.2.0] - 2026-12-07\n\n- New.\n\n## [0.1.0] - 2026-12-06\n\n- Old.\n'

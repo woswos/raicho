@@ -59,7 +59,9 @@ waiting for a version live in `changelog/`, one file per pull request.
   [CI trigger rule](../contributing/workflow.md#implement-and-verify) says, and
   the guard prints who carries it. A labeled pull request adds no changelog
   file, and may repair pending changelog files or `VERSION` instead, which
-  includes renaming a pending file to another kind. For a Dependabot security
+  includes renaming a pending file to another kind. A file the base branch has
+  already released is not pending, even when an older branch still holds it.
+  For a Dependabot security
   update the maintainer removes the label and pushes a `.patch.md` file to the
   branch.
 - **Stacks.** Each stacked pull request carries its own file. Right after a
