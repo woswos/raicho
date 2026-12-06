@@ -114,7 +114,7 @@ class PullRequestSizeTests(GuardTestCase):
                 with self.assertRaisesRegex(ValueError, 'changes (docs/.gitattributes|protocol/generator/outputs)'):
                     check_pull_request_size(context, repo.root)
 
-    def test_exact_moves_ignore_the_rename_limit(self):
+    def test_exact_moves_count_nothing_with_a_rename_limit_of_one(self):
         base = {f'docs/old{number}.md': lines(600) + f'{number}\n' for number in range(3)}
         changes = {name: None for name in base}
         changes.update({name.replace('old', 'new'): content for name, content in base.items()})

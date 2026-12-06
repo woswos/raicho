@@ -109,7 +109,9 @@ GitHub settings. Creating workflow files does not enable those settings.
 
 Review cost grows with the diff. The
 [pull request size decision](../decisions/20261201-pull-request-size.md)
-records the measurements behind these numbers.
+records the measurements behind these numbers, and the
+[exact renames decision](../decisions/20261206-exact-renames-in-size-count.md)
+how moves count.
 
 - **One concern.** Split work into pull requests that each make one reviewable
   change. A stack of small pull requests reviews faster than one large one.
