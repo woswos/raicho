@@ -7,8 +7,8 @@ for review.
 PR guard on the same PR events and again when the description or labels change or
 the PR returns to draft, so those edits rerun only the guard. Both workflows use a read-only
 token and do not retain checkout credentials. A newer run of either workflow for the
-same pull request cancels its older one, while runs for pushes to `main` and the
-version workflow always finish. The [scheduled audit](#scheduled-audit) runs
+same pull request cancels its older one. A run for a push to `main` or of the
+version workflow is never cancelled once it starts. The [scheduled audit](#scheduled-audit) runs
 outside both.
 
 ## Jobs

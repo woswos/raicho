@@ -387,12 +387,13 @@ class ReleasePushTests(GuardTestCase):
         repo, remote, temporary = self.release_repository()
         bundle = self.fold_and_bundle(repo, temporary)
         self.assertEqual(self.push(bundle, remote, temporary).returncode, 0)
+        repo.git('push', '-q', 'origin', 'HEAD~1:refs/tags/v0.1.1')
         notes = temporary / 'publish-notes'
         notes.mkdir()
-        for tag in ('v0.1.0', 'v0.2.0'):
+        for tag in ('v0.1.0', 'v0.1.1', 'v0.2.0'):
             (notes / f'{tag}.md').write_text('- Notes.\n')
         log = temporary / 'gh.log'
-        script = f'echo "$*" >> {log}\n[ "$1 $2" = "release list" ] && echo v0.1.0\nexit 0\n'
+        script = f'echo "$*" >> {log}\n[ "$1 $2" = "release list" ] && echo v0.1.0\n[ "$3" != v0.1.1 ]\n'
         path = self.mock_gh(temporary, script)
         work = temporary / 'publish'
         work.mkdir()
@@ -404,7 +405,7 @@ class ReleasePushTests(GuardTestCase):
             'GITHUB_STEP_SUMMARY': str(temporary / 'summary'),
         }
         result = self.run_step('publish', 'Publish the releases', work, environment)
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 1, result.stderr)
         calls = log.read_text()
         self.assertNotIn('release create v0.1.0', calls)
         self.assertIn('release create v0.2.0', calls)

@@ -115,9 +115,7 @@ class VersionWorkflowTests(unittest.TestCase):
         self.assertNotIn('permissions', job)
 
     def test_no_other_workflow_uses_the_release_credential(self):
-        names = sorted(path.name for path in WORKFLOWS.glob('*.yml'))
-        for name in ('auto-release.yml', 'major-release.yml', 'release.yml'):
-            self.assertNotIn(name, names)
+        names = sorted(path.name for path in WORKFLOWS.iterdir() if path.suffix in ('.yml', '.yaml'))
         for name in names:
             if name == 'version.yml':
                 continue

@@ -24,11 +24,9 @@ not exist then, GitHub creates it without the `main` limit.
 2. Create the `release` environment and limit its deployment branches to
    `main`: repository Settings → Environments → New environment → Deployment
    branches and tags → Selected branches and tags → add `main`.
-   This limit is what keeps the token out of every other run. A workflow on
-   any other ref can name `environment: release`, including runs that
-   `dependabot[bot]`, `coderabbitai[bot]`, and `kody-ai[bot]` may start, and
-   GitHub refuses it the environment. Required reviewers on the environment
-   would add a manual approval to every release.
+   GitHub then refuses the environment, and its token, to runs on any other
+   ref, such as those `dependabot[bot]`, `coderabbitai[bot]`, and
+   `kody-ai[bot]` start.
 3. Create a fine-grained personal access token: GitHub Settings → Developer
    settings → Fine-grained tokens → Generate new token.
    - **Resource owner.** `woswos`.
