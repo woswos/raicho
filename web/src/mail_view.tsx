@@ -13,7 +13,7 @@ import { connectionBanner, connectionChange } from './connection_view.js';
 import { failureState } from './failures.js';
 import { MailboxList, Notice, SummaryRow, type Load } from './mail_parts.js';
 import { readMessage } from './reading.js';
-import { ReadingPane } from './reading_pane.js';
+import { ReadingPane, narrowLayout } from './reading_pane.js';
 import { appendSummaries } from './summaries.js';
 
 interface Messages {
@@ -37,6 +37,10 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
   // Responses for an earlier selection must not replace the current one.
   const selection = useRef(0);
   const opened = useRef(0);
+  // The open read, which a newer read, closing, or leaving the view abandons.
+  const reader = useRef<AbortController | undefined>(undefined);
+  // The summary that opened the pane, which gets focus back when the pane closes.
+  const returnFocus = useRef<HTMLElement | null>(null);
   // Only account loads advance this, so a mailbox selection never invalidates them.
   const accountsLoad = useRef(0);
   const mounted = useRef(true);
@@ -71,8 +75,12 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
 
   async function open(message: string) {
     const request = ++opened.current;
+    reader.current?.abort();
+    const controller = new AbortController();
+    reader.current = controller;
+    if (!reading && document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
     setReading({ message, load: { status: 'loading' } });
-    const result = await readMessage(message);
+    const result = await readMessage(message, controller.signal);
     if (request !== opened.current) return;
     setReading({
       message,
@@ -82,8 +90,18 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
 
   function close() {
     opened.current += 1;
+    reader.current?.abort();
+    reader.current = undefined;
     setReading(undefined);
   }
+
+  useEffect(() => () => reader.current?.abort(), []);
+
+  useEffect(() => {
+    if (reading) return;
+    if (returnFocus.current?.isConnected && narrowLayout()) returnFocus.current.focus();
+    returnFocus.current = null;
+  }, [reading]);
 
   async function select(mailbox: Mailbox) {
     const request = ++selection.current;

@@ -35,20 +35,23 @@ function answers(...results) {
 
 test('a busy read is retried once and a second busy answer is reported', async () => {
   const retried = answers(busy, { ok: true, document: message });
-  assert.deepEqual(await readMessage('gen.a/b', retried.request, noWait), { ok: true, document: message });
+  assert.deepEqual(await readMessage('gen.a/b', undefined, retried.request, noWait), { ok: true, document: message });
   assert.deepEqual(retried.paths, ['/api/mail/messages/gen.a%2Fb', '/api/mail/messages/gen.a%2Fb']);
   const twice = answers(busy, busy, { ok: true, document: message });
-  assert.deepEqual(await readMessage('gen.a', twice.request, noWait), busy);
+  assert.deepEqual(await readMessage('gen.a', undefined, twice.request, noWait), busy);
   assert.equal(twice.paths.length, 2);
 });
 
 test('other failures and empty answers are not retried', async () => {
   const stale = { ok: false, failure: { kind: 'api', code: 'stale_handle' } };
   const failed = answers(stale);
-  assert.deepEqual(await readMessage('gen.a', failed.request, noWait), stale);
+  assert.deepEqual(await readMessage('gen.a', undefined, failed.request, noWait), stale);
   assert.equal(failed.paths.length, 1);
   const empty = answers({ ok: true, document: null });
-  assert.deepEqual(await readMessage('gen.a', empty.request, noWait), { ok: false, failure: { kind: 'invalid' } });
+  assert.deepEqual(await readMessage('gen.a', undefined, empty.request, noWait), {
+    ok: false,
+    failure: { kind: 'invalid' },
+  });
 });
 
 test('every notice has text, and a stale message says it moved', () => {
@@ -66,11 +69,8 @@ test('a loading or failed read shows its state, and a failure says why', () => {
   assert.match(moved.failure, /moved or was deleted/u);
 });
 
-test('a read message shows its headers, text, and attachments', () => {
-  const view = describeReading(
-    ready({ attachments: [{ id: 'gen.c', name: '', content_type: 'text/plain', size: 1536 }] }),
-    false,
-  );
+test('a read message shows its headers and text', () => {
+  const view = describeReading(ready({}), false);
   assert.equal(view.state, 'ready');
   assert.equal(view.subject, 'Quarterly notes');
   assert.deepEqual(view.headers, [
@@ -80,8 +80,6 @@ test('a read message shows its headers, text, and attachments', () => {
   assert.equal(view.text, 'Hello');
   assert.equal(view.empty, false);
   assert.deepEqual(view.notes, []);
-  assert.deepEqual(view.attachments, [{ id: 'gen.c', name: '(unnamed attachment)', size: '1.5 KB' }]);
-  assert.equal(view.attachmentsTruncated, false);
 });
 
 test('a read message explains what it cannot show', () => {
@@ -114,4 +112,30 @@ test('an empty plain body counts as no text', () => {
   const view = describeReading(ready({ text: '' }), false);
   assert.equal(view.text, undefined);
   assert.equal(view.empty, true);
+});
+
+test('an aborted read sends no busy retry and passes its signal to the request', async () => {
+  const controller = new globalThis.AbortController();
+  const signals = [];
+  const request = async (path, signal) => {
+    signals.push(signal);
+    return busy;
+  };
+  await readMessage('gen.a', controller.signal, request, async () => controller.abort());
+  assert.deepEqual(signals, [controller.signal]);
+});
+
+test('a moved or deleted message offers no retry, and other failures do', () => {
+  const failedWith = (code) => describeReading({ status: 'failed', failure: { kind: 'api', code } }, false);
+  assert.equal(failedWith('stale_handle').retry, false);
+  assert.equal(failedWith('backend_busy').retry, true);
+});
+
+test('the reading pane shows headers and text but leaves attachments to slice 4', () => {
+  const view = describeReading(
+    ready({ attachments: [{ id: 'gen.c', name: 'a.txt', content_type: 'text/plain', size: 1 }] }),
+    false,
+  );
+  assert.equal('attachments' in view, false);
+  assert.equal('attachmentsTruncated' in view, false);
 });

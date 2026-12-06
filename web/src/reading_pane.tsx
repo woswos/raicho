@@ -1,8 +1,16 @@
 import { Fragment } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import type { MessageDocument } from './api_generated.js';
 import type { Load } from './mail_parts.js';
 import { describeReading } from './reading.js';
 import { longDate } from './summaries.js';
+
+// The layout stylesheet replaces the message list with the reading pane at this width.
+const NARROW_LAYOUT = '(max-width: 760px)';
+
+export function narrowLayout(): boolean {
+  return window.matchMedia(NARROW_LAYOUT).matches;
+}
 
 interface ReadingPaneProps {
   load: Load<MessageDocument>;
@@ -13,8 +21,13 @@ interface ReadingPaneProps {
 
 export function ReadingPane({ load, stale, onBack, onRetry }: ReadingPaneProps) {
   const view = describeReading(load, stale);
+  const pane = useRef<HTMLElement>(null);
+  // The focused summary disappears when the pane replaces the list, so focus follows the message.
+  useEffect(() => {
+    if (narrowLayout()) pane.current?.focus();
+  }, []);
   return (
-    <article class="reading" aria-label="Message" data-stale={stale ? 'true' : 'false'}>
+    <article ref={pane} tabIndex={-1} class="reading" aria-label="Message" data-stale={stale ? 'true' : 'false'}>
       <button type="button" class="secondary back" onClick={onBack}>
         Back to messages
       </button>
@@ -22,9 +35,11 @@ export function ReadingPane({ load, stale, onBack, onRetry }: ReadingPaneProps) 
       {view.state === 'failed' && (
         <div class="notice" role="alert">
           <p>{view.failure}</p>
-          <button type="button" class="secondary" onClick={onRetry}>
-            Try again
-          </button>
+          {view.retry && (
+            <button type="button" class="secondary" onClick={onRetry}>
+              Try again
+            </button>
+          )}
         </div>
       )}
       {view.state === 'ready' && (
@@ -54,17 +69,6 @@ export function ReadingPane({ load, stale, onBack, onRetry }: ReadingPaneProps) 
           ))}
           {view.text !== undefined && <div class="body">{view.text}</div>}
           {view.empty && <p class="muted">This message has no text.</p>}
-          {view.attachments.length > 0 && (
-            <ul class="attachments" aria-label="Attachments">
-              {view.attachments.map((attachment) => (
-                <li key={attachment.id}>
-                  <span class="attachment-name">{attachment.name}</span>
-                  <span class="muted">{attachment.size}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {view.attachmentsTruncated && <p class="muted">Some attachments are not shown.</p>}
         </>
       )}
     </article>

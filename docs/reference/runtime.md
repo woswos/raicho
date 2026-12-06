@@ -126,9 +126,11 @@ and shows the connection beside every view.
 The client is a Preact page bundled into `main.js`. It signs in, applies the theme
 preference, lists each account's mailboxes with special folders first, and shows
 summaries newest first with a button for older pages. Choosing a summary opens a
-reading pane with the headers, the plain text, notices, and the attachment list,
-which replaces the lists behind a back button at narrow widths. A busy read is
-retried once. Loading, empty, error, stale, and disconnected states each have their
+reading pane with the headers, the plain text, and notices, which replaces the
+lists behind a back button at narrow widths, where keyboard focus moves into the
+pane and back to the summary. A busy read is retried once. Opening another message,
+closing the pane, or leaving the view abandons the read in progress, and a moved
+or deleted message offers no retry. Loading, empty, error, stale, and disconnected states each have their
 own message, and an open message stays visible while Thunderbird is disconnected. A stale mailbox or cursor
 offers a reload instead of reusing the old handle, and a reconnect reloads the
 mailboxes. Mail lives only in the page's memory, and signing out discards it.
