@@ -1,12 +1,13 @@
 use std::sync::Arc;
+use std::time::Duration;
 
-use raicho_protocol::limits_generated::MAXIMUM_BODY_PART_BYTES;
+use raicho_protocol::limits_generated::{MAXIMUM_BODY_PART_BYTES, REQUEST_TIMEOUT_MS};
 use raicho_server::mail::{ConnectorBackend, HtmlState, MailBackend, MailFailure, Message, Notice};
 use serde_json::{Value, json};
 use tokio::task::JoinHandle;
 
 use crate::mail_connector_backend::{Connection, handle};
-use crate::support::Fixture;
+use crate::support::{Fixture, elapse};
 
 fn message(body: Option<usize>) -> Value {
     let mut result = json!({"kind":"message","subject":"Quarterly notes","author":"Zoë <zoe@raicho.test>",
@@ -143,5 +144,24 @@ async fn a_reply_nobody_awaits_closes_the_transfer_it_carries() {
     let _ = reading.await;
     connection.reply(&request, message(Some(2))).await;
     closed(&mut connection).await;
+    fixture.finish().await;
+}
+
+#[tokio::test]
+async fn a_read_ends_when_its_whole_deadline_passes_although_each_chunk_answered_in_time() {
+    let (fixture, backend, mut connection, message_handle) = opened().await;
+    let reading = read(&backend, message_handle);
+    connection.answer(message(Some(2))).await;
+    elapse(REQUEST_TIMEOUT_MS / 2 + 100).await;
+    connection.answer(chunk(0, "SA==", false)).await;
+    elapse(REQUEST_TIMEOUT_MS / 2 + 100).await;
+    let finished = tokio::time::timeout(Duration::from_secs(1), reading).await;
+    assert!(matches!(finished, Ok(Ok(Err(MailFailure::BackendTimeout)))));
+    loop {
+        let request = connection.request().await;
+        if request["type"] == "request" && request["operation"]["name"] == "close_transfer" {
+            break;
+        }
+    }
     fixture.finish().await;
 }

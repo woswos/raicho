@@ -10,7 +10,7 @@ use raicho_protocol::limits_generated::MAXIMUM_BODY_PART_BYTES;
 
 use super::connector_backend::{ConnectorBackend, scoped, unscoped};
 use super::contract::{AttachmentSummary, HtmlState, MailFailure, Message, Notice};
-use crate::connector::Connector;
+use crate::connector::{Connector, REQUEST_TIMEOUT};
 
 /// Closes a transfer the read stopped pulling, including when the HTTP handler is dropped.
 struct TransferGuard {
@@ -40,7 +40,15 @@ fn close_transfer(transfer: Handle) -> Operation {
 }
 
 impl ConnectorBackend {
+    /// Reads a message and its body within one request deadline, so the browser's longer
+    /// timeout always sees the answer. Dropping an unfinished read closes its transfer.
     pub(super) async fn read(&self, message: &str) -> Result<Message, MailFailure> {
+        tokio::time::timeout(REQUEST_TIMEOUT, self.read_within(message))
+            .await
+            .unwrap_or(Err(MailFailure::BackendTimeout))
+    }
+
+    async fn read_within(&self, message: &str) -> Result<Message, MailFailure> {
         let (generation, handle) = unscoped(message)?;
         let operation = Operation::ReadMessage(ReadMessage {
             body: BodyKind::Plain,

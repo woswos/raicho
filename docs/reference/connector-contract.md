@@ -260,7 +260,9 @@ That close is not retried, so a close that fails, for example as busy, leaves th
 list open until the connector's idle limit.
 
 The backend reads a message with `read_message`, then pulls its body transfer one
-chunk at a time with the offset it has received so far. It refuses a body above
+chunk at a time with the offset it has received so far. The whole read has one
+`request_timeout_ms` deadline, inside the browser's request timeout, and fails with
+`backend_timeout` when it passes. It refuses a body above
 `maximum_body_part_bytes`, a chunk at another offset, data that is not base64 or
 passes the announced size, an empty chunk that is not the last, and a body that is
 short or not UTF-8 once joined. Any failure, and a dropped HTTP handler, sends
