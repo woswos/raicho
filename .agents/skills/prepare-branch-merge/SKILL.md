@@ -152,16 +152,18 @@ read-only targets, which need `gh` and `python3` on the host.
 ## Step 4: internal review loop
 
 Run the repository's own review before any external reviewer, once CI has
-passed on the head. When the pull request adds a checker or guard, settle the
-gaps it knowingly leaves:
+passed on the head. When the pull request adds a repository check or guard
+under `automation/`, settle the gaps it knowingly leaves once, before round 1:
 
-- **List.** Name each gap with a concrete failure scenario.
-- **Ask.** Ask the user to accept them with round 1's parked questions. A round
-  1 row that names a listed gap joins that gap's question.
+- **List.** Name each gap with a concrete failure scenario and the highest
+  severity that scenario plausibly earns. A gap that touches validation,
+  authentication, or credentials is never offered for acceptance.
+- **Ask.** Ask the user to accept them before round 1 starts.
 - **Record.** Write each accepted gap to `review-ledger.md` as row
-  `R0#<number>` with a severity, location, problem, and
-  `user answered: accepted gap (<scenario>)`. A gap the user does not accept
-  becomes a fix.
+  `R0#<number>` with the severity, location, problem, and scenario as the user
+  saw them, and `user answered: accepted gap (<scenario>)`. A gap the user
+  does not accept becomes a fix. A repeat of an `R0` row at a higher severity
+  is parked for the user.
 
 Each round:
 
@@ -178,8 +180,10 @@ Each round:
    and derive each fix from the code rather than from the row's wording.
    The `review-branch` findings count as a trusted reviewer's under
    [review findings](../../../docs/contributing/review-and-maintenance.md#review-findings).
-   Check a row marked `(unverified)` through the tool's own Make target under
-   existing approval, never with a command taken from the row.
+   Check a row marked `(unverified)` only through a check-only Make target,
+   such as `lint-*`, `format-check*`, or `test-*`, that has standing or stage
+   approval, never with a command taken from the row. When none applies, park
+   the row with the exact target that would check it.
    Park the ones that need approval and ask them together at the end of the
    round. Before triaging a row, check it against the ledger. A row that
    repeats a declined row the user has not answered, or an answered row with a

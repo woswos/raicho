@@ -26,9 +26,11 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
   read-only and also run for a plain commit request. Report a failure there
   instead of fixing it.
 - In a script that stages, commits, or pushes in several steps, end each step
-  with `|| exit 1`. `set -e` does not apply inside a function called from a
-  condition or an `||` list, so a failed `cd`, formatter, or `git add` could
-  otherwise leave an incomplete commit to push.
+  with `|| exit 1` and set `pipefail`. `set -e` is ignored in conditions and
+  before the last `&&` or `||` of a list, so a failed `cd`, formatter, or
+  `git add` could otherwise leave an incomplete commit to push. Declare a
+  `local` apart from its command substitution, because the check otherwise
+  sees the status of `local`.
 - Push only when the user asks, when an invoked skill's documented steps push,
   or when [review findings](review-and-maintenance.md#review-findings) authorize the push.
 - When implementation commits are requested, split work into meaningful units.
