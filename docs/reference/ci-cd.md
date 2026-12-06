@@ -361,6 +361,8 @@ because that code reads the changelog and pull request descriptions through
 the parser. The [workflow linting decision](../decisions/20261201-workflow-linting.md)
 records how their scripts receive step outputs and `RELEASE_TOKEN`, and
 `automation.release.commit_and_tag` makes the release commit, tag, and push.
+`commit_and_tag` refuses a tag that is not `v` followed by a product version
+before it changes anything, so the tag can never act as a Git option or refspec.
 
 [release.yml](../../.github/workflows/release.yml) runs on `v*` tags and
 publishes that version's changelog section as GitHub release notes. It does

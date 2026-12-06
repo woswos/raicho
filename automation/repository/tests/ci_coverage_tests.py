@@ -11,6 +11,8 @@ PULL_REQUEST_EVENT = "${{ github.event_name == 'pull_request' }}"
 GUARD_WORKFLOW = REPOSITORY_ROOT / '.github/workflows/pull-request-guards.yml'
 HOST_MAKEFILE = REPOSITORY_ROOT / 'automation/tooling/host.mk'
 CONTAINER_MAKEFILE = REPOSITORY_ROOT / 'automation/tooling/container.mk'
+CACHE_EXPORT_NAMES = ('cache-to', 'cache_to')
+YAML_SUFFIXES = ('.yml', '.yaml')
 SOURCE_SUITES = (
     'test-python',
     'test-tooling',
@@ -32,6 +34,18 @@ def pull_request_events(workflow):
     triggers = workflow['on']['pull_request']
     # Without a types list, GitHub runs pull_request workflows on its default events.
     return set((triggers or {}).get('types', CODE_EVENTS))
+
+
+def cache_exports(node):
+    # Every export counts once, whether it is a key, an item of a key's list, or a line of a bake set string.
+    if isinstance(node, dict):
+        return sum(
+            (len(value) if isinstance(value, list) else 1) if key in CACHE_EXPORT_NAMES else cache_exports(value)
+            for key, value in node.items()
+        )
+    if isinstance(node, list):
+        return sum(cache_exports(item) for item in node)
+    return sum(node.count(name) for name in CACHE_EXPORT_NAMES) if isinstance(node, str) else 0
 
 
 class WorkflowCoverageTests(unittest.TestCase):
@@ -144,6 +158,15 @@ class WorkflowCoverageTests(unittest.TestCase):
                         target, scope = match.groups()
                         self.assertEqual(target, '*' if scope == 'tooling' else scope)
                         writers.setdefault(scope, []).append(name)
+        # The scan above reads only bake set lines, so a cache export written directly elsewhere in a workflow, or in a
+        # Compose file that bake loads, would escape it.
+        files = [path for path in sorted(WORKFLOW.parent.iterdir()) if path.suffix in YAML_SUFFIXES]
+        for folder in (REPOSITORY_ROOT, REPOSITORY_ROOT / 'automation/tooling'):
+            files += [path for path in sorted(folder.glob('compose*')) if path.suffix in YAML_SUFFIXES]
+        exports = {
+            str(path.relative_to(REPOSITORY_ROOT)): cache_exports(yaml.safe_load(path.read_text())) for path in files
+        }
+        self.assertEqual(sum(exports.values()), sum(len(scopes) for scopes in writers.values()), exports)
         self.assertEqual(
             writers,
             {

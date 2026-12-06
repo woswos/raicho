@@ -1,11 +1,21 @@
 import json
+import tomllib
 
+from automation.paths import REPOSITORY_ROOT
 from automation.quality.tests.project_fixture import ProjectFixture
 
 RUST_SOURCE = 'pub fn answer() -> u32 {\n    42\n}\n'
 TYPESCRIPT_SOURCE = 'export const answer = 42;\n'
 CARGO_MANIFEST = '[package]\nname = "quality-fixture"\nversion = "0.1.0"\nedition = "2024"\n'
 CARGO_LOCK = 'version = 4\n\n[[package]]\nname = "quality-fixture"\nversion = "0.1.0"\n'
+WORKSPACE_MANIFEST = (REPOSITORY_ROOT / 'Cargo.toml').read_text()
+
+
+def toml_value(value):
+    # JSON strings and integers are valid TOML, so they render a level or an inline table's values as written.
+    if isinstance(value, dict):
+        return '{ ' + ', '.join(f'{key} = {json.dumps(item)}' for key, item in value.items()) + ' }'
+    return json.dumps(value)
 
 
 class ToolingChecks(ProjectFixture):
@@ -53,6 +63,22 @@ class ToolingChecks(ProjectFixture):
         self.write('nested/Cargo.lock', CARGO_LOCK)
         self.write('nested/src/lib.rs', 'pub fn answer() -> u32 {\n    return 42;\n}\n')
         self.check('lint-rust', successful=False, diagnostic='needless_return')
+
+    def test_the_workspace_name_lints_reject_single_letter_names(self):
+        lints = tomllib.loads(WORKSPACE_MANIFEST)['workspace']['lints']['clippy']
+        table = '\n'.join(f'{name} = {toml_value(level)}' for name, level in lints.items())
+        self.write('clippy.toml', (REPOSITORY_ROOT / 'clippy.toml').read_text())
+        self.write('Cargo.toml', f'{CARGO_MANIFEST}\n[lints.clippy]\n{table}\n')
+        self.write('Cargo.lock', CARGO_LOCK)
+        self.write('src/lib.rs', 'pub fn answer(x: u32) -> u32 {\n    x\n}\n')
+        self.check('lint-rust', successful=False, diagnostic='min_ident_chars')
+
+    def test_every_workspace_member_uses_the_workspace_lints(self):
+        manifest = tomllib.loads(WORKSPACE_MANIFEST)
+        for member in manifest['workspace']['members']:
+            with self.subTest(member=member):
+                package = tomllib.loads((REPOSITORY_ROOT / member / 'Cargo.toml').read_text())
+                self.assertEqual(package.get('lints'), {'workspace': True})
 
     def test_rust_format_check_does_not_modify_source(self):
         source = 'pub fn answer()->u32{42}\n'
