@@ -246,6 +246,15 @@ For other PRs, a reference is unnecessary when every changed path is a
 regular file whose name ends in `.md`. A symlink, script, or non-Markdown
 path is not exempt.
 
+A Dependabot pull request needs no reference and skips the word limit below
+when the event's `pull_request.user.login` is `dependabot[bot]` and every
+changed path is a dependency file: `Cargo.toml`, `Cargo.lock`, `package.json`,
+`package-lock.json`, `automation/tooling/requirements.txt`, a `Dockerfile`, or
+a `.yml` or `.yaml` file in `.github/workflows/`. The guard prints the
+[Dependabot decision](../decisions/20261205-dependabot-version-updates.md) as its
+reference. The changelog and size checks still apply. A local run has no event,
+so it cannot claim this exemption.
+
 User-visible changes also need a changelog entry in the description or in
 `CHANGELOG.md`. The paths and the entry format are in
 [versioning](versioning.md). Without a comparison base the local guard skips
@@ -294,7 +303,10 @@ it only on the maintainer's explicit go, which it asks for at its
 Either approval satisfies the
 one approving review that `main` requires. `main` dismisses an approval when a
 push changes the pull request's diff, so that approval always covers the changes
-being merged. CodeRabbit's Ruff is off because
+being merged. The
+[dependency update runbook](../operations/dependency-updates.md) covers the
+review of Dependabot pull requests.
+CodeRabbit's Ruff is off because
 CodeRabbit runs a newer Ruff than the `required-version` pin in `pyproject.toml`
 allows, so it fails without results. The `lint` job runs Ruff at the pinned
 version. Its other checks keep their defaults.

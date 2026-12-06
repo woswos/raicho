@@ -10,7 +10,7 @@ AGENTS.md          Always-loaded instructions and pointers to task-specific docs
 CHANGELOG.md       Product changelog used to cut semantic versions
 compose*.yaml      Base deployment and its administration, credential, and login overlays
 .agents/skills/    Canonical shared workflow skills
-.github/           Pull request templates and GitHub Actions workflows
+.github/           Pull request templates, GitHub Actions workflows, and Dependabot configuration
 assets/brand/      Production identity masters, fonts, guides, and prototypes
 deploy/            Per-service image recipes, runtime code, configuration, and tests
 server/            Rust HTTP server, browser login, connector listener, mail routes, SQLite queries, migrations, and tests
@@ -21,7 +21,7 @@ protocol/          Connector, status, and API schemas, limits, fixtures, generat
 automation/        Development commands and support packages grouped by responsibility
 docs/contributing/ Contribution workflow, working agreements, and project invariants
 docs/reference/    Current structure, tooling, CI, and architecture
-docs/operations/   Runbooks for running a deployment, its connector credentials, and browser login
+docs/operations/   Runbooks for running a deployment, its connector credentials, browser login, and dependency updates
 docs/coding/       Engineering principles and coding and formatting conventions
 docs/decisions/    Decision records and their template
 docs/planning/     Active and completed staged plans

@@ -1,0 +1,102 @@
+# Dependency updates
+
+Dependabot proposes most version updates. Pins that it cannot update, listed
+below, stay manual. The [Dependabot decision](../decisions/20261205-dependabot-version-updates.md)
+records the choices. `make audit` reports advisories in the lockfiles, as
+[build, test, and generate](../reference/build-test-generate.md#dependency-audit)
+describes.
+
+## Dependabot pull requests
+
+[dependabot.yml](../../.github/dependabot.yml) covers Cargo, npm, the Python
+tooling lock, the GitHub Actions pins, and the Dockerfile base images.
+
+- **Schedule.** Monthly, on the first day of the month. A version update must
+  be at least seven days old before Dependabot proposes it. The cooldown does
+  not apply to security updates, so those can propose a release of any age.
+- **Groups.** Each ecosystem gets at most one pull request for minor and patch
+  updates and one for major updates per directory. The Docker entry covers
+  four directories, so the same image can arrive in several pull requests. With Dependabot security updates turned on
+  in the repository settings, security updates come as soon as an advisory
+  appears, grouped per ecosystem.
+- **Guards.** A Dependabot pull request that changes only dependency files needs
+  no `Decision:` line and may exceed the word limit, because its description
+  holds the upstream release notes. The
+  [PR context guards](../reference/ci-cd.md#pr-context-guards) list those files.
+- **Changelog.** Among dependency files, the guard asks for an entry only for
+  updates under `deploy/`. Add a Changelog bullet to the description, usually
+  under Security or Changed, or the `skip-changelog` label when an operator
+  cannot notice the update, which needs the maintainer's approval like any
+  guard label. A `CHANGELOG.md` entry is not a dependency file, so pushing one
+  ends the exemption. Dependabot rewrites its description when it updates a
+  grouped pull request, which can drop an added bullet, and the guard then
+  fails again. Lockfile updates also change the shipped server and browser
+  client without a guard entry, so add a Security bullet by hand when one fixes
+  an advisory. A planned changelog redesign makes `skip-changelog`, set through
+  `labels:` in `dependabot.yml`, the one standing exception, for Dependabot
+  version updates only. Until it lands, the rules above apply.
+- **Review.** CodeRabbit reviews and approves these pull requests as it does
+  others. The maintainer can approve them too, because Dependabot is the
+  author. After the maintainer pushes to a Dependabot branch, wait for
+  CodeRabbit's approval instead, so someone other than the author of that push
+  reviews it. Every check runs, because Dependabot pull requests are not drafts.
+- **Coupled pins.** A Dockerfile base image update can need a newer Debian
+  snapshot when an apt package needs an exact version of a base package. Push
+  the snapshot change to the Dependabot branch. Dependabot then stops rebasing
+  that pull request.
+- **Python lock.** `requirements.txt` is a flat hashed lock without resolver
+  input. When an update needs a new transitive package, the tooling image
+  build fails. Add the missing package with the
+  [refresh command](../coding/linting-and-formatting.md#refreshing-the-python-lock)
+  and push the lock to the Dependabot branch.
+- **Coverage test.** `automation/repository/tests/dependabot_coverage_tests.py`
+  fails when a digest-pinned Dockerfile directory or a lockfile is missing
+  from `dependabot.yml`, when an ignored dependency is missing from the manual
+  pins below, or when a file Dependabot edits, including any `requirements*.txt`,
+  would lose the guard exemption.
+
+## Manual pins
+
+Check these when the monthly Dependabot pull requests arrive, and when an
+upstream security advisory names one of them.
+
+- **Thunderbird.** The extended support release (ESR) archive URL and its SHA-512 in
+  `deploy/thunderbird/Dockerfile`. Watch Mozilla's ESR releases. A bump needs
+  `make acceptance-mail` and `make acceptance-browsing` against the new build,
+  and an update of the [compatibility matrix](../reference/mail-api-compatibility.md)
+  with the version, build ID, source stamp, and any changed behavior. A
+  behavior change also needs a decision record.
+- **noVNC.** The release tarball URL and its SHA-256 in
+  `deploy/thunderbird/Dockerfile`.
+- **Debian snapshot.** The `snapshot.debian.org` date in the tooling, Raicho,
+  and Thunderbird Dockerfiles. Every apt package beyond the base image comes
+  from it, so it decides the patch level of Thunderbird's libraries.
+- **Release downloads.** typos, actionlint, and OSV-Scanner in
+  `automation/tooling/Dockerfile`, each an `ADD --checksum` URL.
+- **Rust.** Dependabot ignores the `rust` image. Bump its tag and digest in the
+  tooling and Raicho Dockerfiles together with the channel in
+  `rust-toolchain.toml`. Docker pulls by digest when both are given, so a tag
+  change alone keeps the old image.
+- **Ruff.** Dependabot ignores the `astral-sh/ruff` image from `ghcr.io`. Bump
+  its tag and digest together with `required-version` in `pyproject.toml`.
+- **Python minor versions.** Dependabot proposes only patch updates of the
+  `python` image. A new minor version also needs the requirement wheels locked
+  again, as [linting and formatting](../coding/linting-and-formatting.md#versions-and-updates)
+  describes.
+- **Node.js long-term support.** Dependabot proposes no major updates of the
+  `node` image, because odd majors are not long-term support releases. Move the
+  tooling, Raicho, and Thunderbird Dockerfiles to the next even major together.
+- **Nginx stable branch.** Dependabot proposes only patch updates of the
+  `nginx` image, because odd minor versions are mainline releases. Move the
+  gateway to the next even minor version by hand.
+- **GreenMail.** The image digest in `mailprobe/compose.yaml` and
+  `automation/acceptance/browsing/compose.browsing.yaml`. `dependabot.yml` has
+  no `docker-compose` entry, because the compatibility matrix records the
+  tested digest and a bump reruns the experiment.
+
+## Open follow-ups
+
+- **Image scan.** Neither `make audit` nor Dependabot sees the Debian packages
+  inside the images. An `osv-scanner scan image` step would.
+- **Thunderbird version check.** Nothing reports a newer Thunderbird ESR. A
+  scheduled check against Mozilla's product details would.

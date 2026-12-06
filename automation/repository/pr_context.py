@@ -43,7 +43,12 @@ def load_context(root):
             raise ValueError('GitHub event is missing base/head metadata')
         base_sha = commit_sha(base.get('sha'), 'PR base', root)
         head_sha = commit_sha(head.get('sha'), 'PR head', root)
+        user = pull_request.get('user')
+        login = user.get('login') if isinstance(user, dict) else None
+        author = login if isinstance(login, str) else None
     else:
+        # Only GitHub's event names the author, so a local run never counts as a bot pull request.
+        author = None
         description = os.environ.get('PR_DESCRIPTION', '')
         labels = [label.strip() for label in os.environ.get('PR_LABELS', '').split(',') if label.strip()]
         base_value = os.environ.get('PR_BASE_SHA', '')
@@ -55,6 +60,7 @@ def load_context(root):
     return {
         'description': description,
         'labels': set(labels),
+        'author': author,
         'base': base_sha,
         'head': head_sha,
     }
