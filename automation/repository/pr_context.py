@@ -43,6 +43,9 @@ def load_context(root):
             raise ValueError('GitHub event is missing base/head metadata')
         base_sha = commit_sha(base.get('sha'), 'PR base', root)
         head_sha = commit_sha(head.get('sha'), 'PR head', root)
+        branch = head.get('ref')
+        if not isinstance(branch, str) or not branch:
+            raise ValueError('GitHub event is missing the head branch name')
         user = pull_request.get('user')
         login = user.get('login') if isinstance(user, dict) else None
         author = login if isinstance(login, str) else None
@@ -55,6 +58,7 @@ def load_context(root):
         base_sha = commit_sha(base_value, 'PR base', root) if base_value else None
         head_value = os.environ.get('PR_HEAD_SHA') or git_output('rev-parse', 'HEAD', root=root).decode().strip()
         head_sha = commit_sha(head_value, 'PR head', root)
+        branch = os.environ.get('PR_HEAD_REF') or current_branch(root)
     if not isinstance(description, str):
         raise ValueError('PR description must be a string or null')
     return {
@@ -63,7 +67,15 @@ def load_context(root):
         'author': author,
         'base': base_sha,
         'head': head_sha,
+        'branch': branch,
     }
+
+
+def current_branch(root):
+    try:
+        return git_output('symbolic-ref', '--short', '-q', 'HEAD', root=root).decode().strip() or None
+    except subprocess.CalledProcessError:
+        return None
 
 
 def changed_paths(context, root):
@@ -72,6 +84,16 @@ def changed_paths(context, root):
     comparison = f'{context["base"]}...{context["head"]}'
     output = git_output('diff', '--name-only', '-z', '--no-renames', comparison, '--', root=root)
     return [os.fsdecode(path) for path in output.split(b'\0') if path]
+
+
+def changed_entries(context, root):
+    # Git status letters, so a guard can tell an added file from a modified, deleted, or retyped one.
+    if context['base'] is None:
+        return None
+    comparison = f'{context["base"]}...{context["head"]}'
+    output = git_output('diff', '--name-status', '-z', '--no-renames', comparison, '--', root=root)
+    fields = [os.fsdecode(field) for field in output.split(b'\0') if field]
+    return list(zip(fields[0::2], fields[1::2], strict=True))
 
 
 def visible_text(inline):

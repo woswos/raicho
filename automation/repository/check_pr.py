@@ -53,7 +53,7 @@ def evaluate_pr(root):
     else:
         path = check_design_reference(context, root)
         print(f'design-link check passed: {path}')
-    check_pull_request_changelog(context, paths)
+    check_pull_request_changelog(context, root)
     if dependency_update:
         print('description-length: skipped, Dependabot writes release notes into the description')
     else:

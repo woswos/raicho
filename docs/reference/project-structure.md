@@ -9,6 +9,7 @@ records what works today.
 AGENTS.md          Always-loaded instructions and pointers to task-specific docs
 CHANGELOG.md       Product changelog used to cut semantic versions
 VERSION            Declared product version that Cargo and the extension manifests follow
+changelog/         One pending changelog file per merged pull request until its release
 compose*.yaml      Base deployment and its administration, credential, and login overlays
 .agents/skills/    Canonical shared workflow skills
 .github/           Pull request templates, GitHub Actions workflows, and Dependabot configuration

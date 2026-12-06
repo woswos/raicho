@@ -11,7 +11,7 @@ class PullRequestLabelTests(GuardTestCase):
         return self.run_guard(
             repo,
             'check_pr.py',
-            {**environment, 'PR_LABELS': labels, 'PR_DESCRIPTION': ''},
+            {**environment, 'PR_LABELS': f'{labels},skip-changelog', 'PR_DESCRIPTION': ''},
         )
 
     def test_design_label_accepts_planning_only_changes(self):
@@ -60,7 +60,7 @@ class PullRequestLabelTests(GuardTestCase):
                         'body': None,
                         'labels': [],
                         'base': {'sha': environment['PR_BASE_SHA']},
-                        'head': {'sha': environment['PR_HEAD_SHA']},
+                        'head': {'sha': environment['PR_HEAD_SHA'], 'ref': 'feature'},
                     }
                 }
             ),

@@ -11,7 +11,7 @@ class PullRequestReferenceTests(GuardTestCase):
         return self.run_guard(
             repo,
             'check_pr.py',
-            {**environment, 'PR_DESCRIPTION': description},
+            {**environment, 'PR_DESCRIPTION': description, 'PR_LABELS': 'skip-changelog'},
         )
 
     def test_design_is_resolved_at_base_even_when_deleted_at_head(self):

@@ -98,7 +98,9 @@ request is only to commit.
   command. A past approval does not carry over to the next run. A push of
   approved commits is not a separate trigger, and neither is a description edit
   that this workflow or an invoked skill calls for, or the `design` label on a
-  pull request that holds only planning documents. Any other label change that
+  pull request that holds only planning documents. `skip-changelog` has
+  standing approval on a pull request that holds only planning documents or
+  only Markdown files. Any other label change that
   skips or restores jobs or checks, such as a `skip-` label, or that relaxes a
   guard, such as `large-pull-request`, needs explicit approval. Read-only CI and
   pull request queries, such as `make pr-status`, `gh run view`, and

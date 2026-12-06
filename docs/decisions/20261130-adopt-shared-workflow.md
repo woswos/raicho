@@ -1,6 +1,6 @@
 # Adopt the shared development workflow
 
-- Status: accepted, amended by `20261130-documentation-review-fixes`, `20261130-review-loop-convergence`, `20261201-merge-preparation-limits`, and `20261205-dependabot-version-updates`
+- Status: accepted, amended by `20261130-documentation-review-fixes`, `20261130-review-loop-convergence`, `20261201-merge-preparation-limits`, `20261205-dependabot-version-updates`, and `20261206-changelog-files`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 

@@ -1,4 +1,4 @@
-<!-- Planning PR: create as a draft and select the design label explicitly with gh pr create --draft --label design --template design.md. Templates do not apply labels automatically. -->
+<!-- Planning PR: create as a draft and select the labels explicitly with gh pr create --draft --label design --label skip-changelog --template design.md. Templates do not apply labels automatically. -->
 
 ## Design
 
@@ -10,7 +10,7 @@ This PR contains only a staged planning document in `docs/planning/active/`.
 
 - [ ] Only dated planning documents are changed.
 - [ ] The goal, approach, open questions, stages, and verification are concrete.
-- [ ] The `design` label is applied.
+- [ ] The `design` and `skip-changelog` labels are applied.
 - [ ] Design reviewers are assigned.
 
 Merge this design before opening its implementation PR. The delivery workflow

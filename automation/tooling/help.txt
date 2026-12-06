@@ -21,7 +21,7 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
   make lint-pr        PR metadata, design or decision, changelog policy, and
                       the description word limit.
                       Locally it reads PR_BASE_SHA, PR_HEAD_SHA,
-                      PR_DESCRIPTION, and PR_LABELS.
+                      PR_DESCRIPTION, PR_LABELS, and PR_HEAD_REF.
   make audit          Look up known advisories for Cargo.lock,
                       package-lock.json, and the tooling requirements. Needs
                       network access. AUDIT_REPORT=<path in the container>,

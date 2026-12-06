@@ -14,6 +14,7 @@ CLEARED_ENVIRONMENT = (
     'PR_LABELS',
     'PR_BASE_SHA',
     'PR_HEAD_SHA',
+    'PR_HEAD_REF',
 )
 
 

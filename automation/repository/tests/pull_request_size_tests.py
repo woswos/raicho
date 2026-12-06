@@ -158,6 +158,8 @@ class PullRequestSizeTests(GuardTestCase):
 
     def test_the_pull_request_guard_runs_the_size_check(self):
         repo, environment = self.pull_request({'docs/notes.md': lines(1501)})
-        result = self.run_guard(repo, 'check_pr.py', {**environment, 'PR_DESCRIPTION': '', 'PR_LABELS': ''})
+        result = self.run_guard(
+            repo, 'check_pr.py', {**environment, 'PR_DESCRIPTION': '', 'PR_LABELS': 'skip-changelog'}
+        )
         self.assertEqual(result.returncode, 1)
         self.assertIn('1501 changed lines', result.stderr)

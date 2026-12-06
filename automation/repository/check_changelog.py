@@ -1,9 +1,10 @@
-"""Fail when a user-visible change has no changelog entry.
+"""Require one changelog file per pull request, named after its branch.
 
-The entry belongs in the pull request description, where it is reviewed with
-the change, or under Unreleased in CHANGELOG.md. Refactors, tests, docs, and
-tooling do not need one. The "skip-changelog" label is the escape hatch when an
-operator would notice nothing.
+The file is changelog/<stem>.<kind>.md, where the stem is the head branch with
+"/" replaced by "-" and the kind is patch, minor, or major. The release
+workflow folds it into CHANGELOG.md on main. The "skip-changelog" label is the
+only exception, and a labeled pull request may repair pending files and
+VERSION instead of adding one.
 """
 
 import subprocess
@@ -11,58 +12,69 @@ import sys
 from pathlib import Path
 
 from automation.paths import REPOSITORY_ROOT
-from automation.release.changelog import parse_description_entries
-from automation.repository.pr_context import changed_paths, load_context
+from automation.release.changelog_files import parse_name, read_entries, stem_for_branch
+from automation.repository.pr_context import changed_entries, git_output, load_context, regular_file_at
+
+FOLDER = 'changelog/'
 
 
-def is_shipping(path):
-    name = path.rsplit('/', 1)[-1]
-    if '/tests/' in f'/{path}' or name.endswith(('_tests.py', '_test.rs')):
-        return False
-    if '.test.' in name or name.endswith(('.dockerignore', '.md')):
-        return False
-    if path.startswith(('server/src/', 'protocol/rust/src/')) and name.endswith('.rs'):
-        return True
-    if path.startswith(('server/queries/', 'server/migrations/')) and name.endswith('.sql'):
-        return True
-    if path.startswith('web/src/') and name.endswith(('.ts', '.tsx', '.js', '.css')):
-        return True
-    if path.startswith('protocol/typescript/src/') and name.endswith(('.ts', '.js')):
-        return True
-    if path.startswith('web/public/') and name.endswith(('.html', '.css', '.svg')):
-        return True
-    if path.startswith('extension/') and (name == 'manifest.json' or name.endswith(('.ts', '.html', '.css'))):
-        return True
-    if path.startswith('deploy/'):
-        return True
-    return False
+def check_file(context, path, root):
+    name = path.removeprefix(FOLDER)
+    if '/' in name:
+        raise ValueError(f'{path}: changelog files sit directly in {FOLDER}.')
+    parse_name(name)
+    if not regular_file_at(context['head'], path, root):
+        raise ValueError(f'{path} must be a regular file.')
+    text = git_output('show', f'{context["head"]}:{path}', root=root).decode()
+    read_entries(text, path, None)
 
 
-def check_pull_request_changelog(context, paths):
-    if 'skip-changelog' in context['labels']:
-        print('changelog: skipped via skip-changelog label')
-        return
-    if paths is None:
+def check_pull_request_changelog(context, root):
+    changes = changed_entries(context, root)
+    if changes is None:
         print('changelog: skipped, no comparison base')
         return
-    shipping = [path for path in paths if is_shipping(path)]
-    if not shipping:
-        print('changelog: no shipping change')
+    added = [path for status, path in changes if path.startswith(FOLDER) and status == 'A']
+    others = [path for status, path in changes if path.startswith(FOLDER) and status != 'A']
+    if 'skip-changelog' in context['labels']:
+        if added:
+            raise ValueError(
+                'A pull request labeled skip-changelog adds no changelog file, because the release would still '
+                f'fold it. Remove the label or the file: {", ".join(added)}'
+            )
+        for status, path in changes:
+            if path.startswith(FOLDER) and status != 'D':
+                check_file(context, path, root)
+        print('changelog: skipped via skip-changelog label')
         return
-    if 'CHANGELOG.md' in paths:
-        print('changelog: CHANGELOG.md was updated')
-        return
-    if parse_description_entries(context['description']):
-        print('changelog: description has an entry')
-        return
-    listed = '\n'.join(f'  {path}' for path in shipping)
-    raise ValueError(
-        'This change touches code that ships and has no changelog entry:\n'
-        f'{listed}\n'
-        'Fill in the Changelog block of the description, or add an entry under '
-        '"## [Unreleased]" in CHANGELOG.md.\n'
-        'If an operator would notice nothing, add the "skip-changelog" label.'
-    )
+    if any(path == 'VERSION' for status, path in changes):
+        raise ValueError('Only the release commit changes VERSION. A repair needs the skip-changelog label.')
+    if not context['branch']:
+        raise ValueError('Set PR_HEAD_REF to the branch name, because HEAD is detached.')
+    stem = stem_for_branch(context['branch'])
+    expected = f'{FOLDER}{stem}.<patch|minor|major>.md'
+    unfolded = [path for path in others if parse_name_or_none(path) == stem]
+    if unfolded:
+        raise ValueError(
+            f'{unfolded[0]} is still waiting for a release from an earlier pull request on this branch name, '
+            'so rename the branch.'
+        )
+    if others:
+        raise ValueError(
+            f'Only the release commit and labeled repairs change existing changelog files: {", ".join(others)}'
+        )
+    if len(added) != 1 or parse_name_or_none(added[0]) != stem:
+        found = ', '.join(added) or 'none'
+        raise ValueError(f'Add exactly one changelog file named {expected}. Found: {found}')
+    check_file(context, added[0], root)
+    print(f'changelog: {added[0]}')
+
+
+def parse_name_or_none(path):
+    try:
+        return parse_name(path.removeprefix(FOLDER))[0]
+    except ValueError:
+        return None
 
 
 def main():
@@ -71,8 +83,7 @@ def main():
         return 1
     root = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else REPOSITORY_ROOT
     try:
-        context = load_context(root)
-        check_pull_request_changelog(context, changed_paths(context, root))
+        check_pull_request_changelog(load_context(root), root)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f'FAIL: {error}', file=sys.stderr)
         return 1

@@ -16,6 +16,7 @@ class PullRequestGuardTests(GuardTestCase):
                 'PR_BASE_SHA': base,
                 'PR_HEAD_SHA': repo.head(),
                 'PR_DESCRIPTION': '',
+                'PR_LABELS': 'skip-changelog',
             },
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -35,6 +36,7 @@ class PullRequestGuardTests(GuardTestCase):
                 'PR_BASE_SHA': base,
                 'PR_HEAD_SHA': repo.head(),
                 'PR_DESCRIPTION': '',
+                'PR_LABELS': 'skip-changelog',
             },
         )
         self.assertEqual(result.returncode, 0, result.stderr)

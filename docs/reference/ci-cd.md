@@ -21,7 +21,7 @@ outside both.
   and lints every workflow file, the release workflows included.
   It first validates every runtime and fixture Compose configuration.
 - `pr-guards`, in `pull-request-guards.yml`: PR context checks, including the
-  changelog entry required for user-visible changes.
+  changelog file every pull request adds.
 - `application-test`: the `test-server`, `test-web`, `test-extension`, `test-mailprobe`,
   and `test-protocol` suites. `lint` runs the Python suites, so this job leaves them out.
 - `runtime-test`: builds all runtime images, then checks unattended startup, HTTP isolation, SQLite/profile persistence,
@@ -299,10 +299,10 @@ a `.yml` or `.yaml` file in `.github/workflows/`. The guard prints the
 reference. The changelog and size checks still apply. A local run has no event,
 so it cannot claim this exemption.
 
-User-visible changes also need a changelog entry in the description or in
-`CHANGELOG.md`. The paths and the entry format are in
-[versioning](versioning.md). Without a comparison base the local guard skips
-that check and says so.
+Every pull request adds one changelog file named after its head branch, or
+carries `skip-changelog`. The name and content rules and the repairs the label
+allows are in [versioning](versioning.md#changelog-files). Without a
+comparison base the local guard skips that check and says so.
 
 The description may hold at most 400 words, counted from markdown-it-py's
 CommonMark parse. HTML comments do not count, and neither does a top-level
@@ -366,14 +366,14 @@ template therefore leaves the placeholder out. The
 
 ## Labels
 
-| Label                 | Effect                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| `design`              | Validates planning-only changes and exempts the reference check.                                  |
-| `skip-design-check`   | Bypasses the design-link requirement. Does not bypass planning-only enforcement on a `design` PR. |
-| `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.             |
-| `skip-coverage-check` | Skips only the coverage job.                                                                      |
-| `skip-changelog`      | Skips only the changelog entry check. The release cut also ignores the description's entries.     |
-| `large-pull-request`  | Allows a diff above 1,500 lines or a change to what it counts, with a `Size:` line and a reason.  |
+| Label                 | Effect                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `design`              | Validates planning-only changes and exempts the reference check.                                   |
+| `skip-design-check`   | Bypasses the design-link requirement. Does not bypass planning-only enforcement on a `design` PR.  |
+| `skip-test`           | Skips application, runtime, connector, credentials, compatibility, and coverage jobs.              |
+| `skip-coverage-check` | Skips only the coverage job.                                                                       |
+| `skip-changelog`      | Replaces the changelog file with a repair or nothing. Does not skip design, build, or test checks. |
+| `large-pull-request`  | Allows a diff above 1,500 lines or a change to what it counts, with a `Size:` line and a reason.   |
 
 ## Skipped jobs
 

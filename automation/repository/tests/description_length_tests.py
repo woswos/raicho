@@ -112,6 +112,7 @@ class PullRequestGuardLengthTests(GuardTestCase):
                 'PR_BASE_SHA': base,
                 'PR_HEAD_SHA': repo.head(),
                 'PR_DESCRIPTION': words(MAXIMUM_WORDS + 1),
+                'PR_LABELS': 'skip-changelog',
             },
         )
         self.assertNotEqual(result.returncode, 0)
