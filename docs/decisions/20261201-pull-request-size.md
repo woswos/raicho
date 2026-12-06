@@ -1,6 +1,6 @@
 # Limit pull request size
 
-- Status: accepted
+- Status: accepted, amended by `20261206-exact-renames-in-size-count`
 - Date: 2026-12-01
 - Deciders: Barkin Simsek
 
