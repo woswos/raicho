@@ -343,6 +343,12 @@ class ReleasePushTests(GuardTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('raicho-release', result.stdout + result.stderr)
 
+    def test_a_missing_bundle_is_refused(self):
+        repo, remote, temporary = self.release_repository()
+        result = self.push(temporary / 'missing.bundle', remote, temporary)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('bundle', result.stdout + result.stderr)
+
     def test_a_dependency_version_cannot_move(self):
         # 1.0.0 is newer than main's version, and 0.0.9 is older, so neither may become the release version.
         for name, old in (('Cargo.lock', '1.0.0'), ('Cargo.lock', '0.0.9'), ('Cargo.toml', '0.0.9')):
@@ -361,6 +367,13 @@ class ReleasePushTests(GuardTestCase):
 
     def test_a_mode_change_is_refused(self):
         self.assert_refused(lambda repo: (repo.root / 'CHANGELOG.md').chmod(0o755), 'mode')
+
+    def test_a_non_version_tag_does_not_count_as_a_release(self):
+        repo, remote, temporary = self.release_repository()
+        repo.git('push', '-q', 'origin', 'HEAD:refs/tags/vfoo')
+        bundle = self.fold_and_bundle(repo, temporary)
+        result = self.push(bundle, remote, temporary)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_a_tag_off_main_or_out_of_range_does_not_block_the_first_release(self):
         # The fold reads neither as a release, so the push must not either.
