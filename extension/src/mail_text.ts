@@ -1,4 +1,14 @@
 import type { MailboxRole } from '../../protocol/typescript/src/contract_generated.js';
+import { LIMITS } from '../../protocol/typescript/src/limits_generated.js';
+
+// The envelope, request identifier, and MAC fit in the rest of the frame limit.
+export const RESULT_BUDGET_BYTES = LIMITS.maximum_control_bytes - 4096;
+const encoder = new TextEncoder();
+
+/** The bytes a value adds to a result, counting its separator. */
+export function encodedSize(value: unknown): number {
+  return encoder.encode(JSON.stringify(value)).byteLength + 1;
+}
 
 const ROLES: Record<string, MailboxRole> = {
   inbox: 'inbox',

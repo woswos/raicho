@@ -219,8 +219,10 @@ slot before it is sealed, and a frame that finds the queue full ends the session
 `disconnected` without consuming a MAC counter. When a session ends, the server sends
 the frames already sealed before its error frame, within the same five seconds, so
 the connector can authenticate the error frame's counter. The extension seals and sends
-its frames in one ordered queue, and it reconnects if its browser socket already
-buffers more than `maximum_control_bytes`. Server
+its frames in one ordered queue. A frame waits while the browser socket buffers more
+than `maximum_control_bytes`, and the connector reconnects when the buffer stays
+above that for the five-second write bound. A cancelled or unsent reply closes the
+cursor or transfer it carried. Server
 shutdown closes sessions before releasing database ownership.
 
 ## Requests
@@ -297,8 +299,28 @@ sealing of its reply starts sends no reply, and neither does one whose connectio
 ends first. Either closes any cursor its result opened, as does a reply that
 fails to seal or send. A reset or an account deletion during `accounts.list`
 answers `failed` instead of issuing handles.
-The adapter answers `read_message`, `read_transfer`, and `close_transfer` with
-`unsupported` until it reads messages.
+
+`read_message` calls `messages.get`, then `listInlineTextParts` and
+`listAttachments`. A headers-only message answers the `partial` notice, and a
+message above `maximum_raw_message_bytes` the `too_large` notice, both without a
+body read. A message Thunderbird cannot decrypt answers `decryption_failed`. The
+body is the first inline `text/plain` part, or the first `text/html` part through
+`convertToPlainText`, cut before the first code point past
+`maximum_body_part_bytes` with the `body_truncated` notice. The HTML state is
+`none`, `available`, or `oversized` past that limit. Recipients, then attachments,
+fill the reply up to the page byte budget and set their truncation flags.
+Attachment handles end with their message, folder, or account. A live handle
+whose message Thunderbird no longer finds answers `stale_handle`.
+
+At most `maximum_body_transfers` body reads and transfers exist at once, and a
+read past them answers `busy`. A slot is held from the start of a read until both
+list calls settle, because Thunderbird keeps reading after a cancel, and then
+until its transfer closes. A transfer holds the body as read, so later message
+events do not change it. `read_transfer` returns the next chunk only for the
+offset it expects, and any other offset ends the transfer with
+`invalid_request`. The last chunk, `close_transfer`, a reset, or
+`transfer_idle_timeout_ms` without a pull closes it, and an unknown transfer
+answers `stale_cursor`.
 
 ## Versioning
 

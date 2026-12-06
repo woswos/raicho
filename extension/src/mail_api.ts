@@ -29,6 +29,22 @@ export interface MessageHeader {
   subject: string;
   read?: boolean;
   flagged?: boolean;
+  ccList?: string[];
+  // The raw message size in bytes, and whether only its headers were downloaded.
+  size?: number;
+  headersOnly?: boolean;
+}
+
+export interface InlineTextPart {
+  contentType: string;
+  content: string;
+}
+
+export interface MessageAttachment {
+  name: string;
+  contentType: string;
+  size: number;
+  partName: string;
 }
 
 export interface MessageList {
@@ -55,7 +71,13 @@ export interface MailApi {
     list: (folderId: string, options: { sortType: 'date'; sortOrder: 'descending' }) => Promise<MessageList>;
     continueList: (messageListId: string) => Promise<MessageList>;
     abortList: (messageListId: string) => Promise<void>;
+    get: (messageId: number) => Promise<MessageHeader>;
+    listInlineTextParts: (messageId: number) => Promise<InlineTextPart[]>;
+    listAttachments: (messageId: number) => Promise<MessageAttachment[]>;
     onMoved: Event<(original: MessageList, moved: MessageList) => void>;
     onDeleted: Event<(messages: MessageList) => void>;
+  };
+  messengerUtilities: {
+    convertToPlainText: (body: string) => Promise<string>;
   };
 }

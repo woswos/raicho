@@ -3,7 +3,7 @@ import { webcrypto } from 'node:crypto';
 import { test } from 'node:test';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { TextDecoder } from 'node:util';
-import { connectorFixture, generation, ping, until } from './connector_fixture.mjs';
+import { DRAIN_POLLS, connectorFixture, drainPoll, generation, ping, until } from './connector_fixture.mjs';
 
 const request = (requestId, operation = { name: 'list_accounts' }) => ({
   type: 'request',
@@ -167,6 +167,7 @@ test('a list reply that fails to send closes its cursor', async () => {
   await socket.receiveSealed(request(12, { name: 'list_messages', mailbox: 'A'.repeat(22) }));
   socket.bufferedAmount = 65537;
   fixture.requests[0].resolve({ kind: 'messages', messages: [], cursor: 'D'.repeat(22) });
+  for (let poll = 0; poll < DRAIN_POLLS; poll += 1) await drainPoll(fixture);
   await closed(fixture, 1, 'D'.repeat(22));
   assert.equal(socket.readyState, 3);
   fixture.stop();

@@ -1,4 +1,4 @@
-export type HandleKind = 'account' | 'identity' | 'mailbox' | 'message';
+export type HandleKind = 'account' | 'identity' | 'mailbox' | 'message' | 'attachment';
 
 export interface HandleTarget {
   kind: HandleKind;
@@ -6,6 +6,8 @@ export interface HandleTarget {
   key: string | number;
   // The folder that holds a mailbox or message, so folder events can invalidate it.
   folder?: string;
+  // The message that holds an attachment, so message events can invalidate it.
+  message?: number;
 }
 
 export const MAXIMUM_HANDLES = 20000;
@@ -29,6 +31,7 @@ function within(folder: string | undefined, prefix: string): boolean {
 export function createHandleRegistry(limit = MAXIMUM_HANDLES) {
   const targets = new Map<string, HandleTarget>();
   const tokens = new Map<string, string>();
+  const attachments = new Map<number, Set<string>>();
   const identity = (target: HandleTarget) => `${target.kind}:${String(target.key)}`;
 
   function remove(token: string) {
@@ -36,6 +39,9 @@ export function createHandleRegistry(limit = MAXIMUM_HANDLES) {
     if (!target) return;
     targets.delete(token);
     tokens.delete(identity(target));
+    const owned = target.message === undefined ? undefined : attachments.get(target.message);
+    owned?.delete(token);
+    if (owned?.size === 0 && target.message !== undefined) attachments.delete(target.message);
   }
 
   return {
@@ -54,6 +60,10 @@ export function createHandleRegistry(limit = MAXIMUM_HANDLES) {
       const token = randomToken();
       targets.set(token, target);
       tokens.set(identity(target), token);
+      if (target.message !== undefined) {
+        const owned = attachments.get(target.message) ?? new Set<string>();
+        attachments.set(target.message, owned.add(token));
+      }
       return token;
     },
     resolve(token: string, kind: HandleKind): HandleTarget | undefined {
@@ -73,10 +83,13 @@ export function createHandleRegistry(limit = MAXIMUM_HANDLES) {
     forgetMessage(messageId: number) {
       const token = tokens.get(`message:${String(messageId)}`);
       if (token !== undefined) remove(token);
+      for (const owned of attachments.get(messageId) ?? []) remove(owned);
+      attachments.delete(messageId);
     },
     clear() {
       targets.clear();
       tokens.clear();
+      attachments.clear();
     },
   };
 }

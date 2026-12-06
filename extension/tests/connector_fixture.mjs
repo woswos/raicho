@@ -23,6 +23,18 @@ export const metadata = {
 export const generation = 'b'.repeat(32);
 
 // Sealing uses WebCrypto on the thread pool, so a busy machine can need many event loop turns.
+// The send queue checks a congested socket at this interval until the write bound passes.
+export const DRAIN_POLL_MS = 100;
+export const DRAIN_POLLS = 50;
+
+export async function drainPoll(fixture) {
+  await until(
+    () => [...fixture.timers.values()].some((timer) => timer.delay === DRAIN_POLL_MS),
+    'the send queue never waited for the socket to drain',
+  );
+  fixture.fireTimer(DRAIN_POLL_MS);
+}
+
 export async function until(condition, description) {
   const deadline = Date.now() + 5000;
   while (!condition() && Date.now() < deadline) await setTimeout(1);
