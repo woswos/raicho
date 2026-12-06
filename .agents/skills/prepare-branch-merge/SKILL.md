@@ -162,8 +162,10 @@ under `automation/`, settle the gaps it knowingly leaves once, before round 1:
 - **Record.** Write each accepted gap to `review-ledger.md` as row
   `R0#<number>` with the severity, location, problem, and scenario as the user
   saw them, and `user answered: accepted gap (<scenario>)`. A gap the user
-  does not accept becomes a fix. A repeat of an `R0` row at a higher severity
-  is parked for the user.
+  does not accept becomes a fix. A repeat that cites an `R0` row, at a
+  severity above that row's severity cell, is parked for the user. When the
+  user accepts it again, raise the cell to the new severity, so later repeats
+  compare against it.
 
 Each round:
 

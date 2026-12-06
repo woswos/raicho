@@ -36,7 +36,10 @@ amend it.
   deployment or CI trigger. Ask too when a reviewer repeats a declined finding
   that the user has not answered for this pull request, or repeats an answered
   finding with a failure scenario that the answer did not address. A higher
-  severity alone keeps the answer. Editing a file
+  severity alone keeps the answer, except for a gap the user accepted before
+  the first review round, which
+  [merge preparation](../../.agents/skills/prepare-branch-merge/SKILL.md#step-4-internal-review-loop)
+  brings back to the user. Editing a file
   in those areas without such a change, such as a message, documentation, or a
   test that keeps its strength, needs no question.
 - **Park, do not block.** Park a finding that needs the user and finish the
