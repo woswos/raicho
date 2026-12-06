@@ -428,7 +428,8 @@ and by hand. It turns the waiting changelog files into one version, as
   receives `RELEASE_TOKEN`. It downloads the bundle and runs inline shell only:
   it refuses a tag that is not a version or does not name the release commit, a
   commit without exactly one parent, a `VERSION` other than the tag or other
-  than the next step from `main`, removed `CHANGELOG.md` lines, deleted files
+  than the next step from `main` (or `main`'s own version while `main` holds no
+  released tag), removed `CHANGELOG.md` lines, deleted files
   other than top-level changelog files, deletions without new `CHANGELOG.md`
   lines, any other file, and any change in the versioned files other than one
   new version line for each old one. When `main` moved after the fold or
@@ -439,7 +440,9 @@ and by hand. It turns the waiting changelog files into one version, as
   make, a file mode change, and a version line that is not the same line with
   the new number or whose old version is newer than `main`'s.
 - **Notes.** Runs after the other two unless the run was cancelled, with a
-  read-only token. It stops on any GitHub error other than a missing release.
+  read-only token. It lists the existing releases once and stops when that
+  listing fails, so a tag counts as unreleased only when a successful listing
+  lacks it.
   For every version tag that `main` contains and that has no GitHub release, it extracts that version's section of `CHANGELOG.md` at the
   tag and hands the notes on as an artifact. A later run therefore repairs an
   earlier one.
