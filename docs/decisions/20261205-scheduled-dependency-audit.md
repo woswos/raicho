@@ -19,7 +19,7 @@ ran the command by hand. Run that day, it reported nine advisories in
   Monday at 06:23 UTC and on manual dispatch. It never runs on pull requests or
   pushes, so an advisory cannot fail an unrelated change.
 - **Permissions.** The scanning job's token can only read the repository
-  contents, checkout keeps no credentials, and the workflow uses no secrets. A
+  contents, checkout keeps no credentials, and the workflow uses no repository secrets. A
   separate report job may also write issues. The scanner and its images never
   hold that permission, and the findings reach the report job only as data.
 - **Cache.** The job reads the `tooling` image layers that `lint` saves on

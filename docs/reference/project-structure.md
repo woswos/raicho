@@ -87,7 +87,7 @@ Do not add thin compatibility wrappers or restore a flat helper directory.
 
 | Responsibility                                                                                                                | Package                  |
 | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| Agent, naming, link, decision record, changelog, and pull request guards, pull request status and waits, and audit issues     | `automation/repository/` |
+| Agent, naming, link, decision record, changelog, and pull request guards, pull request status, review waits, and audit issues | `automation/repository/` |
 | Language and workflow linting, formatting, and type checking                                                                  | `automation/quality/`    |
 | Development tooling image, entrypoint, Compose files, Make modes, the target guide, deployment health, step logs, and cleanup | `automation/tooling/`    |
 | Cross-component application build/test dispatch and coverage                                                                  | `automation/build/`      |

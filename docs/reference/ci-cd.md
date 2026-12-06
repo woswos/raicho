@@ -190,9 +190,9 @@ requests or pushes.
 
 - **Jobs.** `audit` runs `make audit AUDIT_REPORT=/cache/osv-report.json` and
   classifies the JSON report with `automation.repository.audit_report` as passed,
-  advisories, or error. `report` then records the result in issues.
+  advisories, or error. `report` then records the result in issues, on `main` only.
 - **Permissions.** The token reads repository contents only, checkout keeps no
-  credentials, and the workflow uses no secrets. Only `report` also has
+  credentials, and the workflow uses no repository secrets. Only `report` also has
   `issues: write`. Findings reach it as job outputs through environment
   variables, never inside a `run:` script.
 - **Cache.** It reads the `tooling` scope and saves nothing, so `lint` stays the
@@ -201,7 +201,8 @@ requests or pushes.
   the repository owner. The workflow edits only open issues that it opened
   itself, found by label, author, and title.
   - "Dependency audit found advisories" lists up to 100 advisories with their
-    lockfile, ecosystem, package, version, severity, and fixed versions. The
+    lockfile, ecosystem, package, version, advisory ID, severity, and fixed
+    versions. The
     run log lists all of them. Later runs replace the
     table and comment while the advisories stand, and a passing run closes it.
   - "Dependency audit could not run" means no report came out, because of an

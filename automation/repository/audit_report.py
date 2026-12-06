@@ -29,7 +29,7 @@ def own_issue_numbers(open_issues, title):
     ]
 
 
-def closings(numbers, comment):
+def close_actions(numbers, comment):
     return [['issue', 'close', number, '--comment', comment] for number in numbers]
 
 
@@ -48,19 +48,19 @@ def plan_actions(outcome, findings, open_issues, run_url, owner, total=None):
             ]
         else:
             actions.append(['issue', 'create', '--title', ADVISORY_TITLE, '--label', LABEL, *assignee, '--body', body])
-        actions += closings(advisory_issue_numbers, 'A newer issue tracks these advisories.')
+        actions += close_actions(advisory_issue_numbers, 'A newer issue tracks these advisories.')
     elif outcome == 'passed':
-        actions += closings(advisory_issue_numbers, f'No advisories apply since {run_url}.')
+        actions += close_actions(advisory_issue_numbers, f'No advisories apply since {run_url}.')
     elif error_issue_numbers:
         newest = error_issue_numbers.pop(0)
         actions.append(['issue', 'comment', newest, '--body', f'Still failing in {run_url}.'])
-        return actions + closings(error_issue_numbers, 'A newer issue tracks this failure.')
+        return actions + close_actions(error_issue_numbers, 'A newer issue tracks this failure.')
     else:
         actions.append(
             ['issue', 'create', '--title', ERROR_TITLE, '--label', LABEL, *assignee, '--body', error_body(run_url)]
         )
         return actions
-    return actions + closings(error_issue_numbers, f'The audit produced a report again in {run_url}.')
+    return actions + close_actions(error_issue_numbers, f'The audit produced a report again in {run_url}.')
 
 
 def gh(*arguments):
@@ -80,7 +80,7 @@ def report():
         findings = json.loads(os.environ.get('AUDIT_FINDINGS') or '[]')
         total = int(os.environ.get('AUDIT_TOTAL') or 0)
     except ValueError as err:
-        print(f'unreadable audit outputs, reporting a scan error: {err}', file=sys.stderr)
+        print(f'audit outputs are unreadable and count as a scan error: {err}', file=sys.stderr)
         findings, total = None, 0
     outcome = os.environ.get('AUDIT_OUTCOME', '') if isinstance(findings, list) else 'error'
     fields = 'number,title,author'

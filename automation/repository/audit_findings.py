@@ -10,9 +10,11 @@ import sys
 from pathlib import Path
 
 ADVISORY_IDENTIFIER = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:-]*')
-# GitHub rejects issue bodies above 65,536 characters, and Linux caps one argument at 128 KiB.
+# Linux caps one argument at 128 KiB, which bounds the findings passed between jobs.
 MAXIMUM_ROWS = 100
 CELL_LIMIT = 80
+# GitHub rejects issue bodies above 65,536 characters.
+BODY_LIMIT = 60000
 
 
 def normalized(name):
@@ -40,7 +42,8 @@ def fixed_versions(package, advisory):
 
 def findings_from(report):
     findings = []
-    for result in report['results']:
+    # A clean scan can report no results at all.
+    for result in report['results'] or []:
         source = Path(result['source']['path']).name
         for package in result['packages']:
             details = package['package']
@@ -73,7 +76,8 @@ def classify(report_path, scan_succeeded):
 
 def summary_line(finding):
     keys = ('source', 'ecosystem', 'package', 'version', 'advisory', 'severity', 'fixed')
-    return ' '.join(str(finding[key]) for key in keys)
+    # Joining on whitespace keeps a database value from starting a workflow command on its own line.
+    return ' '.join(' '.join(str(finding[key]).split()) for key in keys)
 
 
 def code(value):
@@ -95,13 +99,19 @@ def advisory_body(findings, run_url, total=None):
         '| Lockfile | Ecosystem | Package | Version | Advisory | Severity | Fixed in |',
         '| --- | --- | --- | --- | --- | --- | --- |',
     ]
-    shown = findings[:MAXIMUM_ROWS]
-    for finding in shown:
+    length = sum(len(line) + 1 for line in lines)
+    shown = 0
+    for finding in findings[:MAXIMUM_ROWS]:
         cells = [code(finding[key]) for key in ('source', 'ecosystem', 'package', 'version')]
         cells += [advisory_link(str(finding['advisory'])), code(finding['severity']), code(finding['fixed'])]
-        lines.append('| ' + ' | '.join(cells) + ' |')
-    if total > len(shown):
-        lines += ['', f'{total - len(shown)} more advisories are listed in the run log.']
+        row = '| ' + ' | '.join(cells) + ' |'
+        if length + len(row) > BODY_LIMIT:
+            break
+        lines.append(row)
+        length += len(row) + 1
+        shown += 1
+    if total > shown:
+        lines += ['', f'{total - shown} more advisories are listed in the run log.']
     lines += ['', 'The workflow updates this issue each week and closes it when the audit passes.']
     return '\n'.join(lines)
 
