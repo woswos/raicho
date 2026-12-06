@@ -54,6 +54,13 @@ class DependabotCoverageTests(unittest.TestCase):
         self.configuration = yaml.safe_load(CONFIGURATION.read_text())
         self.updates = {entry['package-ecosystem']: entry for entry in self.configuration['updates']}
 
+    def test_every_update_keeps_the_default_labels_and_skips_the_changelog(self):
+        defaults = {'cargo': 'rust', 'npm': 'javascript', 'pip': 'python', 'docker': 'docker'}
+        for ecosystem, entry in self.updates.items():
+            with self.subTest(ecosystem=ecosystem):
+                expected = ['dependencies', defaults.get(ecosystem, ecosystem.replace('-', '_')), 'skip-changelog']
+                self.assertEqual(entry.get('labels'), expected)
+
     def directories(self, ecosystem):
         entry = self.updates[ecosystem]
         return set(entry.get('directories', [entry.get('directory')]))

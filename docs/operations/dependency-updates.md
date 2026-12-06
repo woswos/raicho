@@ -23,18 +23,15 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   no `Decision:` line and may exceed the word limit, because its description
   holds the upstream release notes. The
   [PR context guards](../reference/ci-cd.md#pr-context-guards) list those files.
-- **Changelog.** Among dependency files, the guard asks for an entry only for
-  updates under `deploy/`. Add a Changelog bullet to the description, usually
-  under Security or Changed, or the `skip-changelog` label when an operator
-  cannot notice the update, which needs the maintainer's approval like any
-  guard label. A `CHANGELOG.md` entry is not a dependency file, so pushing one
-  ends the exemption. Dependabot rewrites its description when it updates a
-  grouped pull request, which can drop an added bullet, and the guard then
-  fails again. Lockfile updates also change the shipped server and browser
-  client without a guard entry, so add a Security bullet by hand when one fixes
-  an advisory. A planned changelog redesign makes `skip-changelog`, set through
-  `labels:` in `dependabot.yml`, the one standing exception, for Dependabot
-  version updates only. Until it lands, the rules above apply.
+- **Changelog.** Every entry in `dependabot.yml` sets `skip-changelog`, so
+  version updates add no changelog file and make no version. `labels:` replaces
+  Dependabot's defaults, so each entry restates `dependencies` and its
+  ecosystem label. A security update gets the same labels. When it fixes an
+  advisory, the maintainer removes `skip-changelog` and pushes a `.patch.md`
+  file named after the branch, as [versioning](../reference/versioning.md#changelog-files)
+  describes. That file is not a dependency file, so the pull request then also
+  needs a `Decision:` line and a description within the word limit.
+  Dependabot applies labels only when it opens or recreates a pull request.
 - **Review.** CodeRabbit reviews and approves these pull requests as it does
   others. The maintainer can approve them too, because Dependabot is the
   author. After the maintainer pushes to a Dependabot branch, wait for

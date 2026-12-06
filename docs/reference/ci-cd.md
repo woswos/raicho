@@ -301,7 +301,8 @@ reference. The changelog and size checks still apply. A local run has no event,
 so it cannot claim this exemption.
 
 Every pull request adds one changelog file, or carries `skip-changelog`, as
-[versioning](versioning.md#changelog-files) describes. Without a
+[versioning](versioning.md#changelog-files) describes. Dependabot version
+updates carry the label through `labels:` in `dependabot.yml`. Without a
 comparison base the local guard skips that check and says so.
 
 The description may hold at most 400 words, counted from markdown-it-py's
