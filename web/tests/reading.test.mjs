@@ -109,3 +109,9 @@ test('a read message explains what it cannot show', () => {
   assert.deepEqual(partial.notices, [NOTICE_TEXT.partial]);
   assert.equal(partial.empty, false);
 });
+
+test('an empty plain body counts as no text', () => {
+  const view = describeReading(ready({ text: '' }), false);
+  assert.equal(view.text, undefined);
+  assert.equal(view.empty, true);
+});

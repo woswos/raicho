@@ -77,6 +77,7 @@ export function describeReading(load: Load<MessageDocument>, stale: boolean): Re
   if (load.status === 'loading') return { state: 'loading' };
   if (load.status === 'failed') return { state: 'failed', failure: readingFailureMessage(load.failure) };
   const message = load.value;
+  const body = message.text === '' ? undefined : message.text;
   const headers: [string, string][] = [['From', message.author || '(no address)']];
   if (message.to.length > 0) headers.push(['To', message.to.join(', ')]);
   if (message.cc.length > 0) headers.push(['Cc', message.cc.join(', ')]);
@@ -90,8 +91,8 @@ export function describeReading(load: Load<MessageDocument>, stale: boolean): Re
     date: message.date,
     notes,
     notices: message.notices.map((notice) => NOTICE_TEXT[notice]),
-    text: message.text,
-    empty: message.text === undefined && message.notices.length === 0,
+    text: body,
+    empty: body === undefined && message.notices.length === 0,
     attachments: message.attachments.map((attachment) => ({
       id: attachment.id,
       name: attachment.name || '(unnamed attachment)',
