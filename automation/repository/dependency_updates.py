@@ -13,7 +13,7 @@ DEPENDENCY_PATHS = {'automation/tooling/requirements.txt'}
 def is_dependency_file(path):
     if path in DEPENDENCY_PATHS or path.rsplit('/', 1)[-1] in DEPENDENCY_FILE_NAMES:
         return True
-    return path.startswith('.github/workflows/') and path.endswith('.yml')
+    return path.startswith('.github/workflows/') and path.endswith(('.yml', '.yaml'))
 
 
 def is_dependency_update(context, paths):

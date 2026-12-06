@@ -38,6 +38,7 @@ class DependencyUpdateGuardTests(GuardTestCase):
                 'automation/tooling/requirements.txt',
                 'automation/tooling/Dockerfile',
                 '.github/workflows/repository-checks.yml',
+                '.github/workflows/nightly.yaml',
             )
         }
         result = self.check(changes)

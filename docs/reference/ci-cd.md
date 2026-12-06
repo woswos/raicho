@@ -244,7 +244,7 @@ A Dependabot pull request needs no reference and skips the word limit below
 when the event's `pull_request.user.login` is `dependabot[bot]` and every
 changed path is a dependency file: `Cargo.toml`, `Cargo.lock`, `package.json`,
 `package-lock.json`, `automation/tooling/requirements.txt`, a `Dockerfile`, or
-a `.yml` file in `.github/workflows/`. The guard prints the
+a `.yml` or `.yaml` file in `.github/workflows/`. The guard prints the
 [Dependabot decision](../decisions/20261205-dependabot-version-updates.md) as its
 reference. The changelog and size checks still apply. A local run has no event,
 so it cannot claim this exemption.

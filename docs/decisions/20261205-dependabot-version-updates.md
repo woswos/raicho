@@ -54,10 +54,10 @@ and the linted files in the [workflow linting decision](20261201-workflow-lintin
 - **Exemption scope.** GitHub reserves `[bot]` logins, so another author cannot
   claim the exemption. The exemption checks file names, not content: any
   `Dockerfile`, `Cargo.toml`, or `package.json` at any path counts, new ones
-  included, and so does any `.yml` file in `.github/workflows/`, while a
-  `.yaml` workflow does not. A collaborator who pushes such a
-  change to a Dependabot branch, such as a new download step in a Dockerfile,
-  gets the same guard output as a bot bump. Review of the diff is the check.
+  included, and so does any `.yml` or `.yaml` file in `.github/workflows/`. A
+  collaborator who pushes such a change to a Dependabot branch, such as a new
+  download step in a Dockerfile, gets the same guard output as a bot bump.
+  Review of the diff is the check.
 - **Changelog.** Image updates under `deploy/` keep the changelog check, so
   release notes keep image patches. The runbook covers the cases. When the
   planned changelog redesign replaces the description entries, the
