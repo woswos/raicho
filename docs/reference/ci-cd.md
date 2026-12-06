@@ -216,9 +216,9 @@ A full checkout supplies those objects, including fork history. The job runs
 the guard needs only Python, Git, and the hashed markdown-it-py wheels from
 `automation/tooling/requirements.txt`, and a tooling image build would dominate
 its runtime. `make lint-pr` runs the same module in the tooling image. Body, labels, and commit IDs are parsed as data and
-never interpolated into shell commands. The changed-path
-comparison uses `base...head`, disables rename detection to inspect both sides
-of moves, and includes deletions. Missing or invalid context fails closed.
+never interpolated into shell commands. The changed-path comparison for the
+guards' path checks uses `base...head`, disables rename detection to inspect
+both sides of moves, and includes deletions. Missing or invalid context fails closed.
 
 The description must contain exactly one standalone `Design:` or `Decision:`
 line when a reference is required. The guard reads the description with
@@ -255,20 +255,25 @@ asks for about 300.
 
 The diff may change at most 1,500 lines, counted as added plus deleted lines
 from `git diff --numstat` between the merge base and the head. Binary files,
-`Cargo.lock`, `package-lock.json`, `automation/tooling/requirements.txt`, and
-the protocol generator's outputs do not count. Those are the files that
-`protocol/generator/outputs.py` names as generated in its output folders. A larger pull request needs the
+`Cargo.lock`, `package-lock.json`, `automation/tooling/requirements.txt`, the
+protocol generator's outputs, and pure moves, described below, do not count.
+The generator's outputs are the files that `protocol/generator/outputs.py`
+names as generated in its output folders. A larger pull request needs the
 `large-pull-request` label and a standalone `Size:` line with a reason, read
 like the `Design:` line. So does a change to any `.gitattributes` file,
 because an attribute such as `-diff` makes Git count a file as binary, and a
 change to `protocol/generator/outputs.py`, whose rule names the skipped
-generated files. The guard notes a count above the 600
-line target without failing. Rename
-detection is off, so a moved file counts as deleted and added. The
+generated files. The guard notes a count above the 600 line target without
+failing.
+
+Only exact renames count as moves. A pure move counts nothing unless the pull
+request re-creates the old path, and a moved and edited file counts as deleted
+and added. A copy counts as added. The
 [size rule](../contributing/git-and-pull-requests.md#pull-request-size)
 explains the numbers, and the
-[pull request size decision](../decisions/20261201-pull-request-size.md)
-records them. Without a comparison base the local guard skips the count.
+[pull request size decision](../decisions/20261201-pull-request-size.md) and
+the [exact renames decision](../decisions/20261206-exact-renames-in-size-count.md)
+record them. Without a comparison base the local guard skips the count.
 
 ## Automated review
 

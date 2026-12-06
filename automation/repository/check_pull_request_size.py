@@ -1,8 +1,10 @@
 """Fail when a pull request changes more lines than one review can cover.
 
 Lockfiles and the protocol generator's outputs do not count, because reviewers
-check their sources instead. A larger change needs the large-pull-request label and a
-Size: line in the description that says why it cannot be split. Attributes
+check their sources instead. A file moved without edits counts nothing either,
+unless the pull request re-creates its old path. A larger change needs the
+large-pull-request label and a Size: line in the description that says why it
+cannot be split. Attributes
 such as -diff make Git print a file as binary, and the generator's output rule
 names the skipped files, so a change to either needs the label too.
 """
@@ -35,20 +37,29 @@ def check_committed_attributes(root):
         raise ValueError('commit or remove the uncommitted .gitattributes changes before the size count')
 
 
+def numstat_entries(output):
+    # A rename prints its counts with an empty path, then the old and new paths as two more fields.
+    fields = iter(output.split(b'\0'))
+    for field in fields:
+        if not field:
+            continue
+        added, deleted, path = field.split(b'\t', 2)
+        names = [os.fsdecode(path)] if path else [os.fsdecode(next(fields)), os.fsdecode(next(fields))]
+        yield added, deleted, names
+
+
 def counted_lines(context, root):
     comparison = f'{context["base"]}...{context["head"]}'
-    output = git_output('diff', '--numstat', '-z', '--no-renames', comparison, '--', root=root)
+    # Only exact renames count as moves, because similarity detection would make the count depend on a heuristic.
+    output = git_output('diff', '--numstat', '-z', '--find-renames=100%', comparison, '--', root=root)
     total = 0
     counting_rule = None
-    for entry in output.split(b'\0'):
-        if not entry:
-            continue
-        added, deleted, path = entry.split(b'\t', 2)
-        name = os.fsdecode(path)
-        if PurePosixPath(name).name == '.gitattributes' or name in COUNTING_RULES:
-            counting_rule = counting_rule or name
+    for added, deleted, names in numstat_entries(output):
+        for name in names:
+            if PurePosixPath(name).name == '.gitattributes' or name in COUNTING_RULES:
+                counting_rule = counting_rule or name
         # Git prints a dash for each count of a binary file.
-        if added == b'-' or uncounted(name):
+        if added == b'-' or uncounted(names[-1]):
             continue
         total += int(added) + int(deleted)
     return total, counting_rule
