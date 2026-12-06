@@ -319,8 +319,9 @@ until its transfer closes. A transfer holds the body as read, so later message
 events do not change it. `read_transfer` returns the next chunk only for the
 offset it expects, and any other offset ends the transfer with
 `invalid_request`. The last chunk, `close_transfer`, a reset, or
-`transfer_idle_timeout_ms` without a pull closes it, and an unknown transfer
-answers `stale_cursor`.
+`transfer_idle_timeout_ms` without a pull closes it, checked again at each pull,
+and an unknown transfer answers `stale_cursor`. Both idle limits use a monotonic
+clock, so a change to the system time neither shortens nor stretches them.
 
 ## Versioning
 

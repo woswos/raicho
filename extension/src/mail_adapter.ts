@@ -23,7 +23,7 @@ function failure(code: MailError): Outcome {
 }
 
 /** Answers read-only mail operations from Thunderbird, keeping its objects behind transient handles. */
-export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
+export function createMailAdapter(api: MailApi, now: () => number = () => performance.now()) {
   const handles = createHandleRegistry();
   const lists = createListRegistry(api, now);
   const transfers = createTransferRegistry(now);
