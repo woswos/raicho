@@ -293,23 +293,34 @@ still be missed.
 ## Step 6: mark ready
 
 ```bash
+ready_events() {
+    timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate \
+        --jq '.[] | select(.event == "ready_for_review") | .created_at'
+}
 if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
     echo "draft lookup failed"
     exit 1
 fi
 if [ "$DRAFT" = true ]; then
-    : > ../ready-pending || exit 1
+    if ! EARLIER_EVENTS=$(ready_events); then
+        echo "ready time lookup failed"
+        exit 1
+    fi
+    printf '%s\n' "$EARLIER_EVENTS" | sed '/^$/d' | wc -l > ../ready-pending || exit 1
     timeout 60 gh pr ready "$PR" || exit 1
 fi
-if ! READY_EVENTS=$(timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate \
-    --jq '.[] | select(.event == "ready_for_review") | .created_at'); then
+if ! READY_EVENTS=$(ready_events); then
     echo "ready time lookup failed"
     exit 1
 fi
-READY_AT=$(printf '%s\n' "$READY_EVENTS" | sort | tail -n 1)
-if [ -z "$READY_AT" ] && [ -e ../ready-pending ]; then
-    echo "ready time lookup failed"
-    exit 1
+READY_AT=$(printf '%s\n' "$READY_EVENTS" | sort | tail -n 1) || exit 1
+if [ -e ../ready-pending ]; then
+    EARLIER_COUNT=$(cat ../ready-pending) || exit 1
+    READY_COUNT=$(printf '%s\n' "$READY_EVENTS" | sed '/^$/d' | wc -l) || exit 1
+    if [ "$READY_COUNT" -le "$EARLIER_COUNT" ]; then
+        echo "ready time lookup failed"
+        exit 1
+    fi
 fi
 rm -f ../ready-pending
 ```
@@ -320,9 +331,10 @@ because a missing or partial event list would let Step 7 accept the draft runs.
 Marking a draft ready starts the full CI set on the same head. `READY_AT` is
 GitHub's own time for the latest ready event, so the host clock does not
 matter. The lookup runs on every pass, so a rerun of this step after a failed
-lookup still finds the time. The `../ready-pending` marker, written before
-`gh pr ready` and removed once the time is found, keeps a rerun stopping while
-the ready event is still missing. When `READY_AT` is set, Step 7 runs the CI wait
+lookup still finds the time. The `../ready-pending` marker holds the number of
+ready events before `gh pr ready`, and is removed once a newer event appears,
+so a rerun keeps stopping until GitHub lists the new event, even when an older
+ready event from an earlier draft cycle exists. When `READY_AT` is set, Step 7 runs the CI wait
 with `AFTER="$READY_AT"`, which counts only runs on `HEAD_SHA` created at or
 after `READY_AT`, so the earlier draft runs do not count. A pull request that
 was never a draft has no ready event, so its existing runs on `HEAD_SHA` count.

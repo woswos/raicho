@@ -10,6 +10,7 @@ from automation.repository.pr_status import REPOSITORY
 HEAD = 'f449bb407ea88c1c203855e6fe6bbf4597e092d0'
 OTHER = 'c67d50700000000000000000000000000000000a'
 RUNS = f'{REPOSITORY}/actions/runs?head_sha={HEAD}&event=pull_request&per_page=100'
+PUSH_RUNS = f'{REPOSITORY}/actions/runs?head_sha={HEAD}&event=push&per_page=100'
 BRANCH = 'ciWait20261205'
 PATHS = {
     'Repository checks': '.github/workflows/repository-checks.yml',
@@ -72,6 +73,8 @@ class Timeline:
         if arguments == ('api', RUNS, '--paginate', '--slurp'):
             runs = self.snapshot().get('runs', [])
             return [{'workflow_runs': runs[:1]}, {'workflow_runs': runs[1:]}]
+        if arguments == ('api', PUSH_RUNS, '--paginate', '--slurp'):
+            return [{'workflow_runs': self.snapshot().get('push_runs', [])}]
         raise AssertionError(f'unexpected gh call {arguments}')
 
 
@@ -116,6 +119,20 @@ class CiWaitTests(unittest.TestCase):
         broken = run(2, 'Pull request guards', 'completed', 'failure', name='.github/workflows/pull-request-guards.yml')
         timeline = Timeline({'runs': [passed(1, 'Repository checks'), broken]})
         self.assertEqual(self.wait(timeline), 'ci: failed .github/workflows/pull-request-guards.yml 2 failure')
+
+    def test_a_workflow_that_fails_to_parse_as_a_push_run_is_reported(self):
+        # GitHub cannot read the pull_request trigger of a broken file, so it may record only a push run.
+        broken = run(5, 'Repository checks', 'completed', 'failure', pull_requests=())
+        timeline = Timeline({'runs': [passed(2, 'Pull request guards')], 'push_runs': [broken]})
+        self.assertEqual(self.wait(timeline), 'ci: failed .github/workflows/repository-checks.yml 5 failure')
+
+    def test_failed_push_runs_of_another_branch_or_repository_do_not_count(self):
+        others = [
+            run(5, 'Repository checks', 'completed', 'failure', branch='main', pull_requests=()),
+            run(6, 'Repository checks', 'completed', 'failure', owner='fork', pull_requests=()),
+        ]
+        runs = [passed(1, 'Repository checks'), passed(2, 'Pull request guards')]
+        self.assertEqual(self.wait(Timeline({'runs': runs, 'push_runs': others})), 'ci: passed')
 
     def test_a_run_cancelled_by_a_new_push_reports_the_move(self):
         runs = [passed(1, 'Repository checks'), run(2, 'Pull request guards', 'completed', 'cancelled')]

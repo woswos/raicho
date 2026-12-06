@@ -307,7 +307,8 @@ error line after that, so act on the line that starts with the result's name or
   lists every open pull request of the head branch on each run, so two open
   pull requests from the same branch at the same commit cannot be told apart.
   It keys runs by workflow file, so a workflow that fails to parse is
-  reported, and prints that file rather than the run name, which the pull
+  reported, also when GitHub records it only as a failed push run of the head
+  branch, and prints that file rather than the run name, which the pull
   request controls. With `AFTER=<UTC time>` it counts only runs created at or
   after that time. It prints `ci: passed`,
   `ci: failed <workflow file> <run id> <conclusion>` for the first failing

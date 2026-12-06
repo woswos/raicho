@@ -47,18 +47,41 @@ def latest_runs(number, head, branch, repository, after):
     return latest
 
 
+def failed_push_run(head, branch, repository):
+    # GitHub cannot read the pull_request trigger of a workflow file that fails to parse, so it may record only a
+    # failed push run of the head branch. Branch pushes start no other run of these workflows.
+    endpoint = f'{REPOSITORY}/actions/runs?head_sha={head}&event=push&per_page=100'
+    runs = (run for page in gh('api', endpoint, '--paginate', '--slurp') for run in page['workflow_runs'])
+    return next(
+        (
+            run
+            for run in runs
+            if run.get('path') in WORKFLOWS
+            and run.get('head_branch') == branch
+            and (run.get('head_repository') or {}).get('full_name') == repository
+            and run.get('status') == 'completed'
+            and run.get('conclusion') != 'success'
+        ),
+        None,
+    )
+
+
 def ci_result(number, head, after):
     current_head, branch, repository = pull_request_head(number)
     if current_head != head:
         return f'moved {current_head}'
     latest = latest_runs(number, head, branch, repository, after)
-    if any(workflow not in latest or latest[workflow]['status'] != 'completed' for workflow in WORKFLOWS):
+    broken = failed_push_run(head, branch, repository)
+    pending = any(workflow not in latest or latest[workflow]['status'] != 'completed' for workflow in WORKFLOWS)
+    if broken is None and pending:
         return None
     # A push in the meantime cancels the runs on the old head, and their results no longer describe the pull
     # request, so report the move instead.
     current_head = pull_request_head(number)[0]
     if current_head != head:
         return f'moved {current_head}'
+    if broken is not None:
+        return f'failed {broken["path"]} {broken["id"]} {broken["conclusion"]}'
     failed = next((workflow for workflow in WORKFLOWS if latest[workflow]['conclusion'] != 'success'), None)
     if failed is None:
         return 'passed'
