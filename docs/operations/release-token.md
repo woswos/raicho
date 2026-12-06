@@ -45,8 +45,8 @@ not exist then, GitHub creates it without the `main` limit.
 ## First run
 
 The merge that adds the version workflow runs it for the first time. The past
-version tags `v0.1.0` to `v0.9.2` must exist by then, or the fold finds the
-`0.9.2` section already in `CHANGELOG.md` and refuses. The first run releases
+version tags `v0.1.0` to `v0.9.2` must exist by then. Without `v0.9.2` the
+fold refuses, and a missing earlier tag never gets a release. The first run releases
 the next version with every waiting changelog file and publishes a release for
 each past tag. Check it with read-only commands:
 
