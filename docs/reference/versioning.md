@@ -119,8 +119,11 @@ python3 -B -m automation.release.cut_release --write
 
 `--write` dates `CHANGELOG.md` and stores the new version in `VERSION`,
 `Cargo.toml`, `Cargo.lock`, and any extension manifests. It leaves the changes
-uncommitted. `CHANGELOG.md` has no Unreleased section, so the cut finds nothing
-to release, exits successfully, and changes nothing. Until the version workflow
+uncommitted. `CHANGELOG.md` has no Unreleased section, so when the merged pull
+request descriptions it reads hold no Changelog entry, the cut finds nothing to
+release, exits successfully, and changes nothing. A description entry makes
+`--write` fail, because no Unreleased heading is left to date, and so does a
+failed read of the descriptions. Until the version workflow
 replaces it, as the [changelog files decision](../decisions/20261206-changelog-files.md)
 plans, files in `changelog/` wait without a release.
 On a push to `main`, the auto-release workflow does the same thing and then
