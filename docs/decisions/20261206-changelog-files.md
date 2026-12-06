@@ -48,6 +48,10 @@ section of each pull request description, and cut a release from both.
   deletes the files, tags `vX.Y.Z`, and publishes a GitHub release. With no
   version tag yet, the first fold releases `VERSION` unchanged. Only version
   tags that `main` contains count. `CHANGELOG.md` has no Unreleased section.
+- **Unchanged.** As in the product versioning decision, one version covers the
+  server and the packaged extension, each component is an integer from 0 to
+  65535 because a Thunderbird manifest stores no more, the server reports that
+  version with the build commit, and the label keeps the `skip-changelog` name.
 - **Push credential.** The maintainer's fine-grained token, limited to this
   repository with Contents read and write and a 90 day expiry, stored as
   `RELEASE_TOKEN` in an environment limited to `main`. Only a push job that
