@@ -24,7 +24,8 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       PR_DESCRIPTION, and PR_LABELS.
   make audit          Look up known advisories for Cargo.lock,
                       package-lock.json, and the tooling requirements. Needs
-                      network access.
+                      network access. AUDIT_REPORT=<path in the container>,
+                      such as /cache/osv-report.json, writes JSON there.
 
 # Fix
   make format         Rewrite files in the formatting scope. One language at

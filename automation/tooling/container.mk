@@ -41,7 +41,8 @@ check-patch-coverage:
 	@$(STEP) $@ $(PYTHON) -m automation.build.patch_coverage
 
 audit:
-	@$(STEP) $@ osv-scanner scan source $(if $(VERBOSE),,--verbosity=error) --lockfile $(REPOSITORY_ROOT)Cargo.lock \
+	@$(STEP) $@ osv-scanner scan source $(if $(VERBOSE),,--verbosity=error) \
+	    $(if $(AUDIT_REPORT),--format=json --output-file=$(AUDIT_REPORT) )--lockfile $(REPOSITORY_ROOT)Cargo.lock \
 	    --lockfile $(REPOSITORY_ROOT)package-lock.json --lockfile $(REPOSITORY_ROOT)automation/tooling/requirements.txt
 
 generate-protocol:

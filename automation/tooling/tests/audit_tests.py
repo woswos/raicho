@@ -50,6 +50,14 @@ class AuditTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(is_lockfile(f'nested/{name}'))
 
+    def test_a_report_path_writes_json_instead_of_the_table(self):
+        commands = dry_run('audit', RAICHO_TOOLING_CONTAINER='1', AUDIT_REPORT='/cache/osv-report.json')
+        self.assertIn(' --format=json --output-file=/cache/osv-report.json ', commands)
+        self.assertNotIn('--format', dry_run('audit', RAICHO_TOOLING_CONTAINER='1'))
+
+    def test_the_host_passes_the_report_path_into_the_container(self):
+        self.assertIn("AUDIT_REPORT='/cache/osv-report.json'", dry_run('audit', AUDIT_REPORT='/cache/osv-report.json'))
+
     def test_quiet_audits_print_only_findings(self):
         self.assertIn(' --verbosity=error ', dry_run('audit', RAICHO_TOOLING_CONTAINER='1'))
         self.assertNotIn('--verbosity', dry_run('audit', RAICHO_TOOLING_CONTAINER='1', VERBOSE='1'))
