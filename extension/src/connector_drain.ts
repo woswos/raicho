@@ -12,17 +12,16 @@ export function drained(
   socket: Pick<WebSocket, 'bufferedAmount'>,
   active: () => boolean,
   schedule: (callback: () => void, delay: number) => number,
+  now: () => number,
 ): Promise<boolean> {
   return new Promise((resolve) => {
-    let waited = 0;
+    // A late timer must not stretch the bound, so it counts elapsed time, not polls.
+    const deadline = now() + WRITE_BOUND_MS;
     const check = () => {
       if (!active()) resolve(false);
       else if (socket.bufferedAmount <= LIMITS.maximum_control_bytes) resolve(true);
-      else if (waited >= WRITE_BOUND_MS) resolve(false);
-      else {
-        waited += DRAIN_POLL_MS;
-        schedule(check, DRAIN_POLL_MS);
-      }
+      else if (now() >= deadline) resolve(false);
+      else schedule(check, DRAIN_POLL_MS);
     };
     check();
   });

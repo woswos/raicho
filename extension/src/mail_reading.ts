@@ -128,6 +128,7 @@ export function createMessageReader(api: MailApi, handles: HandleRegistry, trans
     } catch (error) {
       return failure(missing(error) || !current() ? 'stale_handle' : 'failed');
     }
+    if (!current()) return failure('stale_handle');
     const notices: Notice[] = [];
     let found: Content = { parts: [], attachments: [] };
     if (header.headersOnly === true) notices.push('partial');

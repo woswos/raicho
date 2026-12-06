@@ -10,6 +10,7 @@ function built(path) {
 }
 
 export const { startConnectorTransport } = await built('extension/src/connector_transport.js');
+export const { drained } = await built('extension/src/connector_drain.js');
 export const authentication = await built('protocol/typescript/src/authentication.js');
 export const channel = await built('protocol/typescript/src/channel.js');
 export const configuration = {

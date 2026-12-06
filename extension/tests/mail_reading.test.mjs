@@ -393,3 +393,29 @@ test('an idle transfer expires and frees its slot', async () => {
     'stale_cursor',
   );
 });
+
+test('a transfer pulled after its idle deadline is stale even before the sweep', async () => {
+  const clock = { now: 0 };
+  const { adapter, handles } = await opened(
+    [message(1, { parts: [{ contentType: 'text/plain', content: 'x'.repeat(40000) }] })],
+    clock,
+  );
+  const result = await read(adapter, handles[0]);
+  clock.now = LIMITS.transfer_idle_timeout_ms;
+  assert.deepEqual(await execute(adapter, { name: 'read_transfer', transfer: result.body.transfer, offset: 0 }), {
+    kind: 'error',
+    code: 'stale_cursor',
+  });
+});
+
+test('a handle that goes stale while its header loads starts no content read', async () => {
+  const { adapter, handles, api } = await opened([message(1)]);
+  const get = api.messages.get;
+  api.messages.get = async (id) => {
+    adapter.reset();
+    return get(id);
+  };
+  api.calls.length = 0;
+  assert.deepEqual(await read(adapter, handles[0]), { kind: 'error', code: 'stale_handle' });
+  assert.deepEqual(api.calls, [['get', 1]]);
+});

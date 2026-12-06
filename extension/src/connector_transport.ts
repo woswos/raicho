@@ -14,6 +14,7 @@ interface Dependencies {
   schedule: (callback: () => void, delay: number) => number;
   cancel: (identifier: number) => void;
   random: () => number;
+  now: () => number;
 }
 
 const browserDependencies: Dependencies = {
@@ -21,6 +22,7 @@ const browserDependencies: Dependencies = {
   schedule: (callback, delay) => globalThis.setTimeout(callback, delay),
   cancel: (identifier) => globalThis.clearTimeout(identifier),
   random: () => Math.random(),
+  now: () => performance.now(),
 };
 
 // The server never sees the cursor or transfer of a dropped reply, so it would hold a slot.
@@ -117,7 +119,8 @@ export function startConnectorTransport(
             return;
           }
           try {
-            if (!(await drained(current, active, dependencies.schedule))) throw new Error('Connector socket stalled.');
+            if (!(await drained(current, active, dependencies.schedule, dependencies.now)))
+              throw new Error('Connector socket stalled.');
             if (dropped()) {
               discard();
               return;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DRAIN_POLLS, connectorFixture, drainPoll, generation, ping, until } from './connector_fixture.mjs';
+import { DRAIN_POLLS, connectorFixture, drainPoll, drained, generation, ping, until } from './connector_fixture.mjs';
 
 const request = (requestId, operation) => ({
   type: 'request',
@@ -91,4 +91,20 @@ test('a message reply that is cancelled or fails to send closes its body transfe
   await until(() => fixture.requests.length > 3, 'the unsent transfer was never closed');
   assert.deepEqual(fixture.requests[3].operation, { name: 'close_transfer', transfer: 'C'.repeat(22) });
   fixture.stop();
+});
+
+test('a drain poll that runs late stops at the write bound', async () => {
+  const clock = { now: 0 };
+  const pending = [];
+  const schedule = (callback) => pending.push(callback);
+  const result = drained(
+    { bufferedAmount: 70000 },
+    () => true,
+    schedule,
+    () => clock.now,
+  );
+  clock.now = 6000;
+  pending.shift()();
+  assert.equal(pending.length, 0);
+  assert.equal(await result, false);
 });

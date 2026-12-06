@@ -40,6 +40,12 @@ export function createTransferRegistry(now: () => number) {
     transfer.release();
   }
 
+  function expire() {
+    for (const [token, transfer] of transfers) {
+      if (now() - transfer.touched >= LIMITS.transfer_idle_timeout_ms) close(token);
+    }
+  }
+
   return {
     reserve(): BodySlot | undefined {
       if (used >= LIMITS.maximum_body_transfers) return undefined;
@@ -62,6 +68,7 @@ export function createTransferRegistry(now: () => number) {
       };
     },
     read(token: string, offset: number): Outcome {
+      expire();
       const transfer = transfers.get(token);
       if (!transfer) return { kind: 'error', code: 'stale_cursor' };
       // A lost or repeated chunk would corrupt the content, so a mismatch ends the transfer.
@@ -78,11 +85,7 @@ export function createTransferRegistry(now: () => number) {
       return { kind: 'chunk', offset, data, last };
     },
     close,
-    expire() {
-      for (const [token, transfer] of transfers) {
-        if (now() - transfer.touched >= LIMITS.transfer_idle_timeout_ms) close(token);
-      }
-    },
+    expire,
     clear() {
       session += 1;
       for (const token of [...transfers.keys()]) close(token);
