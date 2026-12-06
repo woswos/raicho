@@ -11,10 +11,12 @@ describes.
 [dependabot.yml](../../.github/dependabot.yml) covers Cargo, npm, the Python
 tooling lock, the GitHub Actions pins, and the Dockerfile base images.
 
-- **Schedule.** Monthly, on the first day of the month. A release must be at
-  least seven days old before Dependabot proposes it.
+- **Schedule.** Monthly, on the first day of the month. A version update must
+  be at least seven days old before Dependabot proposes it. The cooldown does
+  not apply to security updates, so those can propose a release of any age.
 - **Groups.** Each ecosystem gets at most one pull request for minor and patch
-  updates and one for major updates. With Dependabot security updates turned on
+  updates and one for major updates per directory. The Docker entry covers
+  four directories, so the same image can arrive in several pull requests. With Dependabot security updates turned on
   in the repository settings, security updates come as soon as an advisory
   appears, grouped per ecosystem.
 - **Guards.** A Dependabot pull request that changes only dependency files needs
@@ -44,13 +46,14 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   that pull request.
 - **Python lock.** `requirements.txt` is a flat hashed lock without resolver
   input. When an update needs a new transitive package, the tooling image
-  build fails. Refresh the lock inside Docker, as
-  [linting and formatting](../coding/linting-and-formatting.md#versions-and-updates)
-  describes, and push it to the Dependabot branch.
+  build fails. Add the missing package with the
+  [refresh command](../coding/linting-and-formatting.md#refreshing-the-python-lock)
+  and push the lock to the Dependabot branch.
 - **Coverage test.** `automation/repository/tests/dependabot_coverage_tests.py`
   fails when a digest-pinned Dockerfile directory or a lockfile is missing
   from `dependabot.yml`, when an ignored dependency is missing from the manual
-  pins below, or when a file Dependabot edits would lose the guard exemption.
+  pins below, or when a file Dependabot edits, including any `requirements*.txt`,
+  would lose the guard exemption.
 
 ## Manual pins
 
@@ -70,10 +73,12 @@ upstream security advisory names one of them.
   from it, so it decides the patch level of Thunderbird's libraries.
 - **Release downloads.** typos, actionlint, and OSV-Scanner in
   `automation/tooling/Dockerfile`, each an `ADD --checksum` URL.
-- **Rust.** Dependabot ignores the `rust` image. Bump its tag in the tooling and
-  Raicho Dockerfiles together with the channel in `rust-toolchain.toml`.
-- **Ruff.** Dependabot ignores the `astral-sh/ruff` image from `ghcr.io`. Bump its tag
-  together with `required-version` in `pyproject.toml`.
+- **Rust.** Dependabot ignores the `rust` image. Bump its tag and digest in the
+  tooling and Raicho Dockerfiles together with the channel in
+  `rust-toolchain.toml`. Docker pulls by digest when both are given, so a tag
+  change alone keeps the old image.
+- **Ruff.** Dependabot ignores the `astral-sh/ruff` image from `ghcr.io`. Bump
+  its tag and digest together with `required-version` in `pyproject.toml`.
 - **Python minor versions.** Dependabot proposes only patch updates of the
   `python` image. A new minor version also needs the requirement wheels locked
   again, as [linting and formatting](../coding/linting-and-formatting.md#versions-and-updates)

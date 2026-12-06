@@ -90,6 +90,9 @@ class DependabotCoverageTests(unittest.TestCase):
                 configured = ecosystem != 'docker' or directory_of(path) in self.directories('docker')
                 if posixpath.basename(path) in ECOSYSTEM_FILES[ecosystem] and configured:
                     edited.append(path)
+            # Every requirements file counts as a pip lockfile, so each must keep the exemption.
+            if ecosystem_of_lockfile(path) == 'pip':
+                edited.append(path)
         self.assertTrue(edited)
         for path in edited:
             with self.subTest(path=path):

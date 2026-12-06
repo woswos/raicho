@@ -252,6 +252,7 @@ SQLFluff, zizmor, coverage, or test dependencies by hand, review all dependency
 changes, and rebuild the image. The entrypoint at
 `automation/tooling/entrypoint.bash` detects a stale requirements
 file.
+
 The [websockify package](https://pypi.org/project/websockify/) supplies
 the WebSocket fixture server. Thunderbird's optional desktop support retains its
 Debian package independently.
@@ -300,3 +301,18 @@ image after changing pins, then run the same check suite locally and in CI.
 Validation and commit authorization follow [workflow](../contributing/workflow.md) and
 [commit rules](../contributing/git-and-pull-requests.md#commits). Do not install
 commit hooks or run formatting automatically in response to a plain commit request.
+
+### Refreshing the Python lock
+
+Each line pins one package with the hash of its one wheel for this platform.
+To add or change a package, print that hash with the same Python image the
+tooling Dockerfile pins, then write `NAME==VERSION --hash=sha256:...` on one
+line in alphabetical order:
+
+```bash
+docker run --rm "$(grep -m1 -oE 'python:[^ ]+@sha256:[0-9a-f]{64}' automation/tooling/Dockerfile)" \
+    sh -c 'pip download --quiet --only-binary=:all: --no-deps --dest /tmp/wheels NAME==VERSION && pip hash /tmp/wheels/*'
+```
+
+Repeat it for every new dependency that `pip install` then reports, and keep
+the two option lines at the top.
