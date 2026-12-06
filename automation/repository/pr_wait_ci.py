@@ -29,12 +29,15 @@ def for_this_pull_request(run, number):
     return not numbers or number in numbers
 
 
+def all_runs(head, event):
+    endpoint = f'{REPOSITORY}/actions/runs?head_sha={head}&event={event}&per_page=100'
+    return [run for page in gh('api', endpoint, '--paginate', '--slurp') for run in page['workflow_runs']]
+
+
 def latest_runs(number, head, branch, repository, after):
-    endpoint = f'{REPOSITORY}/actions/runs?head_sha={head}&event=pull_request&per_page=100'
     runs = [
         run
-        for page in gh('api', endpoint, '--paginate', '--slurp')
-        for run in page['workflow_runs']
+        for run in all_runs(head, 'pull_request')
         if run.get('head_branch') == branch
         and (run.get('head_repository') or {}).get('full_name') == repository
         and for_this_pull_request(run, number)
@@ -51,17 +54,15 @@ def failed_push_run(head, branch, repository, workflows):
     # GitHub cannot read the pull_request trigger of a workflow file that fails to parse, so it may record only a
     # failed push run. Only a workflow without a pull request run is checked, because a pull request from main
     # shares its commit and branch with main's own push runs.
-    endpoint = f'{REPOSITORY}/actions/runs?head_sha={head}&event=push&per_page=100'
-    runs = (run for page in gh('api', endpoint, '--paginate', '--slurp') for run in page['workflow_runs'])
     return next(
         (
             run
-            for run in runs
+            for run in all_runs(head, 'push')
             if run.get('path') in workflows
             and run.get('head_branch') == branch
             and (run.get('head_repository') or {}).get('full_name') == repository
             and run.get('status') == 'completed'
-            and run.get('conclusion') != 'success'
+            and run.get('conclusion') not in ('success', 'cancelled')
         ),
         None,
     )

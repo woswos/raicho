@@ -146,8 +146,20 @@ class CiWaitTests(unittest.TestCase):
             run(5, 'Repository checks', 'completed', 'failure', branch='main', pull_requests=()),
             run(6, 'Repository checks', 'completed', 'failure', owner='fork', pull_requests=()),
         ]
-        runs = [passed(1, 'Repository checks'), passed(2, 'Pull request guards')]
-        self.assertEqual(self.wait(Timeline({'runs': runs, 'push_runs': others})), 'ci: passed')
+        timeline = Timeline(
+            {'runs': [passed(2, 'Pull request guards')], 'push_runs': others},
+            {'runs': [passed(1, 'Repository checks'), passed(2, 'Pull request guards')], 'push_runs': others},
+        )
+        self.assertEqual(self.wait(timeline), 'ci: passed')
+        self.assertEqual(timeline.push_reads, 1)
+
+    def test_a_cancelled_push_run_is_not_a_parse_failure(self):
+        cancelled = run(5, 'Repository checks', 'completed', 'cancelled', pull_requests=())
+        timeline = Timeline(
+            {'runs': [passed(2, 'Pull request guards')], 'push_runs': [cancelled]},
+            {'runs': [passed(1, 'Repository checks'), passed(2, 'Pull request guards')], 'push_runs': [cancelled]},
+        )
+        self.assertEqual(self.wait(timeline), 'ci: passed')
 
     def test_a_run_cancelled_by_a_new_push_reports_the_move(self):
         runs = [passed(1, 'Repository checks'), run(2, 'Pull request guards', 'completed', 'cancelled')]
