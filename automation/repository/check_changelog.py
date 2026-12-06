@@ -1,12 +1,4 @@
-"""Require one changelog file per pull request, named after its branch.
-
-The file is changelog/<stem>.<kind>.md, where the stem is the head branch with
-"/" replaced by "-" and the kind is patch, minor, or major. The release
-workflow folds it into CHANGELOG.md on main. The "skip-changelog" label is a
-rare exception that Dependabot version updates carry. Any other use needs the
-maintainer's approval, so the guard names who carries it. A labeled pull
-request may repair pending files and VERSION instead of adding one.
-"""
+"""Require one changelog file per pull request, as docs/reference/versioning.md describes."""
 
 import os
 import subprocess
@@ -59,18 +51,18 @@ def waiting_stems(context, root):
     return {parse_name_or_none(os.fsdecode(name)) for name in output.split(b'\0') if name}
 
 
-def check_pull_request_changelog(context, root):
-    changes = changed_entries(context, root)
+def check_pull_request_changelog(context, root, changes):
     if changes is None:
         print('changelog: skipped, no comparison base')
         return
     if any(path == 'CHANGELOG.md' for status, path in changes):
         check_changelog_sections(context, root)
-    added = [path for status, path in changes if path.startswith(FOLDER) and status == 'A']
-    deleted = {parse_name_or_none(path) for status, path in changes if path.startswith(FOLDER) and status == 'D'}
-    others = [path for status, path in changes if path.startswith(FOLDER) and status != 'A']
+    pending = [(status, path) for status, path in changes if path.startswith(FOLDER)]
+    added = [path for status, path in pending if status == 'A']
+    others = [path for status, path in pending if status != 'A']
     if 'skip-changelog' in context['labels']:
         # A repair may rename a pending file to another kind, which Git reports as a delete and an add.
+        deleted = {parse_name_or_none(path) for status, path in pending if status == 'D'}
         new = [path for path in added if parse_name_or_none(path) not in deleted]
         released = deleted - waiting_stems(context, root)
         if released:
@@ -82,8 +74,8 @@ def check_pull_request_changelog(context, root):
                 'A pull request labeled skip-changelog adds no changelog file, because the release would still '
                 f'fold it. Remove the label or the file: {", ".join(map(repr, new))}'
             )
-        for status, path in changes:
-            if path.startswith(FOLDER) and status != 'D':
+        for status, path in pending:
+            if status != 'D':
                 check_file(context, path, root)
         print('changelog: skipped via skip-changelog label')
         if context['author'] != DEPENDABOT:
@@ -126,7 +118,8 @@ def main():
         return 1
     root = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else REPOSITORY_ROOT
     try:
-        check_pull_request_changelog(load_context(root), root)
+        context = load_context(root)
+        check_pull_request_changelog(context, root, changed_entries(context, root))
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f'FAIL: {error}', file=sys.stderr)
         return 1

@@ -1,4 +1,4 @@
-<!-- Planning PR: create as a draft and select the design label explicitly with gh pr create --draft --label design --template design.md. Templates do not apply labels automatically. Add changelog/<branch>.patch.md with "/" in the branch name replaced by "-". -->
+<!-- Planning PR: create as a draft and select the design label explicitly with gh pr create --draft --label design --template design.md. Templates do not apply labels automatically. Add the changelog file that docs/reference/versioning.md describes. -->
 
 ## Design
 

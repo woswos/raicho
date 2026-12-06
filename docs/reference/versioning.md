@@ -34,19 +34,21 @@ waiting for a version live in `changelog/`, one file per pull request.
   `/` replaced by `-`, in ASCII letters, digits, `.`, `_`, and `-`, at most 100
   characters. Rename a branch that does not fit. The kind is `patch`, `minor`,
   or `major`, and it alone decides the bump.
-- **Content.** Keep a Changelog kind headings (Added, Changed, Deprecated,
-  Removed, Fixed, Security) with bullets at the left margin, and at least one
-  bullet. A bullet keeps what its list item holds, such as a nested list or a
-  fenced example. Each bullet starts with text. Text before the first heading,
-  other headings, text between bullets, `TODO:` bullets, HTML, reference
-  definitions, control characters, links and images without an `http`,
-  `https`, or `mailto` URL, and a bare `@name` outside a code span fail,
-  because the bullets move into `CHANGELOG.md` and the GitHub release notes. A
-  file holds at most 32 KiB.
+- **Content.** Kind headings at level three (`### Added`, `### Changed`,
+  `### Deprecated`, `### Removed`, `### Fixed`, `### Security`) with bullets at
+  the left margin, and at least one bullet. A bullet keeps what its list item
+  holds, such as a nested list or a fenced example, and starts with text. Text
+  before the first heading, other headings at any depth, text between bullets,
+  `TODO:` bullets, HTML, reference definitions, links and images without an
+  `http`, `https`, or `mailto` URL, and a bare `@name` outside a code span
+  fail. So does any character other than letters, marks, digits, punctuation,
+  symbols, and ordinary spaces, also when an entity spells it, because the
+  bullets move into `CHANGELOG.md` and the GitHub release notes. A file holds
+  at most 32 KiB of UTF-8.
 - **Guard.** `automation/repository/check_changelog.py` requires every pull
   request to add exactly one such file under its own name, for every base
   branch. Documentation, Markdown-only, and planning-only `design` pull
-  requests are no exception, so every merge brings an entry. A `design` pull
+  requests are no exception, so every merge without the label brings an entry. A `design` pull
   request may hold its changelog file next to its plans. The guard refuses a
   file over 32 KiB, changes to other changelog files and to `VERSION`, and new
   sections in `CHANGELOG.md`, which only a release adds.
@@ -86,14 +88,15 @@ records the design.
   the highest kind among the files bumps it.
 - **Output.** A dated section goes above the previous version, with the pull
   request number from the merge that added each file after each bullet's first
-  paragraph. A bullet whose first paragraph already ends in `(#N)` keeps it,
-  and a file added
-  outside a pull request merge gets no number. `--write` stores the
-  version in `VERSION`, `Cargo.toml`, `Cargo.lock`, and the extension
-  manifests, whatever version they held, and deletes the folded files.
+  paragraph. A bullet whose first paragraph already ends in `(#N)` keeps it and
+  gets no other, and a file added outside a pull request merge gets no number.
+  `--write` stores the version in `VERSION`, `Cargo.toml`, `Cargo.lock`, and
+  the extension manifests, whatever version they held, and deletes the folded
+  files.
 - **Refusals.** The fold stops before any change when `CHANGELOG.md` still has
-  an Unreleased section or already a section for the new version, or when
-  `changelog/` is a link or holds another name, a link, or an invalid file.
+  an Unreleased section or already a section for the new version, when
+  `changelog/` is a link or holds another name, a link, or an invalid file,
+  when a release file is a link, or when the clone is shallow.
 
 ```bash
 python3 -B -m automation.release.fold
@@ -113,8 +116,8 @@ python3 -B -m automation.release.cut_release --write
 
 `--write` dates `CHANGELOG.md` and stores the new version in `VERSION`,
 `Cargo.toml`, `Cargo.lock`, and any extension manifests. It leaves the changes
-uncommitted. `CHANGELOG.md` has no Unreleased section any more, so `--write`
-stops with an error before it changes anything, and the cut releases nothing.
+uncommitted. `CHANGELOG.md` has no Unreleased section, so the cut finds nothing
+to date and stops before it changes anything.
 On a push to `main`, the auto-release workflow does the same thing and then
 commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The release
 commit and tag are pushed atomically: if either ref is rejected, neither

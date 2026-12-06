@@ -80,11 +80,6 @@ def current_branch(root):
         return None
 
 
-def changed_paths(context, root):
-    entries = changed_entries(context, root)
-    return None if entries is None else [path for status, path in entries]
-
-
 def changed_entries(context, root):
     # Git status letters, so a guard can tell an added file from a modified, deleted, or retyped one.
     if context['base'] is None:

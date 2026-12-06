@@ -1,9 +1,9 @@
 from automation.repository.pr_context import description_references
-from automation.testing.guard_fixtures import GuardTestCase
+from automation.testing.guard_fixtures import MAIN_CHANGELOG, GuardTestCase
 
 DESIGN = 'docs/planning/active/20261018-test-design.md'
 DECISION = 'docs/decisions/20261018-test-decision.md'
-CODE_CHANGE = {'automation/tool.py': 'print("example")\n'}
+CODE_CHANGE = {'automation/tool.py': 'print("example")\n', **MAIN_CHANGELOG}
 
 
 class PullRequestReferenceTests(GuardTestCase):
@@ -11,7 +11,7 @@ class PullRequestReferenceTests(GuardTestCase):
         return self.run_guard(
             repo,
             'check_pr.py',
-            {**environment, 'PR_DESCRIPTION': description, 'PR_LABELS': 'skip-changelog'},
+            {**environment, 'PR_DESCRIPTION': description, 'PR_LABELS': ''},
         )
 
     def test_design_is_resolved_at_base_even_when_deleted_at_head(self):

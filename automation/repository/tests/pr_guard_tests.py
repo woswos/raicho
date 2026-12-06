@@ -1,4 +1,4 @@
-from automation.testing.guard_fixtures import GuardTestCase
+from automation.testing.guard_fixtures import MAIN_CHANGELOG, GuardTestCase
 
 
 class PullRequestGuardTests(GuardTestCase):
@@ -8,6 +8,8 @@ class PullRequestGuardTests(GuardTestCase):
         repo.commit()
         base = repo.head()
         repo.write('docs/guide.md', 'more\n')
+        for path, content in MAIN_CHANGELOG.items():
+            repo.write(path, content)
         repo.commit()
         result = self.run_guard(
             repo,
@@ -16,7 +18,6 @@ class PullRequestGuardTests(GuardTestCase):
                 'PR_BASE_SHA': base,
                 'PR_HEAD_SHA': repo.head(),
                 'PR_DESCRIPTION': '',
-                'PR_LABELS': 'skip-changelog',
             },
         )
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -28,6 +29,8 @@ class PullRequestGuardTests(GuardTestCase):
         repo.commit()
         base = repo.head()
         (repo.root / 'docs' / 'guide.md').unlink()
+        for path, content in MAIN_CHANGELOG.items():
+            repo.write(path, content)
         repo.commit()
         result = self.run_guard(
             repo,
@@ -36,7 +39,6 @@ class PullRequestGuardTests(GuardTestCase):
                 'PR_BASE_SHA': base,
                 'PR_HEAD_SHA': repo.head(),
                 'PR_DESCRIPTION': '',
-                'PR_LABELS': 'skip-changelog',
             },
         )
         self.assertEqual(result.returncode, 0, result.stderr)

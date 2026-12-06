@@ -105,13 +105,9 @@ relevant CI guards.
 - **One verdict.** Validation keeps only the latest design-check verdict and
   its open gaps. Replace the earlier verdict rather than appending one per push.
 
-Every pull request adds one changelog file, `changelog/<branch>.<kind>.md`
-with `/` in the branch name replaced by `-`. Documentation, planning, and
-Markdown-only pull requests do too, usually as `.patch.md`. The
-`skip-changelog` label is a rare exception that needs the maintainer's
-approval, apart from Dependabot version updates. The name and content rules,
-the label, and the version bump are in
-[versioning](../reference/versioning.md#changelog-files).
+Every pull request adds one changelog file named after its branch, as
+[versioning](../reference/versioning.md#changelog-files) describes. That
+includes documentation, planning, and Markdown-only pull requests.
 
 While a pull request is open, keep queued follow-up changes on its branch, even
 unrelated ones, until the user says otherwise. Extend its changelog file rather

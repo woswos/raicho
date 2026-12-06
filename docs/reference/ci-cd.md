@@ -282,9 +282,9 @@ block quotes do not count.
 - `Decision: docs/decisions/YYYYMMDD-slug.md` must name a regular Markdown file
   at the PR head commit. It may be introduced in the same PR.
 
-A design PR can change only dated Markdown files directly in
-`docs/planning/active/`, and add its changelog file. All changed paths must meet
-that rule. A local run with
+A design PR changes at least one dated Markdown file directly in
+`docs/planning/active/`, only such files, and adds its changelog file. All
+changed paths must meet that rule. A local run with
 no comparison base cannot claim this exemption.
 
 For other PRs, a reference is unnecessary when every changed path is a
@@ -300,10 +300,8 @@ a `.yml` or `.yaml` file in `.github/workflows/`. The guard prints the
 reference. The changelog and size checks still apply. A local run has no event,
 so it cannot claim this exemption.
 
-Every pull request adds one changelog file named after its head branch.
-`skip-changelog` is a rare exception that Dependabot version updates carry, and
-the guard prints who carries it otherwise. The name and content rules and the
-repairs the label allows are in [versioning](versioning.md#changelog-files). Without a
+Every pull request adds one changelog file, or carries `skip-changelog`, as
+[versioning](versioning.md#changelog-files) describes. Without a
 comparison base the local guard skips that check and says so.
 
 The description may hold at most 400 words, counted from markdown-it-py's
@@ -411,8 +409,8 @@ and are not part of the current workflow.
 
 ## Releases
 
-[Versioning](versioning.md#cutting-a-release) explains why this cut now
-releases nothing.
+[Versioning](versioning.md#cutting-a-release) explains why this cut releases
+nothing.
 
 [auto-release.yml](../../.github/workflows/auto-release.yml) runs on pushes to
 `main`. When `RELEASE_TOKEN` is set and the changelog has something to release,
