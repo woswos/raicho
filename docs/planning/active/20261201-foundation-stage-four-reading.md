@@ -358,11 +358,11 @@ Slice 1 answered these, except the two that the 2026-12-06 note defers:
 
 - **Offline storage.** Does `getFull` fetch a message that is not stored
   offline from the IMAP server, and how long does it take? This decides the
-  reading notices in slice 2.
+  reading notices in slice 2, which owns this question.
 - **Read cost.** How long and how much memory do 1, 10, and 25 MiB attachments
   take in `getAttachmentFile`, and the whole `read_message` call sequence on
   the 25 and 40 MiB messages? If 25 MiB cannot finish inside the request
-  deadline, slice 4 lowers the limit and the plan records why.
+  deadline, slice 4 lowers the limit. Slice 4 also owns the memory question.
 - **Peak memory.** What is Thunderbird's peak memory with every transfer budget
   full and a message-text scan running, compared with the container's memory?
 - **MIME shapes.** What do `listInlineTextParts` and `listAttachments` return
