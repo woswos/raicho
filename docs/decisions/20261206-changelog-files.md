@@ -1,0 +1,84 @@
+# Collect changelog entries in files and release every merge
+
+- Status: accepted
+- Date: 2026-12-06
+- Deciders: Barkin Simsek
+
+## Context
+
+The [product versioning decision](20261130-product-versioning.md) collected
+entries under `## [Unreleased]` in `CHANGELOG.md` and in a `## Changelog`
+section of each pull request description, and cut a release from both.
+
+- **Never ran.** The cut needs a token that can push to protected `main`. No
+  such token existed, so no release was ever cut and every entry waited under
+  Unreleased.
+- **Wrong entries.** Entries in merged descriptions stayed release notes until
+  the next cut. Later changes made some of them wrong (#11, #27, #28), and the
+  only fix was to edit a merged description.
+- **Two places.** An entry could live in the file or in the description, and the
+  cut had to join them.
+- **Request.** Barkin Simsek asked on 2026-12-05 for a `changelog/` folder with
+  one file per pull request named after its branch, a workflow on `main` that
+  updates `CHANGELOG.md` and a `VERSION` file, semantic versioning, and no
+  Unreleased section. The design went through a written plan, a plan critique,
+  and two internal review rounds before the maintainer asked for it to be implemented
+  directly on 2026-12-06.
+
+## Decision
+
+- **Changelog files.** Every pull request adds exactly one
+  `changelog/<stem>.<kind>.md`. The stem is the head branch with `/` replaced by
+  `-`, limited to ASCII letters, digits, `.`, `_`, and `-` and 100 characters.
+  The kind is `patch`, `minor`, or `major` and alone decides the bump. The file
+  holds Keep a Changelog kind headings with at least one bullet.
+- **Content rules.** Bullets move into `CHANGELOG.md` and GitHub release notes,
+  so relative links and images, bare `@name` mentions, `TODO:` bullets, and any
+  text outside kind sections are refused.
+- **Exception.** The `skip-changelog` label is the only exception. It needs the
+  maintainer's approval like any label that relaxes a guard, with standing
+  approval for planning-only and Markdown-only pull requests. Dependabot sets
+  it by configuration. A pull request with the label may repair existing
+  changelog files and `VERSION`.
+- **Version.** The root `VERSION` file is the source of truth. The Cargo
+  workspace version and the extension manifests must match it, and the fold
+  writes all of them in one commit.
+- **Releases.** Every push to `main` that leaves changelog files becomes one
+  version: the fold dates a new section, bumps `VERSION` by the highest kind,
+  deletes the files, tags `vX.Y.Z`, and publishes a GitHub release. With no
+  version tag yet, the first fold releases `VERSION` unchanged. Only version
+  tags that `main` contains count. `CHANGELOG.md` has no Unreleased section.
+- **Push credential.** The maintainer's fine-grained token, limited to this
+  repository with Contents read and write and a 90 day expiry, stored as
+  `RELEASE_TOKEN` in an environment limited to `main`. Only a push job that
+  runs no repository code receives it. Classic protection does not enforce
+  admins, so the owner's token can push the release commit past review.
+- **Migration.** The Unreleased bullets and the entries in merged descriptions
+  move into one changelog file with their original pull request numbers, and
+  the wrong #11, #27, and #28 entries are corrected there instead of in the
+  descriptions.
+- **Delivery.** The change lands in more than one pull request. The first adds
+  `VERSION` and the fold module. Later ones switch the guard, migrate the
+  entries, and replace the release workflows.
+
+## Consequences
+
+- **One place.** An entry lives in one reviewed file and cannot drift in a
+  merged description.
+- **Many versions.** Every feature merge makes a minor version, so `0.x`
+  numbers grow quickly.
+- **Bot commits.** Each bumping merge adds a release commit to `main` that
+  changes `Cargo.lock`, so CI runs twice per merge and the Rust caches start
+  cold.
+- **Old bases.** A pull request built on an older base can bring a crate or an
+  extension manifest at an older version. The version check on `main` fails
+  until the next fold rewrites every versioned file.
+- **Token risk.** The token lives for 90 days, acts as the owner, and can push
+  past review. A GitHub App with a ruleset bypass replaces it when a second
+  person gets write access, when admins should be enforced, after a suspected
+  leak, or when rotation becomes a burden.
+- **Untestable on pull requests.** The release workflow runs only on `main`.
+  Unit tests and local bare repositories cover the fold, the commit, and the
+  push. The first real run follows the merge that adds it.
+- **Lint.** Markdownlint refuses duplicate headings only among siblings,
+  because every version repeats kind headings.

@@ -1,0 +1,150 @@
+import os
+
+from automation.release.fold import fold
+from automation.release.version import check_product_version
+from automation.testing.guard_fixtures import GuardTestCase
+
+CARGO = '[workspace]\nmembers = ["server"]\n\n[workspace.package]\nversion = "0.1.0"\n'
+SERVER = '[package]\nname = "raicho-server"\nversion.workspace = true\n'
+LOCKFILE = 'version = 4\n\n[[package]]\nname = "raicho-server"\nversion = "0.1.0"\n'
+MANIFEST = '{"manifest_version": 2, "version": "0.1.0"}\n'
+PREAMBLE = '# Changelog\n\nNotable changes to Raicho.\n'
+OLDER = '## [0.0.9] - 2026-01-01\n\n### Added\n\n- Something old.\n'
+TODAY = '2026-12-06'
+
+
+class FoldTests(GuardTestCase):
+    def workspace(self, changelog=PREAMBLE + '\n' + OLDER):
+        repo = self.repo()
+        repo.write('VERSION', '0.1.0\n')
+        repo.write('Cargo.toml', CARGO)
+        repo.write('server/Cargo.toml', SERVER)
+        repo.write('Cargo.lock', LOCKFILE)
+        repo.write('extension/manifest.json', MANIFEST)
+        repo.write('CHANGELOG.md', changelog)
+        repo.commit('initial')
+        return repo
+
+    def merge(self, repo, name, text, number):
+        repo.write(f'changelog/{name}', text)
+        repo.commit(f'Merge pull request #{number} from woswos/{name.split(".")[0]}')
+
+    def read(self, repo, path):
+        return (repo.root / path).read_text()
+
+    def test_no_files_folds_nothing(self):
+        repo = self.workspace()
+        self.assertIsNone(fold(repo.root, TODAY, write=True))
+        self.assertEqual(self.read(repo, 'VERSION'), '0.1.0\n')
+
+    def test_first_release_keeps_the_declared_version(self):
+        repo = self.workspace()
+        self.merge(repo, 'one.minor.md', '### Added\n\n- First feature.\n', 11)
+        self.merge(repo, 'two.patch.md', '### Fixed\n\n- First fix.\n\n### Added\n\n- Second feature.\n', 12)
+        self.assertEqual(fold(repo.root, TODAY, write=True), '0.1.0')
+        self.assertEqual(
+            self.read(repo, 'CHANGELOG.md'),
+            PREAMBLE
+            + '\n## [0.1.0] - 2026-12-06\n\n### Added\n\n- First feature. (#11)\n- Second feature. (#12)\n\n'
+            + '### Fixed\n\n- First fix. (#12)\n\n'
+            + OLDER,
+        )
+        self.assertFalse((repo.root / 'changelog').exists() and any((repo.root / 'changelog').iterdir()))
+        self.assertEqual(check_product_version(repo.root), [])
+
+    def test_highest_kind_bumps_from_the_highest_tag(self):
+        expectations = {'patch': '0.1.1', 'minor': '0.2.0', 'major': '1.0.0'}
+        for kind, version in expectations.items():
+            with self.subTest(kind=kind):
+                repo = self.workspace()
+                repo.git('tag', 'v0.1.0')
+                self.merge(repo, 'small.patch.md', '### Fixed\n\n- A fix.\n', 20)
+                if kind != 'patch':
+                    self.merge(repo, f'big.{kind}.md', '### Changed\n\n- A change.\n', 21)
+                self.assertEqual(fold(repo.root, TODAY, write=True), version)
+                self.assertEqual(self.read(repo, 'VERSION'), f'{version}\n')
+                self.assertIn(f'version = "{version}"', self.read(repo, 'Cargo.toml'))
+                self.assertIn(f'version = "{version}"', self.read(repo, 'Cargo.lock'))
+                self.assertIn(f'"version": "{version}"', self.read(repo, 'extension/manifest.json'))
+                self.assertTrue(self.read(repo, 'CHANGELOG.md').startswith(f'{PREAMBLE}\n## [{version}] - {TODAY}'))
+
+    def test_tags_that_are_not_versions_or_not_on_the_branch_do_not_count(self):
+        repo = self.workspace()
+        repo.git('tag', 'v0.1.0')
+        repo.git('tag', 'vfoo')
+        repo.git('checkout', '-q', '-b', 'elsewhere')
+        repo.write('other.txt', 'x\n')
+        repo.commit('elsewhere')
+        repo.git('tag', 'v9.9.9')
+        repo.git('checkout', '-q', 'main')
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 30)
+        self.assertEqual(fold(repo.root, TODAY, write=False), '0.1.1')
+
+    def test_version_must_match_the_highest_tag(self):
+        repo = self.workspace()
+        repo.git('tag', 'v0.2.0')
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 31)
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=True)
+
+    def test_dry_run_writes_nothing(self):
+        repo = self.workspace()
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 32)
+        self.assertEqual(fold(repo.root, TODAY, write=False), '0.1.0')
+        self.assertTrue((repo.root / 'changelog/fix.patch.md').exists())
+        self.assertEqual(self.read(repo, 'CHANGELOG.md'), PREAMBLE + '\n' + OLDER)
+
+    def test_kept_numbers_and_files_without_a_pull_request(self):
+        repo = self.workspace()
+        repo.write('changelog/migration.minor.md', '### Added\n\n- Moved entry. (#5)\n- Unnumbered entry.\n')
+        repo.commit('docs: move entries')
+        fold(repo.root, TODAY, write=True)
+        self.assertIn('- Moved entry. (#5)\n- Unnumbered entry.\n', self.read(repo, 'CHANGELOG.md'))
+
+    def test_a_reused_branch_name_takes_the_latest_number(self):
+        repo = self.workspace()
+        repo.git('tag', 'v0.1.0')
+        self.merge(repo, 'reused.patch.md', '### Fixed\n\n- First.\n', 40)
+        fold(repo.root, TODAY, write=True)
+        repo.commit('chore(release): v0.1.1')
+        repo.git('tag', 'v0.1.1')
+        self.merge(repo, 'reused.patch.md', '### Fixed\n\n- Second.\n', 41)
+        fold(repo.root, TODAY, write=True)
+        self.assertIn('- Second. (#41)', self.read(repo, 'CHANGELOG.md'))
+
+    def test_stale_versions_are_rewritten(self):
+        repo = self.workspace()
+        repo.git('tag', 'v0.1.0')
+        repo.write('extension/other/manifest.json', MANIFEST.replace('0.1.0', '0.0.9'))
+        repo.write('Cargo.lock', LOCKFILE.replace('0.1.0', '0.0.9'))
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 50)
+        self.assertEqual(fold(repo.root, TODAY, write=True), '0.1.1')
+        self.assertEqual(check_product_version(repo.root), [])
+        self.assertIn('version = "0.1.1"', self.read(repo, 'Cargo.lock'))
+
+    def test_invalid_input_stops_before_any_change(self):
+        cases = {
+            'unreleased section': PREAMBLE + '\n## [Unreleased]\n\n' + OLDER,
+        }
+        for reason, changelog in cases.items():
+            with self.subTest(reason=reason):
+                repo = self.workspace(changelog)
+                self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 60)
+                with self.assertRaises(ValueError):
+                    fold(repo.root, TODAY, write=True)
+                self.assertEqual(self.read(repo, 'CHANGELOG.md'), changelog)
+        for name in ('notes.md', 'bad.minor.md'):
+            with self.subTest(name=name):
+                repo = self.workspace()
+                self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 61)
+                repo.write(f'changelog/{name}', 'Loose text.\n')
+                with self.assertRaises(ValueError):
+                    fold(repo.root, TODAY, write=True)
+                self.assertEqual(self.read(repo, 'VERSION'), '0.1.0\n')
+
+    def test_symbolic_links_are_refused(self):
+        repo = self.workspace()
+        (repo.root / 'changelog').mkdir()
+        os.symlink('../CHANGELOG.md', repo.root / 'changelog/link.patch.md')
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=True)

@@ -193,7 +193,8 @@ unless named otherwise:
   vocabulary, and every record it names after `amended by` or `superseded by`
   exists.
 - **Product version.** `automation.release.version` checks the declared product
-  version and the extension manifests that share it.
+  version in `VERSION` and the Cargo workspace version and extension manifests
+  that share it.
 
 The naming guards cover tracked and untracked non-ignored documentation,
 including tracked paths missing from the worktree. The link guard reads only

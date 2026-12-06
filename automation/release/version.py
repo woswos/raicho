@@ -1,4 +1,4 @@
-"""Keep the declared product version valid and shared with extension manifests."""
+"""Keep the declared product version in VERSION valid and shared with Cargo and the extension manifests."""
 
 import re
 import subprocess
@@ -107,16 +107,19 @@ def extension_manifests(root):
 
 
 def product_version(root):
-    return workspace_version((root / 'Cargo.toml').read_text())
+    return (root / 'VERSION').read_text().strip()
 
 
 def check_product_version(root):
     try:
         declared = product_version(root)
         parse_version(declared)
+        cargo = workspace_version((root / 'Cargo.toml').read_text())
     except (OSError, ValueError) as error:
         return [str(error)]
     failures = []
+    if cargo != declared:
+        failures.append(f'Cargo.toml version {cargo} does not match the product version {declared}.')
     try:
         manifests = extension_manifests(root)
     except (OSError, subprocess.CalledProcessError) as error:
@@ -148,6 +151,7 @@ def write_product_version(root, version):
     lockfile = root / 'Cargo.lock'
     cargo_text = cargo.read_text()
     replacements = {
+        root / 'VERSION': f'{version}\n',
         cargo: replace_workspace_version(cargo_text, version),
         lockfile: replace_lock_version(root, cargo_text, lockfile.read_text(), version),
     }

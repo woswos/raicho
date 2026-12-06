@@ -148,7 +148,8 @@ guards.
 - **`automation.repository.check_decision_records`.** Each dated record has Status, Date, and Deciders lines, its Date
   equals the filename date, its Status uses the template vocabulary, and every record named after `amended by` or
   `superseded by` exists. The [decision guide](../decisions/README.md) states the rules.
-- **`automation.release.version`.** The declared product version is valid, and every extension manifest carries it.
+- **`automation.release.version`.** The declared product version in `VERSION` is valid, and the Cargo workspace and
+  every extension manifest carry it.
 
 Add a new repository guard the same way. Create
 `automation/repository/check_<rule>.py` with an optional repository-root
@@ -172,7 +173,9 @@ protocol schemas, limits, and fixtures.
 For Markdown it keeps the existing prose wrapping, the default `proseWrap`, and
 leaves code inside fences as written. markdownlint-cli2 applies every rule
 except line length (`MD013`) and the first-line heading (`MD041`), and it
-allows the HTML elements of the README's logo block. Both tools skip the font
+allows the HTML elements of the README's logo block. Duplicate headings
+(`MD024`) are refused only among siblings, because every version in
+`CHANGELOG.md` repeats kind headings such as Added. Both tools skip the font
 provenance in `assets/brand/fonts/`, which quotes its license verbatim.
 Do not broaden Prettier to HTML, CSS, SVG, exported previews, historical
 references, fonts, or vendor artifacts. Dependency directories, build output,

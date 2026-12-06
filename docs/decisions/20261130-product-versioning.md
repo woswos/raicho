@@ -1,6 +1,6 @@
 # Version the product from the changelog
 
-- Status: accepted, amended by `20261130-documentation-review-fixes` and `20261201-workflow-linting`
+- Status: accepted, amended by `20261130-documentation-review-fixes`, `20261201-workflow-linting`, and `20261206-changelog-files`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 

@@ -1,0 +1,133 @@
+"""Fold the changelog files into CHANGELOG.md and bump VERSION.
+
+This reads the repository and, with --write, rewrites CHANGELOG.md, the
+versioned files, and deletes the folded files. It never commits, tags, or
+pushes, so a dry run is safe:
+
+    python3 -B -m automation.release.fold
+    python3 -B -m automation.release.fold --write
+"""
+
+import os
+import stat
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+from automation.paths import REPOSITORY_ROOT
+from automation.release.changelog import KINDS, PARSER, source_lines, top_headings
+from automation.release.changelog_files import parse_name, read_entries
+from automation.release.merge_numbers import pull_request_number
+from automation.release.version import (
+    VERSION_TEXT,
+    format_version,
+    parse_version,
+    product_version,
+    write_product_version,
+)
+
+
+def release_tags(root):
+    # Only version tags that main already contains count, so a stray tag cannot move the version.
+    output = subprocess.check_output(
+        ['git', 'tag', '--list', 'v*', '--merged', 'HEAD'],
+        cwd=root,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    return [parse_version(tag[1:]) for tag in output.split() if VERSION_TEXT.fullmatch(tag[1:])]
+
+
+def changelog_files(root):
+    directory = root / 'changelog'
+    if not directory.exists():
+        return []
+    found = []
+    for path in sorted(directory.iterdir()):
+        kind = parse_name(path.name)[1]
+        if not stat.S_ISREG(os.lstat(path).st_mode):
+            raise ValueError(f'changelog/{path.name} must be a regular file.')
+        found.append((path, kind))
+    return found
+
+
+def next_version(declared, tags, kinds):
+    if not tags:
+        return declared
+    highest = max(tags)
+    if parse_version(declared) != highest:
+        raise ValueError(f'VERSION {declared} does not match the highest release tag v{format_version(highest)}.')
+    major, minor, patch = highest
+    if 'major' in kinds:
+        return format_version((major + 1, 0, 0))
+    if 'minor' in kinds:
+        return format_version((major, minor + 1, 0))
+    return format_version((major, minor, patch + 1))
+
+
+def render_section(version, today, entries):
+    parts = [f'## [{version}] - {today}']
+    for kind in KINDS:
+        if entries.get(kind):
+            parts.append(f'### {kind}\n\n' + '\n'.join(entries[kind]))
+    return '\n\n'.join(parts)
+
+
+def insert_section(original, section):
+    headings = top_headings(PARSER.parse(original), 'h2')
+    if any(title.startswith('[Unreleased]') for line, body, title in headings):
+        raise ValueError('CHANGELOG.md still has an Unreleased section. Move its entries into a changelog file.')
+    lines = source_lines(original)
+    start = headings[0][0] if headings else len(lines)
+    preamble = '\n'.join(lines[:start]).rstrip('\n')
+    rest = '\n'.join(lines[start:]).strip('\n')
+    return '\n\n'.join(chunk for chunk in (preamble, section, rest) if chunk) + '\n'
+
+
+def fold(root, today, write):
+    """Return the folded version, or None when no changelog file waits."""
+    files = changelog_files(root)
+    if not files:
+        return None
+    paths = [path for path, kind in files]
+    entries = {}
+    for path in paths:
+        relative = f'changelog/{path.name}'
+        for kind, items in read_entries(path.read_text(), relative, pull_request_number(root, relative)).items():
+            entries.setdefault(kind, []).extend(items)
+    version = next_version(product_version(root), release_tags(root), [kind for path, kind in files])
+    changelog_path = root / 'CHANGELOG.md'
+    updated = insert_section(changelog_path.read_text(), render_section(version, today, entries))
+    if write:
+        write_product_version(root, version)
+        changelog_path.write_text(updated)
+        for path in paths:
+            path.unlink()
+    return version
+
+
+def main(argv=None):
+    arguments = sys.argv[1:] if argv is None else argv
+    write = '--write' in arguments
+    others = [argument for argument in arguments if argument != '--write']
+    if len(others) > 1 or any(argument.startswith('-') for argument in others):
+        print('usage: python3 -B -m automation.release.fold [--write] [ROOT]', file=sys.stderr)
+        return 1
+    root = Path(others[0]).resolve() if others else REPOSITORY_ROOT
+    try:
+        version = fold(root, datetime.now(UTC).date().isoformat(), write)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f'FAIL: {error}', file=sys.stderr)
+        return 1
+    if version is None:
+        print('No changelog files wait, so there is nothing to fold.')
+    elif write:
+        print(f'Folded the changelog files into {version}.')
+    else:
+        print(f'Next version: {version}. Nothing was written. Pass --write to fold.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

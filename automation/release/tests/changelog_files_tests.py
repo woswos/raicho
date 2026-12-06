@@ -1,0 +1,86 @@
+import unittest
+
+from automation.release.changelog_files import parse_name, read_entries, stem_for_branch
+
+VALID = """### Added
+
+- Show the mailbox list.
+- Page through summaries.
+
+  - Ten per page.
+
+### Fixed
+
+- Keep the session after a reload. (#12)
+"""
+
+
+class ChangelogFileNameTests(unittest.TestCase):
+    def test_branch_becomes_a_stem(self):
+        self.assertEqual(stem_for_branch('claude/changelogFiles20261205'), 'claude-changelogFiles20261205')
+        self.assertEqual(stem_for_branch('dependabot/cargo/serde-1.0.1'), 'dependabot-cargo-serde-1.0.1')
+
+    def test_unsafe_branch_names_are_refused(self):
+        for branch in ('', 'fix<it>', 'a|b', 'quote"d', 'bang!', 'ünicode', 'x' * 101):
+            with self.subTest(branch=branch):
+                with self.assertRaises(ValueError):
+                    stem_for_branch(branch)
+
+    def test_name_gives_stem_and_kind_from_the_right(self):
+        self.assertEqual(parse_name('fix.minor.patch.md'), ('fix.minor', 'patch'))
+        self.assertEqual(parse_name('changelogFiles20261205.major.md'), ('changelogFiles20261205', 'major'))
+
+    def test_other_names_are_refused(self):
+        for name in ('notes.md', 'fix.huge.md', '.minor.md', 'fix.minor.txt', 'README.md'):
+            with self.subTest(name=name):
+                with self.assertRaises(ValueError):
+                    parse_name(name)
+
+
+class ChangelogFileContentTests(unittest.TestCase):
+    def test_entries_keep_what_a_bullet_holds(self):
+        entries = read_entries(VALID, 'changelog/x.minor.md', 7)
+        self.assertEqual(
+            entries,
+            {
+                'Added': [
+                    '- Show the mailbox list. (#7)',
+                    '- Page through summaries. (#7)\n\n  - Ten per page.',
+                ],
+                'Fixed': ['- Keep the session after a reload. (#12)'],
+            },
+        )
+
+    def test_number_follows_the_first_paragraph(self):
+        text = '### Changed\n\n- Lead line\n  continues here.\n\n  ```text\n  example\n  ```\n'
+        entries = read_entries(text, 'changelog/x.patch.md', 3)
+        self.assertEqual(entries['Changed'], ['- Lead line\n  continues here. (#3)\n\n  ```text\n  example\n  ```'])
+
+    def test_no_number_leaves_bullets_alone(self):
+        self.assertEqual(read_entries('### Fixed\n\n- A fix.\n', 'changelog/x.patch.md', None), {'Fixed': ['- A fix.']})
+
+    def test_absolute_links_code_and_email_addresses_are_fine(self):
+        text = '### Added\n\n- See [docs](https://example.com/a) and `@scope/pkg`, mail a@example.com.\n'
+        self.assertEqual(len(read_entries(text, 'changelog/x.minor.md', None)['Added']), 1)
+
+    def test_invalid_content_is_refused(self):
+        cases = {
+            'no bullet': '### Added\n',
+            'empty file': '',
+            'text before the first heading': 'Intro.\n\n### Added\n\n- Item.\n',
+            'unknown heading': '### Improved\n\n- Item.\n',
+            'second level heading': '## Added\n\n- Item.\n',
+            'paragraph under a kind': '### Added\n\n- Item.\n\nLoose text.\n',
+            'ordered list': '### Added\n\n1. Item.\n',
+            'indented bullet': '### Added\n\n - Item.\n',
+            'placeholder': '### Added\n\n- TODO: describe it.\n',
+            'relative link': '### Added\n\n- See [guide](../docs/guide.md).\n',
+            'relative image': '### Added\n\n- ![logo](logo.svg)\n',
+            'anchor link': '### Added\n\n- See [below](#later).\n',
+            'bare mention': '### Added\n\n- Thanks @someone.\n',
+        }
+        for reason, text in cases.items():
+            with self.subTest(reason=reason):
+                with self.assertRaises(ValueError) as raised:
+                    read_entries(text, 'changelog/x.minor.md', None)
+                self.assertIn('changelog/x.minor.md', str(raised.exception))

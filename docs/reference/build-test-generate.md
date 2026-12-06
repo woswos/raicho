@@ -518,6 +518,7 @@ are in [versioning](versioning.md). A dry run writes nothing:
 
 ```bash
 python3 -B -m automation.release.cut_release
+python3 -B -m automation.release.fold
 ```
 
 Authorization follows [workflow](../contributing/workflow.md). CI behavior is

@@ -76,10 +76,6 @@ class VersionLockTests(GuardTestCase):
         invalid_locks = (
             'version = [\n',
             LOCKFILE.replace('name = "raicho-server"', 'name = "missing-server"'),
-            LOCKFILE.replace(
-                'name = "raicho-server"\nversion = "0.1.0"',
-                'name = "raicho-server"\nversion = "9.9.9"',
-            ),
             LOCKFILE + '\n[[package]]\nname = "raicho-server"\nversion = "0.1.0"\n',
         )
         for lockfile in invalid_locks:
@@ -91,6 +87,19 @@ class VersionLockTests(GuardTestCase):
                 self.assertEqual((repo.root / 'Cargo.toml').read_text(), CARGO)
                 self.assertEqual((repo.root / 'Cargo.lock').read_text(), lockfile)
                 self.assertEqual((repo.root / 'extension/manifest.json').read_text(), MANIFEST)
+
+    def test_stale_workspace_entry_is_rewritten(self):
+        repo = self.prepare_workspace()
+        stale = LOCKFILE.replace(
+            'name = "raicho-server"\nversion = "0.1.0"',
+            'name = "raicho-server"\nversion = "0.0.9"',
+        )
+        repo.write('Cargo.lock', stale)
+        write_product_version(repo.root, '0.2.0')
+        updated = (repo.root / 'Cargo.lock').read_text()
+        self.assertIn('name = "raicho-server"\nversion = "0.2.0"', updated)
+        self.assertIn('"raicho-helper 0.2.0",', updated)
+        self.assertIn('name = "example"\nversion = "0.1.0"', updated)
 
     def test_missing_lockfile_leaves_manifest_unchanged(self):
         repo = self.prepare_workspace()
