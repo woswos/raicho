@@ -28,9 +28,12 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 - In a script that stages, commits, or pushes in several steps, end each step
   with `|| exit 1` and set `pipefail`. `set -e` is ignored in conditions and
   before the last `&&` or `||` of a list, so a failed `cd`, formatter, or
-  `git add` could otherwise leave an incomplete commit to push. Declare a
-  `local`, `export`, or `readonly` apart from its command substitution, because
-  the check otherwise sees the status of that declaration.
+  `git add` could otherwise leave an incomplete commit to push. Run each command
+  substitution as its own plain assignment checked with `|| exit 1`, such as
+  `FILES=$(git ls-files docs) || exit 1`, then use the variable. A declaration
+  such as `local`, `export`, `readonly`, or `declare`, and a command that takes
+  the substitution as an argument, report their own status and hide a failed
+  substitution.
 - Push only when the user asks, when an invoked skill's documented steps push,
   or when [review findings](review-and-maintenance.md#review-findings) authorize the push.
 - When implementation commits are requested, split work into meaningful units.

@@ -162,10 +162,11 @@ under `automation/`, settle the gaps it knowingly leaves once, before round 1:
 - **Record.** Write each accepted gap to `review-ledger.md` as row
   `R0#<number>` with the severity, location, problem, and scenario as the user
   saw them, and `user answered: accepted gap (<scenario>)`. A gap the user
-  does not accept becomes a fix. A repeat that cites an `R0` row, at a
-  severity above that row's severity cell, is parked for the user. When the
-  user accepts it again, raise the cell to the new severity, so later repeats
-  compare against it.
+  does not accept becomes a fix. A repeat of an `R0` row is any row whose
+  repeat chain leads back to it, directly or through later rows that repeat
+  it. Such a repeat at a severity above the `R0` row's severity cell is parked
+  for the user. When the user accepts it again, raise the cell to the new
+  severity, so later repeats compare against it.
 
 Each round:
 
@@ -215,8 +216,8 @@ Each round:
    `repeat of R<round>#<number>, fix holds`, or the user's answer, followed by
    `fixed in <commit>` when the answer leads to a fix. When a
    repeat is parked or answered, update every earlier row in its repeat chain
-   as well. When an answered row other than an `R0` row returns with only a
-   higher severity, append
+   as well. When an answered row outside an `R0` row's repeat chain returns
+   with only a higher severity, append
    `answer kept, repeated as <severity>` after the answer in the decision cell
    of the repeat and of every earlier row in its repeat chain. The note
    replaces an earlier `repeated as` note.
