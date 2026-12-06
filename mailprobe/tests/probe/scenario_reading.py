@@ -1,3 +1,5 @@
+import time
+
 from mailprobe.tests.probe import reading_fixtures as fixtures
 from mailprobe.tests.probe.client import wait_until
 from mailprobe.tests.probe.reading_measurements import (
@@ -15,6 +17,8 @@ from mailprobe.tests.probe.scenario_synchronization import imap_account, known_f
 from mailprobe.tests.proxy.mail_inspect import append_message
 
 READER_ACCOUNT = 'Disposable reader fixture'
+SETTLE_SECONDS = 240
+STEPS = ('get', 'inline', 'attachments')
 MARKERS = [fixtures.PLAIN_MARKER, fixtures.HTML_MARKER, fixtures.LATIN_MARKER, fixtures.NESTED_MARKER]
 
 
@@ -52,6 +56,10 @@ def measure(client):
     identifiers = {name: find(client, located['inbox'], name) for name in names}
     identifiers['offline'] = find(client, located['reader'], 'offline')
     evidence['identifiers'] = identifiers
+    # One read while Thunderbird may still sync the fresh messages keeps a busy failure in the evidence.
+    evidence['during_sync'] = {
+        name: read(client, identifiers[name])['inline'].get('error') for name in fixtures.SEEDED_SIZES
+    }
     client.record('reading', evidence)
 
     def bulk_listed():
@@ -59,7 +67,15 @@ def measure(client):
         return result if result['total'] == fixtures.BULK_COUNT else None
 
     bulk = wait_until(bulk_listed, DISCOVERY_SECONDS, 'Thunderbird did not list every bulk message.')
-    evidence['sequences'] = {name: read(client, identifier, MARKERS) for name, identifier in identifiers.items()}
+    started = time.monotonic()
+
+    def settled():
+        sequences = {name: read(client, identifier, MARKERS) for name, identifier in identifiers.items()}
+        return None if failed_reads(sequences) else sequences
+
+    # Settled means Thunderbird answers every read without an error, and the bound fails the run.
+    evidence['sequences'] = wait_until(settled, SETTLE_SECONDS, 'Thunderbird still failed reads after the sync wait.')
+    evidence['settle_seconds'] = round(time.monotonic() - started)
     client.record('reading', evidence)
     evidence['attachments'] = read_attachments(client, identifiers, evidence['sequences'])
     client.record('reading', evidence)
@@ -81,6 +97,10 @@ def measure(client):
     assert_reads(evidence)
 
 
+def failed_reads(sequences):
+    return [name for name, sequence in sequences.items() if any(sequence[step].get('error') for step in STEPS)]
+
+
 EXPECTED_MARKERS = {
     'alternative': {fixtures.PLAIN_MARKER, fixtures.HTML_MARKER},
     'related': {fixtures.PLAIN_MARKER, fixtures.HTML_MARKER},
@@ -91,7 +111,7 @@ EXPECTED_MARKERS = {
 
 def assert_reads(evidence):
     for name, sequence in evidence['sequences'].items():
-        errors = {step: sequence[step].get('error') for step in ('get', 'inline', 'attachments')}
+        errors = {step: sequence[step].get('error') for step in STEPS}
         assert not any(errors.values()), (name, errors)
     for name, expected in EXPECTED_MARKERS.items():
         found = {marker for part in evidence['sequences'][name]['inline']['parts'] for marker in part['markers']}
@@ -119,5 +139,6 @@ def load(client):
     assert not failed, failed
 
 
-def memory(client, baseline, peak, limit):
-    client.record('reading_memory', {'baseline_bytes': baseline, 'peak_bytes': peak, 'limit': limit})
+def memory(client, baseline, peak, limit, busy_lines):
+    evidence = {'baseline_bytes': baseline, 'peak_bytes': peak, 'limit': limit, 'busy_connection_lines': busy_lines}
+    client.record('reading_memory', evidence)

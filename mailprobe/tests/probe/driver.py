@@ -45,6 +45,7 @@ def main():
     parser.add_argument('--baseline-bytes', type=int)
     parser.add_argument('--peak-bytes', type=int)
     parser.add_argument('--limit')
+    parser.add_argument('--busy-lines', type=int)
     arguments = parser.parse_args()
     client = ProbeClient()
     if arguments.phase == 'prepare':
@@ -65,7 +66,9 @@ def main():
         scenario_synchronization.seed(client)
         return
     if arguments.phase == 'reading_memory':
-        scenario_reading.memory(client, arguments.baseline_bytes, arguments.peak_bytes, arguments.limit)
+        scenario_reading.memory(
+            client, arguments.baseline_bytes, arguments.peak_bytes, arguments.limit, arguments.busy_lines
+        )
         return
     metadata = client.wait_connected()
     if arguments.phase == 'inventory':

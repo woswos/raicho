@@ -122,7 +122,7 @@ memory_file() {
 
 require_bytes() {
     if [[ ! ${1} =~ ^[0-9]+$ ]]; then
-        echo "FAIL: Thunderbird's cgroup reported an unexpected memory value: ${1}" >&2
+        echo "FAIL: Thunderbird reported a value that is not a whole number: ${1}" >&2
         exit 1
     fi
 }
@@ -133,7 +133,7 @@ measure_load_memory() {
     if ! BASELINE="$(memory_file memory.current)"; then
         echo 'Thunderbird has no cgroup v2 memory files here, so the load runs without memory evidence.'
         "${COMPOSE[@]}" run --rm driver reading_load
-        "${COMPOSE[@]}" run --rm driver reading_memory --limit unavailable
+        "${COMPOSE[@]}" run --rm driver reading_memory --limit unavailable --busy-lines "${BUSY_LINES}"
         return
     fi
     require_bytes "${BASELINE}"
@@ -159,11 +159,15 @@ measure_load_memory() {
         require_bytes "${LIMIT}"
     fi
     "${COMPOSE[@]}" run --rm driver reading_memory --baseline-bytes "${BASELINE}" --peak-bytes "${PEAK}" \
-        --limit "${LIMIT}"
+        --limit "${LIMIT}" --busy-lines "${BUSY_LINES}"
 }
 
 "${COMPOSE[@]}" run --rm driver reading_prepare
 "${COMPOSE[@]}" run --rm driver reading
+# Thunderbird logs this line when every IMAP connection is busy and a queued fetch cannot start.
+BUSY_LINES="$("${COMPOSE[@]}" exec -T thunderbird sh -c \
+    'cat /config/thunderbird-log* | grep -c "failed creating protocol instance" || true')"
+require_bytes "${BUSY_LINES}"
 measure_load_memory
 
 if [[ ${NATIVE} == true ]]; then
