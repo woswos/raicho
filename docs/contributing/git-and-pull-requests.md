@@ -29,10 +29,15 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
   with `|| exit 1` and set `pipefail`. `set -e` is ignored in conditions and
   before the last `&&` or `||` of a list, so a failed `cd`, formatter, or
   `git add` could otherwise leave an incomplete commit to push. Run each command
-  substitution as its own plain assignment checked with `|| exit 1`, such as
-  `FILES=$(git ls-files docs) || exit 1`, then use the variable. A declaration
-  such as `local`, `export`, `readonly`, or `declare`, and a command that takes
-  the substitution as an argument, report their own status and hide a failed
+  whose output a later step uses, such as a file list, as its own step checked
+  with `|| exit 1`, and keep the output in a variable or a file first, such as
+  `FILES=$(git ls-files docs) || exit 1`. Pass it on only after that check.
+  Any form that feeds the output straight into another command hides a failed
+  or partial producer, because the consumer has already acted or reports its
+  own status. That covers a command or process substitution inside the
+  consuming command, a here-string, a pipeline into a command such as `xargs`,
+  `mapfile`, or `git add --pathspec-from-file=-`, even with `pipefail`, and a
+  declaration such as `local`, `export`, `readonly`, or `declare` around a
   substitution.
 - Push only when the user asks, when an invoked skill's documented steps push,
   or when [review findings](review-and-maintenance.md#review-findings) authorize the push.
