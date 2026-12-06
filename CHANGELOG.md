@@ -4,31 +4,126 @@ Notable changes to Raicho. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.9.2] - 2026-12-05
+
+### Fixed
+
+- `make clean` removes leftover images of every acceptance suite, including suites with hyphenated names. (#40)
+
+## [0.9.1] - 2026-11-30
+
+### Fixed
+
+- Deployment targets that start services refuse a project that an interrupted acceptance run marked, because `make clean` would remove it. (#38)
+
+## [0.9.0] - 2026-11-29
+
+### Added
+
+- A browser mailbox view for signing in, choosing an account and mailbox, and paging through message summaries. (#29)
+
+## [0.8.0] - 2026-11-29
+
+### Added
+
+- The Thunderbird connector reads accounts, folders, and message summaries for the browser, with the read-only `accountsRead` and `messagesRead` permissions. (#28)
+
+## [0.7.0] - 2026-11-28
+
+### Added
+
+- Browser login API: set the password with `make deploy-login-init`, then sign in with `POST /api/session` on `RAICHO_PUBLIC_ORIGIN` (default `http://localhost:8080`). (#27)
+
+## [0.6.3] - 2026-11-28
+
+### Changed
+
+- The connector protocol is now version 2, so upgrade the Raicho and Thunderbird images together. (#25)
+
+## [0.6.2] - 2026-11-27
+
+### Changed
+
+- Thunderbird now checks every IMAP folder it knows for new mail on its periodic check, not only INBOX. (#24)
+
+## [0.6.1] - 2026-11-02
+
+### Security
+
+- Update ctutils to 0.4.4 under the connector's HMAC and SHA-2 crates. It fixes
+  non-constant-time mask generation and `u128` comparisons (RUSTSEC-2026-0385). (#23)
+
+## [0.6.0] - 2026-11-02
+
+### Added
+
+- Publish the Thunderbird administration desktop to native VNC viewers on
+  loopback port 5900, opened with `make deploy-vnc`. (#22)
+- List a deployment's running containers with `make deploy-ps`. (#22)
+- Check a running deployment without stopping it with `make deploy-health`, and
+  read logs, restart containers, or open a shell with `make deploy-logs`,
+  `make deploy-restart`, and `make deploy-shell`. (#22)
+- Print every Make target with `make help`, which a bare `make` now runs. (#22)
+- Open the tooling container with `make shell`, and run selected tests with
+  `TEST=` for `test-python` and `test-server`. (#22)
+- Check lockfiles against known security advisories with `make audit`. (#22)
+
+## [0.5.2] - 2026-10-31
+
+### Changed
+
+- The Thunderbird extension logs a warning to Thunderbird's console when a connection or reply fails, without the endpoint, token, or error text. (#16)
+
+## [0.5.1] - 2026-10-30
+
+### Security
+
+- The connector handshake checks a proof the same way whether or not a credential is active, so its timing no longer shows whether one exists. (#15)
+
+## [0.5.0] - 2026-10-29
+
+### Added
+
+- Send a content security policy and other security headers on every server response. (#12)
+
+### Changed
+
+- Log gateway errors to standard error. (#12)
+
+## [0.4.0] - 2026-10-28
+
+### Added
+
+- Start, stop, enroll, and remove a local deployment with the `make deploy-` targets. (#11)
+- Record the Git commit in runtime images built with `make images`. (#11)
+
+## [0.3.0] - 2026-10-27
 
 ### Added
 
 - Connect Thunderbird to Raicho through a packaged extension that authenticates
   with a challenge-response handshake, then signs and verifies every later frame,
-  and answers heartbeats.
+  and answers heartbeats. (#8)
 - Run a fixed internal gateway that is the only network path between Raicho and
-  Thunderbird.
+  Thunderbird. (#8)
 - Provision, rotate, revoke, and reactivate the connector credential offline
-  with `deploy/credentials/connector.bash`.
+  with `deploy/credentials/connector.bash`. (#8)
+
+## [0.2.0] - 2026-10-27
+
+### Added
+
 - Show Thunderbird connection status and failure reasons on the diagnostics page
-  and in `/api/status`.
-- Publish the Thunderbird administration desktop to native VNC viewers on
-  loopback port 5900, opened with `make deploy-vnc`.
-- List a deployment's running containers with `make deploy-ps`.
-- Check a running deployment without stopping it with `make deploy-health`, and
-  read logs, restart containers, or open a shell with `make deploy-logs`,
-  `make deploy-restart`, and `make deploy-shell`.
-- Print every Make target with `make help`, which a bare `make` now runs.
-- Open the tooling container with `make shell`, and run selected tests with
-  `TEST=` for `test-python` and `test-server`.
-- Check lockfiles against known security advisories with `make audit`.
+  and in `/api/status`. (#7)
 
-### Security
+## [0.1.1] - 2026-10-26
 
-- Update ctutils to 0.4.4 under the connector's HMAC and SHA-2 crates. It fixes
-  non-constant-time mask generation and `u128` comparisons (RUSTSEC-2026-0385).
+### Changed
+
+- Run the deployment with `docker compose` from the repository root. The Compose files moved out of `compose/`. (#5)
+
+## [0.1.0] - 2026-10-18
+
+### Added
+
+- The diagnostics page shows the product version, and the build commit when the image records one. (#3)
