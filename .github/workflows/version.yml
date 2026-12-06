@@ -110,7 +110,11 @@ jobs:
           [ "$(release_git show "${commit}:VERSION")" = "${new_version}" ] || refuse "VERSION in the release commit is not ${new_version}."
           # The new version is the next step from main, or main's own version before the first release.
           main_version=$(release_git show "${main}:VERSION")
-          IFS=. read -r major minor patch <<< "${main_version}"
+          # Shell arithmetic would run text it is given, so only a plain version reaches it.
+          [[ "${main_version}" =~ ^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || refuse "VERSION on main is not a version."
+          major=${BASH_REMATCH[1]}
+          minor=${BASH_REMATCH[2]}
+          patch=${BASH_REMATCH[3]}
           released=$(release_git ls-remote --tags "${REMOTE}" 'refs/tags/v*' | wc -l)
           case "${new_version}" in
             "$((major + 1)).0.0" | "${major}.$((minor + 1)).0" | "${major}.${minor}.$((patch + 1))") ;;
@@ -136,7 +140,7 @@ jobs:
           escaped="${new_version//[.]/[.]}"
           old_line='^-[[:space:]]*(version = "[0-9.]+"|"version": "[0-9.]+",?|"[A-Za-z0-9_-]+ [0-9.]+",?|[0-9.]+)$'
           new_line="^[+][[:space:]]*(version = \"${escaped}\"|\"version\": \"${escaped}\",?|\"[A-Za-z0-9_-]+ ${escaped}\",?|${escaped})$"
-          unexpected=$(release_git diff -U0 --no-renames "${main}" "${commit}" -- VERSION Cargo.toml Cargo.lock ':(glob)extension/**/manifest.json' |
+          unexpected=$(release_git diff --text -U0 --no-renames "${main}" "${commit}" -- VERSION Cargo.toml Cargo.lock ':(glob)extension/**/manifest.json' |
             {
               header=0
               file=''
@@ -154,7 +158,7 @@ jobs:
                   case "${line}" in
                     '+++ b/'*) file="${line#+++ b/}" ;;
                     '@@'*) header=0 ;;
-                    'old mode'* | 'new mode'* | 'new file'* | 'deleted file'*) echo "${line}" ;;
+                    'old mode'* | 'new mode'* | 'new file'* | 'deleted file'* | 'Binary files'*) echo "${line}" ;;
                   esac
                 else
                   case "${line}" in

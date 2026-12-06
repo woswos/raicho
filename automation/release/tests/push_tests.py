@@ -311,3 +311,19 @@ class ReleasePushTests(GuardTestCase):
         result = self.run_step('notes', 'Collect the notes', repo.root, environment)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('502', result.stdout + result.stderr)
+
+    def test_a_binary_looking_versioned_file_is_refused(self):
+        self.assert_refused(
+            lambda repo: repo.write('Cargo.toml', (repo.root / 'Cargo.toml').read_text() + 'x\x00y\n'), 'Cargo.toml'
+        )
+
+    def test_a_version_on_main_that_is_not_a_version_is_refused(self):
+        repo, remote, temporary = self.release_repository()
+        repo.write('VERSION', '0.1.0\r\n')
+        repo.commit('Merge pull request #9 from woswos/carriage')
+        repo.git('push', '-q', 'origin', 'HEAD:main')
+        bundle = self.fold_and_bundle(repo, temporary)
+        result = self.push(bundle, remote, temporary)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('VERSION on main', result.stdout + result.stderr)
+        self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
