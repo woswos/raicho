@@ -27,7 +27,7 @@ ARG RAICHO_COMMIT=unknown
 RUN touch server/src/lib.rs server/src/main.rs protocol/rust/src/lib.rs && \
     RAICHO_COMMIT="$RAICHO_COMMIT" cargo build --release --locked --package raicho-server
 
-FROM debian:bookworm-slim@sha256:7c7b2c966bc9ee8cedfeef67e0e279108992c77681fa595db4a9d65c06ccc587
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 RUN rm /etc/apt/sources.list.d/debian.sources && \
     printf '%s\n' \
       'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261018T000000Z/ bookworm main' \
