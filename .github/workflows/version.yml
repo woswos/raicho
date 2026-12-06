@@ -21,7 +21,7 @@ concurrency:
 jobs:
   fold:
     name: Fold the changelog files
-    if: ${{ github.repository == 'woswos/raicho' }}
+    if: ${{ github.repository == 'woswos/raicho' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     outputs:
@@ -73,7 +73,7 @@ jobs:
   push:
     name: Push the release
     needs: fold
-    if: ${{ github.repository == 'woswos/raicho' && needs.fold.outputs.tag != '' }}
+    if: ${{ github.repository == 'woswos/raicho' && github.ref == 'refs/heads/main' && needs.fold.outputs.tag != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release
@@ -104,7 +104,8 @@ jobs:
           [ -f "${BUNDLE}" ] || refuse "The release bundle is missing."
           release_git init -q release
           cd release
-          release_git fetch -q --no-tags "${REMOTE}" refs/heads/main:refs/remotes/origin/main
+          # Remote tags stay apart from the bundle's tag, and only those main contains count as releases.
+          release_git fetch -q --no-tags "${REMOTE}" refs/heads/main:refs/remotes/origin/main 'refs/tags/v*:refs/released/v*'
           release_git bundle verify -q "${BUNDLE}" || refuse "The release bundle does not verify against main."
           release_git -c transfer.fsckObjects=true fetch -q --no-tags "${BUNDLE}" refs/heads/main:refs/heads/release "refs/tags/${TAG}:refs/tags/${TAG}"
           main=$(release_git rev-parse refs/remotes/origin/main)
@@ -132,8 +133,8 @@ jobs:
           major=${BASH_REMATCH[1]}
           minor=${BASH_REMATCH[2]}
           patch=${BASH_REMATCH[3]}
-          released=$(release_git ls-remote --tags --refs "${REMOTE}" 'refs/tags/v*' | cut -f2 |
-            { grep -cE '^refs/tags/v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$' || true; })
+          released=$(release_git for-each-ref --merged "${main}" --format='%(refname)' refs/released |
+            { grep -cE '^refs/released/v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$' || true; })
           case "${new_version}" in
             "$((major + 1)).0.0" | "${major}.$((minor + 1)).0" | "${major}.${minor}.$((patch + 1))") ;;
             "${main_version}") [ "${released}" = 0 ] || refuse "${new_version} is already released, so it is not the next version." ;;

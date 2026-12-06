@@ -362,6 +362,19 @@ class ReleasePushTests(GuardTestCase):
         result = self.push(bundle, remote, temporary)
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_a_version_tag_off_main_does_not_block_the_first_release(self):
+        repo, remote, temporary = self.release_repository()
+        repo.git('tag', '-d', 'v0.1.0')
+        repo.git('push', '-q', 'origin', ':refs/tags/v0.1.0')
+        side = subprocess.check_output(
+            ['git', 'commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', 'side'], cwd=repo.root, text=True
+        ).strip()
+        repo.git('push', '-q', 'origin', f'{side}:refs/tags/v0.5.0')
+        bundle = self.fold_and_bundle(repo, temporary, tag='v0.1.0')
+        result = self.push(bundle, remote, temporary, tag='v0.1.0')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertNotEqual(self.remote_ref(remote, 'refs/tags/v0.1.0'), '')
+
     def mock_gh(self, temporary, script):
         bin_directory = temporary / 'bin'
         bin_directory.mkdir(exist_ok=True)

@@ -35,6 +35,8 @@ class VersionWorkflowTests(unittest.TestCase):
             with self.subTest(job=name):
                 self.assertIn("github.repository == 'woswos/raicho'", job['if'])
                 self.assertNotIn('concurrency', job)
+        for name in ('fold', 'push'):
+            self.assertIn("github.ref == 'refs/heads/main'", self.jobs[name]['if'])
 
     def test_actions_are_pinned_and_checkouts_keep_no_credentials(self):
         for name, job in self.jobs.items():
