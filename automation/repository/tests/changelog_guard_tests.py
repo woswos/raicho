@@ -34,7 +34,7 @@ class ChangelogGuardTests(ChangelogGuardTestCase):
 
     def test_invalid_content_fails(self):
         self.assert_fails(self.guard({EXPECTED: 'Loose text.\n'}), EXPECTED)
-        self.assert_fails(self.guard({EXPECTED: '### Fixed\n\n- See [guide](../docs/guide.md).\n'}), 'absolute URL')
+        self.assert_fails(self.guard({EXPECTED: '### Fixed\n\n- See [guide](../docs/guide.md).\n'}), 'mailto URL')
 
     def test_a_symbolic_link_fails(self):
         repo, environment = self.change({'README.md': 'changed\n'})
