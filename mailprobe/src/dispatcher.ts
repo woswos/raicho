@@ -1,10 +1,12 @@
+import type { EventRecorder } from './event_recorder.js';
 import type { MailApi } from './mail_api.js';
 import type { Command } from './validation.js';
 import { integerValue, stringValue } from './validation.js';
 import { messageDetails } from './message_details.js';
 import { collectMessages, inspectMessage, queryDetails } from './message_queries.js';
+import { dispatchReadingCommand } from './reading_commands.js';
 
-export async function dispatchCommand(api: MailApi, command: Command): Promise<unknown> {
+export async function dispatchCommand(api: MailApi, command: Command, recorder?: EventRecorder): Promise<unknown> {
   const parameters = command.arguments;
   switch (command.action) {
     case 'permission_status':
@@ -39,8 +41,11 @@ export async function dispatchCommand(api: MailApi, command: Command): Promise<u
         mode,
       });
     }
-    case 'query':
-      return collectMessages(api, await api.messages.query(queryDetails(parameters.query ?? {})));
+    case 'query': {
+      const page = await api.messages.query(queryDetails(parameters.query ?? {}));
+      if (typeof page === 'string') throw new Error('Expected a message page.');
+      return collectMessages(api, page);
+    }
     case 'get_message':
       return inspectMessage(api, integerValue(parameters.message_id));
     case 'begin_new': {
@@ -88,6 +93,6 @@ export async function dispatchCommand(api: MailApi, command: Command): Promise<u
       };
     }
     default:
-      throw new Error('Unsupported probe command.');
+      return dispatchReadingCommand(api, recorder, command);
   }
 }

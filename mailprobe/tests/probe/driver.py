@@ -7,6 +7,7 @@ from mailprobe.tests.probe import (
     scenario_faults,
     scenario_native,
     scenario_permissions,
+    scenario_reading,
     scenario_restart,
     scenario_settlement,
     scenario_synchronization,
@@ -26,17 +27,25 @@ SCENARIOS = {
     'record_skips': scenario_permissions.record_skips,
     'synchronization_prepare': scenario_synchronization.prepare,
     'synchronization': scenario_synchronization.run,
+    'reading_prepare': scenario_reading.prepare,
+    'reading': scenario_reading.measure,
+    'reading_load': scenario_reading.load,
 }
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        'phase', choices=['prepare', 'inventory', 'evidence', 'command', 'synchronization_seed', *SCENARIOS]
+        'phase',
+        choices=['prepare', 'inventory', 'evidence', 'command', 'synchronization_seed', 'reading_memory', *SCENARIOS],
     )
     parser.add_argument('--action')
     parser.add_argument('--arguments', default='{}')
     parser.add_argument('--restarted-at', type=float)
+    parser.add_argument('--baseline-bytes', type=int)
+    parser.add_argument('--peak-bytes', type=int)
+    parser.add_argument('--limit')
+    parser.add_argument('--busy-lines', type=int)
     arguments = parser.parse_args()
     client = ProbeClient()
     if arguments.phase == 'prepare':
@@ -55,6 +64,11 @@ def main():
         return
     if arguments.phase == 'synchronization_seed':
         scenario_synchronization.seed(client)
+        return
+    if arguments.phase == 'reading_memory':
+        scenario_reading.memory(
+            client, arguments.baseline_bytes, arguments.peak_bytes, arguments.limit, arguments.busy_lines
+        )
         return
     metadata = client.wait_connected()
     if arguments.phase == 'inventory':

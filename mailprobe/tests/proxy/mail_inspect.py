@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import imaplib
 from email import policy
@@ -40,17 +41,27 @@ def describe_message(uid: bytes, content: bytes) -> dict:
     return description
 
 
-def inspect_messages(username='recipient', folder='INBOX') -> list[dict]:
+@contextlib.contextmanager
+def mailbox(username: str, folder: str, readonly: bool = True):
     with imaplib.IMAP4(HOST, PORT, timeout=10) as client:
         client.login(username, PASSWORD)
-        status, _result = client.select(folder, readonly=True)
+        status, _result = client.select(folder, readonly=readonly)
         if status != 'OK':
             raise ValueError(f'Fixture mailbox is unavailable: {folder}')
-        status, result = client.uid('SEARCH', None, 'UNDELETED')
-        if status != 'OK':
-            raise ValueError('Fixture mailbox search failed')
+        yield client
+
+
+def search_uids(client: imaplib.IMAP4, *criteria: str) -> list[bytes]:
+    status, result = client.uid('SEARCH', None, *criteria)
+    if status != 'OK':
+        raise ValueError('Fixture mailbox search failed')
+    return result[0].split()
+
+
+def inspect_messages(username='recipient', folder='INBOX') -> list[dict]:
+    with mailbox(username, folder) as client:
         messages = []
-        for uid in result[0].split():
+        for uid in search_uids(client, 'UNDELETED'):
             status, parts = client.uid('FETCH', uid, '(BODY.PEEK[])')
             if status != 'OK':
                 raise ValueError('Fixture message fetch failed')
@@ -62,7 +73,8 @@ def inspect_messages(username='recipient', folder='INBOX') -> list[dict]:
 
 
 def append_message(username: str, folder: str, message: EmailMessage) -> None:
-    with imaplib.IMAP4(HOST, PORT, timeout=10) as client:
+    # Reading fixtures append messages of about 44 MiB.
+    with imaplib.IMAP4(HOST, PORT, timeout=120) as client:
         client.login(username, PASSWORD)
         status, _result = client.append(folder, None, None, message.as_bytes())
         if status != 'OK':
@@ -79,3 +91,19 @@ def ensure_mailboxes() -> None:
                 if status != 'OK':
                     raise ValueError(f'Could not prepare fixture mailbox: {folder}')
             client.subscribe(folder)
+
+
+def expunge_message(username: str, folder: str, subject: str) -> int:
+    # An empty SUBJECT search matches every message in the mailbox.
+    if not subject or not subject.isprintable() or not subject.isascii() or '"' in subject or '\\' in subject:
+        raise ValueError('Fixture subjects must be nonempty printable ASCII without quotation marks or backslashes')
+    with mailbox(username, folder, readonly=False) as client:
+        uids = search_uids(client, 'SUBJECT', f'"{subject}"')
+        for uid in uids:
+            status, _result = client.uid('STORE', uid, '+FLAGS', r'(\Deleted)')
+            if status != 'OK':
+                raise ValueError('Could not flag a fixture message as deleted')
+        status, _result = client.expunge()
+        if status != 'OK':
+            raise ValueError('Could not expunge fixture messages')
+        return len(uids)

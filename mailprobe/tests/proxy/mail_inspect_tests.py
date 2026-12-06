@@ -1,7 +1,8 @@
 import unittest
 from email.message import EmailMessage
+from unittest.mock import patch
 
-from mailprobe.tests.proxy.mail_inspect import describe_message
+from mailprobe.tests.proxy.mail_inspect import describe_message, expunge_message
 
 
 class MailInspectTests(unittest.TestCase):
@@ -24,6 +25,15 @@ class MailInspectTests(unittest.TestCase):
 
     def test_missing_message_id_remains_empty(self):
         self.assertEqual(describe_message(b'1', b'Subject: fixture\r\n\r\nbody')['message_id'], '')
+
+
+class ExpungeGuardTests(unittest.TestCase):
+    def test_unsafe_subjects_are_refused_before_any_imap_connection(self):
+        with patch('mailprobe.tests.proxy.mail_inspect.imaplib.IMAP4') as connection:
+            for subject in ['', 'quoted "subject"', 'back\\slash', 'line\r\nbreak', 'Grüße']:
+                with self.assertRaises(ValueError):
+                    expunge_message('sender', 'INBOX', subject)
+        connection.assert_not_called()
 
 
 if __name__ == '__main__':

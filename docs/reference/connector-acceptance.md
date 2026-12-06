@@ -26,7 +26,7 @@ step removes them after a cancellation or timeout, as
 | Production connector | Packaged XPI contents, runtime policy, one authenticated generation through the idle observation, rejected proofs and mail-canary payloads, restart and recreation of every service, network interruption, a changed Raicho address without gateway recreation, internal connector networks, browser-route and administrative isolation, a same-profile upgrade, and absence of the token and canaries from logs, diagnostics, and SQLite.                                                                                 |
 | Credential procedure | Provisioning, persistence, rotation interruption at both publication points, revocation and restart rejection, explicit reactivation, file access, and token exclusion.                                                                                                                                                                                                                                                                                                                                                    |
 | Mailbox browsing     | Offline password provisioning, rejection without a session, two concurrent sessions and logout, the fixture account's identities and inbox, 120 summaries paginated newest first without overlap, cursors confined to their session, `backend_disconnected` answers from the accounts, messages, and cursor routes while Thunderbird is stopped, stale handles and cursors once it restarts, session and theme persistence across a Raicho restart, revocation, and absence of mail from Raicho's logs and database files. |
-| Mail compatibility   | Fixture tests, draft, identity, and attachment checks, rediscovery after restart, and fault proxy integration. Native and delivery-dependent phases report `not_run` without `--native`.                                                                                                                                                                                                                                                                                                                                   |
+| Mail compatibility   | Fixture tests, draft, identity, and attachment checks, rediscovery after restart, body, attachment, and search reads across two accounts with their timings and the peak memory of their concurrent load, and fault proxy integration. Native and delivery-dependent phases report `not_run` without `--native`.                                                                                                                                                                                                           |
 
 ## CI and reproduction
 
@@ -114,5 +114,6 @@ states. The runner runs unchanged in CI's `credentials-test` job.
 
 After cached image builds, the connector runner takes about 14 minutes, ten of
 them its idle observation. The credential runner takes about 5 minutes and the
-mail runner about 2. The runners also run unchanged from a linked worktree, which
-tests a fixed commit while editing continues in another checkout.
+mail runner about 3, a minute more than before its reading scenario. The
+runners also run unchanged from a linked worktree, which tests a fixed commit
+while editing continues in another checkout.

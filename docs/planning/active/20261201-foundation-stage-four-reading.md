@@ -244,7 +244,7 @@ as the fallback view.
   requires, and keeps Thunderbird's case-sensitive matching. The maintainer
   deferred case-insensitive search on 2026-12-01. Subject and message text match
   as substrings. Author and recipients go through Thunderbird's address
-  parsing, and slice 1 measures their case behavior. The view states the
+  parsing, which slice 1 measured to ignore letter case. The view states the
   matching rule next to the search field.
 - **Operation.** `search_messages` takes a scope, one field, and a query of 1 to
   256 code points. A scope is a mailbox handle, an account handle, or every
@@ -354,15 +354,15 @@ The maintainer settled the design questions on 2026-12-01:
   message.
 - **Slices.** One slice per feature.
 
-Slice 1 must still answer these before the dependent slices start:
+Slice 1 answered these, except the two that the 2026-12-06 note defers:
 
 - **Offline storage.** Does `getFull` fetch a message that is not stored
   offline from the IMAP server, and how long does it take? This decides the
-  reading notices in slice 2.
+  reading notices in slice 2, which owns this question.
 - **Read cost.** How long and how much memory do 1, 10, and 25 MiB attachments
   take in `getAttachmentFile`, and the whole `read_message` call sequence on
   the 25 and 40 MiB messages? If 25 MiB cannot finish inside the request
-  deadline, slice 4 lowers the limit and the plan records why.
+  deadline, slice 4 lowers the limit. Slice 4 also owns the memory question.
 - **Peak memory.** What is Thunderbird's peak memory with every transfer budget
   full and a message-text scan running, compared with the container's memory?
 - **MIME shapes.** What do `listInlineTextParts` and `listAttachments` return
@@ -385,7 +385,8 @@ Each slice is one stacked draft pull request that ends in a working tree and a
 review checkpoint. The plan says slice where the template says stage, because
 stage 4 is itself a stage of the foundation plan.
 
-- [ ] Slice 1: Reading gate.
+- [x] Slice 1: Reading gate.
+      Outcome: shipped in #47, evidence in the [compatibility matrix](../../reference/mail-api-compatibility.md#reading-attachments-and-search) and the [message rendering](../../decisions/20261201-message-rendering.md) and [content transfer](../../decisions/20261201-content-transfer.md) decisions.
       Add a reading scenario to the mail probe and its driver. It seeds two
       accounts, fictional messages with the MIME shapes above, attachments of
       1, 10, and 25 MiB, one message above the 40 MiB raw limit, one message
@@ -543,6 +544,31 @@ stage 4 is itself a stage of the foundation plan.
 
 ## Notes
 
+- 2026-12-05 slice 1 results. The
+  [compatibility matrix](../../reference/mail-api-compatibility.md#reading-attachments-and-search)
+  records the reading gate evidence.
+  - **Limits.** Every limit in this design holds. A 43.8 MiB message read well
+    inside the request deadline, so the 40 MiB raw limit leaves headroom for
+    slower disks and providers, and the 25 MiB attachment limit stands.
+  - **Parts.** Nested messages and `cid:` images arrive as attachments, as the
+    body selection and placeholder rules assume.
+  - **Offline reads.** The run cannot tell whether a message that is not
+    stored offline came from an IMAP fetch or from the preview that
+    Thunderbird fetches at the new-mail check. Slice 2's reading notices treat
+    such a read as an ordinary read.
+  - **Memory.** The probe measured memory only for the concurrent load, not per
+    attachment size.
+  - **Read call.** The probe times `listInlineTextParts` rather than `getFull`,
+    because the reading operation uses that call.
+- 2026-12-06 slice 1 gate: the maintainer closed slice 1 with two items
+  deferred, because slice 1's probe cannot answer them without a design
+  change. Slice 2 owns the offline-read question and treats such a read as an
+  ordinary read. Slice 4 measures memory per attachment size before it sets
+  the attachment budget. The read failures during sync came from a GreenMail
+  2.1.14 bug and need no product rule, as the
+  [reads during sync](../../reference/mail-api-compatibility.md#reading-attachments-and-search)
+  row records. Slice 2 adds a read that forces a chunked fetch of a large
+  message before offline sync stores it, since no run tested that on 2.1.16.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.

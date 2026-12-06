@@ -5,8 +5,21 @@ export interface MessageHeader extends Record<string, unknown> {
 }
 
 export interface MessageList {
-  id?: string;
+  id?: string | null;
   messages: MessageHeader[];
+}
+
+export interface Listenable<Listener> {
+  addListener: (listener: Listener) => void;
+}
+
+export interface Attachment {
+  name: string;
+  contentType: string;
+  partName: string;
+  size: number;
+  contentId?: string;
+  type?: string;
 }
 
 export interface Tab extends Record<string, unknown> {
@@ -29,12 +42,16 @@ export interface MailApi {
   messages: {
     saveMessage: (details: Details, options: { mode: 'draft' }) => Promise<unknown>;
     sendMessage: (details: Details, options: { mode: 'sendNow' | 'sendLater' }) => Promise<unknown>;
-    query: (query: Record<string, unknown>) => Promise<MessageList>;
+    query: (query: Record<string, unknown>) => Promise<MessageList | string>;
     continueList: (identifier: string) => Promise<MessageList>;
-    get: (identifier: number) => Promise<MessageHeader>;
+    abortList: (identifier: string) => Promise<void>;
+    get: (identifier: number) => Promise<MessageHeader & { size?: number }>;
     getFull: (identifier: number) => Promise<unknown>;
-    listAttachments: (identifier: number) => Promise<{ name: string; partName: string; size: number }[]>;
+    listInlineTextParts: (identifier: number) => Promise<{ contentType: string; content: string }[]>;
+    listAttachments: (identifier: number) => Promise<Attachment[]>;
     getAttachmentFile: (identifier: number, partName: string) => Promise<File>;
+    onDeleted: Listenable<(list: MessageList) => void>;
+    onMoved: Listenable<(original: MessageList, moved: MessageList) => void>;
   };
   compose: {
     beginNew: (messageIdentifier: number, details: Details) => Promise<Tab>;

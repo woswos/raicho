@@ -9,6 +9,7 @@ from mailprobe.tests.proxy.mail_inspect import append_message
 FOLDERS = ('INBOX', 'Projects')
 SERVER_FOLDERS = ('Drafts', 'Sent', 'Trash')
 DEADLINE_SECONDS = 150
+SENDER_ACCOUNT = 'Disposable mail fixture'
 
 
 def subject(folder):
@@ -16,7 +17,7 @@ def subject(folder):
 
 
 def imap_account(inventory):
-    return next(account for account in inventory['accounts'] if account['type'] == 'imap')
+    return next(account for account in inventory['accounts'] if account.get('name') == SENDER_ACCOUNT)
 
 
 def known_folders(account):

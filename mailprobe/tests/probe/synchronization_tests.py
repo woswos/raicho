@@ -5,6 +5,7 @@ from mailprobe.tests.probe import scenario_synchronization
 
 IMAP_ACCOUNT = {
     'type': 'imap',
+    'name': scenario_synchronization.SENDER_ACCOUNT,
     'rootFolder': {'path': '/', 'id': 'imap:/'},
     'folders': [
         {'path': '/INBOX', 'id': 'imap:/INBOX', 'subFolders': []},
@@ -15,7 +16,19 @@ IMAP_ACCOUNT = {
         },
     ],
 }
-INVENTORY = {'accounts': [{'type': 'none', 'folders': [{'path': '/Trash', 'id': 'local:/Trash'}]}, IMAP_ACCOUNT]}
+READER_ACCOUNT = {
+    'type': 'imap',
+    'name': 'Disposable reader fixture',
+    'rootFolder': {'path': '/', 'id': 'reader:/'},
+    'folders': [{'path': '/INBOX', 'id': 'reader:/INBOX', 'subFolders': []}],
+}
+INVENTORY = {
+    'accounts': [
+        {'type': 'none', 'folders': [{'path': '/Trash', 'id': 'local:/Trash'}]},
+        READER_ACCOUNT,
+        IMAP_ACCOUNT,
+    ]
+}
 BEFORE_CREATION = {'accounts': [IMAP_ACCOUNT | {'folders': IMAP_ACCOUNT['folders'][:1]}]}
 
 
