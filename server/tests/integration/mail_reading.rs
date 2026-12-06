@@ -89,7 +89,7 @@ async fn a_message_without_a_body_needs_no_transfer() {
 async fn bad_chunks_fail_the_read_and_close_the_transfer() {
     let invalid_utf8 = [chunk(0, "/w==", true)];
     let wrong_offset = [chunk(1, "SA==", true)];
-    let past_size = [chunk(0, "SGVsbG8h", true)];
+    let past_size = [chunk(0, "SGVsbG8h", false)];
     let not_base64 = [chunk(0, "SA", true)];
     let short = [chunk(0, "SA==", true)];
     let stalled = [chunk(0, "", false)];
