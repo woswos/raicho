@@ -113,6 +113,16 @@ class ChangelogRepairTests(ChangelogGuardTestCase):
         )
         self.assert_fails(result, 'already released')
 
+    def test_changelog_md_keeps_its_version_sections(self):
+        base = {
+            'CHANGELOG.md': '# Changelog\n\n## [0.2.0] - 2026-12-07\n\n- New.\n\n## [0.1.0] - 2026-12-06\n\n- Old.\n'
+        }
+        removed = base['CHANGELOG.md'].split('## [0.1.0]')[0]
+        demoted = base['CHANGELOG.md'].replace('## [0.1.0]', '### [0.1.0]')
+        for reason, text in (('removed', removed), ('demoted', demoted)):
+            with self.subTest(reason=reason):
+                self.assert_fails(self.guard({EXPECTED: ENTRY, 'CHANGELOG.md': text}, base_files=base), '0.1.0')
+
     def test_correcting_a_release_date_is_no_new_section(self):
         base = {'CHANGELOG.md': '# Changelog\n\n## [0.1.0] - 2026-12-06\n\n### Added\n\n- Old.\n'}
         corrected = {EXPECTED: ENTRY, 'CHANGELOG.md': base['CHANGELOG.md'].replace('2026-12-06', '2026-12-07')}

@@ -42,9 +42,14 @@ def section_versions(commit, root):
 def check_changelog_sections(context, root):
     # Only the release commit adds a version section, and the fold refuses an Unreleased one.
     fork = git_output('merge-base', context['base'], context['head'], root=root).decode().strip()
-    added = section_versions(context['head'], root) - section_versions(fork, root)
+    head = section_versions(context['head'], root)
+    before = section_versions(fork, root)
+    added = head - before
     if added:
         raise ValueError(f'CHANGELOG.md gains sections only from a release: {", ".join(map(repr, sorted(added)))}')
+    removed = before - head
+    if removed:
+        raise ValueError(f'CHANGELOG.md keeps every released section: {", ".join(map(repr, sorted(removed)))}')
 
 
 def waiting_paths(context, root):

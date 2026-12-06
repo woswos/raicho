@@ -51,7 +51,8 @@ waiting for a version live in `changelog/`, one file per pull request.
   requests are no exception, so every merge without the label brings an entry. A `design` pull
   request may hold its changelog file next to its plans. The guard refuses a
   file over 32 KiB, changes to other changelog files and to `VERSION`, and new
-  sections in `CHANGELOG.md`, which only a release adds.
+  sections in `CHANGELOG.md`, which only a release adds. It also refuses a
+  removed or demoted version section, while a corrected date still passes.
 - **Label.** `skip-changelog` replaces the file, and it is a rare exception.
   Dependabot version updates carry it through their configuration. Any other
   use needs the maintainer's approval each time, as the
