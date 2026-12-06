@@ -13,14 +13,10 @@ from automation.release.changelog import (
     unreleased_body,
 )
 from automation.release.cut_release import latest_release
-from automation.release.pull_requests import numbers_in_subject
+from automation.release.merge_numbers import numbers_in_subject
 from automation.release.sections import release_section
-from automation.release.version import (
-    check_product_version,
-    parse_version,
-    replace_manifest_version,
-    replace_workspace_version,
-)
+from automation.release.version import check_product_version, parse_version
+from automation.release.version_files import replace_manifest_version, replace_workspace_version
 from automation.testing.guard_fixtures import GuardTestCase
 
 CHANGELOG = """# Changelog
@@ -67,6 +63,7 @@ class VersionTests(GuardTestCase):
 
     def test_version_files_stay_together(self):
         repo = self.repo()
+        repo.write('VERSION', '0.1.0\n')
         repo.write('Cargo.toml', CARGO)
         repo.write('extension/manifest.json', MANIFEST)
         repo.write('extension/probe/manifest.json', MANIFEST)
@@ -83,6 +80,18 @@ class VersionTests(GuardTestCase):
         failures = check_product_version(repo.root)
         self.assertEqual(len(failures), 1)
         self.assertIn('extension/probe/manifest.json version 0.2.0', failures[0])
+
+    def test_version_file_leads_the_cargo_version(self):
+        repo = self.repo()
+        repo.write('Cargo.toml', CARGO)
+        repo.commit()
+        self.assertEqual(len(check_product_version(repo.root)), 1)
+        repo.write('VERSION', '0.2.0\n')
+        failures = check_product_version(repo.root)
+        self.assertEqual(len(failures), 1)
+        self.assertIn('Cargo.toml version 0.1.0 does not match the product version 0.2.0', failures[0])
+        repo.write('VERSION', '0.1.0\n')
+        self.assertEqual(check_product_version(repo.root), [])
 
     def test_manifest_replacement_ignores_other_version_fields(self):
         updated = replace_manifest_version(MANIFEST, '0.2.0')
@@ -358,7 +367,7 @@ Free text is not an entry.
         )
         self.assertEqual(
             status.stdout,
-            ' M CHANGELOG.md\n M Cargo.lock\n M Cargo.toml\n M extension/manifest.json\n',
+            ' M CHANGELOG.md\n M Cargo.lock\n M Cargo.toml\n M VERSION\n M extension/manifest.json\n',
         )
 
     def test_empty_unreleased_is_not_a_failure(self):
@@ -398,6 +407,7 @@ Free text is not an entry.
             'version = 4\n\n[[package]]\nname = "raicho-server"\nversion = "0.1.0"\n',
         )
         repo.write('extension/manifest.json', MANIFEST)
+        repo.write('VERSION', '0.1.0\n')
         repo.commit()
         repo.git('tag', 'v0.1.0')
         return repo

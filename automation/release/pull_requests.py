@@ -6,20 +6,7 @@ import subprocess
 import sys
 
 from automation.release.changelog import parse_description_entries
-
-SUBJECT_NUMBER = re.compile(r'\(#(\d+)\)\s*$')
-MERGE_NUMBER = re.compile(r'^Merge pull request #(\d+) ')
-
-
-def numbers_in_subject(subject):
-    numbers = []
-    match = SUBJECT_NUMBER.search(subject)
-    if match:
-        numbers.append(match.group(1))
-    match = MERGE_NUMBER.match(subject)
-    if match:
-        numbers.append(match.group(1))
-    return numbers
+from automation.release.merge_numbers import numbers_in_subject
 
 
 def pull_request_numbers(root, latest):

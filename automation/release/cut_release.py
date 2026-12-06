@@ -2,7 +2,7 @@
 
 This reads git and, when the environment allows, pull request descriptions.
 It does not commit, tag, or push. Pass --write to date CHANGELOG.md and store
-the new version in Cargo.toml, Cargo.lock, and any extension manifests.
+the new version in VERSION, Cargo.toml, Cargo.lock, and any extension manifests.
 
     python3 -B -m automation.release.cut_release
     python3 -B -m automation.release.cut_release --write
@@ -24,7 +24,8 @@ from automation.release.changelog import (
 )
 from automation.release.pull_requests import collect_entries
 from automation.release.sections import release_section
-from automation.release.version import parse_version, write_product_version
+from automation.release.version import parse_version
+from automation.release.version_files import write_product_version
 
 
 def latest_release(root):

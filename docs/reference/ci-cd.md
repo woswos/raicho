@@ -198,8 +198,9 @@ unless named otherwise:
   lines, its Date equals the filename date prefix, its Status uses the template
   vocabulary, and every record it names after `amended by` or `superseded by`
   exists.
-- **Product version.** `automation.release.version` checks the declared product
-  version and the extension manifests that share it.
+- **Product version.** `automation.release.version` checks the version in
+  `VERSION`, and that the Cargo workspace version and the extension manifests
+  share it.
 
 The naming guards cover tracked and untracked non-ignored documentation,
 including tracked paths missing from the worktree. The link guard reads only
@@ -366,13 +367,14 @@ and are not part of the current workflow.
 ## Releases
 
 [auto-release.yml](../../.github/workflows/auto-release.yml) runs on pushes to
-`main`. When `RELEASE_TOKEN` is set and the changelog has something to
-release, it commits the dated changelog, product version, and updated Cargo
-lockfile, and pushes an annotated `v*` tag. Without that token it records that nothing was
-released. The token must be allowed to push to `main` and to push tags,
-because a push made with the default token does not start another workflow.
-The workflow skips a push whose head commit message starts with
-`chore(release):`, so the release commit it pushes does not start another cut.
+`main`. When `RELEASE_TOKEN` is set and the changelog has something to release,
+it commits the dated changelog, `VERSION`, `Cargo.toml`, the extension
+manifests, and the updated Cargo lockfile, and pushes an annotated `v*` tag.
+Without that token it records that nothing was released. The token must be
+allowed to push to `main` and to push tags, because a push made with the default
+token does not start another workflow. The workflow skips a push whose head
+commit message starts with `chore(release):`, so the release commit it pushes
+does not start another cut.
 
 [major-release.yml](../../.github/workflows/major-release.yml) is manual. The
 confirmation text is `MAJOR`, supplied as data through an environment variable.

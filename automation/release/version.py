@@ -1,4 +1,4 @@
-"""Keep the declared product version valid and shared with extension manifests."""
+"""Keep the declared product version in VERSION valid and shared with Cargo and the extension manifests."""
 
 import re
 import subprocess
@@ -6,7 +6,6 @@ import sys
 from pathlib import Path
 
 from automation.paths import REPOSITORY_ROOT
-from automation.release.version_lock import replace_lock_version
 
 VERSION_TEXT = re.compile(r'(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})')
 MANIFEST_VERSION = re.compile(r'(?<![A-Za-z0-9_])"version"\s*:\s*"[^"]*"')
@@ -47,39 +46,6 @@ def workspace_version(text):
     raise ValueError('Cargo.toml is missing the workspace package version.')
 
 
-def replace_workspace_version(text, version):
-    parse_version(version)
-    section = None
-    replaced = False
-    lines = []
-    for line in text.splitlines(keepends=True):
-        stripped = line.strip()
-        if stripped.startswith('[') and stripped.endswith(']'):
-            section = stripped
-        if section == '[workspace.package]' and not replaced:
-            match = WORKSPACE_VERSION.match(line.rstrip('\n'))
-            if match:
-                newline = '\n' if line.endswith('\n') else ''
-                line = f'{match.group(1)}{version}{match.group(2)}{newline}'
-                replaced = True
-        lines.append(line)
-    if not replaced:
-        raise ValueError('Cargo.toml is missing the workspace package version.')
-    return ''.join(lines)
-
-
-def replace_manifest_version(text, version):
-    parse_version(version)
-    matches = list(MANIFEST_VERSION.finditer(text))
-    if len(matches) != 1:
-        raise ValueError('An extension manifest must contain one version.')
-
-    def substitute(match):
-        return re.sub(r'"[^"]*"$', f'"{version}"', match.group(0))
-
-    return MANIFEST_VERSION.sub(substitute, text, count=1)
-
-
 def extension_manifests(root):
     output = subprocess.check_output(
         [
@@ -107,16 +73,19 @@ def extension_manifests(root):
 
 
 def product_version(root):
-    return workspace_version((root / 'Cargo.toml').read_text())
+    return (root / 'VERSION').read_text().strip()
 
 
 def check_product_version(root):
     try:
         declared = product_version(root)
         parse_version(declared)
+        cargo = workspace_version((root / 'Cargo.toml').read_text())
     except (OSError, ValueError) as error:
         return [str(error)]
     failures = []
+    if cargo != declared:
+        failures.append(f'Cargo.toml version {cargo} does not match the product version {declared}.')
     try:
         manifests = extension_manifests(root)
     except (OSError, subprocess.CalledProcessError) as error:
@@ -141,21 +110,6 @@ def check_product_version(root):
         if value != declared:
             failures.append(f'{relative} version {value} does not match the product version {declared}.')
     return failures
-
-
-def write_product_version(root, version):
-    cargo = root / 'Cargo.toml'
-    lockfile = root / 'Cargo.lock'
-    cargo_text = cargo.read_text()
-    replacements = {
-        cargo: replace_workspace_version(cargo_text, version),
-        lockfile: replace_lock_version(root, cargo_text, lockfile.read_text(), version),
-    }
-    for relative in extension_manifests(root):
-        path = root / relative
-        replacements[path] = replace_manifest_version(path.read_text(), version)
-    for path, text in replacements.items():
-        path.write_text(text)
 
 
 def main():

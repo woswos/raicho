@@ -5,6 +5,8 @@
     "default": true,
     // Prettier keeps the hand-wrapped prose, and tables and links run past any fixed width.
     "MD013": false,
+    // Every version in CHANGELOG.md repeats kind headings such as "Added" under its own heading.
+    "MD024": { "siblings_only": true },
     // The README centers its logo and links with HTML.
     "MD033": { "allowed_elements": ["a", "h1", "img", "p", "picture", "source"] },
     // Pull request templates open with an HTML comment, not a heading.

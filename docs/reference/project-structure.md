@@ -8,6 +8,7 @@ records what works today.
 ```text
 AGENTS.md          Always-loaded instructions and pointers to task-specific docs
 CHANGELOG.md       Product changelog used to cut semantic versions
+VERSION            Declared product version that Cargo and the extension manifests follow
 compose*.yaml      Base deployment and its administration, credential, and login overlays
 .agents/skills/    Canonical shared workflow skills
 .github/           Pull request templates, GitHub Actions workflows, and Dependabot configuration

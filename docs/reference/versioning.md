@@ -15,10 +15,10 @@ tag named `vMAJOR.MINOR.PATCH` is a release. The
 
 ## Principles
 
-The declared version lives in the Cargo workspace package version. Every
-tracked `extension/**/manifest.json` outside `tests/` must match it. Each
-component is an integer from 0 to 65535 with no leading zeros, because that is
-what a Thunderbird extension manifest can store.
+The declared version lives in the root `VERSION` file. The Cargo workspace
+package version and every tracked `extension/**/manifest.json` outside `tests/`
+must match it. Each component is an integer from 0 to 65535 with no leading
+zeros, because that is what a Thunderbird extension manifest can store.
 
 `0.1.0` is the current declared version. It is not a release until a `v0.1.0`
 tag exists. With no version tags, the first cut is `0.1.0`.
@@ -106,6 +106,46 @@ next patch. A major bump is never inferred. Ask for it with
 workflow, which requires the confirmation text `MAJOR` and must be dispatched on
 `main`.
 
+## Folding changelog files
+
+`automation.release.fold` turns the files in `changelog/` into the next
+version. The [changelog files decision](../decisions/20261206-changelog-files.md)
+records the design. The changelog guard does not ask for these files yet, and
+no workflow runs the fold yet, because the auto-release workflow still runs
+the cut below. Entries still follow the rules above, and the fold refuses to
+fold files while `CHANGELOG.md` has an Unreleased section.
+
+- **Names.** A file is `changelog/<stem>.<kind>.md`. The stem is the branch
+  name with every `/` replaced by `-`, in ASCII letters, digits, `.`, `_`, and
+  `-`, at most 100 characters. The kind is `patch`, `minor`, or `major`.
+- **Content.** Kind headings at level three, such as `### Added`, with bullets
+  at the left margin that start with text, and at least one bullet. Text before
+  the first heading, other headings at any depth, text between bullets, `TODO:`
+  bullets, HTML, reference definitions, links and images without an `http`,
+  `https`, or `mailto` URL, and a bare `@name` outside a code span fail. So does
+  any character other than letters, marks, digits, punctuation, symbols, and
+  ordinary spaces, also when an entity spells it. The bullets move into
+  `CHANGELOG.md` and the GitHub release notes, so hidden text must not. A file
+  holds at most 32 KiB and must be UTF-8.
+- **Version.** With no version tag that `HEAD` contains, the fold releases
+  `VERSION` unchanged. Otherwise `VERSION` must equal the highest such tag, and
+  the highest kind among the files bumps it.
+- **Output.** A dated section goes above the previous version, with the pull
+  request number from the merge that added each file after each bullet's first
+  paragraph. A bullet whose first paragraph already ends in `(#N)` keeps it,
+  and a file added
+  outside a pull request merge gets no number. `--write` stores the
+  version in `VERSION`, `Cargo.toml`, `Cargo.lock`, and the extension
+  manifests, whatever version they held, and deletes the folded files.
+- **Refusals.** The fold stops before any change when `CHANGELOG.md` still has
+  an Unreleased section or already a section for the new version, or when
+  `changelog/` is a link or holds another name, a link, or an invalid file.
+
+```bash
+python3 -B -m automation.release.fold
+python3 -B -m automation.release.fold --write
+```
+
 ## Cutting a release
 
 The cutter only reads the repository and rewrites files. Committing, tagging,
@@ -117,12 +157,12 @@ python3 -B -m automation.release.cut_release
 python3 -B -m automation.release.cut_release --write
 ```
 
-`--write` dates `CHANGELOG.md` and stores the new version in `Cargo.toml`,
-`Cargo.lock`, and any extension manifests. It leaves the changes uncommitted.
-On a push to `main`, the auto-release workflow does the same thing and then
-commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The release commit and tag
-are pushed atomically: if either ref is rejected, neither advances. Without
-that token the workflow reports that nothing was released.
+`--write` dates `CHANGELOG.md` and stores the new version in `VERSION`,
+`Cargo.toml`, `Cargo.lock`, and any extension manifests. It leaves the changes
+uncommitted. On a push to `main`, the auto-release workflow does the same thing
+and then commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The
+release commit and tag are pushed atomically: if either ref is rejected, neither
+advances. Without that token the workflow reports that nothing was released.
 
 The tag push runs the release workflow, which publishes the matching changelog
 section as GitHub release notes. It does not build or publish images. Pushing
