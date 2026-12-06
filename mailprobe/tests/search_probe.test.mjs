@@ -22,6 +22,8 @@ test('search queries always list explicit folders without subfolders and return 
   assert.throws(() => abortDelay(60001));
   assert.equal(abortDelay(60000), 60000);
   assert.throws(() => searchQuery({ folderId: [] }));
+  assert.throws(() => searchQuery({ folderId: ['account1://INBOX'] }), /search term/);
+  assert.throws(() => searchQuery({ subject: '', folderId: ['account1://INBOX'] }), /search term/);
 });
 
 test('search follows every page and counts duplicate messages', async () => {

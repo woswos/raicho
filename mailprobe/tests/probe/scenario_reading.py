@@ -93,6 +93,7 @@ def measure(client):
     evidence['expunge'] = expunge(client, located['inbox'])
     client.record('reading', evidence)
     assert evidence['search']['two_accounts']['duplicates'] == 0, evidence['search']['two_accounts']
+    assert identifiers['offline'] in evidence['search']['two_accounts']['identifiers'], evidence['search']
     assert evidence['search']['bulk_body']['total'] == 1, evidence['search']['bulk_body']
     assert_reads(evidence)
 
@@ -106,6 +107,7 @@ EXPECTED_MARKERS = {
     'related': {fixtures.PLAIN_MARKER, fixtures.HTML_MARKER},
     'nested': {fixtures.PLAIN_MARKER},
     'latin': {fixtures.LATIN_MARKER},
+    'case': set(),
 }
 
 
@@ -113,9 +115,9 @@ def assert_reads(evidence):
     for name, sequence in evidence['sequences'].items():
         errors = {step: sequence[step].get('error') for step in STEPS}
         assert not any(errors.values()), (name, errors)
-    for name, expected in EXPECTED_MARKERS.items():
+    for name in fixtures.SHAPE_NAMES:
         found = {marker for part in evidence['sequences'][name]['inline']['parts'] for marker in part['markers']}
-        assert expected <= found, (name, found)
+        assert EXPECTED_MARKERS[name] <= found, (name, found)
     assert all(result['matches_seed'] for result in evidence['attachments'].values()), evidence['attachments']
 
 

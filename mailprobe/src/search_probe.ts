@@ -11,6 +11,7 @@ export function searchQuery(value: unknown) {
   for (const [name, item] of Object.entries(source)) {
     if (TEXT_FIELDS.has(name)) {
       query[name] = stringValue(item);
+      if (query[name] === '') throw new Error('Expected a non-empty search term.');
     } else if (name === 'folderId') {
       const folders = boundedArray(item, MAXIMUM_FOLDERS);
       if (folders.length === 0) throw new Error('Expected at least one folder.');
@@ -19,6 +20,7 @@ export function searchQuery(value: unknown) {
       throw new Error('Unsupported search field.');
     }
   }
+  if (!Object.keys(query).some((name) => TEXT_FIELDS.has(name))) throw new Error('Expected a search term.');
   return { ...query, includeSubFolders: false, returnMessageListId: true };
 }
 

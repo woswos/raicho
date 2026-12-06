@@ -21,7 +21,7 @@ export class EventRecorder {
   listen(api: MailApi) {
     // Thunderbird keeps an event's message list open until its pages are read or it is aborted.
     const release = (list: MessageList) => {
-      if (list.id) void api.messages.abortList(list.id).catch(() => undefined);
+      if (typeof list.id === 'string') void api.messages.abortList(list.id).catch(() => undefined);
     };
     api.messages.onDeleted.addListener((list: MessageList) => {
       this.add('deleted', list);
@@ -43,7 +43,7 @@ export class EventRecorder {
       event,
       messages: list.messages.slice(0, MAXIMUM_MESSAGES_PER_EVENT).map((message) => message.id),
       first_page_count: list.messages.length,
-      more_pages: Boolean(list.id),
+      more_pages: typeof list.id === 'string',
       at: this.now(),
     });
   }
