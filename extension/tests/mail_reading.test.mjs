@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { resolve } from 'node:path';
 import process from 'node:process';
+import { performance } from 'node:perf_hooks';
 import { test } from 'node:test';
 import { setImmediate } from 'node:timers';
 import { pathToFileURL } from 'node:url';
@@ -116,7 +117,8 @@ async function opened(messages, clock = { now: 0 }) {
   const api = thunderbird(messages);
   api.accounts.list = async () => [{ id: 'account1', name: 'Account', type: 'imap', identities: [] }];
   api.folders.query = async () => [{ id: FOLDER, accountId: 'account1', name: 'INBOX', path: '/INBOX' }];
-  const adapter = createMailAdapter(api, () => clock.now);
+  // A null clock leaves the adapter on its default clock.
+  const adapter = clock === null ? createMailAdapter(api) : createMailAdapter(api, () => clock.now);
   const { accounts } = await adapter.execute({ name: 'list_accounts' });
   const { mailboxes } = await adapter.execute({ name: 'list_mailboxes', account: accounts[0].id });
   const { messages: summaries } = await adapter.execute({ name: 'list_messages', mailbox: mailboxes[0].id });
@@ -418,4 +420,33 @@ test('a handle that goes stale while its header loads starts no content read', a
   api.calls.length = 0;
   assert.deepEqual(await read(adapter, handles[0]), { kind: 'error', code: 'stale_handle' });
   assert.deepEqual(api.calls, [['get', 1]]);
+});
+
+test('the default clock ignores wall-clock jumps and still expires idle transfers', async () => {
+  const wallClock = Date.now;
+  const monotonicClock = performance.now;
+  let wall = 1_000_000;
+  let monotonic = 0;
+  Date.now = () => wall;
+  performance.now = () => monotonic;
+  try {
+    const { adapter, handles } = await opened(
+      [message(1, { parts: [{ contentType: 'text/plain', content: 'x'.repeat(100000) }] })],
+      null,
+    );
+    const { body } = await read(adapter, handles[0]);
+    wall += 10 * LIMITS.transfer_idle_timeout_ms;
+    const first = await execute(adapter, { name: 'read_transfer', transfer: body.transfer, offset: 0 });
+    assert.equal(first.kind, 'chunk');
+    monotonic += LIMITS.transfer_idle_timeout_ms;
+    const late = await execute(adapter, {
+      name: 'read_transfer',
+      transfer: body.transfer,
+      offset: LIMITS.maximum_transfer_chunk_bytes,
+    });
+    assert.deepEqual(late, { kind: 'error', code: 'stale_cursor' });
+  } finally {
+    Date.now = wallClock;
+    performance.now = monotonicClock;
+  }
 });
