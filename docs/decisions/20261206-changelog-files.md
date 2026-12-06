@@ -64,7 +64,7 @@ section of each pull request description, and cut a release from both.
   limited to this repository with Contents read and write and a 90-day expiry, stored as
   `RELEASE_TOKEN` in an environment limited to `main`. Only a push job that
   runs no repository code receives it. Classic protection does not enforce
-  admins, so the owner's token can push the release commit past review.
+  administrators, so the owner's token can push the release commit past review.
 - **Migration.** The Unreleased bullets and the entries in merged descriptions
   move into one changelog file with their original pull request numbers, and
   the wrong #11, #27, and #28 entries are corrected there instead of in the
@@ -92,7 +92,7 @@ section of each pull request description, and cut a release from both.
   until the next fold rewrites every versioned file.
 - **Token risk.** The token lives for 90 days, acts as the owner, and can push
   past review. A GitHub App with a ruleset bypass replaces it when a second
-  person gets write access, when admins should be enforced, after a suspected
+  person gets write access, when administrators should be enforced, after a suspected
   leak, or when rotation becomes a burden.
 - **Untestable on pull requests.** The release workflow runs only on `main`.
   Unit tests and local bare repositories cover the fold, the commit, and the
