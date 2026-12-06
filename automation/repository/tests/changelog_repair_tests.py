@@ -30,6 +30,25 @@ class ChangelogRepairTests(ChangelogGuardTestCase):
         result = self.guard(changes, base_files=base, labels='skip-changelog')
         self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_one_deleted_file_covers_one_renamed_file(self):
+        base = {'changelog/older.patch.md': ENTRY}
+        changes = {
+            'changelog/older.patch.md': None,
+            'changelog/older.minor.md': ENTRY,
+            'changelog/older.major.md': ENTRY,
+        }
+        result = self.guard(changes, base_files=base, labels='skip-changelog')
+        self.assert_fails(result, 'changelog/older.m')
+
+    def test_a_labeled_repair_cannot_replace_the_folder(self):
+        base = {'changelog/older.minor.md': ENTRY}
+        repo, environment = self.change({'changelog/older.minor.md': None}, base_files=base, labels='skip-changelog')
+        (repo.root / 'changelog').rmdir()
+        repo.write('changelog', 'not a folder\n')
+        repo.commit()
+        environment['PR_HEAD_SHA'] = repo.head()
+        self.assert_fails(self.run_guard(repo, 'check_pr.py', environment), "'changelog'")
+
     def test_a_design_pull_request_carries_its_file(self):
         result = self.guard({PLAN: '# Plan\n', EXPECTED: ENTRY}, labels='design')
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -48,7 +67,7 @@ class ChangelogRepairTests(ChangelogGuardTestCase):
 
     def test_changelog_md_takes_no_new_sections(self):
         base = {'CHANGELOG.md': '# Changelog\n\n## [0.1.0] - 2026-12-06\n\n### Added\n\n- Old.\n'}
-        for heading in ('## [Unreleased]', '## [0.2.0] - 2026-12-07'):
+        for heading in ('## [Unreleased]', '## [0.2.0] - 2026-12-07', '## [0.1.0] - 2026-12-08'):
             with self.subTest(heading=heading):
                 changed = {EXPECTED: ENTRY, 'CHANGELOG.md': base['CHANGELOG.md'] + f'\n{heading}\n\n- New.\n'}
                 self.assert_fails(self.guard(changed, base_files=base), 'CHANGELOG.md')

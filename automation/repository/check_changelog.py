@@ -3,6 +3,7 @@
 import os
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 from automation.paths import REPOSITORY_ROOT
@@ -33,9 +34,9 @@ def section_versions(commit, root):
     try:
         text = git_output('show', f'{commit}:CHANGELOG.md', root=root).decode()
     except subprocess.CalledProcessError:
-        return set()
-    # A section is known by its [version] part, so correcting its date adds no section.
-    return {heading[2].split(']', 1)[0] + ']' for heading in top_headings(PARSER.parse(text), 'h2')}
+        return Counter()
+    # A section is known by its [version] part, so correcting its date adds no section, but a second copy does.
+    return Counter(heading[2].split(']', 1)[0] + ']' for heading in top_headings(PARSER.parse(text), 'h2'))
 
 
 def check_changelog_sections(context, root):
@@ -59,6 +60,8 @@ def check_pull_request_changelog(context, root, changes):
     if changes is None:
         print('changelog: skipped, no comparison base')
         return
+    if any(path == FOLDER.rstrip('/') for status, path in changes):
+        raise ValueError(f'{FOLDER.rstrip("/")!r} must stay a folder of changelog files.')
     if any(path == 'CHANGELOG.md' for status, path in changes):
         if not regular_file_at(context['head'], 'CHANGELOG.md', root):
             raise ValueError('CHANGELOG.md must stay a regular file.')
@@ -70,8 +73,15 @@ def check_pull_request_changelog(context, root, changes):
         # A repair may rename a pending file to another kind, which Git reports as a delete and an add.
         # Paths, not stems, so a reused branch name cannot bring a folded entry back.
         deleted_paths = {path for status, path in pending if status == 'D'}
-        deleted = {parse_name_or_none(path) for path in deleted_paths}
-        new = [path for path in added if parse_name_or_none(path) not in deleted]
+        # Each deleted file covers one added file of the same stem.
+        deleted = Counter(parse_name_or_none(path) for path in deleted_paths)
+        new = []
+        for path in added:
+            stem = parse_name_or_none(path)
+            if deleted[stem]:
+                deleted[stem] -= 1
+            else:
+                new.append(path)
         released = deleted_paths - waiting_paths(context, root)
         if released:
             raise ValueError(
