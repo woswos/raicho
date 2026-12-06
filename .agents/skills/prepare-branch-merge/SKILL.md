@@ -306,7 +306,7 @@ if ! READY_EVENTS=$(timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate
     echo "ready time lookup failed"
     exit 1
 fi
-READY_AT=$(printf '%s\n' "$READY_EVENTS" | tail -n 1)
+READY_AT=$(printf '%s\n' "$READY_EVENTS" | sort | tail -n 1)
 if [ -z "$READY_AT" ] && [ -e ../ready-pending ]; then
     echo "ready time lookup failed"
     exit 1

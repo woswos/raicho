@@ -1,6 +1,9 @@
 import unittest
 from unittest import mock
 
+import yaml
+
+from automation.paths import REPOSITORY_ROOT
 from automation.repository import pr_wait_ci
 from automation.repository.pr_status import REPOSITORY
 
@@ -177,6 +180,18 @@ class CiWaitTests(unittest.TestCase):
         timeline = Timeline({'runs': [run(1, 'Repository checks', 'queued')]})
         self.assertEqual(self.wait(timeline), 'ci: none')
         self.assertEqual(timeline.sleeps, [60] * 89)
+
+
+class WorkflowListTests(unittest.TestCase):
+    def test_every_pull_request_workflow_is_waited_for(self):
+        triggered = set()
+        for path in sorted((REPOSITORY_ROOT / '.github/workflows').glob('*.y*ml')):
+            workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+            triggers = workflow.get('on') or {}
+            events = [triggers] if isinstance(triggers, str) else list(triggers)
+            if 'pull_request' in events:
+                triggered.add(path.relative_to(REPOSITORY_ROOT).as_posix())
+        self.assertEqual(triggered, set(pr_wait_ci.WORKFLOWS))
 
 
 if __name__ == '__main__':
