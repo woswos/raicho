@@ -9,7 +9,7 @@ tag named `vMAJOR.MINOR.PATCH` is a release. The
 
 - [Git and pull requests](../contributing/git-and-pull-requests.md) covers the
   changelog file expected in a pull request.
-- [Continuous integration](ci-cd.md) covers the release workflows and the
+- [Continuous integration](ci-cd.md) covers the version workflow and the
   `skip-changelog` label.
 - [Runtime](runtime.md) covers the status fields and `RAICHO_COMMIT`.
 - [Build, test, and generate](build-test-generate.md) covers the local commands.
@@ -44,10 +44,9 @@ waiting for a version live in `changelog/`, one file per pull request.
   line after a bullet's first that is neither empty nor indented by two spaces
   fail. The release push cannot tell a `<` or `](` from HTML or a link, so both
   fail outside code spans and fenced examples, also in link titles, link URLs,
-  and indented code, and in text even when an entity spells them. A link
-  passes when its URL starts right after `](` with a lowercase `https://`,
-  `http://`, or `mailto:`, and so does a lowercase autolink such as
-  `<https://example.com>`. Any
+  and indented code, and in text even when an entity spells them. The `](`
+  that opens an absolute link and an autolink such as `<https://example.com>`
+  pass. Any
   character other than letters, marks, digits, punctuation, symbols, and
   ordinary spaces fails as well, even when an entity spells it, because the
   bullets move into `CHANGELOG.md` and the GitHub release notes. A file holds
@@ -113,42 +112,24 @@ python3 -B -m automation.release.fold
 python3 -B -m automation.release.fold --write
 ```
 
-## Cutting a release
+## Releases
 
-The cutter only reads the repository and rewrites files. Committing, tagging,
-and pushing stay outside it, so a dry run is safe. Run these module commands from
-the repository root:
-
-```bash
-python3 -B -m automation.release.cut_release
-python3 -B -m automation.release.cut_release --write
-```
-
-`--write` dates `CHANGELOG.md` and stores the new version in `VERSION`,
-`Cargo.toml`, `Cargo.lock`, and any extension manifests. It leaves the changes
-uncommitted. `CHANGELOG.md` has no Unreleased section, so when the merged pull
-request descriptions it reads hold no Changelog entry, the cut finds nothing to
-release, exits successfully, and changes nothing. A description entry makes
-`--write` fail, because no Unreleased heading is left to date, and so does a
-failed read of the descriptions. No workflow runs the cutter. Releases come
-from [version.yml](../../.github/workflows/version.yml), which folds the files
-in `changelog/` on every push to `main` or manual run on `main`, and publishes
-the GitHub releases, as [continuous integration](ci-cd.md#releases) describes.
-Pushing a `v*` tag by hand starts no workflow.
-
-Pull request descriptions are read only when `GITHUB_REPOSITORY` and a token
-are present and `gh` is installed. A local dry run otherwise uses only the
-Unreleased section, and it says so. When collecting descriptions, an API error
-or incomplete metadata stops the cut before release files are changed. An HTTP
-404 skips a commit reference that does not identify a pull request. Each response
-provides both the description and labels, so a failed label read cannot silently
-ignore `skip-changelog`.
+[version.yml](../../.github/workflows/version.yml) runs the fold on every push
+to `main`. When changelog files wait, the fold dates a new section, bumps
+`VERSION`, and deletes the files. The workflow commits that as
+`chore(release): vX.Y.Z`, tags it, pushes both atomically with the owner's
+token, and publishes the section as the GitHub release. A push that leaves no
+changelog file makes no version. [Continuous integration](ci-cd.md#releases)
+describes the jobs, and the
+[release token procedure](../operations/release-token.md) the credential.
 
 ```bash
 python3 -B -m automation.release.notes 0.1.0
 ```
 
 That command prints one dated section and fails when the section is missing.
+An optional second argument names another `CHANGELOG.md`, which the release job
+uses for the file at each tag.
 
 ## Builds
 
