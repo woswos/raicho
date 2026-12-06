@@ -45,12 +45,17 @@ waiting for a version live in `changelog/`, one file per pull request.
   file holds at most 32 KiB.
 - **Guard.** `automation/repository/check_changelog.py` requires every pull
   request to add exactly one such file under its own name, for every base
-  branch. It refuses changes to other changelog files and to `VERSION`, which
+  branch. Documentation, Markdown-only, and planning-only `design` pull
+  requests are no exception, so every merge becomes a version. A `design` pull
+  request may hold its changelog file next to its plans. It refuses changes to other changelog files and to `VERSION`, which
   only the release commit changes.
-- **Label.** `skip-changelog` replaces the file. A labeled pull request adds no
-  changelog file, and may repair pending changelog files or `VERSION` instead.
-  The label needs the maintainer's approval, as the
-  [CI trigger rule](../contributing/workflow.md#implement-and-verify) says.
+- **Label.** `skip-changelog` replaces the file, and it is a rare exception.
+  Dependabot version updates carry it through their configuration. Any other
+  use needs the maintainer's approval each time, as the
+  [CI trigger rule](../contributing/workflow.md#implement-and-verify) says, and
+  the guard prints who carries it. A labeled pull request adds no changelog
+  file, and may repair pending changelog files or `VERSION` instead. A
+  Dependabot security update loses the label and gets a `.patch.md` file.
 - **Stacks.** Each stacked pull request carries its own file. Right after a
   retarget to `main` the diff still holds the lower layer's file, so the guard
   fails until the lower layer merges and the branch is rebuilt.

@@ -2,9 +2,10 @@
 
 The file is changelog/<stem>.<kind>.md, where the stem is the head branch with
 "/" replaced by "-" and the kind is patch, minor, or major. The release
-workflow folds it into CHANGELOG.md on main. The "skip-changelog" label is the
-only exception, and a labeled pull request may repair pending files and
-VERSION instead of adding one.
+workflow folds it into CHANGELOG.md on main. The "skip-changelog" label is a
+rare exception that Dependabot version updates carry. Any other use needs the
+maintainer's approval, so the guard names who carries it. A labeled pull
+request may repair pending files and VERSION instead of adding one.
 """
 
 import subprocess
@@ -16,6 +17,7 @@ from automation.release.changelog_files import parse_name, read_entries, stem_fo
 from automation.repository.pr_context import changed_entries, git_output, load_context, regular_file_at
 
 FOLDER = 'changelog/'
+DEPENDABOT = 'dependabot[bot]'
 
 
 def check_file(context, path, root):
@@ -46,6 +48,10 @@ def check_pull_request_changelog(context, root):
             if path.startswith(FOLDER) and status != 'D':
                 check_file(context, path, root)
         print('changelog: skipped via skip-changelog label')
+        if context['author'] != DEPENDABOT:
+            print(
+                f"changelog: skip-changelog on a pull request by {context['author'] or 'an unknown author'} needs the maintainer's approval"
+            )
         return
     if any(path == 'VERSION' for status, path in changes):
         raise ValueError('Only the release commit changes VERSION. A repair needs the skip-changelog label.')

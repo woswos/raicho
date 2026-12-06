@@ -32,8 +32,12 @@ def evaluate_pr(root):
     if 'design' in context['labels']:
         if not paths:
             raise ValueError('design PR needs a comparison base and at least one changed plan')
+        # The changelog guard below decides whether the one changelog file is the right one.
         invalid = [
-            path for path in paths if not re.fullmatch(r'docs/planning/active/\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*\.md', path)
+            path
+            for path in paths
+            if not re.fullmatch(r'docs/planning/active/\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*\.md', path)
+            and not path.startswith('changelog/')
         ]
         if invalid:
             raise ValueError('design PR changes non-planning paths: ' + ', '.join(invalid))

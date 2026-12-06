@@ -273,7 +273,8 @@ Without a local base, the guard conservatively requires a design or decision,
 and it skips the size count. With a base, a branch above the size limit, or one
 that changes a `.gitattributes` file or `protocol/generator/outputs.py`, fails unless `PR_LABELS` holds `large-pull-request` and the
 description has a `Size:` line with a reason.
-A `design` label needs both commits to prove that only planning docs changed.
+A `design` label needs both commits to prove that only planning docs and the
+changelog file changed.
 GitHub event metadata always takes precedence over local overrides.
 
 When `GITHUB_EVENT_PATH` is set, Make adds `automation/tooling/compose.ci.yaml`,

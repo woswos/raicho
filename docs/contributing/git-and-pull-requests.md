@@ -56,9 +56,10 @@ Use the actual PR base branch when reviewing a PR that targets another branch.
 ## Pull requests
 
 Use `gh pr create --draft` after checking authentication and authorization to publish.
-Assign an owner, normally `--assignee @me`. Use `--label design --label skip-changelog`
-for a planning PR and the design template with `--template design.md`. GitHub
-does not apply labels from slash commands in descriptions.
+Assign an owner, normally `--assignee @me`. Use `--label design` for a planning
+PR and the design template with `--template design.md`. A planning PR also adds
+its changelog file. GitHub does not apply labels from slash commands in
+descriptions.
 
 Create both design and implementation PRs as drafts. Convert a PR with
 `gh pr ready` only after the repository maintainer has reviewed it and explicitly
@@ -105,8 +106,11 @@ relevant CI guards.
   its open gaps. Replace the earlier verdict rather than appending one per push.
 
 Every pull request adds one changelog file, `changelog/<branch>.<kind>.md`
-with `/` in the branch name replaced by `-`, or carries `skip-changelog`. The
-name and content rules, the label, and the version bump are in
+with `/` in the branch name replaced by `-`. Documentation, planning, and
+Markdown-only pull requests do too, usually as `.patch.md`. The
+`skip-changelog` label is a rare exception that needs the maintainer's
+approval, apart from Dependabot version updates. The name and content rules,
+the label, and the version bump are in
 [versioning](../reference/versioning.md#changelog-files).
 
 While a pull request is open, keep queued follow-up changes on its branch, even

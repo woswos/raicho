@@ -59,6 +59,7 @@ def load_context(root):
         head_value = os.environ.get('PR_HEAD_SHA') or git_output('rev-parse', 'HEAD', root=root).decode().strip()
         head_sha = commit_sha(head_value, 'PR head', root)
         branch = os.environ.get('PR_HEAD_REF') or current_branch(root)
+        author = None
     if not isinstance(description, str):
         raise ValueError('PR description must be a string or null')
     return {
@@ -68,6 +69,7 @@ def load_context(root):
         'base': base_sha,
         'head': head_sha,
         'branch': branch,
+        'author': author,
     }
 
 

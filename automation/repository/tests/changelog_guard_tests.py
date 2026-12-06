@@ -6,6 +6,7 @@ DECISION = 'docs/decisions/20261018-test-decision.md'
 ENTRY = '### Fixed\n\n- The status page names the build.\n'
 BRANCH = 'feature/status'
 EXPECTED = 'changelog/feature-status.patch.md'
+PLAN = 'docs/planning/active/20261206-test-plan.md'
 
 
 class ChangelogGuardTests(GuardTestCase):
@@ -131,3 +132,16 @@ class ChangelogGuardTests(GuardTestCase):
         environment['PR_HEAD_REF'] = 'upper'
         result = self.run_guard(repo, 'check_pr.py', environment)
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_a_design_pull_request_carries_its_file(self):
+        result = self.guard({PLAN: '# Plan\n', EXPECTED: ENTRY}, labels='design')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f'changelog: {EXPECTED}', result.stdout)
+        self.assertFails(self.guard({PLAN: '# Plan\n'}, labels='design'), 'feature-status')
+        stray = self.guard({PLAN: '# Plan\n', EXPECTED: ENTRY, 'docs/guide.md': 'x\n'}, labels='design')
+        self.assertFails(stray, 'non-planning paths: docs/guide.md')
+
+    def test_the_label_outside_dependabot_names_its_approval(self):
+        result = self.guard({'server/src/main.rs': 'fn main() {}\n'}, labels='skip-changelog')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('needs the maintainer', result.stdout)
