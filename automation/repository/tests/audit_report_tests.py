@@ -147,7 +147,10 @@ class CommandLineTests(unittest.TestCase):
         result = self.run_module('report', AUDIT_OUTCOME='advisories', AUDIT_FINDINGS=json.dumps([FINDING]))
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = self.calls()
-        self.assertTrue(calls[0].startswith('issue list --label dependency-audit --state open'))
+        self.assertTrue(calls[0].startswith('issue list --label dependency-audit'))
+        self.assertIn('--state open', calls[0])
+        # gh's author filter takes the bot's account name, while its JSON reports app/github-actions.
+        self.assertIn('--author github-actions[bot]', calls[0])
         self.assertTrue(calls[1].startswith('issue edit 7 --body'))
 
     def test_unreadable_findings_count_as_a_scan_error(self):

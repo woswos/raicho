@@ -289,6 +289,9 @@ class WorkflowCoverageTests(unittest.TestCase):
                     action = step.get('uses', '').split('@')[0]
                     self.assertNotIn(action, {'actions/cache', 'actions/cache/save'})
                     self.assertNotIn('cache-to', json.dumps(step))
+                    # setup-buildx-action caches its own binary unless told not to.
+                    if action == 'docker/setup-buildx-action':
+                        self.assertEqual(step.get('with', {}).get('cache-binary'), 'false')
                     # Other setup actions, such as setup-go and setup-node, cache by default.
                     if action.startswith('actions/setup-'):
                         self.assertEqual(action, 'actions/setup-python')

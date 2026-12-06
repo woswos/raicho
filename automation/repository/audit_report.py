@@ -19,6 +19,8 @@ LABEL = 'dependency-audit'
 ADVISORY_TITLE = 'Dependency audit found advisories'
 ERROR_TITLE = 'Dependency audit could not run'
 BOT_LOGIN = 'app/github-actions'
+# gh's --author filter takes the account name, while its JSON reports the app login above.
+BOT_ACCOUNT = 'github-actions[bot]'
 
 
 def own_issue_numbers(open_issues, title):
@@ -89,8 +91,9 @@ def report():
         print(f'audit outputs are unreadable and count as a scan error: {err}', file=sys.stderr)
         findings, total = None, 0
     outcome = os.environ.get('AUDIT_OUTCOME', '') if isinstance(findings, list) else 'error'
-    fields = 'number,title,author'
-    listing = gh('issue', 'list', '--label', LABEL, '--state', 'open', '--limit', '100', '--json', fields)
+    # Only the bot's own issues come back, so the limit holds the two it keeps open with room to spare.
+    filters = ['--label', LABEL, '--author', BOT_ACCOUNT, '--state', 'open', '--limit', '100']
+    listing = gh('issue', 'list', *filters, '--json', 'number,title,author')
     owner = os.environ.get('REPOSITORY_OWNER', '')
     actions = plan_actions(outcome, findings or [], json.loads(listing), os.environ['RUN_URL'], owner, total or None)
     for action in actions:
