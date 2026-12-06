@@ -20,8 +20,9 @@ package version and every tracked `extension/**/manifest.json` outside `tests/`
 must match it. Each component is an integer from 0 to 65535 with no leading
 zeros, because that is what a Thunderbird extension manifest can store.
 
-`0.1.0` is the current declared version. It is not a release until a `v0.1.0`
-tag exists. With no version tags, the first cut is `0.1.0`.
+`0.9.2` is the current declared version. `CHANGELOG.md` lists the versions
+from `0.1.0` to `0.9.2`, one for each merged pull request that had a changelog
+entry. A `vX.Y.Z` tag on each original merge commit marks them as released.
 
 ## Changelog entries
 
