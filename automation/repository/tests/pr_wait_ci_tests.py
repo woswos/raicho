@@ -195,16 +195,24 @@ class CiWaitTests(unittest.TestCase):
         self.assertEqual(timeline.sleeps, [60] * 89)
 
 
+def workflows_triggered_by(event):
+    triggered = set()
+    for path in sorted((REPOSITORY_ROOT / '.github/workflows').glob('*.y*ml')):
+        workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
+        triggers = workflow.get('on') or {}
+        events = [triggers] if isinstance(triggers, str) else list(triggers)
+        if event in events:
+            triggered.add(path.relative_to(REPOSITORY_ROOT).as_posix())
+    return triggered
+
+
 class WorkflowListTests(unittest.TestCase):
     def test_every_pull_request_workflow_is_waited_for(self):
-        triggered = set()
-        for path in sorted((REPOSITORY_ROOT / '.github/workflows').glob('*.y*ml')):
-            workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
-            triggers = workflow.get('on') or {}
-            events = [triggers] if isinstance(triggers, str) else list(triggers)
-            if 'pull_request' in events or 'pull_request_target' in events:
-                triggered.add(path.relative_to(REPOSITORY_ROOT).as_posix())
-        self.assertEqual(triggered, set(pr_wait_ci.WORKFLOWS))
+        self.assertEqual(workflows_triggered_by('pull_request'), set(pr_wait_ci.WORKFLOWS))
+
+    def test_no_workflow_runs_on_pull_request_target(self):
+        # The wait reads only pull_request runs, so it would never see a pull_request_target run finish.
+        self.assertEqual(workflows_triggered_by('pull_request_target'), set())
 
 
 if __name__ == '__main__':
