@@ -43,6 +43,10 @@ section of each pull request description, and cut a release from both.
   relaxes a guard. A Dependabot security update loses the label and gets a
   `.patch.md` file pushed to its branch. A pull request with the label may
   repair existing changelog files and `VERSION`.
+- **Pull request numbers.** The fold appends the number of the merged pull
+  request after each bullet's first paragraph. A bullet whose first paragraph
+  already ends in `(#N)` keeps that number and gets no other, which the
+  migrated entries need. The maintainer chose this on 2026-12-06.
 - **Version.** The root `VERSION` file is the source of truth. The Cargo
   workspace version and the extension manifests must match it, and the release
   commit changes all of them together.

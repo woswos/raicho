@@ -196,6 +196,15 @@ class FoldTests(GuardTestCase):
         fold(repo.root, TODAY, write=True)
         self.assertIn('  ```\n- Second. (#84)\n', self.read(repo, 'CHANGELOG.md'))
 
+    def test_a_written_number_wins_over_the_merge_number(self):
+        repo = self.workspace()
+        self.merge(repo, 'written.patch.md', '### Fixed\n\n- Moved from an earlier release (#27)\n- Plain fix.\n', 90)
+        fold(repo.root, TODAY, write=True)
+        changelog = self.read(repo, 'CHANGELOG.md')
+        self.assertIn('- Moved from an earlier release (#27)\n', changelog)
+        self.assertNotIn('(#27) (#90)', changelog)
+        self.assertIn('- Plain fix. (#90)\n', changelog)
+
     def test_kept_numbers_and_files_without_a_pull_request(self):
         repo = self.workspace()
         repo.write('changelog/migration.minor.md', '### Added\n\n- Moved entry. (#5)\n- Unnumbered entry.\n')
