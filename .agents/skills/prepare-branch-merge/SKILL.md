@@ -294,8 +294,9 @@ still be missed.
 
 ```bash
 ready_events() {
-    timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate \
-        --jq '.[] | select(.event == "ready_for_review") | .created_at'
+    local pages
+    pages=$(timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate --slurp) || return 1
+    printf '%s' "$pages" | jq -r '.[][] | select(.event == "ready_for_review") | .created_at'
 }
 if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
     echo "draft lookup failed"

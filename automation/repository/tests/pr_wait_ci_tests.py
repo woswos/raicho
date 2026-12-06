@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import yaml
@@ -52,6 +54,7 @@ class Timeline:
         self.snapshots = snapshots
         self.sleeps = []
         self.reads = 0
+        self.push_reads = 0
 
     def snapshot(self):
         return self.snapshots[min(len(self.sleeps), len(self.snapshots) - 1)]
@@ -74,6 +77,7 @@ class Timeline:
             runs = self.snapshot().get('runs', [])
             return [{'workflow_runs': runs[:1]}, {'workflow_runs': runs[1:]}]
         if arguments == ('api', PUSH_RUNS, '--paginate', '--slurp'):
+            self.push_reads += 1
             return [{'workflow_runs': self.snapshot().get('push_runs', [])}]
         raise AssertionError(f'unexpected gh call {arguments}')
 
@@ -125,6 +129,17 @@ class CiWaitTests(unittest.TestCase):
         broken = run(5, 'Repository checks', 'completed', 'failure', pull_requests=())
         timeline = Timeline({'runs': [passed(2, 'Pull request guards')], 'push_runs': [broken]})
         self.assertEqual(self.wait(timeline), 'ci: failed .github/workflows/repository-checks.yml 5 failure')
+
+    def test_a_failed_push_run_does_not_override_pull_request_runs(self):
+        # A pull request from main shares its commit and branch with main's own push runs.
+        runs = [passed(1, 'Repository checks'), passed(2, 'Pull request guards')]
+        failed_push = run(5, 'Repository checks', 'completed', 'failure', pull_requests=())
+        self.assertEqual(self.wait(Timeline({'runs': runs, 'push_runs': [failed_push]})), 'ci: passed')
+
+    def test_push_runs_are_read_only_while_a_workflow_has_no_pull_request_run(self):
+        timeline = Timeline({'runs': [passed(1, 'Repository checks'), passed(2, 'Pull request guards')]})
+        self.assertEqual(self.wait(timeline), 'ci: passed')
+        self.assertEqual(timeline.push_reads, 0)
 
     def test_failed_push_runs_of_another_branch_or_repository_do_not_count(self):
         others = [
@@ -212,20 +227,32 @@ class CiWaitTests(unittest.TestCase):
         self.assertEqual(timeline.sleeps, [60] * 89)
 
 
-def workflows_triggered_by(event):
+def workflows_triggered_by(event, root=REPOSITORY_ROOT):
     triggered = set()
-    for path in sorted((REPOSITORY_ROOT / '.github/workflows').glob('*.y*ml')):
+    for path in sorted((root / '.github/workflows').iterdir()):
+        if not path.is_file() or path.suffix not in {'.yml', '.yaml'}:
+            continue
         workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
         triggers = workflow.get('on') or {}
         events = [triggers] if isinstance(triggers, str) else list(triggers)
         if event in events:
-            triggered.add(path.relative_to(REPOSITORY_ROOT).as_posix())
+            triggered.add(path.relative_to(root).as_posix())
     return triggered
 
 
 class WorkflowListTests(unittest.TestCase):
     def test_every_pull_request_workflow_is_waited_for(self):
         self.assertEqual(workflows_triggered_by('pull_request'), set(pr_wait_ci.WORKFLOWS))
+
+    def test_only_yaml_files_count_as_workflows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workflows = Path(directory) / '.github/workflows'
+            (workflows / 'folder.yml').mkdir(parents=True)
+            trigger = 'on:\n  pull_request:\n'
+            for name in ('checks.yml', 'guards.yaml', 'notes.yxml'):
+                (workflows / name).write_text(trigger)
+            expected = {'.github/workflows/checks.yml', '.github/workflows/guards.yaml'}
+            self.assertEqual(workflows_triggered_by('pull_request', Path(directory)), expected)
 
     def test_no_workflow_runs_on_pull_request_target(self):
         # The wait reads only pull_request runs, so it would never see a pull_request_target run finish.

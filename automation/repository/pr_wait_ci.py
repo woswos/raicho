@@ -47,16 +47,17 @@ def latest_runs(number, head, branch, repository, after):
     return latest
 
 
-def failed_push_run(head, branch, repository):
+def failed_push_run(head, branch, repository, workflows):
     # GitHub cannot read the pull_request trigger of a workflow file that fails to parse, so it may record only a
-    # failed push run of the head branch. Branch pushes start no other run of these workflows.
+    # failed push run. Only a workflow without a pull request run is checked, because a pull request from main
+    # shares its commit and branch with main's own push runs.
     endpoint = f'{REPOSITORY}/actions/runs?head_sha={head}&event=push&per_page=100'
     runs = (run for page in gh('api', endpoint, '--paginate', '--slurp') for run in page['workflow_runs'])
     return next(
         (
             run
             for run in runs
-            if run.get('path') in WORKFLOWS
+            if run.get('path') in workflows
             and run.get('head_branch') == branch
             and (run.get('head_repository') or {}).get('full_name') == repository
             and run.get('status') == 'completed'
@@ -71,8 +72,9 @@ def ci_result(number, head, after):
     if current_head != head:
         return f'moved {current_head}'
     latest = latest_runs(number, head, branch, repository, after)
-    broken = failed_push_run(head, branch, repository)
-    pending = any(workflow not in latest or latest[workflow]['status'] != 'completed' for workflow in WORKFLOWS)
+    missing = [workflow for workflow in WORKFLOWS if workflow not in latest]
+    broken = failed_push_run(head, branch, repository, missing) if missing else None
+    pending = missing or any(latest[workflow]['status'] != 'completed' for workflow in WORKFLOWS)
     if broken is None and pending:
         return None
     # A push in the meantime cancels the runs on the old head, and their results no longer describe the pull
