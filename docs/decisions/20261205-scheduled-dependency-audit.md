@@ -18,15 +18,23 @@ ran the command by hand. Run that day, it reported nine advisories in
 - **Workflow.** `.github/workflows/dependency-audit.yml` runs `make audit` every
   Monday at 06:23 UTC and on manual dispatch. It never runs on pull requests or
   pushes, so an advisory cannot fail an unrelated change.
-- **Permissions.** The workflow token can only read the repository contents,
-  checkout keeps no credentials, and the workflow uses no secrets.
+- **Permissions.** The scanning job's token can only read the repository
+  contents, checkout keeps no credentials, and the workflow uses no secrets. A
+  separate report job may also write issues, so the scanner, its images, and
+  the advisory data never run with that permission.
 - **Cache.** The job reads the `tooling` image layers that `lint` saves on
   `main` and saves nothing, which keeps the
   [main-only cache policy](20261201-main-only-ci-cache-writes.md).
-- **Notice.** A failed run is the alert. GitHub emails scheduled-workflow
-  failures to whoever last changed the cron line or last re-enabled the
-  workflow, when that person has Actions email notifications turned on. No
-  issue is opened, because that would need write permission.
+- **Notice.** The result lands in GitHub issues with the `dependency-audit`
+  label, assigned to the repository owner. One issue lists the current
+  advisories, is updated each week while they stand, and is closed when the
+  audit passes. A scan that produces no report opens a separate issue instead,
+  so an outage never reads as an advisory or as a fix. The run also fails, but
+  the alert does not depend on GitHub's failure email.
+- **Report data.** The scan writes OSV-Scanner's JSON report, and the scanning
+  job classifies it. Findings reach the report job as job outputs through
+  environment variables and land in the issue inside code spans, so text from
+  the advisory database cannot run as a script or render as links or mentions.
 
 ## Consequences
 
@@ -36,9 +44,10 @@ ran the command by hand. Run that day, it reported nine advisories in
   workflow keeps failing every week until one lands. There is no ignore list,
   so an advisory without a fixed release keeps it failing until a separate
   change decides how to handle it.
-- **Ambiguous failures.** An OSV API outage, a failed image build, or the
-  timeout also fails the run. The
-  [scheduled audit](../reference/ci-cd.md#scheduled-audit) section says how to
-  tell them apart and what to do after 60 days without activity.
+- **First run.** The audit reports advisories today, so the first run on `main`
+  opens the advisory issue.
+- **Unproven parts.** Issue writes run only from `main`, by schedule or
+  dispatch, so no pull request exercises them. Unit tests cover the
+  classification, the issue text, and the choice of issue action.
 - **Coverage.** The scan reads only the lockfiles that `make audit` names. Debian packages inside
   the images and the Thunderbird release are outside it.

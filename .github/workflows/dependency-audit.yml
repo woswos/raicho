@@ -17,11 +17,15 @@ env:
   # A provenance attestation turns each image into a manifest list, which Docker cannot load.
   BUILDX_NO_DEFAULT_ATTESTATIONS: '1'
 
-# The job reads the tooling layers that lint saves on main and saves nothing itself.
+# The audit job reads the tooling layers that lint saves on main and saves nothing itself.
+# Only the report job may write issues, so the scan never holds that permission.
 jobs:
   audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      outcome: ${{ steps.classify.outputs.outcome }}
+      findings: ${{ steps.classify.outputs.findings }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,4 +45,39 @@ jobs:
             *.context=.
             *.cache-from=type=gha,scope=tooling
       - name: Look up known advisories
-        run: make audit
+        id: scan
+        continue-on-error: true
+        env:
+          # Make binds this folder at /cache, so the report lands on the runner.
+          RAICHO_CACHE_DIRECTORY: ${{ runner.temp }}/raicho-cache
+        run: make audit AUDIT_REPORT=/cache/osv-report.json
+      - name: Classify the report
+        id: classify
+        env:
+          SCAN_OUTCOME: ${{ steps.scan.outcome }}
+        run: python3 -B -m automation.tooling.audit_report classify "${RUNNER_TEMP}/raicho-cache/osv-report.json" "${SCAN_OUTCOME}"
+      - name: Fail unless the audit passed
+        if: steps.classify.outputs.outcome != 'passed'
+        run: exit 1
+
+  report:
+    needs: audit
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Record the result in an issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          AUDIT_OUTCOME: ${{ needs.audit.outputs.outcome }}
+          AUDIT_FINDINGS: ${{ needs.audit.outputs.findings }}
+        run: python3 -B -m automation.tooling.audit_report report

@@ -33,20 +33,33 @@ class DependencyAuditWorkflowTests(unittest.TestCase):
         self.assertEqual((day_of_month, month), ('*', '*'))
         self.assertTrue(day_of_week.isdigit())
 
-    def test_the_audit_reads_the_repository_and_nothing_else(self):
+    def test_only_the_report_job_may_write_issues(self):
         self.assertEqual(self.workflow['permissions'], {'contents': 'read'})
-        for name, job in self.workflow['jobs'].items():
-            with self.subTest(job=name):
-                self.assertNotIn('permissions', job)
+        jobs = self.workflow['jobs']
+        self.assertEqual(set(jobs), {'audit', 'report'})
+        self.assertNotIn('permissions', jobs['audit'])
+        self.assertEqual(jobs['report']['permissions'], {'contents': 'read', 'issues': 'write'})
         for step in steps(self.workflow):
             if step.get('uses', '').startswith('actions/checkout@'):
                 self.assertEqual(step['with']['persist-credentials'], 'false')
         # The parsed workflow leaves comments out, so only real expressions count.
-        self.assertIsNone(re.search(r'\bsecrets\b|github\.token', json.dumps(self.workflow)))
+        self.assertIsNone(re.search(r'\bsecrets\b', json.dumps(self.workflow)))
+        self.assertIsNone(re.search(r'github\.token', json.dumps(jobs['audit'])))
 
-    def test_the_audit_runs_the_local_command(self):
-        commands = [step['run'] for step in steps(self.workflow) if 'run' in step]
-        self.assertIn('make audit', commands)
+    def test_scan_results_reach_scripts_only_as_data(self):
+        # A finding comes from an outside database, so no expression may expand inside a script.
+        for step in steps(self.workflow):
+            with self.subTest(step=step.get('name', step.get('uses'))):
+                self.assertNotIn('${{', step.get('run', ''))
+
+    def test_the_audit_runs_the_local_command_and_reports_every_outcome(self):
+        commands = [step['run'] for step in self.workflow['jobs']['audit']['steps'] if 'run' in step]
+        self.assertIn('make audit AUDIT_REPORT=/cache/osv-report.json', commands)
+        report = self.workflow['jobs']['report']
+        self.assertEqual(report['needs'], 'audit')
+        # A failed audit job must still be reported, and a cancelled run must not open an issue.
+        self.assertEqual(report['if'], '${{ !cancelled() }}')
+        self.assertIn('automation.tooling.audit_report report', json.dumps(report['steps']))
 
 
 if __name__ == '__main__':

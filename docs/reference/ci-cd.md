@@ -184,22 +184,30 @@ one that changes `Cargo.lock` starts its Cargo jobs from the older cache of `mai
 `make audit` every Monday at 06:23 UTC and on manual dispatch, never on pull
 requests or pushes.
 
+- **Jobs.** `audit` runs `make audit AUDIT_REPORT=/cache/osv-report.json` and
+  classifies the JSON report with `automation.tooling.audit_report` as passed,
+  advisories, or error. `report` then records the result in issues.
 - **Permissions.** The token reads repository contents only, checkout keeps no
-  credentials, and the workflow uses no secrets.
+  credentials, and the workflow uses no secrets. Only `report` also has
+  `issues: write`. Findings reach it as job outputs through environment
+  variables, never inside a `run:` script.
 - **Cache.** It reads the `tooling` scope and saves nothing, so `lint` stays the
   only writer of that scope.
-- **Failures.** A failed run usually means an advisory applies. Its log then
-  shows the OSV-Scanner table. Otherwise an earlier step, the OSV API, or the
-  timeout failed. GitHub emails the failure to whoever last changed the cron
-  line or last re-enabled the workflow, and only when that person has Actions
-  email notifications turned on in their GitHub settings. The fix is a dependency update in its
-  own pull request. There is no ignore list, so an advisory without a fixed
-  release keeps the run failing until a separate change decides how to handle
-  it.
+- **Issues.** Both kinds carry the `dependency-audit` label and are assigned to
+  the repository owner. The workflow edits only open issues that it opened
+  itself, found by label, author, and title.
+  - "Dependency audit found advisories" lists each advisory with its lockfile,
+    package, version, severity, and fixed versions. Later runs replace the
+    table and comment while the advisories stand, and a passing run closes it.
+  - "Dependency audit could not run" means no report came out, because of an
+    image build, the OSV API, or the timeout. It leaves the advisory issue
+    alone, and the next run that produces a report closes it.
+- **Failures.** The run also fails on advisories or an error, so the Actions
+  tab shows the same result. The fix is a dependency update in its own pull
+  request. There is no ignore list, so an advisory without a fixed release
+  keeps the issue open until a separate change decides how to handle it.
 - **Inactivity.** GitHub disables the schedule after 60 days without repository
-  activity. Re-enable it in the Actions tab. Whoever re-enables it receives the
-  failure emails from then on, so that person needs Actions email
-  notifications turned on.
+  activity. Re-enable it in the Actions tab.
 
 The [scheduled audit decision](../decisions/20261205-scheduled-dependency-audit.md)
 records the choices.
