@@ -1,6 +1,10 @@
 import os
+import subprocess
+import tempfile
+from pathlib import Path
 from unittest import mock
 
+from automation.paths import REPOSITORY_ROOT
 from automation.release.fold import fold, report
 from automation.release.version import check_product_version
 from automation.testing.guard_fixtures import GuardTestCase

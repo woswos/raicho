@@ -640,3 +640,20 @@ class ReleasePushTests(GuardTestCase):
         result = self.run_step('notes', 'Collect the notes', repo.root, environment)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('The start.', (temporary / 'notes/v0.1.0.md').read_text())
+
+    def test_commit_and_tag_refuses_a_tag_that_is_not_a_version(self):
+        repo, remote, temporary = self.release_repository()
+        head = repo.head()
+        environment = {**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT)}
+        for tag in ('+v1', '-v0.1.1', 'v0.1', '0.1.1', 'v0.1.1:refs/heads/main'):
+            with self.subTest(tag=tag):
+                result = subprocess.run(
+                    ['python3', '-B', '-m', 'automation.release.commit_and_tag', tag],
+                    cwd=repo.root,
+                    env=environment,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertIn('the release tag must be v followed by a product version', result.stderr)
+                self.assertEqual(repo.head(), head)

@@ -415,7 +415,9 @@ and by hand. It turns the waiting changelog files into one version, as
 - **Fold.** Checks out the tip of `main`, installs the hashed markdown-it-py
   wheels, runs `automation.release.fold --write`, and has
   `automation.release.commit_and_tag` commit the release files and tag the
-  commit. It hands the commit and the tag on as a Git bundle artifact. It holds
+  commit. That module refuses a tag that is not `v` followed by a product
+  version before it changes anything, so the tag can never act as a Git option
+  or refspec. It hands the commit and the tag on as a Git bundle artifact. It holds
   no secret.
 - **Push.** The only job in the `release` environment and the only one that
   receives `RELEASE_TOKEN`. It downloads the bundle and runs inline shell only:
