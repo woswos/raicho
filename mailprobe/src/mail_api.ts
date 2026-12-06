@@ -5,7 +5,7 @@ export interface MessageHeader extends Record<string, unknown> {
 }
 
 export interface MessageList {
-  id?: string;
+  id?: string | null;
   messages: MessageHeader[];
 }
 

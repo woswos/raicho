@@ -30,7 +30,7 @@ class MailInspectTests(unittest.TestCase):
 class ExpungeGuardTests(unittest.TestCase):
     def test_unsafe_subjects_are_refused_before_any_imap_connection(self):
         with patch('mailprobe.tests.proxy.mail_inspect.imaplib.IMAP4') as connection:
-            for subject in ['quoted "subject"', 'back\\slash', 'line\r\nbreak', 'Grüße']:
+            for subject in ['', 'quoted "subject"', 'back\\slash', 'line\r\nbreak', 'Grüße']:
                 with self.assertRaises(ValueError):
                     expunge_message('sender', 'INBOX', subject)
         connection.assert_not_called()

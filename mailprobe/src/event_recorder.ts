@@ -19,8 +19,19 @@ export class EventRecorder {
   constructor(private readonly now: () => number = Date.now) {}
 
   listen(api: MailApi) {
-    api.messages.onDeleted.addListener((list: MessageList) => this.add('deleted', list));
-    api.messages.onMoved.addListener((original: MessageList) => this.add('moved', original));
+    // Thunderbird keeps an event's message list open until its pages are read or it is aborted.
+    const release = (list: MessageList) => {
+      if (list.id) void api.messages.abortList(list.id).catch(() => undefined);
+    };
+    api.messages.onDeleted.addListener((list: MessageList) => {
+      this.add('deleted', list);
+      release(list);
+    });
+    api.messages.onMoved.addListener((original: MessageList, moved: MessageList) => {
+      this.add('moved', original);
+      release(original);
+      release(moved);
+    });
   }
 
   private add(event: RecordedEvent['event'], list: MessageList) {
@@ -32,7 +43,7 @@ export class EventRecorder {
       event,
       messages: list.messages.slice(0, MAXIMUM_MESSAGES_PER_EVENT).map((message) => message.id),
       first_page_count: list.messages.length,
-      more_pages: list.id !== undefined,
+      more_pages: Boolean(list.id),
       at: this.now(),
     });
   }

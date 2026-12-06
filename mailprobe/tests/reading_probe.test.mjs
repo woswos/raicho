@@ -131,3 +131,25 @@ test('attachment reads report a failed byte read as an error inside the timing',
   assert.equal(result.error, 'read failed');
   assert.equal(typeof result.milliseconds, 'number');
 });
+
+test('event recorder aborts every paginated event list it does not read', () => {
+  const listeners = {};
+  const aborted = [];
+  const api = {
+    messages: {
+      onDeleted: { addListener: (listener) => (listeners.deleted = listener) },
+      onMoved: { addListener: (listener) => (listeners.moved = listener) },
+      abortList: (identifier) => (aborted.push(identifier), Promise.resolve()),
+    },
+  };
+  const recorder = new EventRecorder(() => 7);
+  recorder.listen(api);
+  listeners.deleted({ id: 'deleted-list', messages: [{ id: 1 }] });
+  listeners.deleted({ id: null, messages: [{ id: 2 }] });
+  listeners.moved({ id: 'moved-from', messages: [{ id: 3 }] }, { id: 'moved-to', messages: [{ id: 4 }] });
+  assert.deepEqual(aborted, ['deleted-list', 'moved-from', 'moved-to']);
+  assert.deepEqual(
+    recorder.take().events.map((event) => event.more_pages),
+    [true, false, true],
+  );
+});

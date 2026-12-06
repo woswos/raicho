@@ -94,8 +94,9 @@ def ensure_mailboxes() -> None:
 
 
 def expunge_message(username: str, folder: str, subject: str) -> int:
-    if not subject.isprintable() or not subject.isascii() or '"' in subject or '\\' in subject:
-        raise ValueError('Fixture subjects must be printable ASCII without quotation marks or backslashes')
+    # An empty SUBJECT search matches every message in the mailbox.
+    if not subject or not subject.isprintable() or not subject.isascii() or '"' in subject or '\\' in subject:
+        raise ValueError('Fixture subjects must be nonempty printable ASCII without quotation marks or backslashes')
     with mailbox(username, folder, readonly=False) as client:
         uids = search_uids(client, 'SUBJECT', f'"{subject}"')
         for uid in uids:

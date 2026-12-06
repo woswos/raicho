@@ -61,7 +61,7 @@ export async function searchMessages(api: MailApi, query: Record<string, unknown
       pages.push(page.messages.length);
       identifiers.push(...page.messages.map((message) => message.id));
       if (identifiers.length > MAXIMUM_MESSAGES) throw new Error('Too many search results for the fixture.');
-      next = page.id;
+      next = page.id ?? undefined;
     }
     finished = true;
   } finally {
