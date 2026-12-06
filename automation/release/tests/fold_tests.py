@@ -285,3 +285,54 @@ class FoldTests(GuardTestCase):
         with mock.patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}):
             report('v0.2.0')
         self.assertEqual(output.read_text(), 'tag=v0.2.0\n')
+
+    def test_the_workflow_learns_the_tag_and_reads_the_notes(self):
+        repo = self.workspace()
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 70)
+        environment = {**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT)}
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / 'output'
+            command = ['python3', '-B', '-m', 'automation.release.fold', '--write', str(repo.root)]
+            folded = subprocess.run(
+                command, env={**environment, 'GITHUB_OUTPUT': str(output)}, capture_output=True, text=True
+            )
+            self.assertEqual(folded.returncode, 0, folded.stderr)
+            self.assertEqual(output.read_text(), 'tag=v0.1.0\n')
+            again = subprocess.run(
+                command, env={**environment, 'GITHUB_OUTPUT': str(output)}, capture_output=True, text=True
+            )
+            self.assertEqual(again.returncode, 0, again.stderr)
+            self.assertEqual(output.read_text(), 'tag=v0.1.0\ntag=\n')
+        notes = subprocess.run(
+            ['python3', '-B', '-m', 'automation.release.notes', '0.1.0', str(repo.root / 'CHANGELOG.md')],
+            env=environment,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(notes.returncode, 0, notes.stderr)
+        self.assertEqual(notes.stdout, '### Fixed\n\n- A fix. (#70)\n')
+
+    def test_tags_order_by_number_not_by_text(self):
+        repo = self.workspace()
+        repo.write('VERSION', '0.10.0\n')
+        repo.commit('version')
+        for tag in ('v0.2.0', 'v0.10.0', 'v1'):
+            repo.git('tag', tag)
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 74)
+        self.assertEqual(fold(repo.root, TODAY, write=False), '0.10.1')
+
+    def test_a_bump_past_the_manifest_limit_is_refused(self):
+        repo = self.workspace()
+        repo.write('VERSION', '0.0.65535\n')
+        repo.commit('version')
+        repo.git('tag', 'v0.0.65535')
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 75)
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=False)
+
+    def test_a_squash_merge_subject_gives_the_number(self):
+        repo = self.workspace()
+        repo.write('changelog/squash.patch.md', '### Fixed\n\n- A fix.\n')
+        repo.commit('fix: keep the session (#76)')
+        fold(repo.root, TODAY, write=True)
+        self.assertIn('- A fix. (#76)', self.read(repo, 'CHANGELOG.md'))

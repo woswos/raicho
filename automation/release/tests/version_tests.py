@@ -1,4 +1,5 @@
 from automation.paths import REPOSITORY_ROOT
+from automation.release.changelog import release_notes
 from automation.release.version import check_product_version, parse_version
 from automation.release.version_files import replace_manifest_version, replace_workspace_version
 from automation.testing.guard_fixtures import GuardTestCase
@@ -72,3 +73,20 @@ class VersionTests(GuardTestCase):
     def test_repository_declares_the_current_product_version(self):
         root = REPOSITORY_ROOT
         self.assertEqual(check_product_version(root), [])
+
+
+class ReleaseNotesTests(GuardTestCase):
+    def test_notes_end_at_the_next_version(self):
+        text = '# Changelog\n\n## [0.2.0] - 2026-02-01\n\n- New.\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n'
+        self.assertEqual(release_notes(text, '0.2.0'), '- New.\n')
+        self.assertEqual(release_notes(text, 'v0.1.0'), '- Old.\n')
+        with self.assertRaises(ValueError):
+            release_notes(text, '0.3.0')
+
+    def test_two_line_headings_and_code_do_not_confuse_the_notes(self):
+        setext = '[0.2.0] - 2026-02-01\n--------------------\n\n- New.\n\n[0.1.0] - 2026-01-01\n--------------------\n\n- Old.\n'
+        self.assertEqual(release_notes(setext, '0.2.0'), '- New.\n')
+        fenced = '## [0.2.0] - 2026-02-01\n\n```\n## [9.9.9]\n```\n\n## [0.1.0] - 2026-01-01\n\n- Old.\n'
+        self.assertEqual(release_notes(fenced, '0.2.0'), '```\n## [9.9.9]\n```\n')
+        with self.assertRaises(ValueError):
+            release_notes(fenced, '9.9.9')
