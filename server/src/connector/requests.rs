@@ -13,6 +13,12 @@ use tokio::time::Instant;
 use super::outbox::Outbox;
 use super::{Connector, failure::Failure, wire};
 
+#[cfg(test)]
+mod tests;
+mod unread;
+
+use unread::Awaited;
+
 pub const REQUEST_TIMEOUT: Duration = Duration::from_millis(REQUEST_TIMEOUT_MS as u64);
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -142,15 +148,21 @@ impl Requests {
         }
         let identifier = self.next_identifier;
         self.next_identifier += 1;
-        let operation = Operation::CloseTransfer(CloseTransfer {
-            name: CloseTransferName::CloseTransfer,
-            transfer,
-        });
-        outbox
-            .reserve()?
-            .send(wire::request(generation, identifier, operation, channel));
+        outbox.reserve()?.send(wire::request(
+            generation,
+            identifier,
+            close_operation(transfer),
+            channel,
+        ));
         Ok(())
     }
+}
+
+fn close_operation(transfer: Handle) -> Operation {
+    Operation::CloseTransfer(CloseTransfer {
+        name: CloseTransferName::CloseTransfer,
+        transfer,
+    })
 }
 
 fn opened_transfer(outcome: Outcome) -> Option<Handle> {
@@ -182,8 +194,9 @@ impl Connector {
                 mpsc::error::TrySendError::Full(_) => RequestFailure::Busy,
                 mpsc::error::TrySendError::Closed(_) => RequestFailure::Disconnected,
             })?;
+        let mut awaited = Awaited::new(receiver, sender);
         // The session answers every request it sent by its deadline, so this bound covers only a queued one.
-        match tokio::time::timeout(2 * REQUEST_TIMEOUT, receiver).await {
+        match tokio::time::timeout(2 * REQUEST_TIMEOUT, awaited.receiver()).await {
             Ok(Ok(result)) => result.map(|outcome| (active, outcome)),
             Ok(Err(_)) => Err(RequestFailure::Disconnected),
             Err(_) => Err(RequestFailure::Timeout),

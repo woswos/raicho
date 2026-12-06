@@ -266,7 +266,8 @@ passes the announced size, an empty chunk that is not the last, and a body that 
 short or not UTF-8 once joined. Any failure, and a dropped HTTP handler, sends
 `close_transfer`. The session also sends `close_transfer` without awaiting its
 reply for a transfer in a reply it ignores, because the request timed out or its
-caller went away.
+caller went away. A caller that goes away after its reply arrived, but before it
+read it, closes that reply's transfer the same way.
 
 ## Thunderbird adapter
 
