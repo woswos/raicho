@@ -6,11 +6,12 @@ that would break or misbehave there is refused here.
 """
 
 import re
+import unicodedata
 from urllib.parse import urlsplit
 
 from markdown_it import MarkdownIt
 
-from automation.release.changelog import KINDS, PARSER, source_lines
+from automation.release.changelog import KINDS, source_lines
 from automation.release.merge_numbers import SUBJECT_NUMBER
 
 STEM = re.compile(r'[A-Za-z0-9._-]{1,100}')
@@ -18,11 +19,12 @@ FILE_NAME = re.compile(rf'(?P<stem>{STEM.pattern})\.(?P<kind>patch|minor|major)\
 # GitHub links a login after any character that is not part of a word, so only addresses pass.
 MENTION = re.compile(r'(?<!\w)@[A-Za-z0-9][A-Za-z0-9-]*', re.ASCII)
 ABSOLUTE_SCHEMES = ('http', 'https', 'mailto')
-# Control characters other than tab and line ends, line separators, and the bidirectional marks that hide text.
-UNSAFE_CHARACTERS = re.compile('[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]')
-# The default parser turns javascript: and data: links into text, so the link check parses without that filter.
-LINK_PARSER = MarkdownIt('commonmark')
-LINK_PARSER.validateLink = lambda url: True
+# Only visible text and ordinary spaces reach the release notes, so hidden, control, and format characters cannot.
+ALLOWED_CATEGORIES = frozenset('LMNPS')
+ALLOWED_SPACES = frozenset(' \u00a0\t\n\r')
+# The default parser turns javascript: and data: links into text, so the reader parses without that filter.
+PARSER = MarkdownIt('commonmark')
+PARSER.validateLink = lambda url: True
 
 
 def stem_for_branch(branch):
@@ -48,8 +50,18 @@ def descendants(tokens):
         yield from descendants(token.children or ())
 
 
+def check_characters(text, source):
+    for character in text:
+        if character not in ALLOWED_SPACES and unicodedata.category(character)[0] not in ALLOWED_CATEGORIES:
+            raise ValueError(f'{source}: remove the character U+{ord(character):04X}.')
+
+
 def check_inline(tokens, source):
     for child in descendants(tokens):
+        # Entities such as &#x202E; decode only in the parse, so the decoded text is checked too.
+        check_characters(child.content, source)
+        for value in (child.attrs or {}).values():
+            check_characters(str(value), source)
         if child.type == 'html_inline':
             raise ValueError(f'{source}: write Markdown instead of the HTML {child.content!r}.')
         if child.type in ('link_open', 'image'):
@@ -66,9 +78,7 @@ def check_inline(tokens, source):
 
 def read_entries(text, source, number):
     """Return the bullets of one changelog file by kind, with the pull request number appended."""
-    control = UNSAFE_CHARACTERS.search(text)
-    if control:
-        raise ValueError(f'{source}: remove the control character U+{ord(control.group(0)):04X}.')
+    check_characters(text, source)
     lines = source_lines(text)
     references = {}
     tokens = PARSER.parse(text, references)
@@ -78,10 +88,12 @@ def read_entries(text, source, number):
     html = next((token for token in tokens if token.type == 'html_block'), None)
     if html:
         raise ValueError(f'{source}: write Markdown instead of the HTML {html.content.strip()!r}.')
-    check_inline(LINK_PARSER.parse(text), source)
+    check_inline(tokens, source)
     entries = {}
     kind = None
     for index, token in enumerate(tokens):
+        if token.level != 0 and token.type == 'heading_open':
+            raise ValueError(f'{source}: a bullet cannot hold a heading: {lines[token.map[0]].strip()}')
         if token.level == 0 and token.type == 'heading_open':
             title = tokens[index + 1].content
             if token.tag != 'h3' or title not in KINDS:

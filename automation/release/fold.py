@@ -71,8 +71,8 @@ def next_version(declared, tags, kinds):
 
 
 def is_loose(item):
-    # A bullet with several paragraphs shows its paragraphs, which a blank line inside a fence does not do.
-    return any(token.type == 'paragraph_open' and not token.hidden for token in PARSER.parse(item))
+    # Only the bullet's own paragraphs count, so a blank line in a fence or a nested list keeps the list tight.
+    return any(token.type == 'paragraph_open' and token.level == 2 and not token.hidden for token in PARSER.parse(item))
 
 
 def render_section(version, today, entries):
@@ -122,7 +122,10 @@ def fold(root, today, write):
     entries = {}
     for path in paths:
         relative = f'changelog/{path.name}'
-        text = path.read_text(encoding='utf-8')
+        try:
+            text = path.read_text(encoding='utf-8')
+        except UnicodeDecodeError:
+            raise ValueError(f'{relative} is not UTF-8 text.') from None
         for kind, items in read_entries(text, relative, pull_request_number(root, relative)).items():
             entries.setdefault(kind, []).extend(items)
     version = next_version(product_version(root), release_tags(root), [kind for path, kind in files])

@@ -205,6 +205,20 @@ class FoldTests(GuardTestCase):
         self.assertNotIn('(#27) (#90)', changelog)
         self.assertIn('- Plain fix. (#90)\n', changelog)
 
+    def test_a_loose_nested_list_keeps_the_outer_list_tight(self):
+        repo = self.workspace()
+        source = '### Fixed\n\n- First.\n  - Nested one.\n\n  - Nested two.\n- Second.\n'
+        self.merge(repo, 'nested.patch.md', source, 91)
+        fold(repo.root, TODAY, write=True)
+        self.assertIn('  - Nested two.\n- Second. (#91)\n', self.read(repo, 'CHANGELOG.md'))
+
+    def test_a_file_that_is_not_utf8_is_named(self):
+        repo = self.workspace()
+        (repo.root / 'changelog').mkdir()
+        (repo.root / 'changelog/latin.patch.md').write_bytes(b'### Fixed\n\n- Bad \xe9 byte.\n')
+        with self.assertRaisesRegex(ValueError, 'changelog/latin.patch.md'):
+            fold(repo.root, TODAY, write=False)
+
     def test_kept_numbers_and_files_without_a_pull_request(self):
         repo = self.workspace()
         repo.write('changelog/migration.minor.md', '### Added\n\n- Moved entry. (#5)\n- Unnumbered entry.\n')

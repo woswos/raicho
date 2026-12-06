@@ -94,11 +94,13 @@ fold files while `CHANGELOG.md` has an Unreleased section.
   `-`, at most 100 characters. The kind is `patch`, `minor`, or `major`.
 - **Content.** Kind headings at level three, such as `### Added`, with bullets
   at the left margin that start with text, and at least one bullet. Text before
-  the first heading, other headings, text between bullets, `TODO:` bullets,
-  HTML, reference definitions, control characters, links and images without an
-  `http`, `https`, or `mailto` URL, and a bare `@name` outside a code span
-  fail, because the bullets move into `CHANGELOG.md` and the GitHub release
-  notes. A file holds at most 32 KiB.
+  the first heading, other headings at any depth, text between bullets, `TODO:`
+  bullets, HTML, reference definitions, links and images without an `http`,
+  `https`, or `mailto` URL, and a bare `@name` outside a code span fail. So does
+  any character other than letters, marks, digits, punctuation, symbols, and
+  ordinary spaces, also when an entity spells it. The bullets move into
+  `CHANGELOG.md` and the GitHub release notes, so hidden text must not. A file
+  holds at most 32 KiB and must be UTF-8.
 - **Version.** With no version tag that `HEAD` contains, the fold releases
   `VERSION` unchanged. Otherwise `VERSION` must equal the highest such tag, and
   the highest kind among the files bumps it.

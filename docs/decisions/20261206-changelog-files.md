@@ -31,9 +31,10 @@ section of each pull request description, and cut a release from both.
   The kind is `patch`, `minor`, or `major` and alone decides the bump. The file
   holds Keep a Changelog kind headings with at least one bullet.
 - **Content rules.** Bullets move into `CHANGELOG.md` and GitHub release notes,
-  so relative links and images, HTML, reference definitions, control
-  characters, bare `@name` mentions, `TODO:` bullets, and any text outside kind
-  sections are refused.
+  so the reader works from allow-lists: only letters, marks, digits,
+  punctuation, symbols, and ordinary spaces, and only `http`, `https`, and
+  `mailto` links. HTML, reference definitions, nested headings, bare `@name`
+  mentions, `TODO:` bullets, and any text outside kind sections are refused.
 - **Every pull request.** Documentation-only, Markdown-only, and planning-only
   `design` pull requests carry a file too, usually `.patch.md`. The maintainer
   wants to skip the changelog as rarely as possible.

@@ -59,6 +59,10 @@ class ChangelogFileContentTests(unittest.TestCase):
     def test_no_number_leaves_bullets_alone(self):
         self.assertEqual(read_entries('### Fixed\n\n- A fix.\n', 'changelog/x.patch.md', None), {'Fixed': ['- A fix.']})
 
+    def test_ordinary_text_outside_ascii_is_fine(self):
+        text = '### Added\n\n- Café, naïve, 日本語, emoji 🎉, and a\u00a0non-breaking space are fine.\n'
+        self.assertEqual(len(read_entries(text, 'changelog/x.minor.md', None)['Added']), 1)
+
     def test_absolute_links_code_and_email_addresses_are_fine(self):
         text = '### Added\n\n- See [docs](https://example.com/a) and `@scope/pkg`, mail a@example.com.\n'
         self.assertEqual(len(read_entries(text, 'changelog/x.minor.md', None)['Added']), 1)
@@ -88,6 +92,16 @@ class ChangelogFileContentTests(unittest.TestCase):
             'mention after a letter outside ASCII': '### Added\n\n- Café@someone.\n',
             'script link': '### Added\n\n- See [this](javascript:alert(1)).\n',
             'data link': '### Added\n\n- See [this](data:text/html,hi).\n',
+            'tag character': '### Added\n\n- Hidden\U000e0041text.\n',
+            'zero-width space': '### Added\n\n- Hidden\u200btext.\n',
+            'byte order mark': '\ufeff### Added\n\n- Item.\n',
+            'soft hyphen': '### Added\n\n- Soft\u00adhyphen.\n',
+            'private use character': '### Added\n\n- Odd\ue000char.\n',
+            'entity-encoded override': '### Added\n\n- Hidden &#x202E;txt.exe\n',
+            'script reference definition': '### Added\n\n- See [0.1.0].\n\n  [0.1.0]: javascript:alert(1)\n',
+            'nested heading': '### Added\n\n- Item.\n\n  ## [0.1.0] - 2026-01-01\n',
+            'nested top heading': '### Added\n\n- # Title\n',
+            'ftp link': '### Added\n\n- See [this](ftp://example.com/x).\n',
             'bidirectional control': '### Added\n\n- Hidden \u202etxt.exe\n',
             'reference definition': '### Added\n\n- See [0.2.0].\n\n  [0.2.0]: https://example.com/\n',
             'inline HTML': '### Added\n\n- See <a href="../x.md">this</a>.\n',
