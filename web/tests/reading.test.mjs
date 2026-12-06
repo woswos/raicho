@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const outputDirectory = process.env.RAICHO_WEB_BUILD_DIR ?? 'web/dist';
 const load = (name) => import(pathToFileURL(resolve(outputDirectory, name)).href);
-const { NOTICE_TEXT, readMessage, readingFailureMessage } = await load('reading.js');
+const { NOTICE_TEXT, describeReading, readMessage, readingFailureMessage } = await load('reading.js');
 
 const message = {
   subject: 'Quarterly notes',
@@ -55,4 +55,57 @@ test('every notice has text, and a stale message says it moved', () => {
   assert.deepEqual(Object.keys(NOTICE_TEXT).sort(), ['body_truncated', 'decryption_failed', 'partial', 'too_large']);
   assert.match(readingFailureMessage({ kind: 'api', code: 'stale_handle' }), /moved or was deleted/u);
   assert.match(readingFailureMessage({ kind: 'api', code: 'backend_busy' }), /busy/u);
+});
+
+const ready = (overrides) => ({ status: 'ready', value: { ...message, ...overrides } });
+
+test('a loading or failed read shows its state, and a failure says why', () => {
+  assert.deepEqual(describeReading({ status: 'loading' }, false), { state: 'loading' });
+  const moved = describeReading({ status: 'failed', failure: { kind: 'api', code: 'stale_handle' } }, false);
+  assert.equal(moved.state, 'failed');
+  assert.match(moved.failure, /moved or was deleted/u);
+});
+
+test('a read message shows its headers, text, and attachments', () => {
+  const view = describeReading(
+    ready({ attachments: [{ id: 'gen.c', name: '', content_type: 'text/plain', size: 1536 }] }),
+    false,
+  );
+  assert.equal(view.state, 'ready');
+  assert.equal(view.subject, 'Quarterly notes');
+  assert.deepEqual(view.headers, [
+    ['From', 'Zoë <zoe@raicho.test>'],
+    ['To', 'reader@raicho.test'],
+  ]);
+  assert.equal(view.text, 'Hello');
+  assert.equal(view.empty, false);
+  assert.deepEqual(view.notes, []);
+  assert.deepEqual(view.attachments, [{ id: 'gen.c', name: '(unnamed attachment)', size: '1.5 KB' }]);
+  assert.equal(view.attachmentsTruncated, false);
+});
+
+test('a read message explains what it cannot show', () => {
+  const view = describeReading(
+    ready({
+      subject: '',
+      author: '',
+      cc: ['a@raicho.test', 'b@raicho.test'],
+      recipients_truncated: true,
+      text: undefined,
+    }),
+    true,
+  );
+  assert.equal(view.subject, '(no subject)');
+  assert.deepEqual(view.headers, [
+    ['From', '(no address)'],
+    ['To', 'reader@raicho.test'],
+    ['Cc', 'a@raicho.test, b@raicho.test'],
+  ]);
+  assert.equal(view.notes.length, 2);
+  assert.match(view.notes[0], /not connected/u);
+  assert.match(view.notes[1], /recipients/u);
+  assert.equal(view.empty, true);
+  const partial = describeReading(ready({ text: undefined, notices: ['partial'] }), false);
+  assert.deepEqual(partial.notices, [NOTICE_TEXT.partial]);
+  assert.equal(partial.empty, false);
 });

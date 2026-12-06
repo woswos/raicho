@@ -1,6 +1,7 @@
 import type { MessageDocument, Notice } from './api_generated.js';
 import { apiPath, apiRequest, type Failure, type Outcome } from './api.js';
 import { failureMessage, failureState } from './failures.js';
+import type { Load } from './mail_parts.js';
 
 // A full read budget usually frees within a second, when an earlier read settles.
 const BUSY_RETRY_DELAY_MS = 1000;
@@ -40,4 +41,62 @@ export function readingFailureMessage(failure: Failure): string {
   return failureState(failure) === 'stale'
     ? 'This message moved or was deleted in Thunderbird.'
     : failureMessage(failure);
+}
+
+export type ReadingView =
+  | { state: 'loading' }
+  | { state: 'failed'; failure: string }
+  | {
+      state: 'ready';
+      subject: string;
+      headers: [string, string][];
+      date: string;
+      notes: string[];
+      notices: string[];
+      text: string | undefined;
+      // True when the message has no text and no notice explains why.
+      empty: boolean;
+      attachments: { id: string; name: string; size: string }[];
+      attachmentsTruncated: boolean;
+    };
+
+const BYTE_UNITS = ['bytes', 'KB', 'MB'];
+
+function fileSize(size: number): string {
+  let value = size;
+  let unit = 0;
+  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return `${unit === 0 ? String(value) : value.toFixed(1)} ${BYTE_UNITS[unit] ?? ''}`;
+}
+
+/** What the reading pane shows for a read, which stays visible while Thunderbird is disconnected. */
+export function describeReading(load: Load<MessageDocument>, stale: boolean): ReadingView {
+  if (load.status === 'loading') return { state: 'loading' };
+  if (load.status === 'failed') return { state: 'failed', failure: readingFailureMessage(load.failure) };
+  const message = load.value;
+  const headers: [string, string][] = [['From', message.author || '(no address)']];
+  if (message.to.length > 0) headers.push(['To', message.to.join(', ')]);
+  if (message.cc.length > 0) headers.push(['Cc', message.cc.join(', ')]);
+  const notes = [];
+  if (stale) notes.push('Thunderbird is not connected, so this message may be out of date.');
+  if (message.recipients_truncated) notes.push('Some recipients are not shown.');
+  return {
+    state: 'ready',
+    subject: message.subject || '(no subject)',
+    headers,
+    date: message.date,
+    notes,
+    notices: message.notices.map((notice) => NOTICE_TEXT[notice]),
+    text: message.text,
+    empty: message.text === undefined && message.notices.length === 0,
+    attachments: message.attachments.map((attachment) => ({
+      id: attachment.id,
+      name: attachment.name || '(unnamed attachment)',
+      size: fileSize(attachment.size),
+    })),
+    attachmentsTruncated: message.attachments_truncated,
+  };
 }
