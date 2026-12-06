@@ -282,7 +282,9 @@ rebase, say that earlier runs predate it. Keep the template's sections.
 
 Apply the result with `timeout 60 gh pr edit "$PR" --body-file ../pr-body.md`. A body edit
 reruns only the pull request guard, so batch edits rather than make many small
-ones.
+ones. After a description or label edit, wait one minute before the next CI
+wait, so the guard run that the edit starts exists and the wait does not take
+the older guard run.
 
 ## Step 6: mark ready
 
