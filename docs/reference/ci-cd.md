@@ -413,7 +413,7 @@ and are not part of the current workflow.
 
 [version.yml](../../.github/workflows/version.yml) runs on pushes to `main` and
 turns waiting changelog files into a version, as
-[versioning](versioning.md#releases) describes. Only its push job receives
+[versioning](versioning.md#folding-changelog-files) describes. Only its push job receives
 `RELEASE_TOKEN`, as the [release token procedure](../operations/release-token.md)
 describes.
 
