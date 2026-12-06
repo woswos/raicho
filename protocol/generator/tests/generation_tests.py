@@ -95,11 +95,17 @@ class ProtocolGenerationTests(unittest.TestCase):
         schema['definitions']['ChunkResult']['properties']['data']['maxLength'] += 4
         with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
             validate_sources(schema, self.limits, self.diagnostics)
-        oversized = self.limits | {'maximum_transfer_chunk_bytes': self.limits['maximum_control_bytes']}
+        unpadded = copy.deepcopy(self.schema)
+        unpadded['definitions']['ChunkResult']['properties']['data']['pattern'] = '^[A-Za-z0-9+/]*={0,2}$'
+        with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
+            validate_sources(unpadded, self.limits, self.diagnostics)
+        control_bytes = self.limits['maximum_control_bytes']
+        oversized = self.limits | {'maximum_transfer_chunk_bytes': control_bytes}
         oversized_schema = copy.deepcopy(self.schema)
-        oversized_schema['definitions']['ChunkResult']['properties']['data']['maxLength'] = 4 * -(
-            -self.limits['maximum_control_bytes'] // 3
-        )
+        oversized_schema['definitions']['ChunkResult']['properties']['data'] |= {
+            'maxLength': 4 * -(-control_bytes // 3),
+            'pattern': f'^[A-Za-z0-9+/]{{0,{(4 * control_bytes + 3) // 3}}}={{0,2}}$',
+        }
         with self.assertRaisesRegex(ValueError, 'half the control limit'):
             validate_sources(oversized_schema, oversized, self.diagnostics)
 

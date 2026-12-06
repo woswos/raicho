@@ -3817,7 +3817,7 @@ var schema82 = {
   properties: {
     kind: { type: 'string', enum: ['chunk'] },
     offset: { type: 'integer', minimum: 0, maximum: 2147483647 },
-    data: { type: 'string', maxLength: 43692, pattern: '^[A-Za-z0-9+/]*={0,2}$' },
+    data: { type: 'string', maxLength: 43692, pattern: '^[A-Za-z0-9+/]{0,43691}={0,2}$' },
     last: { type: 'boolean' },
   },
 };
@@ -6259,7 +6259,7 @@ function validate65(data, { instancePath = '', parentData, parentDataProperty, r
   validate65.errors = vErrors;
   return errors === 0;
 }
-var pattern37 = new RegExp('^[A-Za-z0-9+/]*={0,2}$', 'u');
+var pattern37 = new RegExp('^[A-Za-z0-9+/]{0,43691}={0,2}$', 'u');
 function validate44(data, { instancePath = '', parentData, parentDataProperty, rootData = data } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -6571,7 +6571,7 @@ function validate44(data, { instancePath = '', parentData, parentDataProperty, r
                                   instancePath: instancePath + '/data',
                                   schemaPath: '#/definitions/ChunkResult/properties/data/pattern',
                                   keyword: 'pattern',
-                                  params: { pattern: '^[A-Za-z0-9+/]*={0,2}$' },
+                                  params: { pattern: '^[A-Za-z0-9+/]{0,43691}={0,2}$' },
                                 };
                                 if (vErrors === null) {
                                   vErrors = [err13];

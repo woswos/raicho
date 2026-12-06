@@ -113,8 +113,8 @@ their identities, mailboxes, or message summaries, the last two with an optional
 cursor for the next page, `closed`, a message, a chunk, or an enumerated mail
 error. A message carries its headers, To and Cc recipients, the HTML state,
 attachment metadata with handles, notices, truncation flags, and a transfer with
-the body's size. A chunk carries its offset, at most `maximum_transfer_chunk_bytes`
-of base64 data, and whether it is the last. Handles, cursors, and transfers are
+the body's size. A chunk carries its offset, base64 data that decodes to at most
+`maximum_transfer_chunk_bytes`, and whether it is the last. Handles, cursors, and transfers are
 22-character base64url tokens that the connector issues. The
 [request decision](../decisions/20261103-connector-requests.md) records the list
 frames and their bounds, and the

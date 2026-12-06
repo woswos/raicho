@@ -695,9 +695,9 @@ impl ::std::str::FromStr for ChunkResultData {
             return Err("longer than 43692 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-            ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z0-9+/]*={0,2}$").unwrap());
+            ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z0-9+/]{0,43691}={0,2}$").unwrap());
         if PATTERN.find(value).is_none() {
-            return Err("doesn't match pattern \"^[A-Za-z0-9+/]*={0,2}$\"".into());
+            return Err("doesn't match pattern \"^[A-Za-z0-9+/]{0,43691}={0,2}$\"".into());
         }
         Ok(Self(value.to_string()))
     }
