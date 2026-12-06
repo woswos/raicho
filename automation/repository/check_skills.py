@@ -76,11 +76,7 @@ def inspect_skill(directory):
     path = directory / 'SKILL.md'
     if entries != [path] or path.is_symlink() or not path.is_file():
         raise ValueError('each flat skill directory must contain only SKILL.md')
-    # read_text turns carriage returns into newlines, and PyYAML also breaks lines at these characters, so its line
-    # numbers would no longer match the lines below.
     text = path.read_text()
-    if any(character in text for character in '\x85\u2028\u2029'):
-        raise ValueError('use only newline line breaks in the skill file')
     # splitlines also breaks at control characters, which would hide them from the YAML reader.
     lines = text.split('\n')
     if not lines or lines[0] != '---':
@@ -89,7 +85,12 @@ def inspect_skill(directory):
         closing = lines.index('---', 1)
     except ValueError:
         raise ValueError('missing YAML frontmatter closing delimiter') from None
-    metadata = read_frontmatter('\n'.join(lines[1:closing]))
+    frontmatter = '\n'.join(lines[1:closing])
+    # read_text turns carriage returns into newlines, and PyYAML also breaks lines at these characters, so its line
+    # numbers would no longer match the frontmatter lines.
+    if any(character in frontmatter for character in '\x85\u2028\u2029'):
+        raise ValueError('use only newline line breaks in the frontmatter')
+    metadata = read_frontmatter(frontmatter)
     if metadata.get('name') != directory.name:
         raise ValueError('frontmatter name must match directory')
     if not metadata.get('description', '').strip():

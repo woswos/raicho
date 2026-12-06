@@ -106,6 +106,20 @@ class AgentConfigTests(GuardTestCase):
             with self.subTest(frontmatter=frontmatter):
                 self.assertEqual(self.skill_failures(frontmatter), [])
 
+    def test_line_separators_fail_only_in_the_frontmatter(self):
+        for separator in '\x85\u2028\u2029':
+            with self.subTest(separator=separator):
+                self.assertEqual(
+                    self.skill_failures(f'name: example\ndescription: Review{separator} things.\n'),
+                    ['example: use only newline line breaks in the frontmatter'],
+                )
+                repo = self.repo()
+                repo.write(
+                    '.agents/skills/example/SKILL.md',
+                    f'---\nname: example\ndescription: Review things.\n---\n\n# Example{separator}\n',
+                )
+                self.assertEqual(check_skills(repo.root), [])
+
     def test_frontmatter_rejects_what_agent_loaders_may_read_differently(self):
         rejected = (
             'name: example\ndescription: yes\n',
