@@ -172,56 +172,36 @@ jobs:
               refuse "CHANGELOG.md gains a line a fold never writes: ${line}"
             fi
           done < <(tail -n +2 <<< "${added}")
-          # Inside the versioned files each removed version line turns into the same line with the new version, and
-          # its old version is at most main's, so a dependency entry cannot move.
-          old_line='^-[[:space:]]*(version = "[0-9.]+"|"version": "[0-9.]+",?|"[A-Za-z0-9_-]+ [0-9.]+",?|[0-9.]+)$'
-          new_line="^[+][[:space:]]*(version = \"${escaped}\"|\"version\": \"${escaped}\",?|\"[A-Za-z0-9_-]+ ${escaped}\",?|${escaped})$"
-          paired() {
-            [[ "$1" =~ ^([^0-9]*|.*[^0-9.])([0-9]+)\.([0-9]+)\.([0-9]+)([^0-9.].*)?$ ]] || return 1
-            [ "${BASH_REMATCH[1]}${new_version}${BASH_REMATCH[5]}" = "$2" ] || return 1
-            (( 10#${BASH_REMATCH[2]} < major || (10#${BASH_REMATCH[2]} == major && (10#${BASH_REMATCH[3]} < minor ||
-              (10#${BASH_REMATCH[3]} == minor && 10#${BASH_REMATCH[4]} <= patch))) ))
+          # Each versioned file must be main's file with only the product version written in, as the fold writes it,
+          # so no other version, such as a dependency's, can move and no file can keep the old version.
+          expected_file() {
+            case "$1" in
+              Cargo.toml)
+                release_git show "${main}:$1" | awk -v version="${new_version}" '/^\[/ { section = $0 }
+                  section == "[workspace.package]" && !done && sub(/^version = "[^"]*"/, "version = \"" version "\"") { done = 1 }
+                  1' ;;
+              Cargo.lock)
+                # The first pass finds the workspace's own packages, which have no source, and the second rewrites them
+                # and the plain references to them.
+                awk -v version="${new_version}" 'FNR == 1 { pass++; block = 0 }
+                  /^\[\[package\]\]/ { block++; name = "" }
+                  /^name = / { name = $3 }
+                  pass == 1 { if (/^source = /) remote[block] = 1; next }
+                  /^version = / && block && !(block in remote) { local[name] = $3; $0 = "version = \"" version "\"" }
+                  match($0, /^ *"[^ "]+ [^ "]+",?$/) {
+                    split(substr($0, RSTART, RLENGTH), parts, /[ "]+/)
+                    if ("\"" parts[2] "\"" in local && "\"" parts[3] "\"" == local["\"" parts[2] "\""]) sub(/ [^ "]+"/, " " version "\"")
+                  }
+                  1' <(release_git show "${main}:$1") <(release_git show "${main}:$1") ;;
+              *) release_git show "${main}:$1" | sed -E "0,/\"version\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/s//\"version\": \"${new_version}\"/" ;;
+            esac
           }
-          unexpected=$(release_git diff --text -U0 --no-renames "${main}" "${commit}" -- VERSION Cargo.toml Cargo.lock ':(glob)extension/**/manifest.json' |
-            {
-              header=0
-              file=''
-              removed=()
-              leftover() { [ "${#removed[@]}" = 0 ] || echo "${file}: ${#removed[@]} removed lines without a new version"; }
-              while IFS= read -r line; do
-                if [[ "${line}" == 'diff '* ]]; then
-                  leftover
-                  header=1
-                  file=''
-                  removed=()
-                elif [ "${header}" = 1 ]; then
-                  case "${line}" in
-                    '+++ b/'*) file="${line#+++ b/}" ;;
-                    '@@'*) header=0 ;;
-                    'old mode'* | 'new mode'* | 'new file'* | 'deleted file'* | 'Binary files'*) echo "${line}" ;;
-                  esac
-                else
-                  case "${line}" in
-                    '@@'*)
-                      leftover
-                      removed=()
-                      ;;
-                    -*)
-                      [[ "${line}" =~ ${old_line} ]] || echo "${file}: ${line}"
-                      removed+=("${line#-}")
-                      ;;
-                    +*)
-                      if [[ ! "${line}" =~ ${new_line} ]] || [ "${#removed[@]}" = 0 ] || ! paired "${removed[0]}" "${line#+}"; then
-                        echo "${file}: ${line}"
-                      fi
-                      removed=("${removed[@]:1}")
-                      ;;
-                  esac
-                fi
-              done
-              leftover
-            })
-          [ -z "${unexpected}" ] || refuse "The release commit changes more than version numbers: ${unexpected}"
+          versioned=$(release_git ls-tree -r --name-only "${main}" -- Cargo.toml Cargo.lock extension |
+            { grep -E '^(Cargo\.(toml|lock)|extension/(.+/)?manifest\.json)$' || true; } | { grep -vE '(^|/)tests/' || true; })
+          for file in ${versioned}; do
+            cmp -s <(release_git show "${commit}:${file}") <(expected_file "${file}") ||
+              refuse "${file} in the release commit is not main's file with only the version set to ${new_version}."
+          done
           # The token reaches Git only through this helper, which reads it from the environment.
           # shellcheck disable=SC2016 # The helper, not this shell, expands RELEASE_TOKEN.
           if ! release_git -c credential.helper= \

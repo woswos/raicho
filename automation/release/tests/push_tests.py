@@ -9,9 +9,14 @@ from automation.paths import REPOSITORY_ROOT
 from automation.testing.guard_fixtures import GuardTestCase
 
 WORKFLOW = REPOSITORY_ROOT / '.github/workflows/version.yml'
-CARGO = '[workspace]\nmembers = ["server"]\n\n[workspace.package]\nversion = "0.1.0"\n'
+CARGO = (
+    '[workspace]\nmembers = ["server"]\n\n[workspace.package]\nversion = "0.1.0"\n\n'
+    '[workspace.dependencies.helper]\nversion = "0.0.9"\n'
+)
 LOCKFILE = (
     'version = 4\n\n[[package]]\nname = "example"\nversion = "1.0.0"\n'
+    'source = "registry+https://github.com/rust-lang/crates.io-index"\n\n'
+    '[[package]]\nname = "helper"\nversion = "0.0.9"\n'
     'source = "registry+https://github.com/rust-lang/crates.io-index"\n\n'
     '[[package]]\nname = "raicho-server"\nversion = "0.1.0"\n'
 )
@@ -339,12 +344,20 @@ class ReleasePushTests(GuardTestCase):
         self.assertIn('raicho-release', result.stdout + result.stderr)
 
     def test_a_dependency_version_cannot_move(self):
-        def bump_dependency(repo):
-            repo.write(
-                'Cargo.lock', (repo.root / 'Cargo.lock').read_text().replace('version = "1.0.0"', 'version = "0.2.0"')
-            )
+        # 1.0.0 is newer than main's version, and 0.0.9 is older, so neither may become the release version.
+        for name, old in (('Cargo.lock', '1.0.0'), ('Cargo.lock', '0.0.9'), ('Cargo.toml', '0.0.9')):
+            with self.subTest(name=name, old=old):
 
-        self.assert_refused(bump_dependency, 'Cargo.lock')
+                def bump_dependency(repo, name=name, old=old):
+                    text = (repo.root / name).read_text()
+                    repo.write(name, text.replace(f'version = "{old}"', 'version = "0.2.0"'))
+
+                self.assert_refused(bump_dependency, name)
+
+    def test_every_versioned_file_holds_the_new_version(self):
+        for name in ('Cargo.toml', 'Cargo.lock', 'extension/manifest.json'):
+            with self.subTest(name=name):
+                self.assert_refused(lambda repo, name=name: repo.git('checkout', 'HEAD', '--', name), name)
 
     def test_a_mode_change_is_refused(self):
         self.assert_refused(lambda repo: (repo.root / 'CHANGELOG.md').chmod(0o755), 'mode')
