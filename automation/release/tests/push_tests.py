@@ -362,18 +362,21 @@ class ReleasePushTests(GuardTestCase):
     def test_a_mode_change_is_refused(self):
         self.assert_refused(lambda repo: (repo.root / 'CHANGELOG.md').chmod(0o755), 'mode')
 
-    def test_a_version_tag_off_main_does_not_block_the_first_release(self):
-        repo, remote, temporary = self.release_repository()
-        repo.git('tag', '-d', 'v0.1.0')
-        repo.git('push', '-q', 'origin', ':refs/tags/v0.1.0')
-        side = subprocess.check_output(
-            ['git', 'commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', 'side'], cwd=repo.root, text=True
-        ).strip()
-        repo.git('push', '-q', 'origin', f'{side}:refs/tags/v0.5.0')
-        bundle = self.fold_and_bundle(repo, temporary, tag='v0.1.0')
-        result = self.push(bundle, remote, temporary, tag='v0.1.0')
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertNotEqual(self.remote_ref(remote, 'refs/tags/v0.1.0'), '')
+    def test_a_tag_off_main_or_out_of_range_does_not_block_the_first_release(self):
+        # The fold reads neither as a release, so the push must not either.
+        for tag, on_main in (('v0.5.0', False), ('v70000.0.0', True)):
+            with self.subTest(tag=tag):
+                repo, remote, temporary = self.release_repository()
+                repo.git('tag', '-d', 'v0.1.0')
+                repo.git('push', '-q', 'origin', ':refs/tags/v0.1.0')
+                side = subprocess.check_output(
+                    ['git', 'commit-tree', 'HEAD^{tree}', '-p', 'HEAD', '-m', 'side'], cwd=repo.root, text=True
+                ).strip()
+                repo.git('push', '-q', 'origin', f'{"HEAD" if on_main else side}:refs/tags/{tag}')
+                bundle = self.fold_and_bundle(repo, temporary, tag='v0.1.0')
+                result = self.push(bundle, remote, temporary, tag='v0.1.0')
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertNotEqual(self.remote_ref(remote, 'refs/tags/v0.1.0'), '')
 
     def mock_gh(self, temporary, script):
         bin_directory = temporary / 'bin'
@@ -454,3 +457,41 @@ class ReleasePushTests(GuardTestCase):
         bundle = self.fold_and_bundle(repo, temporary, edit=edit)
         result = self.push(bundle, remote, temporary)
         self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_code_the_fold_keeps_passes_the_changelog_check(self):
+        entry = '### Added\n\n- Accept ``Vec<u8>`` values.\n- An example:\n\n  ```text\n  a < b\n  ```\n'
+        repo, remote, temporary = self.release_repository()
+        repo.write('changelog/feature.minor.md', entry)
+        repo.commit('entry')
+        repo.git('push', '-q', 'origin', 'HEAD:main')
+        result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_the_versioned_files_keep_their_own_spacing(self):
+        for name, old, new in (
+            ('Cargo.toml', 'version = "0.1.0"', 'version="0.1.0"'),
+            ('extension/manifest.json', '"version": "0.1.0"', '"version":"0.1.0"'),
+        ):
+            with self.subTest(name=name):
+                repo, remote, temporary = self.release_repository()
+                repo.write(name, (repo.root / name).read_text().replace(old, new))
+                repo.commit('spacing')
+                repo.git('push', '-q', 'origin', 'HEAD:main')
+                result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_notes_for_a_past_tag_come_from_main(self):
+        # The past tags sit on merges older than the sections that CHANGELOG.md on main holds for them.
+        repo, remote, temporary = self.release_repository()
+        repo.write('CHANGELOG.md', '# Changelog\n\n## [0.1.0] - 2026-01-01\n\n### Added\n\n- The start.\n')
+        repo.commit('history')
+        self.fold_and_bundle(repo, temporary)
+        environment = {
+            'RUNNER_TEMP': str(temporary),
+            'PATH': self.mock_gh(temporary, 'true\n'),
+            'GITHUB_OUTPUT': str(temporary / 'output'),
+            'GITHUB_REPOSITORY': 'woswos/raicho',
+        }
+        result = self.run_step('notes', 'Collect the notes', repo.root, environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('The start.', (temporary / 'notes/v0.1.0.md').read_text())
