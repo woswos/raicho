@@ -131,9 +131,12 @@ make pr-wait-ci PR="$PR" HEAD_SHA="$HEAD_SHA"
 Act on the line that starts with `ci:` or `FAIL:`, because Make adds its own
 error line after a failure:
 
-- **`ci: passed`.** Go on.
+- **`ci: passed`.** Go on. When the pull request changes either watched
+  workflow file, `passed` reflects its own version of that file, so review
+  that change before trusting the result.
 - **`ci: moved <commit>`.** Start this step over for the new head.
-- **`ci: none`.** No run finished in time, or none was started, for example
+- **`ci: none`.** Not every workflow's latest run completed within 90 polls,
+  for example
   because of a merge conflict. Check `make pr-status`, and report.
 - **`FAIL:`.** A lookup failed, such as an empty head. Stop and report.
 - **`ci: failed <workflow file> <run id> <conclusion>`.** It names the first
@@ -294,20 +297,24 @@ if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
     echo "draft lookup failed"
     exit 1
 elif [ "$DRAFT" = true ]; then
-    READY_AT=$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)
-    timeout 60 gh pr ready "$PR"
+    timeout 60 gh pr ready "$PR" || exit 1
+    READY_AT=$(timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate \
+        --jq '.[] | select(.event == "ready_for_review") | .created_at' | tail -n 1)
+    if [ -z "$READY_AT" ]; then
+        echo "ready time lookup failed"
+        exit 1
+    fi
 fi
 ```
 
-Stop and report on `draft lookup failed`, because an empty `READY_AT` would let
-Step 7 accept the draft runs.
+Stop and report on `draft lookup failed` or `ready time lookup failed`,
+because an empty `READY_AT` would let Step 7 accept the draft runs.
 
-Marking a draft ready starts the full CI set on the same head. `READY_AT` is a
-minute early, so a host clock slightly ahead of GitHub's still counts the new
-runs. When `READY_AT`
-is set, Step 7 runs the CI wait with `AFTER="$READY_AT"`, which counts only
-runs on `HEAD_SHA` created at or after `READY_AT`, so the earlier draft runs
-do not count. A pull request that was already ready starts
+Marking a draft ready starts the full CI set on the same head. `READY_AT` is
+GitHub's own time for the ready event, so the host clock does not matter. When
+`READY_AT` is set, Step 7 runs the CI wait with `AFTER="$READY_AT"`, which
+counts only runs on `HEAD_SHA` created at or after `READY_AT`, so the earlier
+draft runs do not count. A pull request that was already ready starts
 no new runs, so its existing runs on `HEAD_SHA` count.
 
 ## Step 7: external review loop
@@ -496,8 +503,9 @@ Leave the loop when all of these hold:
 - No thread is unresolved.
 - No parked question waits for the user.
 - Nothing new is actionable.
-- The latest run of each workflow on the current head passed, read after both
-  reviewer waits because a description edit starts a new guard run.
+- `make pr-wait-ci` on the current head prints `ci: passed`, run after both
+  reviewer waits and a minute after any description edit, because the edit
+  starts a new guard run.
 - The design verdict in Validation names the current head, or the skip rule
   kept an earlier one, or the description has no `Design:` line.
 - Kilo's status for the current head reads `No Issues Found`, or each issue it
