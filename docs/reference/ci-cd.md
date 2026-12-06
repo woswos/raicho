@@ -431,14 +431,15 @@ and by hand. It turns the waiting changelog files into one version, as
   than the next step from `main` (or `main`'s own version while `main` holds no
   released tag), removed `CHANGELOG.md` lines, deleted files
   other than top-level changelog files, deletions without new `CHANGELOG.md`
-  lines, any other file, and any change in the versioned files other than one
-  new version line for each old one. When `main` moved after the fold or
+  lines, any other file, and a `Cargo.toml`, `Cargo.lock`, or extension
+  manifest that differs from `main`'s with only the new version written in, the
+  way the fold writes it. So no dependency version can move and no versioned
+  file can keep the old version. When `main` moved after the fold or
   during the push, it pushes nothing and succeeds, because the run for the
   newer push folds the same files. Otherwise it pushes `main` with a lease and
   the tag atomically, with hooks and global and system Git configuration turned
   off. It also refuses a release commit or tag that `raicho-release` did not
-  make, a file mode change, and a version line that is not the same line with
-  the new number or whose old version is newer than `main`'s.
+  make, and a file mode change.
 - **Notes.** Runs after the other two unless the run was cancelled, with a
   read-only token. It lists the existing releases once and stops when that
   listing fails, so a tag counts as unreleased only when a successful listing
