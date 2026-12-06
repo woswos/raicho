@@ -47,6 +47,13 @@ jobs:
         id: fold
         run: python3 -B -m automation.release.fold --write
 
+      # A section the notes reader cannot find would be tagged and then fail on every later run.
+      - name: Read the notes back
+        if: steps.fold.outputs.tag != ''
+        env:
+          TAG: ${{ steps.fold.outputs.tag }}
+        run: python3 -B -m automation.release.notes "${TAG}" CHANGELOG.md > /dev/null
+
       - name: Commit, tag, and bundle
         if: steps.fold.outputs.tag != ''
         env:
@@ -147,9 +154,25 @@ jobs:
           read -r added removed _ < <(release_git diff --numstat --no-renames "${main}" "${commit}" -- CHANGELOG.md) || true
           [ "${removed:-0}" = 0 ] || refuse "The release commit removes lines from CHANGELOG.md."
           [ "${deleted}" -gt 0 ] && [ "${added:-0}" -gt 0 ] || refuse "The release commit must fold changelog files into new CHANGELOG.md lines."
+          # CHANGELOG.md gains one block: the new dated section, kind headings, and bullets, without HTML or relative links.
+          escaped="${new_version//[.]/[.]}"
+          block=$(release_git diff --text -U0 --no-renames "${main}" "${commit}" -- CHANGELOG.md | sed -n '/^@@/,$p')
+          [ "$(grep -c '^@@' <<< "${block}")" = 1 ] || refuse "CHANGELOG.md must gain exactly one block of lines."
+          # Blank lines may sit on either side of the new section, depending on how the diff aligns them.
+          added=$(tail -n +2 <<< "${block}" | grep -v '^+$' || true)
+          [[ "$(head -n 1 <<< "${added}")" =~ ^\+##\ \[${escaped}\]\ -\ [0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
+            refuse "CHANGELOG.md must gain the ${new_version} section at the top of the block."
+          while IFS= read -r line; do
+            # Code spans may hold any text, and absolute links and autolinks are what the fold keeps.
+            # shellcheck disable=SC2016 # The backticks match Markdown code spans.
+            plain=$(sed -E 's/`[^`]*`//g; s#<(https?://|mailto:)[^ <>]*>##g; s#\]\((https?://|mailto:)#]#g' <<< "${line}")
+            if [[ ! "${line}" =~ ^\+(###\ (Added|Changed|Deprecated|Removed|Fixed|Security)|-\ .*|\ \ .*)$ ]] ||
+              [[ "${plain}" == *'<'* || "${plain}" == *']('* ]] || tr -d '\t' <<< "${line}" | grep -q '[[:cntrl:]]'; then
+              refuse "CHANGELOG.md gains a line a fold never writes: ${line}"
+            fi
+          done < <(tail -n +2 <<< "${added}")
           # Inside the versioned files each removed version line turns into the same line with the new version, and
           # its old version is at most main's, so a dependency entry cannot move.
-          escaped="${new_version//[.]/[.]}"
           old_line='^-[[:space:]]*(version = "[0-9.]+"|"version": "[0-9.]+",?|"[A-Za-z0-9_-]+ [0-9.]+",?|[0-9.]+)$'
           new_line="^[+][[:space:]]*(version = \"${escaped}\"|\"version\": \"${escaped}\",?|\"[A-Za-z0-9_-]+ ${escaped}\",?|${escaped})$"
           paired() {
@@ -254,16 +277,14 @@ jobs:
           count=0
           failed=0
           tags=$(git tag --list 'v*' --merged HEAD | sort -V)
+          # One listing per run, and a failed one stops the job, so an outage cannot pass for missing releases.
+          released=$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 10000 --json tagName --jq '.[].tagName') || {
+            echo "::error::Cannot list the existing releases."
+            exit 1
+          }
           for tag in ${tags}; do
             [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || continue
-            if view=$(gh release view "${tag}" 2>&1); then
-              continue
-            fi
-            # Only a missing release gets notes, so an outage cannot pass for one.
-            [[ "${view}" == *'release not found'* ]] || {
-              echo "::error::Cannot tell whether ${tag} has a release: ${view}"
-              exit 1
-            }
+            grep -qxF "${tag}" <<< "${released}" && continue
             # One tag without notes must not hold back the releases of the others.
             if ! { git show "${tag}:CHANGELOG.md" > "${RUNNER_TEMP}/changelog.md" &&
               python3 -B -m automation.release.notes "${tag}" "${RUNNER_TEMP}/changelog.md" > "${RUNNER_TEMP}/notes/${tag}.md"; }; then
@@ -322,12 +343,13 @@ jobs:
           git -C tags -c core.hooksPath=/dev/null fetch -q --filter=blob:none "${REMOTE}" refs/heads/main:refs/heads/main 'refs/tags/v*:refs/tags/v*'
           # Oldest first, so the newest version ends up as the latest release.
           tags=$(find "${NOTES}" -maxdepth 1 -name 'v*.md' -printf '%f\n' | sed 's/\.md$//' | sort -V)
+          released=$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 10000 --json tagName --jq '.[].tagName')
           failed=0
           for tag in ${tags}; do
             [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || continue
             git -C tags merge-base --is-ancestor "refs/tags/${tag}" refs/heads/main || continue
             # A rerun skips what an earlier attempt already published.
-            gh release view "${tag}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 && continue
+            grep -qxF "${tag}" <<< "${released}" && continue
             if ! gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${tag}" --notes-file "${NOTES}/${tag}.md"; then
               echo "::error::Could not publish ${tag}."
               failed=$((failed + 1))

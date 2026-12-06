@@ -218,18 +218,12 @@ class ReleasePushTests(GuardTestCase):
     def test_notes_are_collected_only_for_missing_releases(self):
         repo, remote, temporary = self.release_repository()
         self.fold_and_bundle(repo, temporary)
-        bin_directory = temporary / 'bin'
-        bin_directory.mkdir()
-        mock_gh = bin_directory / 'gh'
-        # The mock GitHub CLI knows a release for v0.1.0 only.
-        mock_gh.write_text(
-            '#!/bin/sh\n[ "$1 $2 $3" = "release view v0.1.0" ] && exit 0\necho "release not found" >&2\nexit 1\n'
-        )
-        mock_gh.chmod(0o755)
+        # The mock GitHub CLI lists one release, for v0.1.0.
         environment = {
             'RUNNER_TEMP': str(temporary),
-            'PATH': f'{bin_directory}:{os.environ["PATH"]}',
+            'PATH': self.mock_gh(temporary, '[ "$1 $2" = "release list" ] && echo v0.1.0\n'),
             'GITHUB_OUTPUT': str(temporary / 'output'),
+            'GITHUB_REPOSITORY': 'woswos/raicho',
         }
         result = self.run_step('notes', 'Collect the notes', repo.root, environment)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -303,15 +297,11 @@ class ReleasePushTests(GuardTestCase):
     def test_a_failing_github_query_stops_the_notes(self):
         repo, remote, temporary = self.release_repository()
         self.fold_and_bundle(repo, temporary)
-        bin_directory = temporary / 'bin'
-        bin_directory.mkdir()
-        mock_gh = bin_directory / 'gh'
-        mock_gh.write_text('#!/bin/sh\necho "HTTP 502: Bad Gateway" >&2\nexit 1\n')
-        mock_gh.chmod(0o755)
         environment = {
             'RUNNER_TEMP': str(temporary),
-            'PATH': f'{bin_directory}:{os.environ["PATH"]}',
+            'PATH': self.mock_gh(temporary, 'echo "HTTP 502: Bad Gateway" >&2\nexit 1\n'),
             'GITHUB_OUTPUT': str(temporary / 'output'),
+            'GITHUB_REPOSITORY': 'woswos/raicho',
         }
         result = self.run_step('notes', 'Collect the notes', repo.root, environment)
         self.assertNotEqual(result.returncode, 0)
@@ -383,8 +373,13 @@ class ReleasePushTests(GuardTestCase):
     def test_one_tag_without_notes_does_not_stall_the_others(self):
         repo, remote, temporary = self.release_repository()
         self.fold_and_bundle(repo, temporary)
-        path = self.mock_gh(temporary, 'echo "release not found" >&2\nexit 1\n')
-        environment = {'RUNNER_TEMP': str(temporary), 'PATH': path, 'GITHUB_OUTPUT': str(temporary / 'output')}
+        path = self.mock_gh(temporary, 'exit 0\n')
+        environment = {
+            'RUNNER_TEMP': str(temporary),
+            'PATH': path,
+            'GITHUB_OUTPUT': str(temporary / 'output'),
+            'GITHUB_REPOSITORY': 'woswos/raicho',
+        }
         result = self.run_step('notes', 'Collect the notes', repo.root, environment)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('v0.1.0', result.stdout + result.stderr)
@@ -400,7 +395,7 @@ class ReleasePushTests(GuardTestCase):
         for tag in ('v0.1.0', 'v0.2.0'):
             (notes / f'{tag}.md').write_text('- Notes.\n')
         log = temporary / 'gh.log'
-        script = f'echo "$*" >> {log}\n[ "$1 $2 $3" = "release view v0.1.0" ] && exit 0\n[ "$1 $2" = "release view" ] && exit 1\nexit 0\n'
+        script = f'echo "$*" >> {log}\n[ "$1 $2" = "release list" ] && echo v0.1.0\nexit 0\n'
         path = self.mock_gh(temporary, script)
         work = temporary / 'publish'
         work.mkdir()
@@ -416,3 +411,48 @@ class ReleasePushTests(GuardTestCase):
         calls = log.read_text()
         self.assertNotIn('release create v0.1.0', calls)
         self.assertIn('release create v0.2.0', calls)
+
+    def test_notes_that_cannot_be_read_back_stop_the_tag(self):
+        repo, remote, temporary = self.release_repository()
+        subprocess.run(
+            ['python3', '-B', '-m', 'automation.release.fold', '--write', str(repo.root)],
+            env={**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT)},
+            check=True,
+            capture_output=True,
+        )
+        head = repo.head()
+        # An unclosed comment above the new section hides it from the notes reader.
+        repo.write(
+            'CHANGELOG.md',
+            (repo.root / 'CHANGELOG.md').read_text().replace('# Changelog\n', '# Changelog\n\n<!--\n', 1),
+        )
+        result = self.run_step('fold', 'Read the notes back', repo.root, {'TAG': 'v0.2.0'})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('0.2.0', result.stderr)
+        self.assertEqual(repo.head(), head)
+
+    def test_changelog_additions_must_be_one_new_section(self):
+        cases = {
+            'a second hunk': lambda text: text + '\nExtra text.\n',
+            'another version': lambda text: text.replace('## [0.2.0]', '## [0.3.0]'),
+            'raw HTML': lambda text: text.replace('- A feature.', '- A feature. <img src=x>'),
+            'a relative link': lambda text: text.replace('- A feature.', '- A [feature](../x.md).'),
+            'a link after a code span': lambda text: text.replace('- A feature.', '- A `x` [feature](x.md).'),
+        }
+        for reason, change in cases.items():
+            with self.subTest(reason=reason):
+
+                def edit(repo, change=change):
+                    repo.write('CHANGELOG.md', change((repo.root / 'CHANGELOG.md').read_text()))
+
+                self.assert_refused(edit, 'CHANGELOG.md')
+
+    def test_code_spans_and_absolute_links_pass_the_changelog_check(self):
+        def edit(repo):
+            text = (repo.root / 'CHANGELOG.md').read_text()
+            repo.write('CHANGELOG.md', text.replace('- A feature.', '- A `a < b` [feature](https://example.com).'))
+
+        repo, remote, temporary = self.release_repository()
+        bundle = self.fold_and_bundle(repo, temporary, edit=edit)
+        result = self.push(bundle, remote, temporary)
+        self.assertEqual(result.returncode, 0, result.stdout)
