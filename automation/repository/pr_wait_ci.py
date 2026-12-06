@@ -20,7 +20,13 @@ def pull_request_head(number):
     return pull['headRefOid'], pull.get('headRefName'), f'{owner}/{name}'
 
 
-def latest_runs(head, branch, repository, after):
+def for_this_pull_request(run, number):
+    # GitHub leaves pull_requests empty for a fork's runs, and the branch and repository checks cover those.
+    numbers = [str(pull.get('number')) for pull in run.get('pull_requests') or []]
+    return not numbers or number in numbers
+
+
+def latest_runs(number, head, branch, repository, after):
     endpoint = f'{REPOSITORY}/actions/runs?head_sha={head}&event=pull_request&per_page=100'
     runs = [
         run
@@ -28,6 +34,7 @@ def latest_runs(head, branch, repository, after):
         for run in page['workflow_runs']
         if run.get('head_branch') == branch
         and (run.get('head_repository') or {}).get('full_name') == repository
+        and for_this_pull_request(run, number)
         and (after is None or run['created_at'] >= after)
     ]
     # A newer run of the same workflow replaces an earlier one, such as one it cancelled.
@@ -41,7 +48,7 @@ def ci_result(number, head, after):
     current_head, branch, repository = pull_request_head(number)
     if current_head != head:
         return f'moved {current_head}'
-    latest = latest_runs(head, branch, repository, after)
+    latest = latest_runs(number, head, branch, repository, after)
     if any(workflow not in latest or latest[workflow]['status'] != 'completed' for workflow in WORKFLOWS):
         return None
     failed = next((workflow for workflow in WORKFLOWS if latest[workflow]['conclusion'] != 'success'), None)

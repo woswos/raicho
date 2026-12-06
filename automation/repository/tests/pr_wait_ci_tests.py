@@ -23,8 +23,10 @@ def run(
     branch=BRANCH,
     name=None,
     owner='woswos',
+    pull_requests=(33,),
 ):
     return {
+        'pull_requests': [{'number': number} for number in pull_requests],
         'head_repository': {'full_name': f'{owner}/raicho'},
         'id': identifier,
         'name': name or workflow,
@@ -130,6 +132,20 @@ class CiWaitTests(unittest.TestCase):
     def test_a_fork_with_the_same_branch_and_commit_does_not_count(self):
         fork = run(3, 'Repository checks', 'completed', 'failure', '2026-12-05T10:10:00Z', owner='someone')
         runs = [passed(1, 'Repository checks'), passed(2, 'Pull request guards'), fork]
+        self.assertEqual(self.wait(Timeline({'runs': runs})), 'ci: passed')
+
+    def test_a_run_of_another_pull_request_from_the_same_branch_does_not_count(self):
+        other = run(3, 'Repository checks', 'completed', 'success', '2026-12-05T10:10:00Z', pull_requests=(34,))
+        runs = [run(1, 'Repository checks', 'completed', 'failure'), passed(2, 'Pull request guards'), other]
+        self.assertEqual(
+            self.wait(Timeline({'runs': runs})), 'ci: failed .github/workflows/repository-checks.yml 1 failure'
+        )
+
+    def test_a_fork_run_without_pull_request_numbers_still_counts(self):
+        runs = [
+            run(1, 'Repository checks', 'completed', 'success', pull_requests=()),
+            run(2, 'Pull request guards', 'completed', 'success', pull_requests=()),
+        ]
         self.assertEqual(self.wait(Timeline({'runs': runs})), 'ci: passed')
 
     def test_a_run_created_at_the_after_time_counts(self):
