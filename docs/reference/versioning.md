@@ -36,7 +36,7 @@ waiting for a version live in `changelog/`, one file per pull request.
   or `major`, and it alone decides the bump.
 - **Content.** Kind headings at level three (`### Added`, `### Changed`,
   `### Deprecated`, `### Removed`, `### Fixed`, `### Security`) with bullets at
-  the left margin, and at least one bullet. A bullet keeps what its list item
+  the left margin that start with a `-` marker, and at least one bullet. A bullet keeps what its list item
   holds, such as a nested list or a fenced example, and starts with text. Text
   before the first heading, other headings at any depth, text between bullets,
   `TODO:` bullets, HTML, reference definitions, links and images without an
@@ -116,8 +116,10 @@ python3 -B -m automation.release.cut_release --write
 
 `--write` dates `CHANGELOG.md` and stores the new version in `VERSION`,
 `Cargo.toml`, `Cargo.lock`, and any extension manifests. It leaves the changes
-uncommitted. `CHANGELOG.md` has no Unreleased section, so `--write` fails
-before it changes anything.
+uncommitted. `CHANGELOG.md` has no Unreleased section, so the cut finds nothing
+to release, exits successfully, and changes nothing. Until the version workflow
+replaces it, as the [changelog files decision](../decisions/20261206-changelog-files.md)
+plans, files in `changelog/` wait without a release.
 On a push to `main`, the auto-release workflow does the same thing and then
 commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The release
 commit and tag are pushed atomically: if either ref is rejected, neither
