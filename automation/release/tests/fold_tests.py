@@ -94,6 +94,34 @@ class FoldTests(GuardTestCase):
         self.assertTrue((repo.root / 'changelog/fix.patch.md').exists())
         self.assertEqual(self.read(repo, 'CHANGELOG.md'), PREAMBLE + '\n' + OLDER)
 
+    def test_a_bullet_with_paragraphs_keeps_the_list_apart(self):
+        repo = self.workspace()
+        self.merge(repo, 'long.minor.md', '### Added\n\n- First.\n\n  More about it.\n- Second.\n', 71)
+        fold(repo.root, TODAY, write=True)
+        self.assertIn('- First. (#71)\n\n  More about it.\n\n- Second. (#71)\n', self.read(repo, 'CHANGELOG.md'))
+
+    def test_an_existing_section_for_the_version_is_refused(self):
+        repo = self.workspace(PREAMBLE + '\n## [0.1.0] - 2026-12-01\n\n### Added\n\n- Earlier.\n')
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 72)
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=True)
+
+    def test_an_invalid_version_without_tags_is_refused(self):
+        repo = self.workspace()
+        repo.write('VERSION', '0.1\n')
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 73)
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=False)
+
+    def test_a_linked_changelog_folder_is_refused(self):
+        repo = self.workspace()
+        outside = self.repo()
+        outside.write('elsewhere/fix.patch.md', '### Fixed\n\n- A fix.\n')
+        os.symlink(outside.root / 'elsewhere', repo.root / 'changelog')
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=True)
+        self.assertTrue((outside.root / 'elsewhere/fix.patch.md').exists())
+
     def test_kept_numbers_and_files_without_a_pull_request(self):
         repo = self.workspace()
         repo.write('changelog/migration.minor.md', '### Added\n\n- Moved entry. (#5)\n- Unnumbered entry.\n')
@@ -123,16 +151,12 @@ class FoldTests(GuardTestCase):
         self.assertIn('version = "0.1.1"', self.read(repo, 'Cargo.lock'))
 
     def test_invalid_input_stops_before_any_change(self):
-        cases = {
-            'unreleased section': PREAMBLE + '\n## [Unreleased]\n\n' + OLDER,
-        }
-        for reason, changelog in cases.items():
-            with self.subTest(reason=reason):
-                repo = self.workspace(changelog)
-                self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 60)
-                with self.assertRaises(ValueError):
-                    fold(repo.root, TODAY, write=True)
-                self.assertEqual(self.read(repo, 'CHANGELOG.md'), changelog)
+        changelog = PREAMBLE + '\n## [Unreleased]\n\n' + OLDER
+        repo = self.workspace(changelog)
+        self.merge(repo, 'fix.patch.md', '### Fixed\n\n- A fix.\n', 60)
+        with self.assertRaises(ValueError):
+            fold(repo.root, TODAY, write=True)
+        self.assertEqual(self.read(repo, 'CHANGELOG.md'), changelog)
         for name in ('notes.md', 'bad.minor.md'):
             with self.subTest(name=name):
                 repo = self.workspace()
@@ -141,6 +165,8 @@ class FoldTests(GuardTestCase):
                 with self.assertRaises(ValueError):
                     fold(repo.root, TODAY, write=True)
                 self.assertEqual(self.read(repo, 'VERSION'), '0.1.0\n')
+                self.assertEqual(self.read(repo, 'CHANGELOG.md'), PREAMBLE + '\n' + OLDER)
+                self.assertTrue((repo.root / 'changelog/fix.patch.md').exists())
 
     def test_symbolic_links_are_refused(self):
         repo = self.workspace()

@@ -10,7 +10,7 @@ from automation.release.version import parse_version
 CREDENTIAL_HELPER = (
     'credential.https://github.com.helper=!f() { echo username=x-access-token; echo "password=${RELEASE_TOKEN}"; }; f'
 )
-RELEASE_FILES = ('CHANGELOG.md', 'Cargo.toml', 'Cargo.lock')
+RELEASE_FILES = ('VERSION', 'CHANGELOG.md', 'Cargo.toml', 'Cargo.lock')
 
 
 def git(*arguments):

@@ -13,7 +13,7 @@ from automation.release.changelog import (
     unreleased_body,
 )
 from automation.release.cut_release import latest_release
-from automation.release.pull_requests import numbers_in_subject
+from automation.release.merge_numbers import numbers_in_subject
 from automation.release.sections import release_section
 from automation.release.version import (
     check_product_version,

@@ -78,6 +78,10 @@ class ChangelogFileContentTests(unittest.TestCase):
             'relative image': '### Added\n\n- ![logo](logo.svg)\n',
             'anchor link': '### Added\n\n- See [below](#later).\n',
             'bare mention': '### Added\n\n- Thanks @someone.\n',
+            'reference definition': '### Added\n\n- See [0.2.0].\n\n  [0.2.0]: https://example.com/\n',
+            'inline HTML': '### Added\n\n- See <a href="../x.md">this</a>.\n',
+            'HTML block in a bullet': '### Added\n\n- Item.\n\n  <img src=x onerror=1>\n',
+            'bullet that opens with a heading': '### Added\n\n- Title\n  ===\n',
         }
         for reason, text in cases.items():
             with self.subTest(reason=reason):

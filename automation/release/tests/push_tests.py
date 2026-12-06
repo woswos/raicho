@@ -16,7 +16,7 @@ MODULE = 'automation.release.commit_and_tag'
 class ReleasePushTests(GuardTestCase):
     def prepare_remote(self, reject_tags):
         repo = self.repo()
-        for name in ('Cargo.toml', 'Cargo.lock', 'CHANGELOG.md'):
+        for name in ('VERSION', 'Cargo.toml', 'Cargo.lock', 'CHANGELOG.md'):
             repo.write(name, '0.1.0\n')
         repo.commit()
         base = repo.head()
@@ -30,7 +30,7 @@ class ReleasePushTests(GuardTestCase):
             hook = remote / 'hooks/update'
             hook.write_text('#!/bin/sh\ncase "$1" in refs/tags/*) exit 1;; esac\n')
             hook.chmod(0o700)
-        for name in ('Cargo.toml', 'Cargo.lock', 'CHANGELOG.md'):
+        for name in ('VERSION', 'Cargo.toml', 'Cargo.lock', 'CHANGELOG.md'):
             repo.write(name, '0.1.1\n')
         return repo, remote, base
 

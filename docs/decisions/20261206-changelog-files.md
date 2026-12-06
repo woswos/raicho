@@ -21,9 +21,7 @@ section of each pull request description, and cut a release from both.
 - **Request.** Barkin Simsek asked on 2026-12-05 for a `changelog/` folder with
   one file per pull request named after its branch, a workflow on `main` that
   updates `CHANGELOG.md` and a `VERSION` file, semantic versioning, and no
-  Unreleased section. The design went through a written plan, a plan critique,
-  and two internal review rounds before the maintainer asked for it to be implemented
-  directly on 2026-12-06.
+  Unreleased section.
 
 ## Decision
 
@@ -37,8 +35,8 @@ section of each pull request description, and cut a release from both.
   text outside kind sections are refused.
 - **Exception.** The `skip-changelog` label is the only exception. It needs the
   maintainer's approval like any label that relaxes a guard, with standing
-  approval for planning-only and Markdown-only pull requests. Dependabot sets
-  it by configuration. A pull request with the label may repair existing
+  approval for planning-only and Markdown-only pull requests. Dependabot pull
+  requests carry it through their configuration. A pull request with the label may repair existing
   changelog files and `VERSION`.
 - **Version.** The root `VERSION` file is the source of truth. The Cargo
   workspace version and the extension manifests must match it, and the fold
@@ -53,7 +51,7 @@ section of each pull request description, and cut a release from both.
   65535 because a Thunderbird manifest stores no more, the server reports that
   version with the build commit, and the label keeps the `skip-changelog` name.
 - **Push credential.** The maintainer's fine-grained token, limited to this
-  repository with Contents read and write and a 90 day expiry, stored as
+  repository with Contents read and write and a 90-day expiry, stored as
   `RELEASE_TOKEN` in an environment limited to `main`. Only a push job that
   runs no repository code receives it. Classic protection does not enforce
   admins, so the owner's token can push the release commit past review.
@@ -63,7 +61,8 @@ section of each pull request description, and cut a release from both.
   descriptions.
 - **Delivery.** The change lands in more than one pull request. The first adds
   `VERSION` and the fold module. Later ones switch the guard, migrate the
-  entries, and replace the release workflows.
+  entries, and replace the release workflows. The Dependabot configuration
+  that sets the label lands with Dependabot itself.
 
 ## Consequences
 

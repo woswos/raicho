@@ -43,6 +43,8 @@ def changelog_files(root):
     directory = root / 'changelog'
     if not directory.exists():
         return []
+    if not stat.S_ISDIR(os.lstat(directory).st_mode):
+        raise ValueError('changelog must be a directory, not a link.')
     found = []
     for path in sorted(directory.iterdir()):
         kind = parse_name(path.name)[1]
@@ -54,7 +56,7 @@ def changelog_files(root):
 
 def next_version(declared, tags, kinds):
     if not tags:
-        return declared
+        return format_version(parse_version(declared))
     highest = max(tags)
     if parse_version(declared) != highest:
         raise ValueError(f'VERSION {declared} does not match the highest release tag v{format_version(highest)}.')
@@ -70,14 +72,18 @@ def render_section(version, today, entries):
     parts = [f'## [{version}] - {today}']
     for kind in KINDS:
         if entries.get(kind):
-            parts.append(f'### {kind}\n\n' + '\n'.join(entries[kind]))
+            # One bullet with several paragraphs makes the whole list loose, so every bullet gets a blank line.
+            separator = '\n\n' if any('\n\n' in item for item in entries[kind]) else '\n'
+            parts.append(f'### {kind}\n\n' + separator.join(entries[kind]))
     return '\n\n'.join(parts)
 
 
-def insert_section(original, section):
+def insert_section(original, version, section):
     headings = top_headings(PARSER.parse(original), 'h2')
     if any(title.startswith('[Unreleased]') for line, body, title in headings):
         raise ValueError('CHANGELOG.md still has an Unreleased section. Move its entries into a changelog file.')
+    if any(title.startswith(f'[{version}]') for line, body, title in headings):
+        raise ValueError(f'CHANGELOG.md already has a section for {version}. Check the release tags.')
     lines = source_lines(original)
     start = headings[0][0] if headings else len(lines)
     preamble = '\n'.join(lines[:start]).rstrip('\n')
@@ -98,7 +104,7 @@ def fold(root, today, write):
             entries.setdefault(kind, []).extend(items)
     version = next_version(product_version(root), release_tags(root), [kind for path, kind in files])
     changelog_path = root / 'CHANGELOG.md'
-    updated = insert_section(changelog_path.read_text(), render_section(version, today, entries))
+    updated = insert_section(changelog_path.read_text(), version, render_section(version, today, entries))
     if write:
         write_product_version(root, version)
         changelog_path.write_text(updated)

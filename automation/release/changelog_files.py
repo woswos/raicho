@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from automation.release.changelog import KINDS, PARSER, source_lines
 
 STEM = re.compile(r'[A-Za-z0-9._-]{1,100}')
-FILE_NAME = re.compile(r'(?P<stem>.+)\.(?P<kind>patch|minor|major)\.md')
+FILE_NAME = re.compile(rf'(?P<stem>{STEM.pattern})\.(?P<kind>patch|minor|major)\.md')
 NUMBER_SUFFIX = re.compile(r'\(#\d+\)$')
 # A GitHub login after a space or punctuation, not inside a word or an address.
 MENTION = re.compile(r'(?<![\w@./-])@[A-Za-z0-9][A-Za-z0-9-]*')
@@ -30,7 +30,7 @@ def stem_for_branch(branch):
 
 def parse_name(name):
     match = FILE_NAME.fullmatch(name)
-    if not match or not STEM.fullmatch(match['stem']):
+    if not match:
         raise ValueError(f'changelog/{name} is not named <branch>.patch.md, <branch>.minor.md, or <branch>.major.md.')
     return match['stem'], match['kind']
 
@@ -44,6 +44,8 @@ def inline_children(tokens):
 
 def check_inline(tokens, source):
     for child in inline_children(tokens):
+        if child.type == 'html_inline':
+            raise ValueError(f'{source}: write Markdown instead of the HTML {child.content!r}.')
         if child.type in ('link_open', 'image'):
             target = child.attrGet('href') if child.type == 'link_open' else child.attrGet('src')
             if urlsplit(target or '').scheme not in ABSOLUTE_SCHEMES:
@@ -59,7 +61,14 @@ def check_inline(tokens, source):
 def read_entries(text, source, number):
     """Return the bullets of one changelog file by kind, with the pull request number appended."""
     lines = source_lines(text)
-    tokens = PARSER.parse(text)
+    references = {}
+    tokens = PARSER.parse(text, references)
+    # A reference definition would also turn matching headings of CHANGELOG.md, such as [0.2.0], into links.
+    if references.get('references'):
+        raise ValueError(f'{source}: write links inline instead of as reference definitions.')
+    html = next((token for token in tokens if token.type == 'html_block'), None)
+    if html:
+        raise ValueError(f'{source}: write Markdown instead of the HTML {html.content.strip()!r}.')
     check_inline(tokens, source)
     entries = {}
     covered = set()
@@ -81,6 +90,7 @@ def read_entries(text, source, number):
             raise ValueError(
                 f'{source}: only bullets may follow a kind heading, so move or reword: {lines[token.map[0]]}'
             )
+    # A top-level reference definition leaves no token, so every source line must belong to a block.
     for line_index, line in enumerate(lines):
         if line.strip() and line_index not in covered:
             raise ValueError(f'{source}: only bullets may follow a kind heading, so move or reword: {line.strip()}')
@@ -93,7 +103,9 @@ def read_entries(text, source, number):
         lead = tokens[index + 1]
         if item[0][:1].isspace():
             raise ValueError(f'{source}: start each bullet at the left margin: {item[0].strip()}')
-        if lead.type != 'paragraph_open' or tokens[index + 2].content.startswith('TODO:'):
+        if lead.type != 'paragraph_open':
+            raise ValueError(f'{source}: start each bullet with a sentence: {item[0].strip()}')
+        if tokens[index + 2].content.startswith('TODO:'):
             raise ValueError(f'{source}: replace the placeholder bullet: {item[0].strip()}')
         last = lead.map[1] - token.map[0] - 1
         if number and not NUMBER_SUFFIX.search(item[last].rstrip()):
