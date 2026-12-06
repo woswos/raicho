@@ -173,7 +173,10 @@ the unattended run of 2026-12-05 on one Linux workstation, after fixes that
 made the load phase report failed reads and the abort its own timing. Two runs
 on 2026-12-01 gave figures within a few hundred milliseconds of these for the
 reads, attachments, and scans. The fixture network is internal, so the timings
-exclude a real provider's latency.
+exclude a real provider's latency. CI's run of 2026-12-06 on a GitHub-hosted
+runner, with the current probe and its assertions, passed with slower figures:
+the seven load operations each finished within 9.0 seconds, the abort returned
+in 61 ms, and memory peaked at 1,810 MiB from 1,431 MiB.
 
 | Operation                   | Evidence kind and result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -225,7 +228,9 @@ bash mailprobe/tests/check_mail_compatibility.bash --native
   32 MiB, 120 messages in a `Bulk` folder, and one message in a second account,
   `reader`, which keeps no offline copies. It records read, search, expunge,
   and load evidence. While the load phase runs, a sampler inside the
-  Thunderbird container reads its cgroup `memory.current` every 200 ms.
+  Thunderbird container reads its cgroup v2 `memory.current` every 200 ms.
+  Where the container has no cgroup v2 memory files, the load still runs and
+  the evidence records memory as unavailable.
 
 The default run covers unattended draft checks, restart, and reading. After
 the scenarios, the runner checks fault proxy submission, rejection, lost

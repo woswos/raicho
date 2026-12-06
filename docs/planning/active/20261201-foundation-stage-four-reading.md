@@ -244,7 +244,7 @@ as the fallback view.
   requires, and keeps Thunderbird's case-sensitive matching. The maintainer
   deferred case-insensitive search on 2026-12-01. Subject and message text match
   as substrings. Author and recipients go through Thunderbird's address
-  parsing, and slice 1 measures their case behavior. The view states the
+  parsing, which slice 1 measured to ignore letter case. The view states the
   matching rule next to the search field.
 - **Operation.** `search_messages` takes a scope, one field, and a query of 1 to
   256 code points. A scope is a mailbox handle, an account handle, or every
