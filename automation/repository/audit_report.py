@@ -2,10 +2,12 @@
 
 import json
 import os
+import secrets
 import subprocess
 import sys
 
 from automation.repository.audit_findings import (
+    CELL_LIMIT,
     MAXIMUM_ROWS,
     advisory_body,
     classify,
@@ -20,13 +22,15 @@ BOT_LOGIN = 'app/github-actions'
 
 
 def own_issue_numbers(open_issues, title):
-    return [
-        str(issue['number'])
+    # The issue search behind gh issue list returns no particular order, so the highest number is the newest.
+    numbers = [
+        issue['number']
         for issue in open_issues
         if issue['title'] == title
         and issue.get('author', {}).get('login') == BOT_LOGIN
         and issue['author'].get('is_bot')
     ]
+    return [str(number) for number in sorted(numbers, reverse=True)]
 
 
 def close_actions(numbers, comment):
@@ -72,7 +76,9 @@ def write_outputs(outcome, findings):
     with open(os.environ['GITHUB_OUTPUT'], 'a') as outputs:
         outputs.write(f'outcome={outcome}\n')
         outputs.write(f'total={len(findings)}\n')
-        outputs.write(f'findings={json.dumps(findings[:MAXIMUM_ROWS], separators=(",", ":"))}\n')
+        # Cut values keep the findings far below the 128 KiB that one environment variable may hold.
+        cut = [{key: str(value)[:CELL_LIMIT] for key, value in finding.items()} for finding in findings[:MAXIMUM_ROWS]]
+        outputs.write(f'findings={json.dumps(cut, separators=(",", ":"))}\n')
 
 
 def report():
@@ -96,8 +102,12 @@ def main():
     if sys.argv[1:2] == ['classify'] and len(sys.argv) == 4:
         outcome, findings = classify(sys.argv[2], scan_succeeded=sys.argv[3] == 'success')
         print(f'audit outcome: {outcome}, {len(findings)} advisories')
+        # The runner reads workflow commands from the log, and both of its syntaxes could hide in database text.
+        token = secrets.token_hex(16)
+        print(f'::stop-commands::{token}')
         for finding in findings:
             print(summary_line(finding))
+        print(f'::{token}::')
         write_outputs(outcome, findings)
         return 0
     if sys.argv[1:] == ['report']:

@@ -61,6 +61,12 @@ class PlanTests(unittest.TestCase):
         actions = self.plan('passed', issues)
         self.assertEqual([action[:3] for action in actions], [['issue', 'close', '12'], ['issue', 'close', '7']])
 
+    def test_the_highest_issue_number_counts_as_the_newest(self):
+        # The issue search behind gh issue list returns no particular order.
+        issues = [bot_issue(7, ADVISORY_TITLE), bot_issue(12, ADVISORY_TITLE)]
+        actions = self.plan('advisories', issues, [FINDING])
+        self.assertEqual([action[:3] for action in actions][::2], [['issue', 'edit', '12'], ['issue', 'close', '7']])
+
     def test_an_unknown_outcome_counts_as_a_scan_error(self):
         (action,) = self.plan('', [])
         self.assertEqual(action[:4], ['issue', 'create', '--title', ERROR_TITLE])
@@ -109,6 +115,25 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(json.loads(outputs['findings']), [FINDING])
         # The issue table stops at a row limit, so the log lists every finding.
         self.assertIn('package-lock.json npm cross-spawn 7.0.6 GHSA-ghv9-86vm-4v8m', result.stdout)
+        # Database text in that listing must not run as a workflow command, in either syntax.
+        lines = result.stdout.splitlines()
+        start = next(index for index, line in enumerate(lines) if line.startswith('::stop-commands::'))
+        token = lines[start].removeprefix('::stop-commands::')
+        self.assertGreaterEqual(len(token), 32)
+        finding = next(index for index, line in enumerate(lines) if 'cross-spawn' in line)
+        self.assertLess(start, finding)
+        self.assertLess(finding, lines.index(f'::{token}::'))
+
+    def test_job_outputs_stay_small_whatever_the_database_says(self):
+        report = json.loads(json.dumps(FINDING_REPORT))
+        report['results'][0]['packages'][0]['package']['name'] = 'x' * 5000
+        path = self.directory / 'osv-report.json'
+        path.write_text(json.dumps(report))
+        result = self.run_module('classify', str(path), 'failure')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        outputs = dict(line.split('=', 1) for line in (self.directory / 'outputs').read_text().splitlines())
+        (finding,) = json.loads(outputs['findings'])
+        self.assertLessEqual(max(len(value) for value in finding.values()), 80)
 
     def test_classify_says_why_a_report_is_unreadable(self):
         report = self.directory / 'osv-report.json'
