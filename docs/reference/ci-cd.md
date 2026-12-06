@@ -425,15 +425,18 @@ and by hand. It turns the waiting changelog files into one version, as
 - **Push.** The only job in the `release` environment and the only one that
   receives `RELEASE_TOKEN`. It downloads the bundle and runs inline shell only:
   it refuses a tag that is not a version or does not name the release commit, a
-  commit with more than one parent, a `VERSION` other than the tag, removed
-  `CHANGELOG.md` lines, any file but the release files, and any change in the
-  versioned files other than the new version number. When `main` moved after
-  the fold, it pushes nothing and succeeds, because the run for the newer push
-  folds the same files. Otherwise it pushes `main` and the tag atomically, with
-  hooks and global and system Git configuration turned off.
+  commit without exactly one parent, a `VERSION` other than the tag or other
+  than the next step from `main`, removed `CHANGELOG.md` lines, deleted files
+  other than top-level changelog files, deletions without new `CHANGELOG.md`
+  lines, any other file, and any change in the versioned files other than one
+  new version line for each old one. When `main` moved after the fold or
+  during the push, it pushes nothing and succeeds, because the run for the
+  newer push folds the same files. Otherwise it pushes `main` with a lease and
+  the tag atomically, with hooks and global and system Git configuration turned
+  off.
 - **Notes.** Runs after the other two unless the run was cancelled, with a
-  read-only token. For every version tag that `main` contains and that has no
-  GitHub release, it extracts that version's section of `CHANGELOG.md` at the
+  read-only token. It stops on any GitHub error other than a missing release.
+  For every version tag that `main` contains and that has no GitHub release, it extracts that version's section of `CHANGELOG.md` at the
   tag and hands the notes on as an artifact. A later run therefore repairs an
   earlier one.
 - **Publish.** The only job with `contents: write`. It runs only when the notes

@@ -215,10 +215,12 @@ class ReleasePushTests(GuardTestCase):
         self.fold_and_bundle(repo, temporary)
         bin_directory = temporary / 'bin'
         bin_directory.mkdir()
-        fake = bin_directory / 'gh'
-        # The fake GitHub CLI knows a release for v0.1.0 only.
-        fake.write_text('#!/bin/sh\n[ "$1 $2 $3" = "release view v0.1.0" ]\n')
-        fake.chmod(0o755)
+        mock_gh = bin_directory / 'gh'
+        # The mock GitHub CLI knows a release for v0.1.0 only.
+        mock_gh.write_text(
+            '#!/bin/sh\n[ "$1 $2 $3" = "release view v0.1.0" ] && exit 0\necho "release not found" >&2\nexit 1\n'
+        )
+        mock_gh.chmod(0o755)
         environment = {
             'RUNNER_TEMP': str(temporary),
             'PATH': f'{bin_directory}:{os.environ["PATH"]}',
@@ -229,3 +231,83 @@ class ReleasePushTests(GuardTestCase):
         self.assertEqual(sorted(path.name for path in (temporary / 'notes').iterdir()), ['v0.2.0.md'])
         self.assertIn('A feature. (#7)', (temporary / 'notes/v0.2.0.md').read_text())
         self.assertEqual((temporary / 'output').read_text(), 'count=1\n')
+
+    def test_the_version_must_be_the_next_step_from_main(self):
+        def far_future(repo):
+            for name in ('VERSION', 'Cargo.toml', 'Cargo.lock', 'extension/manifest.json'):
+                repo.write(name, (repo.root / name).read_text().replace('0.2.0', '7.0.0'))
+
+        repo, remote, temporary = self.release_repository()
+        bundle = self.fold_and_bundle(repo, temporary, tag='v7.0.0', edit=far_future)
+        result = self.push(bundle, remote, temporary, tag='v7.0.0')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('next version', result.stdout + result.stderr)
+
+    def test_deletions_must_bring_changelog_lines(self):
+        def drop_entries(repo):
+            repo.git('checkout', 'HEAD', '--', 'CHANGELOG.md')
+
+        self.assert_refused(drop_entries, 'CHANGELOG.md')
+
+    def test_only_changelog_files_at_the_top_may_be_deleted(self):
+        repo, remote, temporary = self.release_repository()
+        repo.write('changelog/nested/old.patch.md', '### Fixed\n\n- Old.\n')
+        repo.commit('Merge pull request #9 from woswos/nested')
+        repo.git('push', '-q', 'origin', 'HEAD:main')
+        # Only a tampered fold deletes a nested file, because the real fold refuses a nested folder.
+        repo.git('rm', '-q', 'changelog/nested/old.patch.md')
+        bundle = self.fold_and_bundle(repo, temporary)
+        result = self.push(bundle, remote, temporary)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('changelog/nested/old.patch.md', result.stdout + result.stderr)
+
+    def test_a_line_that_looks_like_a_diff_header_is_checked(self):
+        self.assert_refused(
+            lambda repo: repo.write('Cargo.toml', (repo.root / 'Cargo.toml').read_text() + '++ b/evil\n'), 'Cargo.toml'
+        )
+
+    def test_an_added_version_line_without_a_removed_one_is_refused(self):
+        def append(repo):
+            repo.write('Cargo.lock', (repo.root / 'Cargo.lock').read_text() + 'version = "0.2.0"\n')
+
+        self.assert_refused(append, 'Cargo.lock')
+
+    def test_a_merge_after_the_main_fetch_takes_the_notice_path(self):
+        repo, remote, temporary = self.release_repository()
+        bundle = self.fold_and_bundle(repo, temporary)
+        work = temporary / 'push'
+        work.mkdir(exist_ok=True)
+        hook = remote / 'hooks/pre-receive'
+        # The remote takes a newer main just before it would accept the release push.
+        other = self.repo()
+        other.git('fetch', '-q', str(remote), 'main')
+        other.git('checkout', '-q', '-B', 'main', 'FETCH_HEAD')
+        other.write('later.txt', 'later\n')
+        other.commit('Merge pull request #8 from woswos/later')
+        newer = other.head()
+        other.git('push', '-q', str(remote), 'HEAD:refs/heads/later')
+        quarantine = 'env -u GIT_QUARANTINE_PATH -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES'
+        hook.write_text(f'#!/bin/sh\n{quarantine} git update-ref refs/heads/main {newer}\nexit 1\n')
+        hook.chmod(0o755)
+        environment = {'BUNDLE': str(bundle), 'TAG': 'v0.2.0', 'REMOTE': str(remote), 'RELEASE_TOKEN': 'unused'}
+        result = self.run_step('push', 'Push the release', work, environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('main moved', result.stdout)
+        self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
+
+    def test_a_failing_github_query_stops_the_notes(self):
+        repo, remote, temporary = self.release_repository()
+        self.fold_and_bundle(repo, temporary)
+        bin_directory = temporary / 'bin'
+        bin_directory.mkdir()
+        mock_gh = bin_directory / 'gh'
+        mock_gh.write_text('#!/bin/sh\necho "HTTP 502: Bad Gateway" >&2\nexit 1\n')
+        mock_gh.chmod(0o755)
+        environment = {
+            'RUNNER_TEMP': str(temporary),
+            'PATH': f'{bin_directory}:{os.environ["PATH"]}',
+            'GITHUB_OUTPUT': str(temporary / 'output'),
+        }
+        result = self.run_step('notes', 'Collect the notes', repo.root, environment)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('502', result.stdout + result.stderr)
