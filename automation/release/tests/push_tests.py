@@ -467,9 +467,12 @@ class ReleasePushTests(GuardTestCase):
         result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
-    def test_the_versioned_files_keep_their_own_spacing(self):
+    def test_the_versioned_files_keep_their_own_layout(self):
+        registry = 'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
         for name, old, new in (
             ('Cargo.toml', 'version = "0.1.0"', 'version="0.1.0"'),
+            ('Cargo.toml', '[workspace.package]\n', '[workspace.package]  \n'),
+            ('Cargo.lock', registry, registry + 'dependencies = [\n "raicho-server 0.1.0",\n]\n'),
             ('extension/manifest.json', '"version": "0.1.0"', '"version":"0.1.0"'),
         ):
             with self.subTest(name=name):
