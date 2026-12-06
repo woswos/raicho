@@ -1,6 +1,6 @@
 # Bound merge preparation waits and rounds
 
-- Status: accepted
+- Status: accepted, amended by `20261206-accepted-review-gaps`
 - Date: 2026-12-01
 - Deciders: Barkin Simsek
 

@@ -36,13 +36,18 @@ amend it.
   deployment or CI trigger. Ask too when a reviewer repeats a declined finding
   that the user has not answered for this pull request, or repeats an answered
   finding with a failure scenario that the answer did not address. A higher
-  severity alone keeps the answer. Editing a file
+  severity alone keeps the answer, except for a gap the user accepted before
+  the first review round, which
+  [merge preparation](../../.agents/skills/prepare-branch-merge/SKILL.md#step-4-internal-review-loop)
+  brings back to the user. Editing a file
   in those areas without such a change, such as a message, documentation, or a
   test that keeps its strength, needs no question.
 - **Park, do not block.** Park a finding that needs the user and finish the
   rest of the round: the other findings, their tests, CI, and the description.
   A fix that touches the same function or lines as a parked finding waits with
-  it. Ask all parked questions in one message at the end of the round.
+  it. Ask all parked questions in one message at the end of the round. Check
+  each option you offer against the accepted decision records first, and mark
+  one that contradicts them as needing a superseding or amending record.
 - **One push per round.** Collect the round's fixes and the documentation
   edits that replies call for, then push once. After CodeRabbit approves, push
   only for a failing check or a correctness or security defect.
