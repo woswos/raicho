@@ -286,36 +286,42 @@ rebase, say that earlier runs predate it. Keep the template's sections.
 Apply the result with `timeout 60 gh pr edit "$PR" --body-file ../pr-body.md`. A body edit
 reruns only the pull request guard, so batch edits rather than make many small
 ones. After a description or label edit, wait one minute before the next CI
-wait, so the guard run that the edit starts exists and the wait does not take
-the older guard run.
+wait, so the guard run that the edit starts usually exists and the wait does
+not take the older guard run. A guard run that appears later than that can
+still be missed.
 
 ## Step 6: mark ready
 
 ```bash
-READY_AT=
 if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
     echo "draft lookup failed"
     exit 1
-elif [ "$DRAFT" = true ]; then
+fi
+if [ "$DRAFT" = true ]; then
     timeout 60 gh pr ready "$PR" || exit 1
-    READY_AT=$(timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate \
-        --jq '.[] | select(.event == "ready_for_review") | .created_at' | tail -n 1)
-    if [ -z "$READY_AT" ]; then
-        echo "ready time lookup failed"
-        exit 1
-    fi
+fi
+if ! READY_EVENTS=$(timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate \
+    --jq '.[] | select(.event == "ready_for_review") | .created_at'); then
+    echo "ready time lookup failed"
+    exit 1
+fi
+READY_AT=$(printf '%s\n' "$READY_EVENTS" | tail -n 1)
+if [ "$DRAFT" = true ] && [ -z "$READY_AT" ]; then
+    echo "ready time lookup failed"
+    exit 1
 fi
 ```
 
 Stop and report on `draft lookup failed` or `ready time lookup failed`,
-because an empty `READY_AT` would let Step 7 accept the draft runs.
+because a missing or partial event list would let Step 7 accept the draft runs.
 
 Marking a draft ready starts the full CI set on the same head. `READY_AT` is
-GitHub's own time for the ready event, so the host clock does not matter. When
-`READY_AT` is set, Step 7 runs the CI wait with `AFTER="$READY_AT"`, which
-counts only runs on `HEAD_SHA` created at or after `READY_AT`, so the earlier
-draft runs do not count. A pull request that was already ready starts
-no new runs, so its existing runs on `HEAD_SHA` count.
+GitHub's own time for the latest ready event, so the host clock does not
+matter. The lookup runs on every pass, so a rerun of this step after a failed
+lookup still finds the time. When `READY_AT` is set, Step 7 runs the CI wait
+with `AFTER="$READY_AT"`, which counts only runs on `HEAD_SHA` created at or
+after `READY_AT`, so the earlier draft runs do not count. A pull request that
+was never a draft has no ready event, so its existing runs on `HEAD_SHA` count.
 
 ## Step 7: external review loop
 
