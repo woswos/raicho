@@ -134,7 +134,8 @@ jobs:
           minor=${BASH_REMATCH[2]}
           patch=${BASH_REMATCH[3]}
           released=$(release_git for-each-ref --merged "${main}" --format='%(refname)' refs/released |
-            { grep -cE '^refs/released/v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$' || true; })
+            { grep -E '^refs/released/v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$' || true; } |
+            awk -F '[v.]' '$2 <= 65535 && $3 <= 65535 && $4 <= 65535' | wc -l)
           case "${new_version}" in
             "$((major + 1)).0.0" | "${major}.$((minor + 1)).0" | "${major}.${minor}.$((patch + 1))") ;;
             "${main_version}") [ "${released}" = 0 ] || refuse "${new_version} is already released, so it is not the next version." ;;
@@ -163,10 +164,19 @@ jobs:
           added=$(tail -n +2 <<< "${block}" | grep -v '^+$' || true)
           [[ "$(head -n 1 <<< "${added}")" =~ ^\+##\ \[${escaped}\]\ -\ [0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
             refuse "CHANGELOG.md must gain the ${new_version} section at the top of the block."
+          # shellcheck disable=SC2016 # The backticks match a Markdown code fence.
+          fence_marker='^\+ +(```|~~~)'
+          in_fence=0
           while IFS= read -r line; do
-            # Code spans may hold any text, and absolute links and autolinks are what the fold keeps.
+            # Code spans and fenced examples may hold any text, and absolute links and autolinks are what the fold keeps.
             # shellcheck disable=SC2016 # The backticks match Markdown code spans.
-            plain=$(sed -E 's/`[^`]*`//g; s#<(https?://|mailto:)[^ <>]*>##g; s#\]\((https?://|mailto:)#]#g' <<< "${line}")
+            plain=$(sed -E 's/``([^`]|`[^`])*``//g; s/`[^`]*`//g; s#<(https?://|mailto:)[^ <>]*>##g; s#\]\((https?://|mailto:)#]#g' <<< "${line}")
+            if [[ "${line}" =~ ${fence_marker} ]]; then
+              in_fence=$((1 - in_fence))
+              plain=''
+            elif [ "${in_fence}" = 1 ]; then
+              plain=''
+            fi
             if [[ ! "${line}" =~ ^\+(###\ (Added|Changed|Deprecated|Removed|Fixed|Security)|-\ .*|\ \ .*)$ ]] ||
               [[ "${plain}" == *'<'* || "${plain}" == *']('* ]] || tr -d '\t' <<< "${line}" | grep -q '[[:cntrl:]]'; then
               refuse "CHANGELOG.md gains a line a fold never writes: ${line}"
@@ -177,23 +187,28 @@ jobs:
           expected_file() {
             case "$1" in
               Cargo.toml)
-                release_git show "${main}:$1" | awk -v version="${new_version}" '/^\[/ { section = $0 }
-                  section == "[workspace.package]" && !done && sub(/^version = "[^"]*"/, "version = \"" version "\"") { done = 1 }
+                release_git show "${main}:$1" | awk -v version="${new_version}" '{ header = $0; gsub(/^[ \t]+|[ \t]+$/, "", header) }
+                  header ~ /^\[.*\]$/ { section = header }
+                  section == "[workspace.package]" && !done && match($0, /^[ \t]*version[ \t]*=[ \t]*"/) {
+                    prefix = substr($0, 1, RLENGTH)
+                    rest = substr($0, RLENGTH + 1)
+                    if (sub(/^[^"]+"/, version "\"", rest)) { $0 = prefix rest; done = 1 }
+                  }
                   1' ;;
               Cargo.lock)
                 # The first pass finds the workspace's own packages, which have no source, and the second rewrites them
                 # and the plain references to them.
-                awk -v version="${new_version}" 'FNR == 1 { pass++; block = 0 }
+                awk -v version="${new_version}" 'FNR == 1 { for (entry in names) if (!(entry in remote)) local[names[entry]] = old[entry]; pass++; block = 0 }
                   /^\[\[package\]\]/ { block++; name = "" }
                   /^name = / { name = $3 }
-                  pass == 1 { if (/^source = /) remote[block] = 1; next }
-                  /^version = / && block && !(block in remote) { local[name] = $3; $0 = "version = \"" version "\"" }
+                  pass == 1 { if (/^source = /) remote[block] = 1; if (block && match($0, /^version[ \t]*=[ \t]*"[^"]+"/)) { names[block] = name; old[block] = substr($0, index($0, "\"")) } next }
+                  /^version[ \t]*=[ \t]*"/ && block && !(block in remote) { sub(/"[^"]+"/, "\"" version "\"") }
                   match($0, /^ *"[^ "]+ [^ "]+",?$/) {
                     split(substr($0, RSTART, RLENGTH), parts, /[ "]+/)
                     if ("\"" parts[2] "\"" in local && "\"" parts[3] "\"" == local["\"" parts[2] "\""]) sub(/ [^ "]+"/, " " version "\"")
                   }
                   1' <(release_git show "${main}:$1") <(release_git show "${main}:$1") ;;
-              *) release_git show "${main}:$1" | sed -E "0,/\"version\"[[:space:]]*:[[:space:]]*\"[^\"]*\"/s//\"version\": \"${new_version}\"/" ;;
+              *) release_git show "${main}:$1" | sed -E "0,/(\"version\"[[:space:]]*:[[:space:]]*)\"[^\"]*\"/s//\1\"${new_version}\"/" ;;
             esac
           }
           versioned=$(release_git ls-tree -r --name-only "${main}" -- Cargo.toml Cargo.lock extension |
@@ -265,10 +280,11 @@ jobs:
           }
           for tag in ${tags}; do
             [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || continue
+            (( BASH_REMATCH[1] <= 65535 && BASH_REMATCH[2] <= 65535 && BASH_REMATCH[3] <= 65535 )) || continue
             grep -qxF "${tag}" <<< "${released}" && continue
-            # One tag without notes must not hold back the releases of the others.
-            if ! { git show "${tag}:CHANGELOG.md" > "${RUNNER_TEMP}/changelog.md" &&
-              python3 -B -m automation.release.notes "${tag}" "${RUNNER_TEMP}/changelog.md" > "${RUNNER_TEMP}/notes/${tag}.md"; }; then
+            # One tag without notes must not hold back the releases of the others. CHANGELOG.md on main holds every
+            # released section, also for past tags on merges older than their section.
+            if ! python3 -B -m automation.release.notes "${tag}" CHANGELOG.md > "${RUNNER_TEMP}/notes/${tag}.md"; then
               echo "::error::Found no release notes for ${tag}."
               rm -f "${RUNNER_TEMP}/notes/${tag}.md"
               failed=$((failed + 1))
