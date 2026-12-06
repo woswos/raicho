@@ -354,7 +354,7 @@ The maintainer settled the design questions on 2026-12-01:
   message.
 - **Slices.** One slice per feature.
 
-Slice 1 must still answer these before the dependent slices start:
+Slice 1 answered these, except the two that the 2026-12-06 note defers:
 
 - **Offline storage.** Does `getFull` fetch a message that is not stored
   offline from the IMAP server, and how long does it take? This decides the
