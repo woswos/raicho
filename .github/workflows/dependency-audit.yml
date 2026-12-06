@@ -29,6 +29,8 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: default-load=true
+          # The action saves its binary to the Actions cache unless told not to.
+          cache-binary: 'false'
       - name: Restore the tooling image layers
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         with:

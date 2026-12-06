@@ -191,12 +191,15 @@ requests or pushes.
 - **Failures.** A failed run usually means an advisory applies. Its log then
   shows the OSV-Scanner table. Otherwise an earlier step, the OSV API, or the
   timeout failed. GitHub emails the failure to whoever last changed the cron
-  line or last re-enabled the workflow. The fix is a dependency update in its
+  line or last re-enabled the workflow, and only when that person has Actions
+  email notifications turned on in their GitHub settings. The fix is a dependency update in its
   own pull request. There is no ignore list, so an advisory without a fixed
   release keeps the run failing until a separate change decides how to handle
   it.
 - **Inactivity.** GitHub disables the schedule after 60 days without repository
-  activity. Re-enable it in the Actions tab.
+  activity. Re-enable it in the Actions tab. Whoever re-enables it receives the
+  failure emails from then on, so that person needs Actions email
+  notifications turned on.
 
 The [scheduled audit decision](../decisions/20261205-scheduled-dependency-audit.md)
 records the choices.

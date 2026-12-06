@@ -25,8 +25,8 @@ ran the command by hand. Run that day, it reported nine advisories in
   [main-only cache policy](20261201-main-only-ci-cache-writes.md).
 - **Notice.** A failed run is the alert. GitHub emails scheduled-workflow
   failures to whoever last changed the cron line or last re-enabled the
-  workflow. No issue is opened, because
-  that would need write permission.
+  workflow, when that person has Actions email notifications turned on. No
+  issue is opened, because that would need write permission.
 
 ## Consequences
 
