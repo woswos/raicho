@@ -310,7 +310,7 @@ tooling Dockerfile pins, then write `NAME==VERSION --hash=sha256:...` on one
 line in alphabetical order:
 
 ```bash
-docker run --rm "$(grep -m1 -oE 'python:[^ ]+@sha256:[0-9a-f]{64}' automation/tooling/Dockerfile)" \
+docker run --rm --platform linux/amd64 "$(grep -m1 -oE 'python:[^ ]+@sha256:[0-9a-f]{64}' automation/tooling/Dockerfile)" \
     sh -c 'pip download --quiet --only-binary=:all: --no-deps --dest /tmp/wheels NAME==VERSION && pip hash /tmp/wheels/*'
 ```
 
