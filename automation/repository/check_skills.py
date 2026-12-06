@@ -76,9 +76,10 @@ def inspect_skill(directory):
     path = directory / 'SKILL.md'
     if entries != [path] or path.is_symlink() or not path.is_file():
         raise ValueError('each flat skill directory must contain only SKILL.md')
+    # read_text turns carriage returns into newlines, and PyYAML also breaks lines at these characters, so its line
+    # numbers would no longer match the lines below.
     text = path.read_text()
-    # PyYAML also breaks lines at these characters, so its line numbers would no longer match the lines below.
-    if any(character in text for character in '\r\x85\u2028\u2029'):
+    if any(character in text for character in '\x85\u2028\u2029'):
         raise ValueError('use only newline line breaks in the skill file')
     # splitlines also breaks at control characters, which would hide them from the YAML reader.
     lines = text.split('\n')
