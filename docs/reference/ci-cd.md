@@ -56,7 +56,9 @@ runtime images. Sources remain read-only, with separate cache/temp storage. No
 formatter writes or lint fixes run in CI. Jobs run on GitHub-hosted
 `ubuntu-24.04` runners, which provide Docker Engine with Compose and Buildx, Git,
 GNU Make, Bash, `flock`, `setsid`, `timeout`, and the GitHub CLI. The release
-workflows and the PR guard install Python 3.13 with `actions/setup-python`.
+workflows and the PR guard install Python 3.13 with `actions/setup-python`, and
+the scheduled audit runs its standard-library report script on the runner's
+`python3`.
 Other language tools come from the image. Every job starts on a fresh machine,
 so no image, volume, or Cargo artifact survives on the runner between jobs. Jobs
 keep bind-mounted files in the runner's temporary directory. Exact
@@ -102,9 +104,9 @@ for scope and limits.
   calling it a flake, because a branch can also make an existing failure worse.
 - **Timeouts.** A job that ran until its `timeout-minutes` cap is hung, not slow.
 - **Main-only workflows.** The [release workflows](#releases) and the
-  [scheduled audit](#scheduled-audit) never run on pull requests, so a green
-  pull request proves only that `make lint-workflows` and the workflow unit
-  tests accept them statically.
+  [scheduled audit](#scheduled-audit) never run on pull requests, and the
+  audit writes issues only on `main`, so a green pull request proves only that
+  `make lint-workflows` and the workflow unit tests accept them statically.
   Reproduce their runtime behavior locally before merging.
   `automation/release/tests/push_tests.py` runs the commit, tag, and atomic
   push against a local bare repository, and `workflow_tests.py` checks the
@@ -185,7 +187,7 @@ one that changes `Cargo.lock` starts its Cargo jobs from the older cache of `mai
 requests or pushes.
 
 - **Jobs.** `audit` runs `make audit AUDIT_REPORT=/cache/osv-report.json` and
-  classifies the JSON report with `automation.tooling.audit_report` as passed,
+  classifies the JSON report with `automation.repository.audit_report` as passed,
   advisories, or error. `report` then records the result in issues.
 - **Permissions.** The token reads repository contents only, checkout keeps no
   credentials, and the workflow uses no secrets. Only `report` also has

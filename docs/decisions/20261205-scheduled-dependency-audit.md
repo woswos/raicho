@@ -20,8 +20,8 @@ ran the command by hand. Run that day, it reported nine advisories in
   pushes, so an advisory cannot fail an unrelated change.
 - **Permissions.** The scanning job's token can only read the repository
   contents, checkout keeps no credentials, and the workflow uses no secrets. A
-  separate report job may also write issues, so the scanner, its images, and
-  the advisory data never run with that permission.
+  separate report job may also write issues. The scanner and its images never
+  hold that permission, and the findings reach the report job only as data.
 - **Cache.** The job reads the `tooling` image layers that `lint` saves on
   `main` and saves nothing, which keeps the
   [main-only cache policy](20261201-main-only-ci-cache-writes.md).
@@ -33,8 +33,11 @@ ran the command by hand. Run that day, it reported nine advisories in
   the alert does not depend on GitHub's failure email.
 - **Report data.** The scan writes OSV-Scanner's JSON report, and the scanning
   job classifies it. Findings reach the report job as job outputs through
-  environment variables and land in the issue inside code spans, so text from
+  environment variables. Advisory IDs that match a plain pattern become
+  osv.dev links, and every other value stays inside a code span, so text from
   the advisory database cannot run as a script or render as links or mentions.
+- **Main only.** The report job runs only on `main`. A dispatch on another
+  branch scans that branch but leaves the issues, which describe `main`, alone.
 
 ## Consequences
 
@@ -46,7 +49,7 @@ ran the command by hand. Run that day, it reported nine advisories in
   change decides how to handle it.
 - **First run.** The audit reports advisories today, so the first run on `main`
   opens the advisory issue.
-- **Unproven parts.** Issue writes run only from `main`, by schedule or
+- **Unproven parts.** Issue writes run only on `main`, by schedule or
   dispatch, so no pull request exercises them. Unit tests cover the
   classification, the issue text, and the choice of issue action.
 - **Coverage.** The scan reads only the lockfiles that `make audit` names. Debian packages inside

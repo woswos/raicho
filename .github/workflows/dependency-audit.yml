@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       outcome: ${{ steps.classify.outputs.outcome }}
+      total: ${{ steps.classify.outputs.total }}
       findings: ${{ steps.classify.outputs.findings }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -55,14 +56,15 @@ jobs:
         id: classify
         env:
           SCAN_OUTCOME: ${{ steps.scan.outcome }}
-        run: python3 -B -m automation.tooling.audit_report classify "${RUNNER_TEMP}/raicho-cache/osv-report.json" "${SCAN_OUTCOME}"
+        run: python3 -B -m automation.repository.audit_report classify "${RUNNER_TEMP}/raicho-cache/osv-report.json" "${SCAN_OUTCOME}"
       - name: Fail unless the audit passed
         if: steps.classify.outputs.outcome != 'passed'
         run: exit 1
 
   report:
     needs: audit
-    if: ${{ !cancelled() }}
+    # Branch dispatches would describe that branch's lockfiles, so only main writes issues.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -79,5 +81,6 @@ jobs:
           REPOSITORY_OWNER: ${{ github.repository_owner }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           AUDIT_OUTCOME: ${{ needs.audit.outputs.outcome }}
+          AUDIT_TOTAL: ${{ needs.audit.outputs.total }}
           AUDIT_FINDINGS: ${{ needs.audit.outputs.findings }}
-        run: python3 -B -m automation.tooling.audit_report report
+        run: python3 -B -m automation.repository.audit_report report

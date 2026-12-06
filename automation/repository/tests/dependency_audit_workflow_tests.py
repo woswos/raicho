@@ -57,9 +57,10 @@ class DependencyAuditWorkflowTests(unittest.TestCase):
         self.assertIn('make audit AUDIT_REPORT=/cache/osv-report.json', commands)
         report = self.workflow['jobs']['report']
         self.assertEqual(report['needs'], 'audit')
-        # A failed audit job must still be reported, and a cancelled run must not open an issue.
-        self.assertEqual(report['if'], '${{ !cancelled() }}')
-        self.assertIn('automation.tooling.audit_report report', json.dumps(report['steps']))
+        # A failed audit job must still be reported, a cancelled run must not open an issue,
+        # and a dispatch on another branch must not touch the issues that describe main.
+        self.assertEqual(report['if'], "${{ !cancelled() && github.ref == 'refs/heads/main' }}")
+        self.assertIn('automation.repository.audit_report report', json.dumps(report['steps']))
 
 
 if __name__ == '__main__':

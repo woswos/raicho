@@ -7,10 +7,11 @@ import unittest
 from pathlib import Path
 
 from automation.paths import REPOSITORY_ROOT
-from automation.tooling.audit_report import (
+from automation.repository.audit_report import (
     ADVISORY_TITLE,
     ERROR_TITLE,
     LABEL,
+    MAXIMUM_ROWS,
     advisory_body,
     classify,
     plan_actions,
@@ -54,7 +55,7 @@ FINDING = {
 
 
 def bot_issue(number, title):
-    return {'number': number, 'title': title, 'author': {'login': 'app/github-actions'}}
+    return {'number': number, 'title': title, 'author': {'login': 'app/github-actions', 'is_bot': True}}
 
 
 class ClassifyTests(unittest.TestCase):
@@ -77,6 +78,16 @@ class ClassifyTests(unittest.TestCase):
             with self.subTest(content=content):
                 self.assertEqual(classify(self.report(content), scan_succeeded=False), ('error', []))
 
+    def test_fixed_versions_match_names_loosely_and_skip_commits(self):
+        report = json.loads(json.dumps(FINDING_REPORT))
+        package = report['results'][0]['packages'][0]
+        package['package']['name'] = 'Cross_Spawn'
+        package['vulnerabilities'][0]['affected'][0]['ranges'].append(
+            {'type': 'GIT', 'events': [{'introduced': '0'}, {'fixed': 'a1b2c3d'}]}
+        )
+        (finding,) = classify(self.report(report), scan_succeeded=False)[1]
+        self.assertEqual(finding['fixed'], '7.1.0')
+
     def test_a_failed_scan_without_findings_is_a_scan_error(self):
         self.assertEqual(classify(self.report(CLEAN_REPORT), scan_succeeded=False), ('error', []))
 
@@ -90,6 +101,11 @@ class RenderTests(unittest.TestCase):
         self.assertIn('`GHSA-x](https://evil.example)`', body)
         self.assertNotIn('[GHSA-x]', body)
         self.assertIn(RUN, body)
+
+    def test_long_lists_stop_at_the_row_limit(self):
+        body = advisory_body([FINDING] * (MAXIMUM_ROWS + 5), RUN)
+        self.assertEqual(body.count('| `package-lock.json` |'), MAXIMUM_ROWS)
+        self.assertIn('5 more advisories', body)
 
     def test_advisories_link_to_osv(self):
         self.assertIn('[GHSA-ghv9-86vm-4v8m](https://osv.dev/GHSA-ghv9-86vm-4v8m)', advisory_body([FINDING], RUN))
@@ -123,9 +139,23 @@ class PlanTests(unittest.TestCase):
         self.assertIn(['issue', 'close', '8'], [action[:3] for action in actions])
 
     def test_issues_by_people_are_never_touched(self):
-        person = {'number': 9, 'title': ADVISORY_TITLE, 'author': {'login': 'woswos'}}
-        (action,) = self.plan('advisories', [person], [FINDING])
+        people = [
+            {'number': 9, 'title': ADVISORY_TITLE, 'author': {'login': 'woswos', 'is_bot': False}},
+            {'number': 10, 'title': ADVISORY_TITLE, 'author': {'login': 'app/github-actions', 'is_bot': False}},
+        ]
+        (action,) = self.plan('advisories', people, [FINDING])
         self.assertEqual(action[:2], ['issue', 'create'])
+
+    def test_duplicate_issues_keep_the_newest_and_close_the_rest(self):
+        # gh lists the newest issue first.
+        issues = [bot_issue(12, ADVISORY_TITLE), bot_issue(7, ADVISORY_TITLE)]
+        actions = self.plan('advisories', issues, [FINDING])
+        self.assertEqual(
+            [action[:3] for action in actions],
+            [['issue', 'edit', '12'], ['issue', 'comment', '12'], ['issue', 'close', '7']],
+        )
+        actions = self.plan('passed', issues)
+        self.assertEqual([action[:3] for action in actions], [['issue', 'close', '12'], ['issue', 'close', '7']])
 
     def test_an_unknown_outcome_counts_as_a_scan_error(self):
         (action,) = self.plan('', [])
@@ -133,7 +163,7 @@ class PlanTests(unittest.TestCase):
 
 
 # Stands in for gh: records each call and answers the issue listing.
-FAKE_GH = """#!/bin/sh
+MOCK_GH = """#!/bin/sh
 printf '%s\\n' "$*" >> "$GH_CALLS"
 if [ "$1 $2" = "issue list" ]; then cat "$GH_LISTING"; fi
 """
@@ -145,7 +175,7 @@ class CommandLineTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.directory = Path(directory.name)
         gh = self.directory / 'gh'
-        gh.write_text(FAKE_GH)
+        gh.write_text(MOCK_GH)
         gh.chmod(0o755)
         (self.directory / 'listing.json').write_text(json.dumps([bot_issue(7, ADVISORY_TITLE)]))
 
@@ -159,7 +189,7 @@ class CommandLineTests(unittest.TestCase):
             'RUN_URL': RUN,
             'REPOSITORY_OWNER': 'woswos',
         }
-        command = [sys.executable, '-B', '-m', 'automation.tooling.audit_report', *arguments]
+        command = [sys.executable, '-B', '-m', 'automation.repository.audit_report', *arguments]
         return subprocess.run(command, env=variables | environment, capture_output=True, text=True)
 
     def calls(self):
