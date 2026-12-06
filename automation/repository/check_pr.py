@@ -19,10 +19,13 @@ from automation.repository.check_design_link import check_design_reference
 from automation.repository.check_pull_request_size import check_pull_request_size
 from automation.repository.dependency_updates import DECISION_RECORD, is_dependency_update
 from automation.repository.pr_context import (
+    changed_entries,
     changed_paths,
     load_context,
     regular_file_in_change,
 )
+
+PLAN = re.compile(r'docs/planning/active/\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*\.md')
 
 
 def evaluate_pr(root):
@@ -32,13 +35,15 @@ def evaluate_pr(root):
     if 'design' in context['labels']:
         if not paths:
             raise ValueError('design PR needs a comparison base and at least one changed plan')
-        # The changelog guard below decides whether the one changelog file is the right one.
+        statuses = {path: status for status, path in changed_entries(context, root)}
+        plans = [path for path in paths if PLAN.fullmatch(path)]
         invalid = [
             path
             for path in paths
-            if not re.fullmatch(r'docs/planning/active/\d{8}-[a-z0-9]+(?:-[a-z0-9]+)*\.md', path)
-            and not path.startswith('changelog/')
+            if not PLAN.fullmatch(path) and not (path.startswith('changelog/') and statuses[path] == 'A')
         ]
+        if not plans:
+            raise ValueError('design PR needs at least one plan in docs/planning/active/')
         if invalid:
             raise ValueError('design PR changes non-planning paths: ' + ', '.join(invalid))
         for path in paths:

@@ -81,11 +81,8 @@ def current_branch(root):
 
 
 def changed_paths(context, root):
-    if context['base'] is None:
-        return None
-    comparison = f'{context["base"]}...{context["head"]}'
-    output = git_output('diff', '--name-only', '-z', '--no-renames', comparison, '--', root=root)
-    return [os.fsdecode(path) for path in output.split(b'\0') if path]
+    entries = changed_entries(context, root)
+    return None if entries is None else [path for status, path in entries]
 
 
 def changed_entries(context, root):

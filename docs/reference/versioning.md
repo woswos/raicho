@@ -46,22 +46,25 @@ waiting for a version live in `changelog/`, one file per pull request.
 - **Guard.** `automation/repository/check_changelog.py` requires every pull
   request to add exactly one such file under its own name, for every base
   branch. Documentation, Markdown-only, and planning-only `design` pull
-  requests are no exception, so every merge becomes a version. A `design` pull
-  request may hold its changelog file next to its plans. It refuses changes to other changelog files and to `VERSION`, which
-  only the release commit changes.
+  requests are no exception, so every merge brings an entry. A `design` pull
+  request may hold its changelog file next to its plans. The guard refuses a
+  file over 32 KiB, changes to other changelog files and to `VERSION`, and new
+  sections in `CHANGELOG.md`, which only a release adds.
 - **Label.** `skip-changelog` replaces the file, and it is a rare exception.
   Dependabot version updates carry it through their configuration. Any other
   use needs the maintainer's approval each time, as the
   [CI trigger rule](../contributing/workflow.md#implement-and-verify) says, and
   the guard prints who carries it. A labeled pull request adds no changelog
-  file, and may repair pending changelog files or `VERSION` instead. A
-  Dependabot security update loses the label and gets a `.patch.md` file.
+  file, and may repair pending changelog files or `VERSION` instead, which
+  includes renaming a pending file to another kind. For a Dependabot security
+  update the maintainer removes the label and pushes a `.patch.md` file to the
+  branch.
 - **Stacks.** Each stacked pull request carries its own file. Right after a
   retarget to `main` the diff still holds the lower layer's file, so the guard
   fails until the lower layer merges and the branch is rebuilt.
 - **Reused names.** A file waits until the next release folds it. A pull
-  request from a branch name whose file still waits fails and needs another
-  branch name.
+  request from a branch name whose file of any kind still waits fails and needs
+  another branch name.
 
 Write entries against the last release, not the branch history. Describe what
 an operator gains, loses, or must do differently. Do not record moves, renames,

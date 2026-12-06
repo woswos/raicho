@@ -1,3 +1,4 @@
+import json
 import os
 
 from automation.testing.guard_fixtures import GuardTestCase
@@ -38,7 +39,7 @@ class ChangelogGuardTests(GuardTestCase):
         repo, environment = self.change(changes, **options)
         return self.run_guard(repo, 'check_pr.py', environment)
 
-    def assertFails(self, result, *messages):
+    def assert_fails(self, result, *messages):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         for message in messages:
             self.assertIn(message, result.stderr)
@@ -51,7 +52,7 @@ class ChangelogGuardTests(GuardTestCase):
     def test_every_change_needs_a_file(self):
         for path in ('server/src/main.rs', 'docs/guide.md', 'automation/tool.py'):
             with self.subTest(path=path):
-                self.assertFails(self.guard({path: 'changed\n'}), 'changelog/feature-status.<patch|minor|major>.md')
+                self.assert_fails(self.guard({path: 'changed\n'}), 'changelog/feature-status.<patch|minor|major>.md')
 
     def test_the_label_skips_the_file(self):
         result = self.guard({'server/src/main.rs': 'fn main() {}\n'}, labels='skip-changelog')
@@ -59,7 +60,7 @@ class ChangelogGuardTests(GuardTestCase):
         self.assertIn('skip-changelog', result.stdout)
 
     def test_the_label_with_a_new_file_fails(self):
-        self.assertFails(self.guard({EXPECTED: ENTRY}, labels='skip-changelog'), 'skip-changelog')
+        self.assert_fails(self.guard({EXPECTED: ENTRY}, labels='skip-changelog'), 'skip-changelog')
 
     def test_the_label_allows_a_repair(self):
         base = {'changelog/older.minor.md': ENTRY, 'VERSION': '0.1.0\n'}
@@ -69,34 +70,34 @@ class ChangelogGuardTests(GuardTestCase):
         removed = self.guard({'changelog/older.minor.md': None}, base_files=base, labels='skip-changelog')
         self.assertEqual(removed.returncode, 0, removed.stderr)
         broken = self.guard({'changelog/older.minor.md': 'Loose text.\n'}, base_files=base, labels='skip-changelog')
-        self.assertFails(broken, 'changelog/older.minor.md')
+        self.assert_fails(broken, 'changelog/older.minor.md')
 
     def test_a_wrong_name_names_the_expected_path(self):
-        self.assertFails(self.guard({'changelog/other.patch.md': ENTRY}), 'changelog/feature-status.')
+        self.assert_fails(self.guard({'changelog/other.patch.md': ENTRY}), 'changelog/feature-status.')
 
     def test_two_files_fail(self):
         changes = {EXPECTED: ENTRY, 'changelog/feature-status.minor.md': ENTRY}
-        self.assertFails(self.guard(changes), 'exactly one')
+        self.assert_fails(self.guard(changes), 'exactly one')
 
     def test_changing_another_file_fails(self):
         base = {'changelog/older.minor.md': ENTRY}
         modified = {EXPECTED: ENTRY, 'changelog/older.minor.md': '### Fixed\n\n- Other.\n'}
-        self.assertFails(self.guard(modified, base_files=base), 'changelog/older.minor.md')
+        self.assert_fails(self.guard(modified, base_files=base), 'changelog/older.minor.md')
         deleted = {EXPECTED: ENTRY, 'changelog/older.minor.md': None}
-        self.assertFails(self.guard(deleted, base_files=base), 'changelog/older.minor.md')
+        self.assert_fails(self.guard(deleted, base_files=base), 'changelog/older.minor.md')
 
     def test_an_unfolded_file_with_the_same_name_asks_for_a_rename(self):
         base = {EXPECTED: ENTRY}
         result = self.guard({EXPECTED: '### Fixed\n\n- Again.\n'}, base_files=base)
-        self.assertFails(result, 'rename the branch')
+        self.assert_fails(result, 'rename the branch')
 
     def test_version_changes_belong_to_the_release_commit(self):
         result = self.guard({EXPECTED: ENTRY, 'VERSION': '0.2.0\n'}, base_files={'VERSION': '0.1.0\n'})
-        self.assertFails(result, 'VERSION')
+        self.assert_fails(result, 'VERSION')
 
     def test_invalid_content_fails(self):
-        self.assertFails(self.guard({EXPECTED: 'Loose text.\n'}), EXPECTED)
-        self.assertFails(self.guard({EXPECTED: '### Fixed\n\n- See [guide](../docs/guide.md).\n'}), 'absolute URL')
+        self.assert_fails(self.guard({EXPECTED: 'Loose text.\n'}), EXPECTED)
+        self.assert_fails(self.guard({EXPECTED: '### Fixed\n\n- See [guide](../docs/guide.md).\n'}), 'absolute URL')
 
     def test_a_symbolic_link_fails(self):
         repo, environment = self.change({'README.md': 'changed\n'})
@@ -104,20 +105,20 @@ class ChangelogGuardTests(GuardTestCase):
         os.symlink('../README.md', repo.root / EXPECTED)
         repo.commit()
         environment['PR_HEAD_SHA'] = repo.head()
-        self.assertFails(self.run_guard(repo, 'check_pr.py', environment), 'regular file')
+        self.assert_fails(self.run_guard(repo, 'check_pr.py', environment), 'regular file')
 
     def test_slashes_in_branch_names_become_dashes(self):
         result = self.guard({'changelog/a-b-c.minor.md': ENTRY}, branch='a/b/c')
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_unsafe_or_missing_branch_names_fail(self):
-        self.assertFails(self.guard({EXPECTED: ENTRY}, branch='feature<x>'), 'rename the branch')
-        self.assertFails(self.guard({EXPECTED: ENTRY}, branch='x' * 101), 'rename the branch')
+        self.assert_fails(self.guard({EXPECTED: ENTRY}, branch='feature<x>'), 'rename the branch')
+        self.assert_fails(self.guard({EXPECTED: ENTRY}, branch='x' * 101), 'rename the branch')
 
     def test_a_detached_head_without_a_branch_fails(self):
         repo, environment = self.change({EXPECTED: ENTRY}, branch=None)
         repo.git('checkout', '-q', '--detach')
-        self.assertFails(self.run_guard(repo, 'check_pr.py', environment), 'PR_HEAD_REF')
+        self.assert_fails(self.run_guard(repo, 'check_pr.py', environment), 'PR_HEAD_REF')
 
     def test_the_current_branch_names_the_file_locally(self):
         result = self.guard({'changelog/main.patch.md': ENTRY}, branch=None)
@@ -137,11 +138,62 @@ class ChangelogGuardTests(GuardTestCase):
         result = self.guard({PLAN: '# Plan\n', EXPECTED: ENTRY}, labels='design')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn(f'changelog: {EXPECTED}', result.stdout)
-        self.assertFails(self.guard({PLAN: '# Plan\n'}, labels='design'), 'feature-status')
+        self.assert_fails(self.guard({PLAN: '# Plan\n'}, labels='design'), 'feature-status')
         stray = self.guard({PLAN: '# Plan\n', EXPECTED: ENTRY, 'docs/guide.md': 'x\n'}, labels='design')
-        self.assertFails(stray, 'non-planning paths: docs/guide.md')
+        self.assert_fails(stray, 'non-planning paths: docs/guide.md')
 
     def test_the_label_outside_dependabot_names_its_approval(self):
         result = self.guard({'server/src/main.rs': 'fn main() {}\n'}, labels='skip-changelog')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('needs the maintainer', result.stdout)
+
+    def test_an_oversized_file_fails(self):
+        self.assert_fails(self.guard({EXPECTED: '### Fixed\n\n- ' + 'x' * 40000 + '\n'}), '32768 bytes')
+
+    def test_a_waiting_file_of_another_kind_asks_for_a_rename(self):
+        base = {'changelog/feature-status.minor.md': ENTRY}
+        self.assert_fails(self.guard({EXPECTED: ENTRY}, base_files=base), 'rename the branch')
+
+    def test_a_labeled_repair_may_change_the_kind(self):
+        base = {'changelog/older.patch.md': ENTRY}
+        changes = {'changelog/older.patch.md': None, 'changelog/older.minor.md': ENTRY}
+        result = self.guard(changes, base_files=base, labels='skip-changelog')
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_changelog_md_takes_no_new_sections(self):
+        base = {'CHANGELOG.md': '# Changelog\n\n## [0.1.0] - 2026-12-06\n\n### Added\n\n- Old.\n'}
+        for heading in ('## [Unreleased]', '## [0.2.0] - 2026-12-07'):
+            with self.subTest(heading=heading):
+                changed = {EXPECTED: ENTRY, 'CHANGELOG.md': base['CHANGELOG.md'] + f'\n{heading}\n\n- New.\n'}
+                self.assert_fails(self.guard(changed, base_files=base), 'CHANGELOG.md')
+        reworded = {EXPECTED: ENTRY, 'CHANGELOG.md': base['CHANGELOG.md'].replace('Old.', 'Older.')}
+        self.assertEqual(self.guard(reworded, base_files=base).returncode, 0)
+
+    def test_a_design_pull_request_needs_a_plan_and_an_added_file(self):
+        self.assert_fails(self.guard({EXPECTED: ENTRY}, labels='design'), 'at least one plan')
+        base = {'changelog/older.patch.md': ENTRY}
+        deleted = self.guard(
+            {PLAN: '# Plan\n', 'changelog/older.patch.md': None}, base_files=base, labels='design,skip-changelog'
+        )
+        self.assert_fails(deleted, 'changelog/older.patch.md')
+
+    def test_dependabot_carries_the_label_without_a_note(self):
+        repo, environment = self.change({'Cargo.lock': 'updated\n'})
+        repo.write(
+            'event.json',
+            json.dumps(
+                {
+                    'pull_request': {
+                        'body': f'Decision: {DECISION}',
+                        'labels': [{'name': 'skip-changelog'}],
+                        'user': {'login': 'dependabot[bot]'},
+                        'base': {'sha': environment['PR_BASE_SHA']},
+                        'head': {'sha': environment['PR_HEAD_SHA'], 'ref': 'dependabot/cargo/serde-1.0.1'},
+                    }
+                }
+            ),
+        )
+        result = self.run_guard(repo, 'check_pr.py', {'GITHUB_EVENT_PATH': str(repo.root / 'event.json')})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('skipped via skip-changelog label', result.stdout)
+        self.assertNotIn('needs the maintainer', result.stdout)

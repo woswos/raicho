@@ -411,6 +411,9 @@ and are not part of the current workflow.
 
 ## Releases
 
+[Versioning](versioning.md#cutting-a-release) explains why this cut now
+releases nothing.
+
 [auto-release.yml](../../.github/workflows/auto-release.yml) runs on pushes to
 `main`. When `RELEASE_TOKEN` is set and the changelog has something to release,
 it commits the dated changelog, `VERSION`, `Cargo.toml`, the extension

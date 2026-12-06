@@ -8,12 +8,15 @@ maintainer's approval, so the guard names who carries it. A labeled pull
 request may repair pending files and VERSION instead of adding one.
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
 
 from automation.paths import REPOSITORY_ROOT
+from automation.release.changelog import PARSER, top_headings
 from automation.release.changelog_files import parse_name, read_entries, stem_for_branch
+from automation.release.fold import MAXIMUM_FILE_BYTES
 from automation.repository.pr_context import changed_entries, git_output, load_context, regular_file_at
 
 FOLDER = 'changelog/'
@@ -23,12 +26,35 @@ DEPENDABOT = 'dependabot[bot]'
 def check_file(context, path, root):
     name = path.removeprefix(FOLDER)
     if '/' in name:
-        raise ValueError(f'{path}: changelog files sit directly in {FOLDER}.')
+        raise ValueError(f'{path!r}: changelog files sit directly in {FOLDER}.')
     parse_name(name)
     if not regular_file_at(context['head'], path, root):
-        raise ValueError(f'{path} must be a regular file.')
+        raise ValueError(f'{path!r} must be a regular file.')
+    size = int(git_output('cat-file', '-s', f'{context["head"]}:{path}', root=root))
+    if size > MAXIMUM_FILE_BYTES:
+        raise ValueError(f'{path!r} is larger than {MAXIMUM_FILE_BYTES} bytes.')
     text = git_output('show', f'{context["head"]}:{path}', root=root).decode()
     read_entries(text, path, None)
+
+
+def section_titles(context, commit, root):
+    try:
+        text = git_output('show', f'{commit}:CHANGELOG.md', root=root).decode()
+    except subprocess.CalledProcessError:
+        return set()
+    return {title for line, body, title in top_headings(PARSER.parse(text), 'h2')}
+
+
+def check_changelog_sections(context, root):
+    # Only the release commit adds a version section, and the fold refuses an Unreleased one.
+    added = section_titles(context, context['head'], root) - section_titles(context, context['base'], root)
+    if added:
+        raise ValueError(f'CHANGELOG.md gains sections only from a release: {", ".join(sorted(added))}')
+
+
+def waiting_stems(context, root):
+    output = git_output('ls-tree', '-z', '--name-only', context['base'], '--', FOLDER, root=root)
+    return {parse_name_or_none(os.fsdecode(name)) for name in output.split(b'\0') if name}
 
 
 def check_pull_request_changelog(context, root):
@@ -36,22 +62,26 @@ def check_pull_request_changelog(context, root):
     if changes is None:
         print('changelog: skipped, no comparison base')
         return
+    if any(path == 'CHANGELOG.md' for status, path in changes):
+        check_changelog_sections(context, root)
     added = [path for status, path in changes if path.startswith(FOLDER) and status == 'A']
+    deleted = {parse_name_or_none(path) for status, path in changes if path.startswith(FOLDER) and status == 'D'}
     others = [path for status, path in changes if path.startswith(FOLDER) and status != 'A']
     if 'skip-changelog' in context['labels']:
-        if added:
+        # A repair may rename a pending file to another kind, which Git reports as a delete and an add.
+        new = [path for path in added if parse_name_or_none(path) not in deleted]
+        if new:
             raise ValueError(
                 'A pull request labeled skip-changelog adds no changelog file, because the release would still '
-                f'fold it. Remove the label or the file: {", ".join(added)}'
+                f'fold it. Remove the label or the file: {", ".join(map(repr, new))}'
             )
         for status, path in changes:
             if path.startswith(FOLDER) and status != 'D':
                 check_file(context, path, root)
         print('changelog: skipped via skip-changelog label')
         if context['author'] != DEPENDABOT:
-            print(
-                f"changelog: skip-changelog on a pull request by {context['author'] or 'an unknown author'} needs the maintainer's approval"
-            )
+            author = context['author'] or 'an unknown author'
+            print(f"changelog: skip-changelog on a pull request by {author} needs the maintainer's approval")
         return
     if any(path == 'VERSION' for status, path in changes):
         raise ValueError('Only the release commit changes VERSION. A repair needs the skip-changelog label.')
@@ -59,18 +89,18 @@ def check_pull_request_changelog(context, root):
         raise ValueError('Set PR_HEAD_REF to the branch name, because HEAD is detached.')
     stem = stem_for_branch(context['branch'])
     expected = f'{FOLDER}{stem}.<patch|minor|major>.md'
-    unfolded = [path for path in others if parse_name_or_none(path) == stem]
-    if unfolded:
+    if stem in waiting_stems(context, root):
         raise ValueError(
-            f'{unfolded[0]} is still waiting for a release from an earlier pull request on this branch name, '
-            'so rename the branch.'
+            f'A changelog file for {stem} still waits for a release from an earlier pull request on this branch '
+            'name, so rename the branch.'
         )
     if others:
         raise ValueError(
-            f'Only the release commit and labeled repairs change existing changelog files: {", ".join(others)}'
+            'Only the release commit and labeled repairs change existing changelog files: '
+            f'{", ".join(map(repr, others))}'
         )
     if len(added) != 1 or parse_name_or_none(added[0]) != stem:
-        found = ', '.join(added) or 'none'
+        found = ', '.join(map(repr, added)) or 'none'
         raise ValueError(f'Add exactly one changelog file named {expected}. Found: {found}')
     check_file(context, added[0], root)
     print(f'changelog: {added[0]}')

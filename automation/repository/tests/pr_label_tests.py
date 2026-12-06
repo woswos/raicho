@@ -3,7 +3,9 @@ import json
 from automation.testing.guard_fixtures import GuardTestCase
 
 DESIGN = 'docs/planning/active/20261018-test-design.md'
-CODE_CHANGE = {'automation/tool.py': 'print("example")\n'}
+# The fixture branch is main, so its changelog file is changelog/main.patch.md.
+ENTRY = {'changelog/main.patch.md': '### Fixed\n\n- A fix.\n'}
+CODE_CHANGE = {'automation/tool.py': 'print("example")\n', **ENTRY}
 
 
 class PullRequestLabelTests(GuardTestCase):
@@ -11,17 +13,17 @@ class PullRequestLabelTests(GuardTestCase):
         return self.run_guard(
             repo,
             'check_pr.py',
-            {**environment, 'PR_LABELS': f'{labels},skip-changelog', 'PR_DESCRIPTION': ''},
+            {**environment, 'PR_LABELS': labels, 'PR_DESCRIPTION': ''},
         )
 
     def test_design_label_accepts_planning_only_changes(self):
-        repo, environment = self.pull_request({DESIGN: '# Design\n'})
+        repo, environment = self.pull_request({DESIGN: '# Design\n', **ENTRY})
         result = self.check_labels(repo, environment, 'design')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('planning-only diff verified', result.stdout)
 
     def test_design_label_needs_a_comparison_base(self):
-        repo, environment = self.pull_request({DESIGN: '# Design\n'})
+        repo, environment = self.pull_request({DESIGN: '# Design\n', **ENTRY})
         environment.pop('PR_BASE_SHA')
         result = self.check_labels(repo, environment, 'design')
         self.assertEqual(result.returncode, 1)
@@ -40,7 +42,7 @@ class PullRequestLabelTests(GuardTestCase):
         self.assertIn('skipped via skip-design-check label', result.stdout)
 
     def test_design_label_rejects_a_plan_symlink(self):
-        repo, environment = self.pull_request({DESIGN: '# Design\n'})
+        repo, environment = self.pull_request({DESIGN: '# Design\n', **ENTRY})
         (repo.root / DESIGN).unlink()
         (repo.root / DESIGN).symlink_to('../../../README.md')
         repo.commit()
