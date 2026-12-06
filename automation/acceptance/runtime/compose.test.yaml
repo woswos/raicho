@@ -9,6 +9,7 @@ services:
     restart: 'no'
   smoke:
     image: raicho-tools:local
+    platform: linux/amd64
     build:
       context: .
       dockerfile: automation/tooling/Dockerfile

@@ -48,6 +48,32 @@ cut with an error that names the heading, because
 joining free text with collected bullets can change what it means. Text a
 bullet holds, such as a nested list or a fenced example, is fine.
 
+A merged description stays a release note until the next cut, so an entry
+must still hold when that release ships. When a later pull request makes an
+entry wrong while the old pull request has not shipped in a release yet, which
+includes every pull request before the first release, fix it in one of two
+ways. A released entry stays as it is, and the later
+change gets its own entry. Every push to `main` can cut a release, including
+the merge of the later pull request, so do the last step right before that
+merge, with no other merge in between and no Auto release run in progress or
+queued:
+
+- **Edit the description.** Edit the merged description that holds the entry.
+  The cut reads the edited text, unless the old pull request carries
+  `skip-changelog`, so move the entries in that case. Move them too when the
+  later pull request changes shipping code and has no entry of its own,
+  because its changelog guard then needs the `CHANGELOG.md` change.
+- **Move the entries.** In the later pull request, move every entry of the
+  old description that still ships to `CHANGELOG.md`, corrected where needed,
+  and drop the ones that never will. With the user's approval, as the
+  [CI trigger rule](../contributing/workflow.md#implement-and-verify)
+  requires, label the old pull request `skip-changelog`. The cut then ignores
+  all of the old description's entries.
+
+If the later merge does not happen, undo the description edit, or remove the
+label if this correction added it, before any other merge, and repeat the step
+when the merge is retried.
+
 Anything an operator can notice needs an entry. The changelog guard,
 `automation/repository/check_changelog.py`, treats these paths as shipping:
 

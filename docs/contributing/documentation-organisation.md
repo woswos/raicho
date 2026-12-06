@@ -46,7 +46,11 @@ artifacts are outside this guard.
 
 Keep one canonical copy directly at `.agents/skills/<name>/SKILL.md`. Skills are flat, with no grouping
 subdirectories or auxiliary files. Frontmatter contains an exact `name` and a
-non-empty single-line `description`. Use plain or quoted single-line YAML scalars.
+non-empty single-line `description`. Use plain or quoted single-line YAML scalars
+that YAML reads as strings, so `yes`, `1e3`, or a date needs quotes. The
+frontmatter is a plain block mapping with plain `name:` and `description:` keys at
+the left margin and no `...` end marker. Keep each value on its key's line,
+without anchors, tags, escaped control characters, or a trailing comment.
 Skill names use lowercase kebab-case: letters and digits in words separated by
 one hyphen, such as `write-plan-doc` and `execute-plan-stage`. The frontmatter
 `name` equals the directory name. The skill guard under `make lint-repo`
