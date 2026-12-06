@@ -176,6 +176,19 @@ class CiWaitTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'head lookup'):
             self.wait(timeline)
 
+    def test_a_missing_head_repository_fails(self):
+        for field in ('headRepository', 'headRepositoryOwner'):
+            pull = {
+                'headRefOid': HEAD,
+                'headRefName': BRANCH,
+                'headRepository': {'name': 'raicho'},
+                'headRepositoryOwner': {'login': 'woswos'},
+                field: None,
+            }
+            with self.subTest(field=field), mock.patch.object(pr_wait_ci, 'gh', return_value=pull):
+                with self.assertRaisesRegex(RuntimeError, 'head repository lookup'):
+                    pr_wait_ci.wait_for_ci('33', HEAD, sleep=lambda seconds: None)
+
     def test_no_result_after_ninety_polls_a_minute_apart(self):
         timeline = Timeline({'runs': [run(1, 'Repository checks', 'queued')]})
         self.assertEqual(self.wait(timeline), 'ci: none')
@@ -189,7 +202,7 @@ class WorkflowListTests(unittest.TestCase):
             workflow = yaml.load(path.read_text(), Loader=yaml.BaseLoader)
             triggers = workflow.get('on') or {}
             events = [triggers] if isinstance(triggers, str) else list(triggers)
-            if 'pull_request' in events:
+            if 'pull_request' in events or 'pull_request_target' in events:
                 triggered.add(path.relative_to(REPOSITORY_ROOT).as_posix())
         self.assertEqual(triggered, set(pr_wait_ci.WORKFLOWS))
 

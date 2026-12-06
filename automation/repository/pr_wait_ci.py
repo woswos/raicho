@@ -17,6 +17,8 @@ def pull_request_head(number):
         raise RuntimeError(f'head lookup of pull request {number} came back empty')
     owner = (pull.get('headRepositoryOwner') or {}).get('login')
     name = (pull.get('headRepository') or {}).get('name')
+    if not owner or not name:
+        raise RuntimeError(f'head repository lookup of pull request {number} came back empty')
     return pull['headRefOid'], pull.get('headRefName'), f'{owner}/{name}'
 
 
