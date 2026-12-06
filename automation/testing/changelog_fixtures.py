@@ -51,7 +51,7 @@ class ChangelogGuardTestCase(GuardTestCase):
                 repo.write(name, content)
         repo.commit('main moves on')
         main = repo.head()
-        repo.git('checkout', '-q', '-b', 'feature/status', fork)
+        repo.git('checkout', '-q', '-b', BRANCH, fork)
         for name, content in branch_changes.items():
             if content is None:
                 (repo.root / name).unlink()

@@ -1,4 +1,5 @@
 import json
+import os
 
 from automation.testing.changelog_fixtures import DECISION, ENTRY, EXPECTED, PLAN, ChangelogGuardTestCase
 
@@ -35,7 +36,7 @@ class ChangelogRepairTests(ChangelogGuardTestCase):
         self.assertIn(f'changelog: {EXPECTED}', result.stdout)
         self.assert_fails(self.guard({PLAN: '# Plan\n'}, labels='design'), 'feature-status')
         stray = self.guard({PLAN: '# Plan\n', EXPECTED: ENTRY, 'docs/guide.md': 'x\n'}, labels='design')
-        self.assert_fails(stray, 'non-planning paths: docs/guide.md')
+        self.assert_fails(stray, "non-planning paths: 'docs/guide.md'")
 
     def test_a_design_pull_request_needs_a_plan_and_an_added_file(self):
         self.assert_fails(self.guard({EXPECTED: ENTRY}, labels='design'), 'at least one plan')
@@ -97,3 +98,22 @@ class ChangelogRepairTests(ChangelogGuardTestCase):
         base = {'CHANGELOG.md': '# Changelog\n\n## [0.1.0] - 2026-12-06\n\n### Added\n\n- Old.\n'}
         corrected = {EXPECTED: ENTRY, 'CHANGELOG.md': base['CHANGELOG.md'].replace('2026-12-06', '2026-12-07')}
         self.assertEqual(self.guard(corrected, base_files=base).returncode, 0)
+
+    def test_a_repair_cannot_revive_a_folded_file_under_a_reused_name(self):
+        result = self.stale_branch(
+            {'changelog/older.patch.md': None, 'changelog/older.minor.md': ENTRY},
+            {'changelog/older.patch.md': None, 'changelog/older.major.md': ENTRY, 'automation/tool.py': 'x\n'},
+            labels='skip-changelog',
+            base_files={'changelog/older.patch.md': ENTRY},
+        )
+        self.assert_fails(result, 'already released')
+
+    def test_changelog_md_cannot_be_deleted_or_linked(self):
+        base = {'CHANGELOG.md': '# Changelog\n'}
+        self.assert_fails(self.guard({EXPECTED: ENTRY, 'CHANGELOG.md': None}, base_files=base), 'CHANGELOG.md')
+        repo, environment = self.change({EXPECTED: ENTRY}, base_files=base)
+        (repo.root / 'CHANGELOG.md').unlink()
+        os.symlink('README.md', repo.root / 'CHANGELOG.md')
+        repo.commit()
+        environment['PR_HEAD_SHA'] = repo.head()
+        self.assert_fails(self.run_guard(repo, 'check_pr.py', environment), 'CHANGELOG.md')

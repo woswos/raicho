@@ -35,7 +35,7 @@ def section_versions(commit, root):
     except subprocess.CalledProcessError:
         return set()
     # A section is known by its [version] part, so correcting its date adds no section.
-    return {title.split(']', 1)[0] + ']' for line, body, title in top_headings(PARSER.parse(text), 'h2')}
+    return {heading[2].split(']', 1)[0] + ']' for heading in top_headings(PARSER.parse(text), 'h2')}
 
 
 def check_changelog_sections(context, root):
@@ -46,9 +46,13 @@ def check_changelog_sections(context, root):
         raise ValueError(f'CHANGELOG.md gains sections only from a release: {", ".join(map(repr, sorted(added)))}')
 
 
-def waiting_stems(context, root):
+def waiting_paths(context, root):
     output = git_output('ls-tree', '-z', '--name-only', context['base'], '--', FOLDER, root=root)
-    return {parse_name_or_none(os.fsdecode(name)) for name in output.split(b'\0') if name}
+    return {os.fsdecode(name) for name in output.split(b'\0') if name}
+
+
+def waiting_stems(context, root):
+    return {parse_name_or_none(path) for path in waiting_paths(context, root)}
 
 
 def check_pull_request_changelog(context, root, changes):
@@ -56,15 +60,19 @@ def check_pull_request_changelog(context, root, changes):
         print('changelog: skipped, no comparison base')
         return
     if any(path == 'CHANGELOG.md' for status, path in changes):
+        if not regular_file_at(context['head'], 'CHANGELOG.md', root):
+            raise ValueError('CHANGELOG.md must stay a regular file.')
         check_changelog_sections(context, root)
     pending = [(status, path) for status, path in changes if path.startswith(FOLDER)]
     added = [path for status, path in pending if status == 'A']
     others = [path for status, path in pending if status != 'A']
     if 'skip-changelog' in context['labels']:
         # A repair may rename a pending file to another kind, which Git reports as a delete and an add.
-        deleted = {parse_name_or_none(path) for status, path in pending if status == 'D'}
+        # Paths, not stems, so a reused branch name cannot bring a folded entry back.
+        deleted_paths = {path for status, path in pending if status == 'D'}
+        deleted = {parse_name_or_none(path) for path in deleted_paths}
         new = [path for path in added if parse_name_or_none(path) not in deleted]
-        released = deleted - waiting_stems(context, root)
+        released = deleted_paths - waiting_paths(context, root)
         if released:
             raise ValueError(
                 f'A repair may change only waiting changelog files, and these are already released: {sorted(released)!r}'

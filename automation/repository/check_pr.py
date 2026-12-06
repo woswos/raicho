@@ -44,17 +44,17 @@ def evaluate_pr(root):
         if not any(PLAN.fullmatch(path) for path in paths):
             raise ValueError('design PR needs at least one plan in docs/planning/active/')
         if invalid:
-            raise ValueError('design PR changes non-planning paths: ' + ', '.join(invalid))
+            raise ValueError('design PR changes non-planning paths: ' + ', '.join(map(repr, invalid)))
         for path in paths:
             if not regular_file_in_change(context, path, root):
-                raise ValueError(f'design PR path is not a regular document: {path}')
+                raise ValueError(f'design PR path is not a regular document: {path!r}')
         print('PR labeled design: planning-only diff verified, design-link guard exempt')
     elif 'skip-design-check' in context['labels']:
         print('design-link: skipped via skip-design-check label')
     elif paths is not None and all(path.endswith('.md') for path in paths):
         irregular = [path for path in paths if not regular_file_in_change(context, path, root)]
         if irregular:
-            raise ValueError('changed Markdown path is not a regular file: ' + ', '.join(irregular))
+            raise ValueError('changed Markdown path is not a regular file: ' + ', '.join(map(repr, irregular)))
         print('design-link: skipped, PR changes Markdown documentation only')
     elif dependency_update:
         print(f'design-link: Dependabot dependency update, covered by {DECISION_RECORD}')

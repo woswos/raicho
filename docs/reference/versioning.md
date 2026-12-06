@@ -116,8 +116,8 @@ python3 -B -m automation.release.cut_release --write
 
 `--write` dates `CHANGELOG.md` and stores the new version in `VERSION`,
 `Cargo.toml`, `Cargo.lock`, and any extension manifests. It leaves the changes
-uncommitted. `CHANGELOG.md` has no Unreleased section, so the cut finds nothing
-to date and stops before it changes anything.
+uncommitted. `CHANGELOG.md` has no Unreleased section, so `--write` fails
+before it changes anything.
 On a push to `main`, the auto-release workflow does the same thing and then
 commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The release
 commit and tag are pushed atomically: if either ref is rejected, neither
