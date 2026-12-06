@@ -85,6 +85,7 @@ class VersionWorkflowTests(unittest.TestCase):
         publish = self.jobs['publish']
         self.assertEqual(publish['needs'], 'notes')
         self.assertIn("needs.notes.outputs.count != '0'", publish['if'])
+        self.assertIn("needs.notes.result == 'success'", publish['if'])
         self.assertEqual(publish['permissions'], {'contents': 'write'})
         uses = [item['uses'] for item in steps(publish) if 'uses' in item]
         self.assertEqual(len(uses), 1)
@@ -93,6 +94,7 @@ class VersionWorkflowTests(unittest.TestCase):
         for forbidden in ('python', 'make ', 'automation', './'):
             self.assertNotIn(forbidden, script)
         self.assertIn('--verify-tag', script)
+        self.assertIn('merge-base --is-ancestor', script)
         self.assertIn('sort -V', script)
 
     def test_steps_that_pipe_set_pipefail(self):

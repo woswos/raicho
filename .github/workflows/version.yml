@@ -198,7 +198,7 @@ jobs:
   publish:
     name: Publish missing releases
     needs: notes
-    if: ${{ !cancelled() && github.repository == 'woswos/raicho' && needs.notes.outputs.count != '0' }}
+    if: ${{ !cancelled() && github.repository == 'woswos/raicho' && needs.notes.result == 'success' && needs.notes.outputs.count != '0' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -214,11 +214,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ runner.temp }}/notes
+          REMOTE: https://github.com/${{ github.repository }}.git
         run: |
           set -euo pipefail
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          # Only tags that main contains get a release, whatever the artifact names.
+          git init -q tags
+          git -C tags -c core.hooksPath=/dev/null fetch -q --filter=blob:none "${REMOTE}" refs/heads/main:refs/heads/main 'refs/tags/v*:refs/tags/v*'
           # Oldest first, so the newest version ends up as the latest release.
           for tag in $(find "${NOTES}" -maxdepth 1 -name 'v*.md' -printf '%f\n' | sed 's/\.md$//' | sort -V); do
             [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || continue
+            git -C tags merge-base --is-ancestor "refs/tags/${tag}" refs/heads/main || continue
             gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${tag}" --notes-file "${NOTES}/${tag}.md"
             echo "Released ${tag}." >> "${GITHUB_STEP_SUMMARY}"
           done

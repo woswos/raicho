@@ -436,8 +436,9 @@ and by hand. It turns the waiting changelog files into one version, as
   GitHub release, it extracts that version's section of `CHANGELOG.md` at the
   tag and hands the notes on as an artifact. A later run therefore repairs an
   earlier one.
-- **Publish.** The only job with `contents: write`. It runs no repository code
-  and creates the missing releases from the notes, oldest version first.
+- **Publish.** The only job with `contents: write`. It runs only when the notes
+  job succeeded, runs no repository code, and creates the missing releases from
+  the notes, oldest version first, only for tags that `main` contains.
 
 One concurrency group keeps runs in order and never cancels a running one. The
 push with the owner's token starts the workflow again, and that run finds no
