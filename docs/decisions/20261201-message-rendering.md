@@ -37,6 +37,9 @@ and no `allow-scripts` or `allow-same-origin`.
 - **Remote content.** Remote and `cid:` images become placeholders. Remote
   content stays blocked, with no opt-in, until a later decision adds one.
 - **Plain text.** Plain text stays available as the fallback view.
+- **Document route.** The route also sends `X-DNS-Prefetch-Control: off`,
+  `Cache-Control: no-store`, and `Referrer-Policy: no-referrer`. The sanitizer
+  drops `data:` links and keeps only `data:` images.
 
 ## Consequences
 
