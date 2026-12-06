@@ -107,11 +107,12 @@ for scope and limits.
   [scheduled audit](#scheduled-audit) never run on pull requests, and the
   audit writes issues only on `main`, so a green pull request proves only that
   `make lint-workflows` and the workflow unit tests accept them statically.
-  Reproduce their runtime behavior locally before merging.
+  Reproduce the release behavior locally before merging.
   `automation/release/tests/push_tests.py` runs the commit, tag, and atomic
   push against a local bare repository, and `workflow_tests.py` checks the
   major release confirmation and the token step. Token permissions, branch
-  protection, and the real checkout credentials stay untested.
+  protection, and the real checkout credentials stay untested. The audit's
+  issue writes rely on the unit tests of `automation/repository/audit_report.py`.
 
 ## Acceptance cleanup
 
@@ -169,7 +170,8 @@ Docker's image store.
 `actions/cache/restore`, keyed by job, `Cargo.lock`, and `rust-toolchain.toml`, into
 `raicho-cache` under the runner's temporary directory. Their Make steps set
 `RAICHO_CACHE_DIRECTORY` to that folder, so Make binds it at `/cache` through
-`automation/tooling/compose.cache.yaml`. The other jobs use the named volume. CI
+`automation/tooling/compose.cache.yaml`. The scheduled audit binds the same
+folder to receive its JSON report. The other jobs use the named volume. CI
 turns off incremental compilation. Every job that restores a Cargo cache also runs
 on pushes to `main`, and only there does `actions/cache/save` store the folder,
 when no cache matched its exact key. `coverage` builds on `main` only then.
@@ -198,8 +200,9 @@ requests or pushes.
 - **Issues.** Both kinds carry the `dependency-audit` label and are assigned to
   the repository owner. The workflow edits only open issues that it opened
   itself, found by label, author, and title.
-  - "Dependency audit found advisories" lists each advisory with its lockfile,
-    package, version, severity, and fixed versions. Later runs replace the
+  - "Dependency audit found advisories" lists up to 100 advisories with their
+    lockfile, ecosystem, package, version, severity, and fixed versions. The
+    run log lists all of them. Later runs replace the
     table and comment while the advisories stand, and a passing run closes it.
   - "Dependency audit could not run" means no report came out, because of an
     image build, the OSV API, or the timeout. It leaves the advisory issue

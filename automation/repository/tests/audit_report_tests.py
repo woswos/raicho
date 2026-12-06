@@ -7,15 +7,8 @@ import unittest
 from pathlib import Path
 
 from automation.paths import REPOSITORY_ROOT
-from automation.repository.audit_report import (
-    ADVISORY_TITLE,
-    ERROR_TITLE,
-    LABEL,
-    MAXIMUM_ROWS,
-    advisory_body,
-    classify,
-    plan_actions,
-)
+from automation.repository.audit_findings import CELL_LIMIT, MAXIMUM_ROWS, advisory_body, classify
+from automation.repository.audit_report import ADVISORY_TITLE, ERROR_TITLE, LABEL, plan_actions
 
 RUN = 'https://github.com/woswos/raicho/actions/runs/1'
 CLEAN_REPORT = {'results': [{'source': {'path': '/workspace/Cargo.lock'}, 'packages': []}]}
@@ -106,6 +99,10 @@ class RenderTests(unittest.TestCase):
         body = advisory_body([FINDING] * (MAXIMUM_ROWS + 5), RUN)
         self.assertEqual(body.count('| `package-lock.json` |'), MAXIMUM_ROWS)
         self.assertIn('5 more advisories', body)
+
+    def test_long_cells_are_cut(self):
+        body = advisory_body([FINDING | {'package': 'x' * 1000}], RUN)
+        self.assertNotIn('x' * (CELL_LIMIT + 1), body)
 
     def test_advisories_link_to_osv(self):
         self.assertIn('[GHSA-ghv9-86vm-4v8m](https://osv.dev/GHSA-ghv9-86vm-4v8m)', advisory_body([FINDING], RUN))
@@ -203,6 +200,16 @@ class CommandLineTests(unittest.TestCase):
         outputs = dict(line.split('=', 1) for line in (self.directory / 'outputs').read_text().splitlines())
         self.assertEqual(outputs['outcome'], 'advisories')
         self.assertEqual(json.loads(outputs['findings']), [FINDING])
+        # The issue table stops at a row limit, so the log lists every finding.
+        self.assertIn('package-lock.json npm cross-spawn 7.0.6 GHSA-ghv9-86vm-4v8m', result.stdout)
+
+    def test_classify_says_why_a_report_is_unreadable(self):
+        report = self.directory / 'osv-report.json'
+        report.write_text('{"results": [{"packages": []}]}')
+        result = self.run_module('classify', str(report), 'success')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('unreadable report', result.stderr)
+        self.assertIn("'source'", result.stderr)
 
     def test_report_updates_the_open_issue(self):
         result = self.run_module('report', AUDIT_OUTCOME='advisories', AUDIT_FINDINGS=json.dumps([FINDING]))
