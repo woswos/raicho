@@ -1,6 +1,6 @@
 # Collect changelog entries in files and release every merge
 
-- Status: accepted
+- Status: accepted, amended by `20261207-past-versions-and-release-checks`
 - Date: 2026-12-06
 - Deciders: Barkin Simsek
 
