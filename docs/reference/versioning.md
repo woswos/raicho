@@ -128,8 +128,7 @@ python3 -B -m automation.release.notes 0.1.0
 ```
 
 That command prints one dated section and fails when the section is missing.
-An optional second argument names another `CHANGELOG.md`, which the release job
-uses for the file at each tag.
+An optional second argument names the `CHANGELOG.md` file to read.
 
 ## Builds
 

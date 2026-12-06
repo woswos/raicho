@@ -444,8 +444,8 @@ and by hand. It turns the waiting changelog files into one version, as
   read-only token. It lists the existing releases once and stops when that
   listing fails, so a tag counts as unreleased only when a successful listing
   lacks it.
-  For every version tag that `main` contains and that has no GitHub release, it extracts that version's section of `CHANGELOG.md` at the
-  tag and hands the notes on as an artifact. A later run therefore repairs an
+  For every version tag that `main` contains and that has no GitHub release, it extracts that version's section from `CHANGELOG.md` on
+  `main`, which also holds the sections of past tags on older merges, and hands the notes on as an artifact. A later run therefore repairs an
   earlier one.
 - **Publish.** The only job with `contents: write`. It runs when the notes
   upload succeeded, runs no repository code, skips releases that exist, and
