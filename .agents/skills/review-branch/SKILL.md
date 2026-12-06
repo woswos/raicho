@@ -147,7 +147,9 @@ in the Repeats table, so the main table can skip some:
 | --- | ------- | ----------------------- | ---------------------- | ----------------- |
 | 1   | blocker | `server/src/auth.rs:42` | expired token accepted | compare with `<=` |
 
-One finding per row. Problem and Fix are one short clause each. Escape `|`
+One finding per row. Problem and Fix are one short clause each. When a
+reviewer marked a finding `(unverified)` as Step 2 describes, keep that marker
+at the end of the Problem cell, also when merging rows. Escape `|`
 inside cells as `\|`. With a `LEDGER`, print the tables only after
 [Step 5](#step-5-earlier-rounds-and-verdict) sorts out the repeats.
 

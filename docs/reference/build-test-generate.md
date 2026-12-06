@@ -293,10 +293,27 @@ and `python3`. Every call is a read-only query.
   from Kilo's current summary only, and reads `review did not finish` when that
   summary says the review did not finish.
 
-Two more read-only host targets in `automation/repository/pr_wait.py` wait for
-the review bots. They need the same `gh` and `python3`, poll once a minute, and
-print exactly one final line.
+Three more read-only host targets, run through `automation/repository/pr_wait.py`,
+wait for CI and the review bots. They need the same `gh` and `python3`, and
+poll once a minute. Each prints exactly one result line on stdout. On an error
+it prints a `FAIL:` line on stderr and exits nonzero, and Make adds its own
+error line after that, so act on the line that starts with the result's name or
+`FAIL:` rather than on the last line. The CI wait lives in `pr_wait_ci.py`.
 
+- **CI.** `make pr-wait-ci PR=<number> HEAD_SHA=<full commit hash>` polls at
+  most 90 times until the latest `Repository checks` and `Pull request guards`
+  pull request runs of the head branch and repository on that commit are
+  complete. It drops a run that names only other pull requests, but GitHub
+  lists every open pull request of the head branch on each run, so two open
+  pull requests from the same branch at the same commit cannot be told apart.
+  It keys runs by workflow file, so a workflow that fails to parse is
+  reported, also when GitHub records it only as a failed push run of the head
+  branch for a workflow with no pull request run, and prints that file rather than the run name, which the pull
+  request controls. With `AFTER=<UTC time>` it counts only runs created at or
+  after that time. It prints `ci: passed`,
+  `ci: failed <workflow file> <run id> <conclusion>` for the first failing
+  workflow, `ci: moved <commit>` when the pull request head changed, or
+  `ci: none` when not every workflow's latest run completed within 90 polls.
 - **CodeRabbit.**
   `make pr-wait-coderabbit PR=<number> SINCE=<UTC timestamp> HEAD_SHA=<full commit hash>`,
   with a timestamp such as `2026-11-30T10:00:00Z`, polls at most 60 times for a

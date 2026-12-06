@@ -119,26 +119,33 @@ wait until they report that it ran. Confirm the new head with `gh pr view`.
 
 ## Step 3: watch CI
 
+Wait in the background with the read-only target, which
+[build, test, and generate](../../../docs/reference/build-test-generate.md#pull-request-checks)
+describes:
+
 ```bash
 HEAD_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid)
-timeout 60 gh run list --branch "$HEAD" --commit "$HEAD_SHA" --limit 100 --json databaseId,workflowName,status,conclusion,headSha
+make pr-wait-ci PR="$PR" HEAD_SHA="$HEAD_SHA"
 ```
 
-Right after a push the list can still be empty. Wait in the background until
-both workflows, `Repository checks` and `Pull request guards`, have a run on
-`HEAD_SHA`, then until the latest run of each workflow on `HEAD_SHA` is
-`completed`. On each poll, read `headRefOid` again. Stop and report when that
-lookup fails or comes back empty. When it differs from `HEAD_SHA`, end the wait
-and start this step over for the new head. Poll at most 90 times, once a
-minute, which covers the longest job's 60-minute timeout plus queueing, and
-report when that bound is reached. Then read `gh run view <id> --json conclusion,jobs`. A run that a
-newer run of the same workflow cancelled is normal and does not count. On a
-failure, read
-`gh run view <id> --log-failed`, compare its signature with recent runs on
-`main` as [failure triage](../../../docs/reference/ci-cd.md#failure-triage)
-describes, and propose a fix for approval. Then apply it as
-[applying fixes](#applying-fixes) describes and watch CI again on the new
-head. Propose any rerun as an exact command and wait for an explicit go.
+Act on the line that starts with `ci:` or `FAIL:`, because Make adds its own
+error line after a failure:
+
+- **`ci: passed`.** Go on. When the pull request changes either watched
+  workflow file, `passed` reflects its own version of that file, so review
+  that change before trusting the result.
+- **`ci: moved <commit>`.** Start this step over for the new head.
+- **`ci: none`.** Not every workflow's latest run completed within 90 polls,
+  for example
+  because of a merge conflict. Check `make pr-status`, and report.
+- **`FAIL:`.** A lookup failed, such as an empty head. Stop and report.
+- **`ci: failed <workflow file> <run id> <conclusion>`.** It names the first
+  failing workflow. Read `gh run view <id> --json conclusion,jobs` and
+  `gh run view <id> --log-failed`, compare its signature with recent runs on
+  `main` as [failure triage](../../../docs/reference/ci-cd.md#failure-triage)
+  describes, and propose a fix for approval. Then apply it as
+  [applying fixes](#applying-fixes) describes and watch CI again on the new
+  head. Propose any rerun as an exact command and wait for an explicit go.
 
 Go on only when the latest run of each workflow on `HEAD_SHA` has passed. A
 draft runs a reduced set of jobs, and marking it ready starts the full set.
@@ -146,7 +153,7 @@ draft runs a reduced set of jobs, and marking it ready starts the full set.
 For a snapshot at any point, run `make pr-status PR="$PR"` in the clone. It
 prints the head, ahead and behind, merge state, the latest run of each job,
 unresolved threads, and the latest CodeRabbit and Kilo verdicts in one
-read-only call. The reviewer waits in Step 7 poll for a change with their own
+read-only call. The CI wait above and the reviewer waits in Step 7 poll with their own
 read-only targets, which need `gh` and `python3` on the host.
 
 ## Step 4: internal review loop
@@ -278,29 +285,60 @@ rebase, say that earlier runs predate it. Keep the template's sections.
 
 Apply the result with `timeout 60 gh pr edit "$PR" --body-file ../pr-body.md`. A body edit
 reruns only the pull request guard, so batch edits rather than make many small
-ones.
+ones. After a description or label edit, wait one minute before the next CI
+wait, so the guard run that the edit starts usually exists and the wait does
+not take the older guard run. A guard run that appears later than that can
+still be missed.
 
 ## Step 6: mark ready
 
 ```bash
-READY_AT=
+ready_events() {
+    local pages
+    pages=$(timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate --slurp) || return 1
+    printf '%s' "$pages" | jq -r '.[][] | select(.event == "ready_for_review") | .created_at'
+}
 if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
     echo "draft lookup failed"
     exit 1
-elif [ "$DRAFT" = true ]; then
-    READY_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-    timeout 60 gh pr ready "$PR"
 fi
+if [ "$DRAFT" = true ]; then
+    if ! EARLIER_EVENTS=$(ready_events); then
+        echo "ready time lookup failed"
+        exit 1
+    fi
+    printf '%s\n' "$EARLIER_EVENTS" | sed '/^$/d' | wc -l > ../ready-pending || exit 1
+    timeout 60 gh pr ready "$PR" || exit 1
+fi
+if ! READY_EVENTS=$(ready_events); then
+    echo "ready time lookup failed"
+    exit 1
+fi
+READY_AT=$(printf '%s\n' "$READY_EVENTS" | sort | tail -n 1) || exit 1
+if [ -e ../ready-pending ]; then
+    EARLIER_COUNT=$(cat ../ready-pending) || exit 1
+    READY_COUNT=$(printf '%s\n' "$READY_EVENTS" | sed '/^$/d' | wc -l) || exit 1
+    if [ "$READY_COUNT" -le "$EARLIER_COUNT" ]; then
+        echo "ready time lookup failed"
+        exit 1
+    fi
+fi
+rm -f ../ready-pending
 ```
 
-Stop and report on `draft lookup failed`, because an empty `READY_AT` would let
-Step 7 accept the draft runs.
+Stop and report on `draft lookup failed` or `ready time lookup failed`,
+because a missing or partial event list would let Step 7 accept the draft runs.
 
-Marking a draft ready starts the full CI set on the same head. When `READY_AT`
-is set, Step 7 waits only for runs on `HEAD_SHA` whose `createdAt` is at or
-after `READY_AT`, with `createdAt` added to the `gh run list` fields, so the
-earlier draft runs do not count. A pull request that was already ready starts
-no new runs, so its existing runs on `HEAD_SHA` count.
+Marking a draft ready starts the full CI set on the same head. `READY_AT` is
+GitHub's own time for the latest ready event, so the host clock does not
+matter. The lookup runs on every pass, so a rerun of this step after a failed
+lookup still finds the time. The `../ready-pending` marker holds the number of
+ready events before `gh pr ready`, and is removed once a newer event appears,
+so a rerun keeps stopping until GitHub lists the new event, even when an older
+ready event from an earlier draft cycle exists. When `READY_AT` is set, Step 7 runs the CI wait
+with `AFTER="$READY_AT"`, which counts only runs on `HEAD_SHA` created at or
+after `READY_AT`, so the earlier draft runs do not count. A pull request that
+was never a draft has no ready event, so its existing runs on `HEAD_SHA` count.
 
 ## Step 7: external review loop
 
@@ -488,8 +526,9 @@ Leave the loop when all of these hold:
 - No thread is unresolved.
 - No parked question waits for the user.
 - Nothing new is actionable.
-- The latest run of each workflow on the current head passed, read after both
-  reviewer waits because a description edit starts a new guard run.
+- `make pr-wait-ci` on the current head prints `ci: passed`, run after both
+  reviewer waits and a minute after any description edit, because the edit
+  starts a new guard run.
 - The design verdict in Validation names the current head, or the skip rule
   kept an earlier one, or the description has no `Design:` line.
 - Kilo's status for the current head reads `No Issues Found`, or each issue it
