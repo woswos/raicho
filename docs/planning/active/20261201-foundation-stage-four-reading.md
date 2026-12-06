@@ -560,6 +560,14 @@ stage 4 is itself a stage of the foundation plan.
     attachment size.
   - **Read call.** The probe times `listInlineTextParts` rather than `getFull`,
     because the reading operation uses that call.
+- 2026-12-06 slice 1 gate: the maintainer closed slice 1 with two items
+  deferred, because slice 1's probe cannot answer them without a design
+  change. Slice 2 owns the offline-read question and treats such a read as an
+  ordinary read. Slice 4 measures memory per attachment size before it sets
+  the attachment budget. Slice 2 also treats `Error reading message` while
+  Thunderbird syncs fresh mail as a retryable failure, as the
+  [reads during sync](../../reference/mail-api-compatibility.md#reading-attachments-and-search)
+  row records.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.
