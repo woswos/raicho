@@ -449,9 +449,11 @@ and by hand. It turns the waiting changelog files into one version, as
   that `main` contains. A tag without notes or a failed release fails the run
   without holding back the others.
 
-One concurrency group keeps runs in order and never cancels a running one. The
-push with the owner's token starts the workflow again, and that run finds no
-files and exits. The [release token procedure](../operations/release-token.md)
+One concurrency group never cancels a running run. A newer push can replace a
+run that is still waiting, which loses nothing, because each run checks out the
+current tip of `main` and folds every file there. The push with the owner's
+token starts the workflow again. That run's fold finds no files, and its notes
+and publish jobs repair any missing release. The [release token procedure](../operations/release-token.md)
 describes the token. The
 [changelog files decision](../decisions/20261206-changelog-files.md) records
 the trade-offs. Nothing builds or publishes images.
