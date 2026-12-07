@@ -53,8 +53,9 @@ class ImapProxyTests(unittest.TestCase):
             b'3 uid FETCH 5 (BODY[]<65536.65536>)\r\n'
             b'4 UID fetch 5 (BODY.PEEK[HEADER])\r\n'
             b'5 UID fetch 6 (BODY.PEEK[]<0.65536>)\r\n'
+            b'6 UID SEARCH TEXT " FETCH BODY[]<0.1>"\r\n'
         )
-        responses = b'1 OK done\r\n2 OK done\r\n3 OK done\r\n4 OK done\r\n5 NO missing\r\n'
+        responses = b'1 OK done\r\n2 OK done\r\n3 OK done\r\n4 OK done\r\n5 NO missing\r\n6 OK done\r\n'
         self.assertEqual(self.completed(commands, responses), ['partial_body_fetch', 'partial_body_fetch'])
 
     def test_attributes_partial_body_fetches_to_the_logged_in_user(self):

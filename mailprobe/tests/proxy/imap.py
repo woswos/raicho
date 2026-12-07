@@ -11,7 +11,7 @@ RESPONSE_PIECE = 65536
 UNTAGGED_STATUS = re.compile(rb'^\* (?:OK|NO|BAD|BYE|PREAUTH)(?: |\r\n)', re.IGNORECASE)
 APPEND = re.compile(rb'^([^ ]+) APPEND (?:"Sent"|Sent)(?: |\r\n)', re.IGNORECASE)
 # Thunderbird fetches a large message it has no offline copy of in ranges such as BODY.PEEK[]<0.65536>.
-PARTIAL_BODY_FETCH = re.compile(rb' FETCH .*BODY(?:\.PEEK)?\[\]<[0-9]+\.[0-9]+>', re.IGNORECASE)
+PARTIAL_BODY_FETCH = re.compile(rb'^[^ ]+ (?:UID )?FETCH [^ ]+ .*BODY(?:\.PEEK)?\[\]<[0-9]+\.[0-9]+>', re.IGNORECASE)
 # Only the fictional username is kept, to attribute fetches to an account. The password is never read.
 LOGIN = re.compile(rb'^[^ ]+ LOGIN "?([A-Za-z0-9._-]+)"? ', re.IGNORECASE)
 
