@@ -34,13 +34,11 @@ function undecryptable(error: unknown): boolean {
   return error instanceof Error && error.message.startsWith('Error decrypting message');
 }
 
-/** UTF-8 within the body part limit, cut before the first code point that does not fit. */
+/** UTF-8 within the body part limit, cut before the first code point that does not fit, without encoding the rest. */
 function limited(text: string): { bytes: Uint8Array; truncated: boolean } {
-  const bytes = encoder.encode(text);
-  if (bytes.byteLength <= LIMITS.maximum_body_part_bytes) return { bytes, truncated: false };
-  let end = LIMITS.maximum_body_part_bytes;
-  while (end > 0 && ((bytes[end] ?? 0) & 0xc0) === 0x80) end -= 1;
-  return { bytes: bytes.slice(0, end), truncated: true };
+  const buffer = new Uint8Array(Math.min(LIMITS.maximum_body_part_bytes, 3 * text.length));
+  const { read, written } = encoder.encodeInto(text, buffer);
+  return { bytes: buffer.subarray(0, written), truncated: read < text.length };
 }
 
 function wireSize(value: number | undefined): number {
@@ -72,7 +70,7 @@ export function createMessageReader(api: MailApi, handles: HandleRegistry, trans
   function htmlState(parts: InlineTextPart[]): MessageResult['html'] {
     const html = parts.find((part) => part.contentType === 'text/html');
     if (!html) return 'none';
-    return encoder.encode(html.content).byteLength > LIMITS.maximum_body_part_bytes ? 'oversized' : 'available';
+    return limited(html.content).truncated ? 'oversized' : 'available';
   }
 
   // Recipients, then attachments, fill the reply until the next one would pass the budget.
@@ -135,8 +133,9 @@ export function createMessageReader(api: MailApi, handles: HandleRegistry, trans
     else if (wireSize(header.size) > LIMITS.maximum_raw_message_bytes) notices.push('too_large');
     else {
       const outcome = await content(id);
+      if (!current()) return failure('stale_handle');
       if (outcome === 'decryption_failed') notices.push(outcome);
-      else if (typeof outcome === 'string') return failure(current() ? outcome : 'stale_handle');
+      else if (typeof outcome === 'string') return failure(outcome);
       else found = outcome;
     }
     const text = await plainText(found.parts);

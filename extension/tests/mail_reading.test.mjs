@@ -212,7 +212,9 @@ test('a plain body over the part limit is cut at a code point with a notice, and
         { contentType: 'text/html', content: `<p>${'b'.repeat(limit)}</p>` },
       ],
     }),
+    message(2, { parts: [{ contentType: 'text/html', content: `<p>${'ä'.repeat((limit - 8) / 2)}b</p>` }] }),
   ]);
+  assert.equal((await read(adapter, handles[1])).html, 'available');
   const result = await read(adapter, handles[0]);
   assert.deepEqual(result.notices, ['body_truncated']);
   assert.equal(result.html, 'oversized');
@@ -420,6 +422,31 @@ test('a handle that goes stale while its header loads starts no content read', a
   api.calls.length = 0;
   assert.deepEqual(await read(adapter, handles[0]), { kind: 'error', code: 'stale_handle' });
   assert.deepEqual(api.calls, [['get', 1]]);
+});
+
+test('a handle that goes stale while its content loads converts no HTML', async () => {
+  const { adapter, handles, api } = await opened([
+    message(1, { parts: [{ contentType: 'text/html', content: '<p>Only html</p>' }] }),
+  ]);
+  const listInlineTextParts = api.messages.listInlineTextParts;
+  api.messages.listInlineTextParts = async (id) => {
+    adapter.reset();
+    return listInlineTextParts(id);
+  };
+  const converted = [];
+  api.messengerUtilities.convertToPlainText = async (html) => {
+    converted.push(html);
+    return html;
+  };
+  assert.deepEqual(await read(adapter, handles[0]), { kind: 'error', code: 'stale_handle' });
+  assert.deepEqual(converted, []);
+});
+
+test('a moved message reads as stale while other messages stay readable', async () => {
+  const { adapter, handles, api } = await opened([message(1), message(2)]);
+  await api.messages.onMoved.fire({ id: null, messages: [{ id: 1 }] }, { id: null, messages: [{ id: 3 }] });
+  assert.deepEqual(await read(adapter, handles[0]), { kind: 'error', code: 'stale_handle' });
+  assert.equal((await read(adapter, handles[1])).kind, 'message');
 });
 
 test('the default clock ignores wall-clock jumps and still expires idle transfers', async () => {
