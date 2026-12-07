@@ -110,6 +110,15 @@ def validate_status(status, diagnostics):
             raise ValueError(f'Status schema disagrees with diagnostics {key}.')
 
 
+def chunk_data_pattern(chunk_bytes):
+    """Canonical padded base64 that decodes to at most `chunk_bytes`."""
+    character = '[A-Za-z0-9+/]'
+    # Base64 decodes three bytes per four characters before padding, so bounding those
+    # characters keeps the decoded data within the chunk limit for any limit value.
+    unpadded = (4 * chunk_bytes + 3) // 3
+    return f'^(?={character}{{0,{unpadded}}}=*$)(?:{character}{{4}})*(?:{character}{{2}}==|{character}{{3}}=)?$'
+
+
 def validate_sources(schema, limits, diagnostics):
     validate_document(schema)
     definitions = schema.get('definitions', {})
@@ -139,10 +148,9 @@ def validate_sources(schema, limits, diagnostics):
         raise ValueError('Heartbeat timeout must exceed its interval.')
     chunk_data = definitions.get('ChunkResult', {}).get('properties', {}).get('data', {})
     chunk_bytes = limits['maximum_transfer_chunk_bytes']
-    # Base64 decodes to three bytes per four characters before padding, so the pattern
-    # bounds those characters to keep unpadded data within the chunk limit.
-    chunk_pattern = f'^[A-Za-z0-9+/]{{0,{(4 * chunk_bytes + 3) // 3}}}={{0,2}}$'
-    if chunk_data.get('maxLength') != 4 * -(-chunk_bytes // 3) or chunk_data.get('pattern') != chunk_pattern:
+    if chunk_data.get('maxLength') != 4 * -(-chunk_bytes // 3) or chunk_data.get('pattern') != chunk_data_pattern(
+        chunk_bytes
+    ):
         raise ValueError('Protocol schema disagrees with limit maximum_transfer_chunk_bytes.')
     # A chunk reply carries the base64 data plus its envelope, which must fit one frame.
     if 2 * limits['maximum_transfer_chunk_bytes'] > limits['maximum_control_bytes']:

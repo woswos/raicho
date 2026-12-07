@@ -9,7 +9,7 @@ from unittest import mock
 from protocol.generator import cli
 from protocol.generator.cli import NODE_REPORTER, ROOT, node_reporter
 from protocol.generator.outputs import DESTINATIONS, sync_outputs
-from protocol.generator.validation import validate_sources, validate_status
+from protocol.generator.validation import chunk_data_pattern, validate_sources, validate_status
 
 
 class Stop(Exception):
@@ -95,6 +95,10 @@ class ProtocolGenerationTests(unittest.TestCase):
         schema['definitions']['ChunkResult']['properties']['data']['maxLength'] += 4
         with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
             validate_sources(schema, self.limits, self.diagnostics)
+        loose = copy.deepcopy(self.schema)
+        loose['definitions']['ChunkResult']['properties']['data']['pattern'] = '^[A-Za-z0-9+/]{0,43691}={0,2}$'
+        with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
+            validate_sources(loose, self.limits, self.diagnostics)
         unpadded = copy.deepcopy(self.schema)
         unpadded['definitions']['ChunkResult']['properties']['data']['pattern'] = '^[A-Za-z0-9+/]*={0,2}$'
         with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
@@ -104,7 +108,7 @@ class ProtocolGenerationTests(unittest.TestCase):
         oversized_schema = copy.deepcopy(self.schema)
         oversized_schema['definitions']['ChunkResult']['properties']['data'] |= {
             'maxLength': 4 * -(-control_bytes // 3),
-            'pattern': f'^[A-Za-z0-9+/]{{0,{(4 * control_bytes + 3) // 3}}}={{0,2}}$',
+            'pattern': chunk_data_pattern(control_bytes),
         }
         with self.assertRaisesRegex(ValueError, 'half the control limit'):
             validate_sources(oversized_schema, oversized, self.diagnostics)

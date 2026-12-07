@@ -578,6 +578,106 @@
     "error": "invalid_message"
   },
   {
+    "name": "chunk reply with a lone base64 character",
+    "phase": "client_control",
+    "valid": false,
+    "generation": "0123456789abcdef0123456789abcdef",
+    "message": {
+      "type": "reply",
+      "protocol_version": 3,
+      "generation": "0123456789abcdef0123456789abcdef",
+      "request_id": 1,
+      "result": {
+        "kind": "chunk",
+        "offset": 0,
+        "data": "A",
+        "last": false
+      },
+      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "error": "invalid_message"
+  },
+  {
+    "name": "chunk reply with one padding character after one character",
+    "phase": "client_control",
+    "valid": false,
+    "generation": "0123456789abcdef0123456789abcdef",
+    "message": {
+      "type": "reply",
+      "protocol_version": 3,
+      "generation": "0123456789abcdef0123456789abcdef",
+      "request_id": 1,
+      "result": {
+        "kind": "chunk",
+        "offset": 0,
+        "data": "A=",
+        "last": false
+      },
+      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "error": "invalid_message"
+  },
+  {
+    "name": "chunk reply with an unpadded partial group",
+    "phase": "client_control",
+    "valid": false,
+    "generation": "0123456789abcdef0123456789abcdef",
+    "message": {
+      "type": "reply",
+      "protocol_version": 3,
+      "generation": "0123456789abcdef0123456789abcdef",
+      "request_id": 1,
+      "result": {
+        "kind": "chunk",
+        "offset": 0,
+        "data": "QQ",
+        "last": false
+      },
+      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "error": "invalid_message"
+  },
+  {
+    "name": "chunk reply with too much padding",
+    "phase": "client_control",
+    "valid": false,
+    "generation": "0123456789abcdef0123456789abcdef",
+    "message": {
+      "type": "reply",
+      "protocol_version": 3,
+      "generation": "0123456789abcdef0123456789abcdef",
+      "request_id": 1,
+      "result": {
+        "kind": "chunk",
+        "offset": 0,
+        "data": "QQ=",
+        "last": false
+      },
+      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "error": "invalid_message"
+  },
+  {
+    "name": "chunk reply with padding after a full group",
+    "phase": "client_control",
+    "valid": false,
+    "generation": "0123456789abcdef0123456789abcdef",
+    "message": {
+      "type": "reply",
+      "protocol_version": 3,
+      "generation": "0123456789abcdef0123456789abcdef",
+      "request_id": 1,
+      "result": {
+        "kind": "chunk",
+        "offset": 0,
+        "data": "QUJD=",
+        "last": false
+      },
+      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "error": "invalid_message"
+  },
+  {
     "name": "chunk reply with base64url data",
     "phase": "client_control",
     "valid": false,
