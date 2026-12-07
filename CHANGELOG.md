@@ -7,6 +7,14 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.11.0] - 2026-12-07
+
+### Changed
+
+- Versions come only from the files in `changelog/`. The
+  `automation.release.cut_release` command and the collection of changelog
+  entries from pull request descriptions are gone. (#56)
+
 ## [0.10.1] - 2026-12-07
 
 ### Changed
