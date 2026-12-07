@@ -428,8 +428,9 @@ and by hand. It turns the waiting changelog files into one version, as
   receives `RELEASE_TOKEN`. It downloads the bundle and runs inline shell only:
   it refuses a tag that is not a version or does not name the release commit, a
   commit without exactly one parent, a `VERSION` other than the tag or other
-  than the next step from `main` (or `main`'s own version while `main` holds no
-  released tag), removed `CHANGELOG.md` lines, deleted files
+  than the version the fold picks (`main`'s own version while `main` holds no
+  released tag, and otherwise the bump of the highest kind among the deleted
+  files), removed `CHANGELOG.md` lines, deleted files
   other than top-level changelog files, deletions without new `CHANGELOG.md`
   lines, any other file, and a `Cargo.toml`, `Cargo.lock`, or extension
   manifest that differs from `main`'s with only the new version written in, the
@@ -450,8 +451,9 @@ and by hand. It turns the waiting changelog files into one version, as
 - **Publish.** The only job with `contents: write`. It runs when the notes
   upload succeeded, runs no repository code, skips releases that exist, and
   creates the missing ones from the notes, oldest version first, only for tags
-  that `main` contains. A tag without notes or a failed release fails the run
-  without holding back the others.
+  that `main` contains. An older version never takes Latest from a newer
+  release. A tag without notes or a failed release fails the run without
+  holding back the others.
 
 One concurrency group never cancels a running run. A newer push can replace a
 run that is still waiting, which loses nothing, because each run checks out the
