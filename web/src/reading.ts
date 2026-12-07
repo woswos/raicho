@@ -42,7 +42,7 @@ export const NOTICE_TEXT: Record<Notice, string> = {
 
 export function readingFailureMessage(failure: Failure): string {
   return failureState(failure) === 'stale'
-    ? 'This message is out of date. It may have moved, or Thunderbird reconnected. Open it again from the message list.'
+    ? 'This message is out of date. It may have moved, or Thunderbird reconnected. Choose its mailbox again to reload the list, then open it.'
     : failureMessage(failure);
 }
 
@@ -65,7 +65,7 @@ export type ReadingView =
 export function describeReading(load: Load<MessageDocument>, stale: boolean): ReadingView {
   if (load.status === 'loading') return { state: 'loading' };
   if (load.status === 'failed') {
-    // A stale handle never reads the message again, so only reopening it from a fresh list helps.
+    // A stale handle never reads the message again, and the loaded list still holds it, so only a reloaded list helps.
     return {
       state: 'failed',
       failure: readingFailureMessage(load.failure),

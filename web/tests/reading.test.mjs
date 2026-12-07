@@ -54,11 +54,11 @@ test('other failures and empty answers are not retried', async () => {
   });
 });
 
-test('every notice has text, and a stale message says to reopen it', () => {
+test('every notice has text, and a stale message says to reload its list before reopening it', () => {
   assert.deepEqual(Object.keys(NOTICE_TEXT).sort(), ['body_truncated', 'decryption_failed', 'partial', 'too_large']);
   assert.match(
     readingFailureMessage({ kind: 'api', code: 'stale_handle' }),
-    /out of date.*Open it again from the message list/u,
+    /out of date.*Choose its mailbox again to reload the list, then open it/u,
   );
   assert.match(readingFailureMessage({ kind: 'api', code: 'backend_busy' }), /busy/u);
 });
