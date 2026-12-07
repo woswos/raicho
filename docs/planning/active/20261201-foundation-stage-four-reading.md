@@ -579,6 +579,16 @@ stage 4 is itself a stage of the foundation plan.
   route, the reading pane, the documentation, and the quality gate, and checks
   this slice off. The forced chunked read from the 2026-12-06 note stays part of
   slice 2.
+- 2026-12-07 slice 2 review decisions: the maintainer approved these changes to
+  the third part.
+  - **Read deadline.** Each chunk keeps its own request deadline, and the whole
+    message read, `read_message` and every pull, also ends after one 15-second
+    request deadline with `backend_timeout`. So the browser's 20-second timeout
+    always sees the server's answer.
+  - **Reading pane.** The pane abandons a read that another message, closing,
+    or leaving the view replaces, offers no retry for a moved or deleted
+    message, and moves keyboard focus with it at narrow widths. It shows no
+    attachment list, which slice 4 adds with downloads.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.
