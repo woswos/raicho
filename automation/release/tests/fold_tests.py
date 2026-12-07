@@ -1,6 +1,7 @@
 import os
+from unittest import mock
 
-from automation.release.fold import fold
+from automation.release.fold import fold, report
 from automation.release.version import check_product_version
 from automation.testing.guard_fixtures import GuardTestCase
 
@@ -278,3 +279,9 @@ class FoldTests(GuardTestCase):
         os.symlink('../CHANGELOG.md', repo.root / 'changelog/link.patch.md')
         with self.assertRaises(ValueError):
             fold(repo.root, TODAY, write=True)
+
+    def test_report_writes_the_tag_to_the_github_output(self):
+        output = self.repo().root / 'output'
+        with mock.patch.dict(os.environ, {'GITHUB_OUTPUT': str(output)}):
+            report('v0.2.0')
+        self.assertEqual(output.read_text(), 'tag=v0.2.0\n')

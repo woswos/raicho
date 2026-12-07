@@ -1,0 +1,382 @@
+name: Version
+
+# Every push to main that leaves changelog files becomes one version. The fold
+# job commits and tags without any secret. The push job alone holds
+# RELEASE_TOKEN and runs no repository code. The release job publishes every
+# version tag that has no GitHub release yet, so a later run repairs an earlier
+# one. docs/reference/versioning.md describes the flow.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: version
+  cancel-in-progress: false
+
+jobs:
+  fold:
+    name: Fold the changelog files
+    if: ${{ github.repository == 'woswos/raicho' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      tag: ${{ steps.fold.outputs.tag }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install the Markdown parser
+        run: |
+          grep -E '^(--|markdown-it-py==|mdurl==)' automation/tooling/requirements.txt > "${RUNNER_TEMP}/release-requirements.txt"
+          python3 -m pip install --quiet --disable-pip-version-check -r "${RUNNER_TEMP}/release-requirements.txt"
+
+      - name: Fold the changelog files
+        id: fold
+        run: python3 -B -m automation.release.fold --write
+
+      # A section the notes reader cannot find would be tagged and then fail on every later run.
+      - name: Read the notes back
+        if: steps.fold.outputs.tag != ''
+        env:
+          TAG: ${{ steps.fold.outputs.tag }}
+        run: python3 -B -m automation.release.notes "${TAG}" CHANGELOG.md > /dev/null
+
+      - name: Commit, tag, and bundle
+        if: steps.fold.outputs.tag != ''
+        env:
+          TAG: ${{ steps.fold.outputs.tag }}
+        run: |
+          python3 -B -m automation.release.commit_and_tag "${TAG}"
+          git bundle create "${RUNNER_TEMP}/release.bundle" refs/heads/main "refs/tags/${TAG}" ^HEAD~1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.fold.outputs.tag != ''
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/release.bundle
+          retention-days: 1
+          if-no-files-found: error
+
+  push:
+    name: Push the release
+    needs: fold
+    if: ${{ github.repository == 'woswos/raicho' && github.ref == 'refs/heads/main' && needs.fold.outputs.tag != '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release
+    permissions: {}
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-bundle
+          path: ${{ runner.temp }}/bundle
+
+      - name: Push the release
+        env:
+          BUNDLE: ${{ runner.temp }}/bundle/release.bundle
+          TAG: ${{ needs.fold.outputs.tag }}
+          REMOTE: https://github.com/${{ github.repository }}.git
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          set -euo pipefail
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          release_git() { git -c core.hooksPath=/dev/null "$@"; }
+          refuse() {
+            echo "::error::$1" >&2
+            exit 1
+          }
+          [[ "${TAG}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || refuse "${TAG} is not a version tag."
+          (( BASH_REMATCH[1] <= 65535 && BASH_REMATCH[2] <= 65535 && BASH_REMATCH[3] <= 65535 )) || refuse "${TAG} is not a version tag."
+          new_version="${TAG#v}"
+          [ -f "${BUNDLE}" ] || refuse "The release bundle is missing."
+          release_git init -q release
+          cd release
+          # Remote tags stay apart from the bundle's tag, and only those main contains count as releases.
+          release_git fetch -q --no-tags "${REMOTE}" refs/heads/main:refs/remotes/origin/main 'refs/tags/v*:refs/released/v*'
+          release_git bundle verify -q "${BUNDLE}" || refuse "The release bundle does not verify against main."
+          release_git -c transfer.fsckObjects=true fetch -q --no-tags "${BUNDLE}" refs/heads/main:refs/heads/release "refs/tags/${TAG}:refs/tags/${TAG}"
+          main=$(release_git rev-parse refs/remotes/origin/main)
+          commit=$(release_git rev-parse refs/heads/release)
+          parents=$(release_git rev-list --parents -n 1 "${commit}" | wc -w)
+          [ "${parents}" = 2 ] || refuse "The release commit must have exactly one parent."
+          if [ "$(release_git rev-parse "${commit}^")" != "${main}" ]; then
+            echo "::notice::main moved after the fold, so nothing was pushed. The run for the newer push folds these files."
+            exit 0
+          fi
+          [ "$(release_git rev-parse "refs/tags/${TAG}^{commit}")" = "${commit}" ] || refuse "${TAG} does not name the release commit."
+          [ "$(release_git show "${commit}:VERSION")" = "${new_version}" ] || refuse "VERSION in the release commit is not ${new_version}."
+          releaser='raicho-release <raicho-release@users.noreply.github.com>'
+          [ "$(release_git log -1 --format='%an <%ae>|%cn <%ce>|%s' "${commit}")" = "${releaser}|${releaser}|chore(release): ${TAG}" ] ||
+            refuse "The release commit must come from raicho-release with the subject chore(release): ${TAG}."
+          [ "$(release_git for-each-ref --format='%(taggername) %(taggeremail)|%(contents)' "refs/tags/${TAG}")" = "${releaser}|${TAG}" ] ||
+            refuse "${TAG} must be tagged by raicho-release with the message ${TAG}."
+          if release_git diff --summary "${main}" "${commit}" | grep -q 'mode change'; then
+            refuse "The release commit changes a file mode."
+          fi
+          # The new version is the one the fold picks: main's own version before the first release, and otherwise the bump
+          # of the highest kind among the folded files.
+          main_version=$(release_git show "${main}:VERSION")
+          main_version="${main_version#"${main_version%%[![:space:]]*}"}"
+          main_version="${main_version%"${main_version##*[![:space:]]}"}"
+          # Shell arithmetic would run text it is given, so only a plain version reaches it.
+          [[ "${main_version}" =~ ^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || refuse "VERSION on main is not a version."
+          major=${BASH_REMATCH[1]}
+          minor=${BASH_REMATCH[2]}
+          patch=${BASH_REMATCH[3]}
+          released=$(release_git for-each-ref --merged "${main}" --format='%(refname)' refs/released |
+            { grep -E '^refs/released/v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$' || true; } |
+            awk -F '[v.]' '$2 <= 65535 && $3 <= 65535 && $4 <= 65535' | wc -l)
+          kinds=$(release_git diff --name-only --no-renames --diff-filter=D "${main}" "${commit}" -- changelog |
+            sed -nE 's#^changelog/[^/]+\.(patch|minor|major)\.md$#\1#p')
+          if [ "${released}" = 0 ]; then
+            expected="${main_version}"
+          elif grep -qx major <<< "${kinds}"; then
+            expected="$((major + 1)).0.0"
+          elif grep -qx minor <<< "${kinds}"; then
+            expected="${major}.$((minor + 1)).0"
+          else
+            expected="${major}.${minor}.$((patch + 1))"
+          fi
+          [ "${new_version}" = "${expected}" ] || refuse "${new_version} is not the next version after ${main_version}, which is ${expected}."
+          disallowed=$(release_git diff --name-status --no-renames "${main}" "${commit}" |
+            while IFS=$'\t' read -r status path; do
+              case "${status} ${path}" in
+                'M VERSION' | 'M CHANGELOG.md' | 'M Cargo.toml' | 'M Cargo.lock') ;;
+                'M extension/tests/'* | 'M extension/'*'/tests/'*) echo "${status} ${path}" ;;
+                'M extension/manifest.json' | 'M extension/'*'/manifest.json') ;;
+                'D '*) [[ "${path}" =~ ^changelog/[A-Za-z0-9._-]+\.(patch|minor|major)\.md$ ]] || echo "${status} ${path}" ;;
+                *) echo "${status} ${path}" ;;
+              esac
+            done)
+          [ -z "${disallowed}" ] || refuse "The release commit changes files a fold never writes: ${disallowed}"
+          deleted=$(release_git diff --name-status --no-renames --diff-filter=D "${main}" "${commit}" | wc -l)
+          read -r added removed _ < <(release_git diff --numstat --no-renames "${main}" "${commit}" -- CHANGELOG.md) || true
+          [ "${removed:-0}" = 0 ] || refuse "The release commit removes lines from CHANGELOG.md."
+          [ "${deleted}" -gt 0 ] && [ "${added:-0}" -gt 0 ] || refuse "The release commit must fold changelog files into new CHANGELOG.md lines."
+          # CHANGELOG.md gains one block: the new dated section, kind headings, and bullets, without HTML or relative links.
+          escaped="${new_version//[.]/[.]}"
+          block=$(release_git diff --text -U0 --no-renames "${main}" "${commit}" -- CHANGELOG.md | sed -n '/^@@/,$p')
+          [ "$(grep -c '^@@' <<< "${block}")" = 1 ] || refuse "CHANGELOG.md must gain exactly one block of lines."
+          # Blank lines may sit on either side of the new section, depending on how the diff aligns them.
+          added=$(tail -n +2 <<< "${block}" | grep -v '^+$' || true)
+          [[ "$(head -n 1 <<< "${added}")" =~ ^\+##\ \[${escaped}\]\ -\ [0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
+            refuse "CHANGELOG.md must gain the ${new_version} section at the top of the block."
+          # A fence closes only on a line of its own marker, at least as long and with only spaces or tabs after it.
+          # A bullet closes its own fences, so a new bullet or heading, or the end, inside one is not a fold's output.
+          fence_marker='^\+ +(`{3,}|~{3,})(.*)$'
+          fence=''
+          while IFS= read -r line; do
+            # Code spans and fenced examples may hold any text, and absolute links and autolinks are what the fold keeps.
+            # shellcheck disable=SC2016 # The backticks match Markdown code spans.
+            plain=$(sed -E 's/``([^`]|`[^`])*``//g; s/`[^`]*`//g; s#<(https?://|mailto:)[^ <>]*>##g; s#\]\((https?://|mailto:)#]#g' <<< "${line}")
+            if [[ "${line}" =~ ${fence_marker} ]]; then
+              run="${BASH_REMATCH[1]}"
+              rest="${BASH_REMATCH[2]}"
+              if [ -z "${fence}" ]; then
+                fence="${run}"
+              elif [ "${run:0:1}" = "${fence:0:1}" ] && [ "${#run}" -ge "${#fence}" ] && [[ "${rest}" =~ ^[[:blank:]]*$ ]]; then
+                fence=''
+              fi
+              plain=''
+            elif [ -n "${fence}" ]; then
+              [[ "${line}" =~ ^\+(-\ |###\ ) ]] && refuse "CHANGELOG.md gains a line inside a fence its bullet never closed: ${line}"
+              plain=''
+            fi
+            if [[ ! "${line}" =~ ^\+(###\ (Added|Changed|Deprecated|Removed|Fixed|Security)|-\ .*|\ \ .*)$ ]] ||
+              [[ "${plain}" == *'<'* || "${plain}" == *']('* ]] || tr -d '\t' <<< "${line}" | grep -q '[[:cntrl:]]'; then
+              refuse "CHANGELOG.md gains a line a fold never writes: ${line}"
+            fi
+          done < <(tail -n +2 <<< "${added}")
+          [ -z "${fence}" ] || refuse "CHANGELOG.md gains a fenced block that its bullet never closes."
+          # Each versioned file must be main's file with only the product version written in, as the fold writes it,
+          # so no other version, such as a dependency's, can move and no file can keep the old version.
+          expected_file() {
+            case "$1" in
+              Cargo.toml)
+                release_git show "${main}:$1" | awk -v version="${new_version}" '{ header = $0; gsub(/^[ \t]+|[ \t]+$/, "", header) }
+                  header ~ /^\[.*\]$/ { section = header }
+                  section == "[workspace.package]" && !done && match($0, /^[ \t]*version[ \t]*=[ \t]*"/) {
+                    prefix = substr($0, 1, RLENGTH)
+                    rest = substr($0, RLENGTH + 1)
+                    if (sub(/^[^"]+"/, version "\"", rest)) { $0 = prefix rest; done = 1 }
+                  }
+                  1' ;;
+              Cargo.lock)
+                # The first pass finds the workspace's own packages, which have no source, and the second rewrites them
+                # and the plain references to them.
+                awk -v version="${new_version}" 'FNR == 1 { for (entry in names) if (!(entry in remote)) local[names[entry]] = old[entry]; pass++; block = 0 }
+                  /^\[\[package\]\]/ { block++; name = "" }
+                  /^name = / { name = $3 }
+                  pass == 1 { if (/^source = /) remote[block] = 1; if (block && match($0, /^version[ \t]*=[ \t]*"[^"]+"/)) { quoted = substr($0, 1, RLENGTH); names[block] = name; old[block] = substr(quoted, index(quoted, "\"")) } next }
+                  /^version[ \t]*=[ \t]*"/ && block && !(block in remote) { sub(/"[^"]+"/, "\"" version "\"") }
+                  match($0, /^[ \t]*"[^ "]+ [^ "]+"[ \t]*,?[ \t]*(#.*)?$/) {
+                    split(substr($0, RSTART, RLENGTH), parts, /[ "]+/)
+                    if ("\"" parts[2] "\"" in local && "\"" parts[3] "\"" == local["\"" parts[2] "\""]) sub(/ [^ "]+"/, " " version "\"")
+                  }
+                  1' <(release_git show "${main}:$1") <(release_git show "${main}:$1") ;;
+              *) release_git show "${main}:$1" | sed -E "0,/(\"version\"[[:space:]]*:[[:space:]]*)\"[^\"]*\"/s//\1\"${new_version}\"/" ;;
+            esac
+          }
+          versioned=$(release_git ls-tree -r --name-only "${main}" -- Cargo.toml Cargo.lock extension |
+            { grep -E '^(Cargo\.(toml|lock)|extension/(.+/)?manifest\.json)$' || true; } | { grep -vE '(^|/)tests/' || true; })
+          for file in ${versioned}; do
+            cmp -s <(release_git show "${commit}:${file}") <(expected_file "${file}") ||
+              refuse "${file} in the release commit is not main's file with only the version set to ${new_version}."
+          done
+          # The token reaches Git only through this helper, which reads it from the environment.
+          # shellcheck disable=SC2016 # The helper, not this shell, expands RELEASE_TOKEN.
+          if ! release_git -c credential.helper= \
+            -c 'credential.https://github.com.helper=!f() { echo username=x-access-token; echo "password=${RELEASE_TOKEN}"; }; f' \
+            push --atomic --force-with-lease="refs/heads/main:${main}" "${REMOTE}" "${commit}:refs/heads/main" "refs/tags/${TAG}:refs/tags/${TAG}"; then
+            now=$(release_git ls-remote "${REMOTE}" refs/heads/main | cut -f1)
+            if [ "${now}" = "${commit}" ]; then
+              echo "::warning::The push reached main although Git reported an error."
+              exit 0
+            fi
+            if [ "${now}" != "${main}" ]; then
+              echo "::notice::main moved during the push, so nothing was pushed. The run for the newer push folds these files."
+              exit 0
+            fi
+            refuse "The push of ${TAG} was rejected."
+          fi
+
+  notes:
+    name: Collect the notes of missing releases
+    needs: [fold, push]
+    if: ${{ !cancelled() && github.repository == 'woswos/raicho' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      count: ${{ steps.notes.outputs.count }}
+      uploaded: ${{ steps.uploaded.outputs.uploaded }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install the Markdown parser
+        run: |
+          set -euo pipefail
+          grep -E '^(--|markdown-it-py==|mdurl==)' automation/tooling/requirements.txt > "${RUNNER_TEMP}/release-requirements.txt"
+          python3 -m pip install --quiet --disable-pip-version-check -r "${RUNNER_TEMP}/release-requirements.txt"
+
+      - name: Collect the notes
+        id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/notes"
+          count=0
+          failed=0
+          tags=$(git tag --list 'v*' --merged HEAD | sort -V)
+          # One listing per run, and a failed one stops the job, so an outage cannot pass for missing releases.
+          released=$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 10000 --json tagName --jq '.[].tagName') || {
+            echo "::error::Cannot list the existing releases."
+            exit 1
+          }
+          for tag in ${tags}; do
+            [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || continue
+            (( BASH_REMATCH[1] <= 65535 && BASH_REMATCH[2] <= 65535 && BASH_REMATCH[3] <= 65535 )) || continue
+            grep -qxF "${tag}" <<< "${released}" && continue
+            # One tag without notes must not hold back the releases of the others. CHANGELOG.md on main holds every
+            # released section, also for past tags on merges older than their section.
+            if ! python3 -B -m automation.release.notes "${tag}" CHANGELOG.md > "${RUNNER_TEMP}/notes/${tag}.md"; then
+              echo "::error::Found no release notes for ${tag}."
+              rm -f "${RUNNER_TEMP}/notes/${tag}.md"
+              failed=$((failed + 1))
+              continue
+            fi
+            count=$((count + 1))
+          done
+          echo "count=${count}" >> "${GITHUB_OUTPUT}"
+          echo "failed=${failed}" >> "${GITHUB_OUTPUT}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.notes.outputs.count != '0'
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Mark the upload
+        id: uploaded
+        if: steps.notes.outputs.count != '0'
+        run: echo "uploaded=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Fail for missing notes
+        if: steps.notes.outputs.failed != '0'
+        run: exit 1
+
+  publish:
+    name: Publish missing releases
+    needs: notes
+    if: ${{ !cancelled() && github.repository == 'woswos/raicho' && needs.notes.outputs.uploaded == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes
+
+      - name: Publish the releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ runner.temp }}/notes
+          REMOTE: https://github.com/${{ github.repository }}.git
+        run: |
+          set -euo pipefail
+          export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+          # Only tags that main contains get a release, whatever the artifact names.
+          git init -q tags
+          git -C tags -c core.hooksPath=/dev/null fetch -q --filter=blob:none "${REMOTE}" refs/heads/main:refs/heads/main 'refs/tags/v*:refs/tags/v*'
+          # Oldest first, so the newest version ends up as the latest release.
+          tags=$(find "${NOTES}" -maxdepth 1 -name 'v*.md' -printf '%f\n' | sed 's/\.md$//' | sort -V)
+          released=$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 10000 --json tagName --jq '.[].tagName')
+          newest=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "${released}" | sort -V | tail -n 1 || true)
+          failed=0
+          for tag in ${tags}; do
+            [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || continue
+            git -C tags merge-base --is-ancestor "refs/tags/${tag}" refs/heads/main || continue
+            # A rerun skips what an earlier attempt already published.
+            grep -qxF "${tag}" <<< "${released}" && continue
+            latest=true
+            [ "$(printf '%s\n' "${newest}" "${tag}" | sort -V | tail -n 1)" = "${tag}" ] || latest=false
+            if ! gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${tag}" --latest="${latest}" \
+              --notes-file "${NOTES}/${tag}.md"; then
+              echo "::error::Could not publish ${tag}."
+              failed=$((failed + 1))
+              continue
+            fi
+            [ "${latest}" = false ] || newest="${tag}"
+            echo "Released ${tag}." >> "${GITHUB_STEP_SUMMARY}"
+          done
+          [ "${failed}" = 0 ]

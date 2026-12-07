@@ -40,9 +40,16 @@ waiting for a version live in `changelog/`, one file per pull request.
   holds, such as a nested list or a fenced example, and starts with text. Text
   before the first heading, other headings at any depth, text between bullets,
   `TODO:` bullets, HTML, reference definitions, links and images without an
-  `http`, `https`, or `mailto` URL, and a bare `@name` outside a code span
-  fail. So does any character other than letters, marks, digits, punctuation,
-  symbols, and ordinary spaces, also when an entity spells it, because the
+  `http`, `https`, or `mailto` URL, a bare `@name` outside a code span, and a
+  line after a bullet's first that is neither empty nor indented by two spaces
+  fail. The release push cannot tell a `<` or `](` from HTML or a link, so both
+  fail outside code spans and fenced examples, also in link titles, link URLs,
+  and indented code, and in text even when an entity spells them. A link
+  passes when its URL starts right after `](` with a lowercase `https://`,
+  `http://`, or `mailto:`, and so does a lowercase autolink such as
+  `<https://example.com>`. Any
+  character other than letters, marks, digits, punctuation, symbols, and
+  ordinary spaces fails as well, even when an entity spells it, because the
   bullets move into `CHANGELOG.md` and the GitHub release notes. A file holds
   at most 32 KiB of UTF-8.
 - **Guard.** `automation/repository/check_changelog.py` requires every pull
@@ -123,17 +130,11 @@ uncommitted. `CHANGELOG.md` has no Unreleased section, so when the merged pull
 request descriptions it reads hold no Changelog entry, the cut finds nothing to
 release, exits successfully, and changes nothing. A description entry makes
 `--write` fail, because no Unreleased heading is left to date, and so does a
-failed read of the descriptions. Until the version workflow
-replaces it, as the [changelog files decision](../decisions/20261206-changelog-files.md)
-plans, files in `changelog/` wait without a release.
-On a push to `main`, the auto-release workflow does the same thing and then
-commits, tags, and pushes, but only when `RELEASE_TOKEN` is set. The release
-commit and tag are pushed atomically: if either ref is rejected, neither
-advances. Without that token the workflow reports that nothing was released.
-
-The tag push runs the release workflow, which publishes the matching changelog
-section as GitHub release notes. It does not build or publish images. Pushing
-a `v*` tag by hand uses that same notes path.
+failed read of the descriptions. No workflow runs the cutter. Releases come
+from [version.yml](../../.github/workflows/version.yml), which folds the files
+in `changelog/` on every push to `main` or manual run on `main`, and publishes
+the GitHub releases, as [continuous integration](ci-cd.md#releases) describes.
+Pushing a `v*` tag by hand starts no workflow.
 
 Pull request descriptions are read only when `GITHUB_REPOSITORY` and a token
 are present and `gh` is installed. A local dry run otherwise uses only the

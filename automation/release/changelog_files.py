@@ -36,6 +36,11 @@ INVISIBLE = frozenset(
         range(0xE0100, 0xE01F0),
     )
 )
+# The release push checks every line it adds to CHANGELOG.md in shell with these patterns, as sed reads them.
+RELEASE_CODE_SPANS = (re.compile(r'``(?:[^`]|`[^`])*``'), re.compile(r'`[^`]*`'))
+RELEASE_AUTOLINK = re.compile(r'<(?:https?://|mailto:)[^ <>]*>')
+RELEASE_LINK_OPENER = re.compile(r'\]\((?:https?://|mailto:)')
+RELEASE_FENCE = re.compile(r' +(`{3,}|~{3,})(.*)')
 # The default parser turns javascript: and data: links into text, so the reader parses without that filter.
 PARSER = MarkdownIt('commonmark')
 PARSER.validateLink = lambda url: True
@@ -85,7 +90,11 @@ def check_inline(tokens, source):
             target = child.attrGet('href') if child.type == 'link_open' else child.attrGet('src')
             if urlsplit(target or '').scheme not in ABSOLUTE_SCHEMES:
                 raise ValueError(f'{source}: links need an http, https, or mailto URL, not {target!r}.')
-        elif child.type == 'text':
+        if child.type in ('text', 'code_block') and ('<' in child.content or '](' in child.content):
+            # The release push refuses these outside code spans and fences, so a release would stop on them.
+            where = 'a fenced block' if child.type == 'code_block' else 'backticks'
+            raise ValueError(f'{source}: put text with < or ]( in {where}: {child.content!r}')
+        if child.type == 'text':
             mention = MENTION.search(child.content)
             if mention:
                 raise ValueError(
@@ -139,6 +148,13 @@ def read_item(tokens, index, lines, source, number):
         raise ValueError(f'{source}: start each bullet at the left margin: {item[0].strip()}')
     if lead.type != 'paragraph_open':
         raise ValueError(f'{source}: start each bullet with a sentence: {item[0].strip()}')
+    check_release_lines(item, source)
+    # The push reads any such line as a fence, so one that Markdown keeps as text, such as the end of a code span
+    # that the fold then follows with the pull request number, would open a fence the push never sees close.
+    boundaries = {line for fence in tokens if fence.type == 'fence' for line in (fence.map[0], fence.map[1] - 1)}
+    for position, line in enumerate(item):
+        if RELEASE_FENCE.fullmatch(line) and token.map[0] + position not in boundaries:
+            raise ValueError(f'{source}: use a fence marker only to open or close a fenced block: {line.strip()!r}')
     lead_text = tokens[index + 2].content
     if lead_text.startswith('TODO:'):
         raise ValueError(f'{source}: replace the placeholder bullet: {item[0].strip()}')
@@ -146,3 +162,34 @@ def read_item(tokens, index, lines, source, number):
     if number and not SUBJECT_NUMBER.search(lead_text):
         item[last] = f'{item[last].rstrip()} (#{number})'
     return '\n'.join(item).rstrip()
+
+
+def check_release_lines(lines, source):
+    """Refuse a bullet line that the release push would refuse once the fold adds it to CHANGELOG.md."""
+    fence = ''
+    for index, line in enumerate(lines):
+        if not line:
+            continue
+        if not line.startswith('- ' if index == 0 else '  '):
+            raise ValueError(f'{source}: indent each continuation line by two spaces: {line!r}')
+        marker = RELEASE_FENCE.fullmatch(line)
+        if marker:
+            run, rest = marker.groups()
+            if not fence:
+                fence = run
+            elif run[0] == fence[0] and len(run) >= len(fence) and not rest.strip(' \t'):
+                fence = ''
+            continue
+        if fence:
+            continue
+        plain = line
+        for span in RELEASE_CODE_SPANS:
+            plain = span.sub('', plain)
+        plain = RELEASE_LINK_OPENER.sub(']', RELEASE_AUTOLINK.sub('', plain))
+        if '<' in plain or '](' in plain:
+            raise ValueError(
+                f'{source}: put < or ]( in backticks or a fenced block, not in a link title or URL: {line!r}'
+            )
+    if fence:
+        # The release push reads the fences of all bullets in one pass, so an open one would flip the next bullet.
+        raise ValueError(f'{source}: close each fenced block inside its bullet: {lines[0]!r}')
