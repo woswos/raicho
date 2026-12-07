@@ -228,8 +228,8 @@ bash mailprobe/tests/check_mail_compatibility.bash --native
 - **Reading.** The reading scenario seeds the MIME shapes, attachments of 1 to
   32 MiB, 120 messages in a `Bulk` folder, and two messages in a second account,
   `reader`, which keeps no offline copies. One of them, with a 2 MiB
-  attachment, can only be fetched in ranges. The fault proxy counts those
-  partial body fetches, and the run fails unless that read fetched in ranges
+  attachment, can only be fetched in ranges. The fault proxy counts the
+  partial body fetches on the reader's own IMAP connections, and the run fails unless that read fetched in ranges
   without an error and its attachment matches the seed. It records read,
   search, expunge, and load evidence. While the load phase runs, a sampler inside the
   Thunderbird container reads its cgroup v2 `memory.current` every 200 ms.

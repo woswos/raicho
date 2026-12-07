@@ -9,6 +9,8 @@ LITERAL = re.compile(rb'\{([0-9]+)(\+)?\}\r\n$')
 APPEND = re.compile(rb'^([^ ]+) APPEND (?:"Sent"|Sent)(?: |\r\n)', re.IGNORECASE)
 # Thunderbird fetches a large message it has no offline copy of in ranges such as BODY.PEEK[]<0.65536>.
 PARTIAL_BODY_FETCH = re.compile(rb' FETCH .*BODY(?:\.PEEK)?\[\]<[0-9]+\.[0-9]+>', re.IGNORECASE)
+# Only the fictional username is kept, to attribute fetches to an account. The password is never read.
+LOGIN = re.compile(rb'^[^ ]+ LOGIN "?([A-Za-z0-9._-]+)"? ', re.IGNORECASE)
 
 
 def read_literal(stream, size: int) -> bytes:
@@ -30,11 +32,15 @@ def command_name(line: bytes) -> str:
 
 def relay_commands(client, upstream, reply, state, log=None) -> None:
     continued = False
+    user = None
     while line := read_line(client):
         if log is not None:
             log('continuation' if continued else command_name(line))
+        login = None if continued else LOGIN.match(line)
+        if login is not None:
+            user = login.group(1).decode('ascii')
         if not continued and PARTIAL_BODY_FETCH.search(line):
-            state.record('partial_body_fetch')
+            state.record('partial_body_fetch' if user is None else f'partial_body_fetch:{user}')
         literal = LITERAL.search(line)
         continued = literal is not None
         append = APPEND.match(line)

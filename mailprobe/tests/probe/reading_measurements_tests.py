@@ -20,8 +20,10 @@ class AttachmentPartTests(unittest.TestCase):
 
 class ChunkedEvidenceTests(unittest.TestCase):
     def test_counts_the_partial_fetches_of_one_read_and_its_errors(self):
-        clean = {'get': {}, 'inline': {}, 'attachments': {}}
-        evidence = chunked_evidence({'partial_body_fetch': 3}, {'partial_body_fetch': 45}, clean)
+        clean = {'size': 2_800_000, 'get': {}, 'inline': {}, 'attachments': {}}
+        before = {'partial_body_fetch:reader': 3, 'partial_body_fetch:sender': 7}
+        after = {'partial_body_fetch:reader': 45, 'partial_body_fetch:sender': 90}
+        evidence = chunked_evidence(before, after, clean)
         self.assertEqual(evidence, {'partial_body_fetches': 42, 'errors': {}})
         failed = clean | {'inline': {'error': 'Error reading message 9'}}
         evidence = chunked_evidence({}, {}, failed)

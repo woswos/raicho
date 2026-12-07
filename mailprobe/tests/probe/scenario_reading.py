@@ -4,6 +4,7 @@ from mailprobe.tests.probe import reading_fixtures as fixtures
 from mailprobe.tests.probe.client import wait_until
 from mailprobe.tests.probe.reading_measurements import (
     DISCOVERY_SECONDS,
+    READ_STEPS,
     attachment_part,
     case_searches,
     chunked_evidence,
@@ -19,7 +20,6 @@ from mailprobe.tests.proxy.mail_inspect import append_message
 
 READER_ACCOUNT = 'Disposable reader fixture'
 SETTLE_SECONDS = 240
-STEPS = ('get', 'inline', 'attachments')
 MARKERS = [fixtures.PLAIN_MARKER, fixtures.HTML_MARKER, fixtures.LATIN_MARKER, fixtures.NESTED_MARKER]
 
 
@@ -106,7 +106,7 @@ def measure(client):
 
 
 def failed_reads(sequences):
-    return [name for name, sequence in sequences.items() if any(sequence[step].get('error') for step in STEPS)]
+    return [name for name, sequence in sequences.items() if any(sequence[step].get('error') for step in READ_STEPS)]
 
 
 EXPECTED_MARKERS = {
@@ -125,7 +125,7 @@ def assert_forced_chunked(forced):
 def assert_reads(evidence):
     assert_forced_chunked(evidence['forced_chunked'])
     for name, sequence in evidence['sequences'].items():
-        errors = {step: sequence[step].get('error') for step in STEPS}
+        errors = {step: sequence[step].get('error') for step in READ_STEPS}
         assert not any(errors.values()), (name, errors)
     for name in fixtures.SHAPE_NAMES:
         found = {marker for part in evidence['sequences'][name]['inline']['parts'] for marker in part['markers']}

@@ -45,6 +45,16 @@ class ImapProxyTests(unittest.TestCase):
         self.assertEqual(upstream, content)
         self.assertEqual(events, ['partial_body_fetch', 'partial_body_fetch'])
 
+    def test_attributes_partial_body_fetches_to_the_logged_in_user(self):
+        content = (
+            b'1 login "reader" "fixture"\r\n'
+            b'2 select "INBOX"\r\n'
+            b'3 UID fetch 2 (UID RFC822.SIZE BODY.PEEK[]<0.65536>)\r\n'
+        )
+        upstream, _replies, events = self.relay(content)
+        self.assertEqual(upstream, content)
+        self.assertEqual(events, ['partial_body_fetch:reader'])
+
     def test_forwards_normal_sent_append(self):
         content = b'one APPEND Sent {4}\r\nbody\r\ntwo NOOP\r\n'
         self.assertEqual(self.relay(content)[0], content)
