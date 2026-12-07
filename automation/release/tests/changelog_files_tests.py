@@ -128,6 +128,10 @@ class ChangelogFileContentTests(unittest.TestCase):
             'inline HTML': '### Added\n\n- See <a href="../x.md">this</a>.\n',
             'HTML block in a bullet': '### Added\n\n- Item.\n\n  <img src=x onerror=1>\n',
             'bullet that opens with a heading': '### Added\n\n- Title\n  ===\n',
+            'lazy continuation line': '### Added\n\n- Keep values\nwhere they were.\n',
+            'literal comparison': '### Added\n\n- Keep values where 2 < 3.\n',
+            'literal bracket and parenthesis': '### Added\n\n- Read a](b here.\n',
+            'comparison in an indented code block': '### Added\n\n- Item:\n\n      if a < b\n',
         }
         for reason, text in cases.items():
             with self.subTest(reason=reason):

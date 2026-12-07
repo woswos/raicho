@@ -164,12 +164,14 @@ class ReleasePushTests(GuardTestCase):
         self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
 
     def test_a_tag_that_is_not_a_version_is_refused(self):
-        repo, remote, temporary = self.release_repository()
-        bundle = self.fold_and_bundle(repo, temporary)
-        result = self.push(bundle, remote, temporary, tag='v0.1')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('is not a version tag', result.stdout + result.stderr)
-        self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.1'), '')
+        for tag in ('v0.1', 'v65536.0.0'):
+            with self.subTest(tag=tag):
+                repo, remote, temporary = self.release_repository()
+                bundle = self.fold_and_bundle(repo, temporary)
+                result = self.push(bundle, remote, temporary, tag=tag)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('is not a version tag', result.stdout + result.stderr)
+                self.assertEqual(self.remote_ref(remote, f'refs/tags/{tag}'), '')
 
     def assert_refused(self, edit, message):
         repo, remote, temporary = self.release_repository()
@@ -247,6 +249,35 @@ class ReleasePushTests(GuardTestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('next version', result.stdout + result.stderr)
 
+    def test_only_the_version_the_fold_picks_is_accepted(self):
+        # Before the first release the fold keeps main's version, and a patch file after it bumps only the patch.
+        for first, folded in ((True, '0.1.0'), (False, '0.1.1')):
+            with self.subTest(folded=folded):
+                repo, remote, temporary = self.release_repository()
+                if first:
+                    repo.git('tag', '-d', 'v0.1.0')
+                    repo.git('push', '-q', 'origin', ':refs/tags/v0.1.0')
+                else:
+                    repo.git('mv', 'changelog/feature.minor.md', 'changelog/feature.patch.md')
+                    repo.commit('patch')
+                    repo.git('push', '-q', 'origin', 'HEAD:main')
+
+                def bump(repo, folded=folded):
+                    for name in ('VERSION', 'Cargo.toml', 'Cargo.lock', 'extension/manifest.json'):
+                        repo.write(name, (repo.root / name).read_text().replace(folded, '0.2.0'))
+
+                result = self.push(self.fold_and_bundle(repo, temporary, edit=bump), remote, temporary)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn(f'which is {folded}', result.stdout + result.stderr)
+
+    def test_a_version_file_with_crlf_on_main_passes(self):
+        repo, remote, temporary = self.release_repository()
+        repo.write('VERSION', '0.1.0\r\n')
+        repo.commit('crlf')
+        repo.git('push', '-q', 'origin', 'HEAD:main')
+        result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_deletions_must_bring_changelog_lines(self):
         def drop_entries(repo):
             repo.git('checkout', 'HEAD', '--', 'CHANGELOG.md')
@@ -318,12 +349,17 @@ class ReleasePushTests(GuardTestCase):
         )
 
     def test_a_version_on_main_that_is_not_a_version_is_refused(self):
+        # The fold refuses such a VERSION itself, so the release commit is made by hand.
         repo, remote, temporary = self.release_repository()
-        repo.write('VERSION', '0.1.0\r\n')
-        repo.commit('Merge pull request #9 from woswos/carriage')
+        repo.write('VERSION', '0.1.0 + 1\n')
+        repo.commit('Merge pull request #9 from woswos/broken')
         repo.git('push', '-q', 'origin', 'HEAD:main')
-        bundle = self.fold_and_bundle(repo, temporary)
-        result = self.push(bundle, remote, temporary)
+        repo.write('VERSION', '0.2.0\n')
+        step = self.run_step(
+            'fold', 'Commit, tag, and bundle', repo.root, {'TAG': 'v0.2.0', 'RUNNER_TEMP': str(temporary)}
+        )
+        self.assertEqual(step.returncode, 0, step.stderr)
+        result = self.push(temporary / 'release.bundle', remote, temporary)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('VERSION on main', result.stdout + result.stderr)
         self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
@@ -425,6 +461,30 @@ class ReleasePushTests(GuardTestCase):
         calls = log.read_text()
         self.assertNotIn('release create v0.1.0', calls)
         self.assertIn('release create v0.2.0', calls)
+        self.assertIn('--latest=true', calls.split('release create v0.2.0')[1].splitlines()[0])
+
+    def test_an_older_release_does_not_take_latest(self):
+        repo, remote, temporary = self.release_repository()
+        self.assertEqual(self.push(self.fold_and_bundle(repo, temporary), remote, temporary).returncode, 0)
+        repo.git('push', '-q', 'origin', 'HEAD~1:refs/tags/v0.1.1')
+        notes = temporary / 'publish-notes'
+        notes.mkdir()
+        (notes / 'v0.1.1.md').write_text('- Notes.\n')
+        log = temporary / 'gh.log'
+        path = self.mock_gh(temporary, f'echo "$*" >> {log}\n[ "$1 $2" = "release list" ] && echo v0.2.0\nexit 0\n')
+        work = temporary / 'publish'
+        work.mkdir()
+        environment = {
+            'NOTES': str(notes),
+            'REMOTE': str(remote),
+            'PATH': path,
+            'GITHUB_REPOSITORY': 'woswos/raicho',
+            'GITHUB_STEP_SUMMARY': str(temporary / 'summary'),
+        }
+        result = self.run_step('publish', 'Publish the releases', work, environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('release create v0.1.1', log.read_text())
+        self.assertIn('--latest=false', log.read_text())
 
     def test_notes_that_cannot_be_read_back_stop_the_tag(self):
         repo, remote, temporary = self.release_repository()
@@ -486,6 +546,14 @@ class ReleasePushTests(GuardTestCase):
             ('Cargo.toml', 'version = "0.1.0"', 'version="0.1.0"'),
             ('Cargo.toml', '[workspace.package]\n', '[workspace.package]  \n'),
             ('Cargo.lock', registry, registry + 'dependencies = [\n "raicho-server 0.1.0",\n]\n'),
+            ('Cargo.lock', registry, registry + 'dependencies = [\n "raicho-server 0.1.0", # the server\n]\n'),
+            (
+                'Cargo.lock',
+                'name = "raicho-server"\nversion = "0.1.0"\n',
+                'name = "raicho-server"\nversion = "0.1.0" # own\n\n[[package]]\nname = "user"\nversion = "2.0.0"\n'
+                + registry
+                + 'dependencies = [\n "raicho-server 0.1.0",\n]\n',
+            ),
             ('extension/manifest.json', '"version": "0.1.0"', '"version":"0.1.0"'),
         ):
             with self.subTest(name=name):
