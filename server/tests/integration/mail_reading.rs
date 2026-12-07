@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use raicho_protocol::limits_generated::{MAXIMUM_BODY_PART_BYTES, REQUEST_TIMEOUT_MS};
+use raicho_protocol::limits_generated::{MAXIMUM_BODY_PART_BYTES, MAXIMUM_PENDING_REQUESTS, REQUEST_TIMEOUT_MS};
 use raicho_server::mail::{ConnectorBackend, HtmlState, MailBackend, MailFailure, Message, Notice};
 use serde_json::{Value, json};
 use tokio::task::JoinHandle;
@@ -142,6 +142,42 @@ async fn a_reply_nobody_awaits_closes_the_transfer_it_carries() {
     let _ = reading.await;
     connection.reply(&request, message(Some(2))).await;
     closed(&mut connection).await;
+    fixture.finish().await;
+}
+
+#[tokio::test]
+async fn a_read_dropped_while_the_request_queue_is_full_still_closes_its_transfer() {
+    let (fixture, backend, mut connection, message_handle) = opened().await;
+    let reading = read(&backend, message_handle);
+    connection.answer(message(Some(2))).await;
+    let accounts = || {
+        let backend = Arc::clone(&backend);
+        tokio::spawn(async move { backend.accounts().await })
+    };
+    // The first batch fills the pending replies, so the second one stays in the queue.
+    let mut others: Vec<_> = (1..MAXIMUM_PENDING_REQUESTS).map(|_| accounts()).collect();
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    others.extend((0..MAXIMUM_PENDING_REQUESTS).map(|_| accounts()));
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    reading.abort();
+    let _ = reading.await;
+    let mut closed = false;
+    // The close waits behind every queued request, so it is the last frame.
+    for _ in 0..=2 * MAXIMUM_PENDING_REQUESTS {
+        let request = connection.request().await;
+        if request["operation"]["name"] == "close_transfer" {
+            assert_eq!(request["operation"]["transfer"], handle('T'));
+            closed = true;
+            break;
+        }
+        connection
+            .reply(&request, json!({"kind":"accounts","accounts":[]}))
+            .await;
+    }
+    assert!(closed);
+    for other in others {
+        assert!(other.await.unwrap().is_ok());
+    }
     fixture.finish().await;
 }
 

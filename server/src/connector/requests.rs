@@ -179,14 +179,7 @@ impl Connector {
         generation: Option<&Generation>,
         operation: Operation,
     ) -> Result<(Generation, Outcome), RequestFailure> {
-        let (sender, active) = {
-            let state = self.state.lock().expect("Connector state lock poisoned");
-            let active = state.active.as_ref().ok_or(RequestFailure::Disconnected)?;
-            if generation.is_some_and(|expected| *expected != active.generation) {
-                return Err(RequestFailure::StaleGeneration);
-            }
-            (active.requests.clone(), active.generation.clone())
-        };
+        let (sender, active) = self.session(generation)?;
         let (reply, receiver) = oneshot::channel();
         sender
             .try_send(Exchange { operation, reply })
@@ -201,5 +194,33 @@ impl Connector {
             Ok(Err(_)) => Err(RequestFailure::Disconnected),
             Err(_) => Err(RequestFailure::Timeout),
         }
+    }
+
+    /// Closes a transfer its reader stopped pulling. Unlike a request, it waits for room in a full queue.
+    pub async fn close_transfer(&self, generation: &Generation, transfer: Handle) {
+        if let Ok((requests, _)) = self.session(Some(generation)) {
+            send_close(requests, transfer).await;
+        }
+    }
+
+    fn session(&self, generation: Option<&Generation>) -> Result<(mpsc::Sender<Exchange>, Generation), RequestFailure> {
+        let state = self.state.lock().expect("Connector state lock poisoned");
+        let active = state.active.as_ref().ok_or(RequestFailure::Disconnected)?;
+        if generation.is_some_and(|expected| *expected != active.generation) {
+            return Err(RequestFailure::StaleGeneration);
+        }
+        Ok((active.requests.clone(), active.generation.clone()))
+    }
+}
+
+async fn send_close(requests: mpsc::Sender<Exchange>, transfer: Handle) {
+    let (reply, receiver) = oneshot::channel();
+    let exchange = Exchange {
+        operation: close_operation(transfer),
+        reply,
+    };
+    // The session skips an exchange whose reply nobody holds, so the reply is awaited.
+    if requests.send_timeout(exchange, REQUEST_TIMEOUT).await.is_ok() {
+        let _ = receiver.await;
     }
 }

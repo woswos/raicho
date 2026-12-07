@@ -266,7 +266,8 @@ chunk at a time with the offset it has received so far. The whole read has one
 `maximum_body_part_bytes`, a chunk at another offset, data that is not base64 or
 passes the announced size, an empty chunk that is not the last, and a body that is
 short or not UTF-8 once joined. Any failure, and a dropped HTTP handler, sends
-`close_transfer`. The session also sends `close_transfer` without awaiting its
+`close_transfer`. Unlike a request, that close waits up to `request_timeout_ms`
+for room in a full queue. The session also sends `close_transfer` without awaiting its
 reply for a transfer in a reply it ignores, because the request timed out or its
 caller went away. A caller that goes away after its reply arrived, but before it
 read it, closes that reply's transfer the same way.

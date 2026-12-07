@@ -1,7 +1,7 @@
 use raicho_protocol::contract_generated::Outcome;
 use tokio::sync::{mpsc, oneshot};
 
-use super::{Exchange, RequestFailure, close_operation, opened_transfer};
+use super::{Exchange, RequestFailure, opened_transfer, send_close};
 
 type Receiver = oneshot::Receiver<Result<Outcome, RequestFailure>>;
 
@@ -29,16 +29,6 @@ impl Drop for Awaited {
         let Some(transfer) = opened_transfer(outcome) else {
             return;
         };
-        let requests = self.requests.clone();
-        tokio::spawn(async move {
-            let (reply, receiver) = oneshot::channel();
-            let exchange = Exchange {
-                operation: close_operation(transfer),
-                reply,
-            };
-            if requests.send(exchange).await.is_ok() {
-                let _ = receiver.await;
-            }
-        });
+        tokio::spawn(send_close(self.requests.clone(), transfer));
     }
 }

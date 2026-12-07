@@ -3,8 +3,8 @@ use std::sync::Arc;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use raicho_protocol::contract_generated::{
-    self as wire, BodyKind, CloseTransfer, CloseTransferName, Generation, Handle, MessageResultHtml, Operation,
-    Outcome, ReadMessage, ReadMessageName, ReadTransfer, ReadTransferName,
+    self as wire, BodyKind, Generation, Handle, MessageResultHtml, Operation, Outcome, ReadMessage, ReadMessageName,
+    ReadTransfer, ReadTransferName,
 };
 use raicho_protocol::limits_generated::MAXIMUM_BODY_PART_BYTES;
 
@@ -26,17 +26,8 @@ impl Drop for TransferGuard {
         };
         let connector = Arc::clone(&self.connector);
         let generation = self.generation.clone();
-        tokio::spawn(async move {
-            let _ = connector.request(Some(&generation), close_transfer(transfer)).await;
-        });
+        tokio::spawn(async move { connector.close_transfer(&generation, transfer).await });
     }
-}
-
-fn close_transfer(transfer: Handle) -> Operation {
-    Operation::CloseTransfer(CloseTransfer {
-        name: CloseTransferName::CloseTransfer,
-        transfer,
-    })
 }
 
 impl ConnectorBackend {
