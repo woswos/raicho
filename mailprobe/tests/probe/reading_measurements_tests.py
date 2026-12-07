@@ -1,6 +1,6 @@
 import unittest
 
-from mailprobe.tests.probe.reading_measurements import attachment_part
+from mailprobe.tests.probe.reading_measurements import attachment_part, chunked_evidence
 from mailprobe.tests.probe.scenario_reading import failed_reads
 
 
@@ -16,6 +16,16 @@ class AttachmentPartTests(unittest.TestCase):
     def test_failed_or_empty_listings_have_no_part(self):
         self.assertIsNone(attachment_part({'attachments': {'error': 'Error reading message 7'}}, 'limit'))
         self.assertIsNone(attachment_part({'attachments': {'parts': []}}, 'limit'))
+
+
+class ChunkedEvidenceTests(unittest.TestCase):
+    def test_counts_the_partial_fetches_of_one_read_and_its_errors(self):
+        clean = {'get': {}, 'inline': {}, 'attachments': {}}
+        evidence = chunked_evidence({'partial_body_fetch': 3}, {'partial_body_fetch': 45}, clean)
+        self.assertEqual(evidence, {'partial_body_fetches': 42, 'errors': {}})
+        failed = clean | {'inline': {'error': 'Error reading message 9'}}
+        evidence = chunked_evidence({}, {}, failed)
+        self.assertEqual(evidence, {'partial_body_fetches': 0, 'errors': {'inline': 'Error reading message 9'}})
 
 
 class FailedReadsTests(unittest.TestCase):

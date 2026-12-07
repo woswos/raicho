@@ -7,6 +7,8 @@ from mailprobe.tests.proxy.smtp import MESSAGE_LIMIT, read_line, write
 
 LITERAL = re.compile(rb'\{([0-9]+)(\+)?\}\r\n$')
 APPEND = re.compile(rb'^([^ ]+) APPEND (?:"Sent"|Sent)(?: |\r\n)', re.IGNORECASE)
+# Thunderbird fetches a large message it has no offline copy of in ranges such as BODY.PEEK[]<0.65536>.
+PARTIAL_BODY_FETCH = re.compile(rb' FETCH .*BODY(?:\.PEEK)?\[\]<[0-9]+\.[0-9]+>', re.IGNORECASE)
 
 
 def read_literal(stream, size: int) -> bytes:
@@ -31,6 +33,8 @@ def relay_commands(client, upstream, reply, state, log=None) -> None:
     while line := read_line(client):
         if log is not None:
             log('continuation' if continued else command_name(line))
+        if not continued and PARTIAL_BODY_FETCH.search(line):
+            state.record('partial_body_fetch')
         literal = LITERAL.search(line)
         continued = literal is not None
         append = APPEND.match(line)

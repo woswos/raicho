@@ -6,6 +6,7 @@ from mailprobe.tests.probe.reading_measurements import (
     DISCOVERY_SECONDS,
     attachment_part,
     case_searches,
+    chunked_evidence,
     expunge,
     find,
     probe,
@@ -46,6 +47,7 @@ def prepare(client):
     for index in range(fixtures.BULK_COUNT):
         append_message('sender', 'Bulk', fixtures.bulk(index))
     append_message('reader', 'INBOX', fixtures.offline())
+    append_message('reader', 'INBOX', fixtures.chunked())
     client.record('reading_seed', {'bulk': fixtures.BULK_COUNT, 'raw_limit_bytes': fixtures.RAW_LIMIT_BYTES})
 
 
@@ -55,7 +57,12 @@ def measure(client):
     names = [*fixtures.SHAPE_NAMES, *fixtures.SEEDED_SIZES]
     identifiers = {name: find(client, located['inbox'], name) for name in names}
     identifiers['offline'] = find(client, located['reader'], 'offline')
+    identifiers['chunked'] = find(client, located['reader'], 'chunked')
     evidence['identifiers'] = identifiers
+    # Offline sync never stores the reader's mail, so this read has to fetch the message in ranges.
+    before = client.events()
+    forced = read(client, identifiers['chunked'], [fixtures.PLAIN_MARKER])
+    evidence['forced_chunked'] = chunked_evidence(before, client.events(), forced)
     # One read while Thunderbird may still sync the fresh messages keeps a busy failure in the evidence.
     evidence['during_sync'] = {
         name: read(client, identifiers[name])['inline'].get('error') for name in fixtures.SEEDED_SIZES
@@ -112,6 +119,8 @@ EXPECTED_MARKERS = {
 
 
 def assert_reads(evidence):
+    forced = evidence['forced_chunked']
+    assert forced['partial_body_fetches'] > 0 and not forced['errors'], forced
     for name, sequence in evidence['sequences'].items():
         errors = {step: sequence[step].get('error') for step in STEPS}
         assert not any(errors.values()), (name, errors)

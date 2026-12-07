@@ -34,6 +34,12 @@ def read(client, identifier, markers=()):
     return probe(client, 'read_sequence', {'message_id': identifier, 'markers': list(markers)})
 
 
+def chunked_evidence(before, after, sequence):
+    fetches = after.get('partial_body_fetch', 0) - before.get('partial_body_fetch', 0)
+    errors = {step: result['error'] for step, result in sequence.items() if result.get('error')}
+    return {'partial_body_fetches': fetches, 'errors': errors}
+
+
 def attachment_part(sequence, name):
     parts = sequence['attachments'].get('parts') or []
     return next((part['partName'] for part in parts if part['name'] == f'{name}.bin'), None)

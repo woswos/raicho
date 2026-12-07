@@ -34,6 +34,13 @@ class ReadingFixtureTests(unittest.TestCase):
         attachment = next(message.iter_attachments())
         self.assertEqual(fixtures.digest(attachment.get_content()), fixtures.expected_attachment_digests()['small'])
 
+    def test_the_chunked_message_spans_many_fetch_chunks_in_the_reader_account(self):
+        message = fixtures.chunked()
+        self.assertGreater(len(message.as_bytes(policy=policy.SMTP)), 16 * fixtures.IMAP_CHUNK_BYTES)
+        self.assertIn('reader@raicho.test', str(message['To']))
+        attachment = next(parsed(message).iter_attachments())
+        self.assertEqual(fixtures.digest(attachment.get_content()), fixtures.expected_attachment_digests()['chunked'])
+
     def test_only_the_last_bulk_message_contains_the_search_needle(self):
         bodies = [fixtures.bulk(index).get_content() for index in range(fixtures.BULK_COUNT)]
         self.assertEqual([index for index, body in enumerate(bodies) if fixtures.BULK_NEEDLE in body], [119])

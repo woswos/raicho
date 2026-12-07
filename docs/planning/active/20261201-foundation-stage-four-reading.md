@@ -590,6 +590,12 @@ stage 4 is itself a stage of the foundation plan.
     for it to be reopened from the list, and keeps keyboard focus inside it at
     narrow widths and across a retry. It shows no
     attachment list, which slice 4 adds with downloads.
+- 2026-12-07 forced chunked read: the maintainer gave the forced chunked read
+  its own fourth stacked part, after the third. It reads a message in the
+  `reader` account, which keeps no offline copies, so Thunderbird can fetch it
+  only in ranges, and the fault proxy counts those ranges. That part records
+  the `make acceptance-mail` result in the compatibility matrix and checks
+  this slice off.
 - 2026-12-08 slice 2 review fixes: the maintainer approved two more changes to
   the third part.
   - **Full outbox.** The `close_transfer` for an ignored reply falls outside the
