@@ -36,6 +36,11 @@ INVISIBLE = frozenset(
         range(0xE0100, 0xE01F0),
     )
 )
+# The release push checks every line it adds to CHANGELOG.md in shell with these patterns, as sed reads them.
+RELEASE_CODE_SPANS = (re.compile(r'``(?:[^`]|`[^`])*``'), re.compile(r'`[^`]*`'))
+RELEASE_AUTOLINK = re.compile(r'<(?:https?://|mailto:)[^ <>]*>')
+RELEASE_LINK_OPENER = re.compile(r'\]\((?:https?://|mailto:)')
+RELEASE_FENCE = re.compile(r' +(?:```|~~~)')
 # The default parser turns javascript: and data: links into text, so the reader parses without that filter.
 PARSER = MarkdownIt('commonmark')
 PARSER.validateLink = lambda url: True
@@ -87,7 +92,8 @@ def check_inline(tokens, source):
                 raise ValueError(f'{source}: links need an http, https, or mailto URL, not {target!r}.')
         if child.type in ('text', 'code_block') and ('<' in child.content or '](' in child.content):
             # The release push refuses these outside code spans and fences, so a release would stop on them.
-            raise ValueError(f'{source}: put text with < or ]( in backticks: {child.content!r}')
+            where = 'a fenced block' if child.type == 'code_block' else 'backticks'
+            raise ValueError(f'{source}: put text with < or ]( in {where}: {child.content!r}')
         if child.type == 'text':
             mention = MENTION.search(child.content)
             if mention:
@@ -142,9 +148,7 @@ def read_item(tokens, index, lines, source, number):
         raise ValueError(f'{source}: start each bullet at the left margin: {item[0].strip()}')
     if lead.type != 'paragraph_open':
         raise ValueError(f'{source}: start each bullet with a sentence: {item[0].strip()}')
-    lazy = next((line for line in item[1:] if line.strip() and not line.startswith('  ')), None)
-    if lazy:
-        raise ValueError(f'{source}: indent each continuation line by two spaces: {lazy.strip()}')
+    check_release_lines(item, source)
     lead_text = tokens[index + 2].content
     if lead_text.startswith('TODO:'):
         raise ValueError(f'{source}: replace the placeholder bullet: {item[0].strip()}')
@@ -152,3 +156,26 @@ def read_item(tokens, index, lines, source, number):
     if number and not SUBJECT_NUMBER.search(lead_text):
         item[last] = f'{item[last].rstrip()} (#{number})'
     return '\n'.join(item).rstrip()
+
+
+def check_release_lines(lines, source):
+    """Refuse a bullet line that the release push would refuse once the fold adds it to CHANGELOG.md."""
+    in_fence = False
+    for index, line in enumerate(lines):
+        if not line:
+            continue
+        if not line.startswith('- ' if index == 0 else '  '):
+            raise ValueError(f'{source}: indent each continuation line by two spaces: {line!r}')
+        if RELEASE_FENCE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        plain = line
+        for span in RELEASE_CODE_SPANS:
+            plain = span.sub('', plain)
+        plain = RELEASE_LINK_OPENER.sub(']', RELEASE_AUTOLINK.sub('', plain))
+        if '<' in plain or '](' in plain:
+            raise ValueError(
+                f'{source}: put < or ]( in backticks or a fenced block, not in a link title or URL: {line!r}'
+            )
