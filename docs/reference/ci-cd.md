@@ -455,7 +455,9 @@ and by hand. It turns the waiting changelog files into one version, as
 
 One concurrency group never cancels a running run. A newer push can replace a
 run that is still waiting, which loses nothing, because each run checks out the
-current tip of `main` and folds every file there. The push with the owner's
+current tip of `main` and folds every file there. A manual run from another
+branch can replace it too, but skips the fold, so the files wait for the next
+push to `main` or a manual run on `main`. The push with the owner's
 token starts the workflow again. That run's fold finds no files, and its notes
 and publish jobs repair any missing release. The [release token procedure](../operations/release-token.md)
 describes the token. The
