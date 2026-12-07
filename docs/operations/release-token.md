@@ -45,10 +45,14 @@ not exist then, GitHub creates it without the `main` limit.
 ## First run
 
 The merge that adds the version workflow runs it for the first time. The past
-version tags `v0.1.0` to `v0.9.2` must exist by then. Without `v0.9.2` the
-fold refuses, and a missing earlier tag never gets a release. The first run releases
-the next version with every waiting changelog file and publishes a release for
-each past tag. Check it with read-only commands:
+version tags `v0.1.0` to `v0.9.2` must exist by then, each on its original
+merge commit, because only tags that `main` contains get a release. Without
+`v0.9.2` the fold refuses. An earlier tag that is missing or off `main` gets no
+release, and the run does not report it. Once that tag is on its merge commit,
+the next run publishes it, after a push to `main` or a manual run of the
+workflow on `main`. The first run releases the next version with every waiting
+changelog file and publishes a release for each past tag. Check it with
+read-only commands:
 
 ```bash
 gh run list --workflow version.yml --repo woswos/raicho
