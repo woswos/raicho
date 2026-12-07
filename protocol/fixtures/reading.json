@@ -582,19 +582,7 @@
     "phase": "client_control",
     "valid": false,
     "generation": "0123456789abcdef0123456789abcdef",
-    "message": {
-      "type": "reply",
-      "protocol_version": 3,
-      "generation": "0123456789abcdef0123456789abcdef",
-      "request_id": 1,
-      "result": {
-        "kind": "chunk",
-        "offset": 0,
-        "data": "A",
-        "last": false
-      },
-      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    },
+    "raw": "{\"type\":\"reply\",\"protocol_version\":3,\"generation\":\"0123456789abcdef0123456789abcdef\",\"request_id\":1,\"result\":{\"kind\":\"chunk\",\"offset\":0,\"data\":\"A\",\"last\":false},\"mac\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
     "error": "invalid_message"
   },
   {
@@ -602,19 +590,7 @@
     "phase": "client_control",
     "valid": false,
     "generation": "0123456789abcdef0123456789abcdef",
-    "message": {
-      "type": "reply",
-      "protocol_version": 3,
-      "generation": "0123456789abcdef0123456789abcdef",
-      "request_id": 1,
-      "result": {
-        "kind": "chunk",
-        "offset": 0,
-        "data": "A=",
-        "last": false
-      },
-      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    },
+    "raw": "{\"type\":\"reply\",\"protocol_version\":3,\"generation\":\"0123456789abcdef0123456789abcdef\",\"request_id\":1,\"result\":{\"kind\":\"chunk\",\"offset\":0,\"data\":\"A=\",\"last\":false},\"mac\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
     "error": "invalid_message"
   },
   {
@@ -622,19 +598,7 @@
     "phase": "client_control",
     "valid": false,
     "generation": "0123456789abcdef0123456789abcdef",
-    "message": {
-      "type": "reply",
-      "protocol_version": 3,
-      "generation": "0123456789abcdef0123456789abcdef",
-      "request_id": 1,
-      "result": {
-        "kind": "chunk",
-        "offset": 0,
-        "data": "QQ",
-        "last": false
-      },
-      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    },
+    "raw": "{\"type\":\"reply\",\"protocol_version\":3,\"generation\":\"0123456789abcdef0123456789abcdef\",\"request_id\":1,\"result\":{\"kind\":\"chunk\",\"offset\":0,\"data\":\"QQ\",\"last\":false},\"mac\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
     "error": "invalid_message"
   },
   {
@@ -642,19 +606,7 @@
     "phase": "client_control",
     "valid": false,
     "generation": "0123456789abcdef0123456789abcdef",
-    "message": {
-      "type": "reply",
-      "protocol_version": 3,
-      "generation": "0123456789abcdef0123456789abcdef",
-      "request_id": 1,
-      "result": {
-        "kind": "chunk",
-        "offset": 0,
-        "data": "QQ=",
-        "last": false
-      },
-      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    },
+    "raw": "{\"type\":\"reply\",\"protocol_version\":3,\"generation\":\"0123456789abcdef0123456789abcdef\",\"request_id\":1,\"result\":{\"kind\":\"chunk\",\"offset\":0,\"data\":\"QQ=\",\"last\":false},\"mac\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
     "error": "invalid_message"
   },
   {
@@ -662,19 +614,7 @@
     "phase": "client_control",
     "valid": false,
     "generation": "0123456789abcdef0123456789abcdef",
-    "message": {
-      "type": "reply",
-      "protocol_version": 3,
-      "generation": "0123456789abcdef0123456789abcdef",
-      "request_id": 1,
-      "result": {
-        "kind": "chunk",
-        "offset": 0,
-        "data": "QUJD=",
-        "last": false
-      },
-      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    },
+    "raw": "{\"type\":\"reply\",\"protocol_version\":3,\"generation\":\"0123456789abcdef0123456789abcdef\",\"request_id\":1,\"result\":{\"kind\":\"chunk\",\"offset\":0,\"data\":\"QUJD=\",\"last\":false},\"mac\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
     "error": "invalid_message"
   },
   {
@@ -682,19 +622,7 @@
     "phase": "client_control",
     "valid": false,
     "generation": "0123456789abcdef0123456789abcdef",
-    "message": {
-      "type": "reply",
-      "protocol_version": 3,
-      "generation": "0123456789abcdef0123456789abcdef",
-      "request_id": 1,
-      "result": {
-        "kind": "chunk",
-        "offset": 0,
-        "data": "AB==",
-        "last": false
-      },
-      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    },
+    "raw": "{\"type\":\"reply\",\"protocol_version\":3,\"generation\":\"0123456789abcdef0123456789abcdef\",\"request_id\":1,\"result\":{\"kind\":\"chunk\",\"offset\":0,\"data\":\"AB==\",\"last\":false},\"mac\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
     "error": "invalid_message"
   },
   {
@@ -702,19 +630,7 @@
     "phase": "client_control",
     "valid": false,
     "generation": "0123456789abcdef0123456789abcdef",
-    "message": {
-      "type": "reply",
-      "protocol_version": 3,
-      "generation": "0123456789abcdef0123456789abcdef",
-      "request_id": 1,
-      "result": {
-        "kind": "chunk",
-        "offset": 0,
-        "data": "AAB=",
-        "last": false
-      },
-      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-    },
+    "raw": "{\"type\":\"reply\",\"protocol_version\":3,\"generation\":\"0123456789abcdef0123456789abcdef\",\"request_id\":1,\"result\":{\"kind\":\"chunk\",\"offset\":0,\"data\":\"AAB=\",\"last\":false},\"mac\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
     "error": "invalid_message"
   },
   {
