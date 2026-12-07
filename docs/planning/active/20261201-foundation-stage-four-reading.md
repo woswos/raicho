@@ -596,8 +596,9 @@ stage 4 is itself a stage of the foundation plan.
   only in ranges, and the fault proxy counts those ranges. That part records
   the `make acceptance-mail` result in the compatibility matrix and checks
   this slice off, in place of the third part. Review then tightened the check
-  after the recorded run, so that run covers an earlier version of it. The
-  current version still needs its own run.
+  after the recorded run, so that run covers an earlier version of it. A later
+  run of the current version passed, and the matrix records it without its
+  range count, which was not captured.
 - 2026-12-07 slice 2 inspection: the browser inspection of the third part
   found one cosmetic defect. At 375 pixels the reading pane's focus ring sits
   flush against its content, and the back button overlaps it. The maintainer
