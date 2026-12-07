@@ -7,6 +7,8 @@ from mailprobe.tests.proxy.smtp import MESSAGE_LIMIT, read_line, write
 
 LITERAL = re.compile(rb'\{([0-9]+)(\+)?\}\r\n$')
 RESPONSE_PIECE = 65536
+# Status replies end in free-form text, which may itself end in something that looks like a literal.
+UNTAGGED_STATUS = re.compile(rb'^\* (?:OK|NO|BAD|BYE|PREAUTH)(?: |\r\n)', re.IGNORECASE)
 APPEND = re.compile(rb'^([^ ]+) APPEND (?:"Sent"|Sent)(?: |\r\n)', re.IGNORECASE)
 # Thunderbird fetches a large message it has no offline copy of in ranges such as BODY.PEEK[]<0.65536>.
 PARTIAL_BODY_FETCH = re.compile(rb' FETCH .*BODY(?:\.PEEK)?\[\]<[0-9]+\.[0-9]+>', re.IGNORECASE)
@@ -79,8 +81,12 @@ def relay_commands(client, upstream, reply, state, pending, log=None) -> None:
 
 def relay_responses(server, reply, state, pending) -> None:
     """Relays server responses unchanged, counting a ranged fetch before its tagged completion reaches the client."""
+    continued = False
     while line := server.readline():
-        literal = LITERAL.search(line)
+        # Only an untagged data response, or the rest of one after a literal, can carry a literal.
+        data = continued or (line.startswith(b'* ') and UNTAGGED_STATUS.match(line) is None)
+        literal = LITERAL.search(line) if data else None
+        continued = literal is not None
         if literal is not None:
             reply(line)
             # A literal is message data, so nothing inside it can complete a command.
@@ -93,7 +99,7 @@ def relay_responses(server, reply, state, pending) -> None:
                 remaining -= len(piece)
             continue
         parts = line.split(b' ', 2)
-        event = pending.take(parts[0]) if len(parts) >= 2 and parts[0] != b'*' else None
+        event = pending.take(parts[0]) if not data and len(parts) >= 2 and parts[0] not in (b'*', b'+') else None
         if event is not None and parts[1].upper() == b'OK':
             state.record(event)
         reply(line)

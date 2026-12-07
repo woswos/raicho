@@ -91,6 +91,16 @@ class ImapProxyTests(unittest.TestCase):
         self.assertEqual(forwarded_when_recorded, [responses[: responses.index(b'3 OK UID')]])
         self.assertEqual(b''.join(replies), responses)
 
+    def test_status_text_ending_in_braces_is_not_a_literal(self):
+        commands = b'2 UID fetch 2 (BODY.PEEK[]<0.65536>)\r\n'
+        responses = b'1 OK done {3}\r\n* OK [ALERT] note {2}\r\n+ go {4}\r\n2 OK UID FETCH completed\r\n'
+        self.assertEqual(self.completed(commands, responses), ['partial_body_fetch'])
+
+    def test_a_data_response_can_carry_several_literals(self):
+        commands = b'2 UID fetch 2 (BODY.PEEK[]<0.65536>)\r\n'
+        responses = b'* 1 FETCH (BODY[1] {14}\r\n2 OK not done BODY[2] {4}\r\n2 OK)\r\n2 OK UID FETCH completed\r\n'
+        self.assertEqual(self.completed(commands, responses), ['partial_body_fetch'])
+
     def test_registers_a_range_before_forwarding_its_request(self):
         pending = PendingRanges()
         registered_when_forwarded = []
