@@ -9,9 +9,9 @@ records the approved design.
 
 See [architecture](architecture.md) for component boundaries and
 [mail API compatibility](mail-api-compatibility.md) for the separate experiment.
-Mail payloads are limited to the account, identity, mailbox, and message summary
-results below. Fixture commands, message bodies, and attachments do not belong in
-this contract. The backend kind is an identifier, not a Thunderbird-specific type,
+Mail payloads are limited to the account, identity, mailbox, message summary,
+message, and transfer chunk results below. Message bodies travel as base64 chunks
+of a transfer, and fixture commands do not belong in this contract. The backend kind is an identifier, not a Thunderbird-specific type,
 but `thunderbird` is its only accepted value. The connector schema accepts any
 lowercase identifier, while the server's authentication, the status schema, and
 the connector credential table's `CHECK` constraint fix it. A second backend needs those changes and a migration that
@@ -37,7 +37,8 @@ the [frame authentication decision](../decisions/20261026-thunderbird-connector.
   objects and local definitions only. The generation guard restricts its vocabulary.
 - [Limits](../../protocol/limits.json): shared constants, including frame sizes,
   authentication deadline, heartbeat timing, nesting, the largest wire integer,
-  connection budgets, and the WebSocket close codes the server sends.
+  connection and transfer budgets, message and body size limits, and the
+  WebSocket close codes the server sends.
 - [Diagnostics](../../protocol/diagnostics.json): the backend states and error
   codes that the status API reports, and the decoder error codes. They generate
   Rust enums, including `ContractError`, and the TypeScript `ContractErrorCode`.
@@ -60,8 +61,8 @@ the [frame authentication decision](../decisions/20261026-thunderbird-connector.
 - [Rust crate](../../protocol/rust/src/lib.rs): generated types and limits, and a
   boundary decoder. The decoder relies on the generated types, which enforce the
   schema's types, lengths, patterns, and unknown-field rules, and checks the rules
-  they miss itself: empty `capabilities`, the `sequence` and `request_id` maximums,
-  and no `null` values, which Serde would read as an omitted optional member. The
+  they miss itself: empty `capabilities`, every integer within zero and the
+  largest wire integer, and no `null` values, which Serde would read as an omitted optional member. The
   Rust fixture test also runs every shared fixture through offline `jsonschema`
   validation, which is a test-only dependency, and fails when a frame that the schema
   rejects decodes.
@@ -87,7 +88,7 @@ single-letter parameters, so the generated Rust differs from typify's output.
 
 ## Envelopes and direction
 
-Every envelope carries `type` and `protocol_version: 2`. Additional members and
+Every envelope carries `type` and `protocol_version: 3`. Additional members and
 unknown message types are rejected. The handshake accepts an empty capability
 list only. Heartbeat is mandatory connection control, not an advertised mail feature.
 
@@ -104,13 +105,21 @@ list only. Heartbeat is mandatory connection control, not an advertised mail fea
 | `reply`        | Connector to server, `client_control`                 | Current generation, the request identifier, one `result`, and frame MAC                                                      |
 
 A request names one operation: `list_accounts`, `list_mailboxes` with an account
-handle, `list_messages` with a mailbox handle, or `continue_list` and `close_list`
-with a cursor. A reply carries one result: accounts with their identities,
-mailboxes, or message summaries, the last two with an optional cursor for the next
-page, `closed`, or an enumerated mail error. Handles and cursors are 22-character
-base64url tokens that the connector issues. The
-[request decision](../decisions/20261103-connector-requests.md) records these
-frames and their bounds.
+handle, `list_messages` with a mailbox handle, `continue_list` and `close_list`
+with a cursor, `read_message` with a message handle and the `plain` body kind, or
+`read_transfer` with a transfer handle and the offset it expects and
+`close_transfer` with a transfer handle. A reply carries one result: accounts with
+their identities, mailboxes, or message summaries, the last two with an optional
+cursor for the next page, `closed`, a message, a chunk, or an enumerated mail
+error. A message carries its headers, To and Cc recipients, the HTML state,
+attachment metadata with handles, notices, truncation flags, and a transfer with
+the body's size. A chunk carries its offset, padded base64 data in complete four-character groups, with zero unused bits, that decodes to at most
+`maximum_transfer_chunk_bytes`, and whether it is the last. Handles, cursors, and transfers are
+22-character base64url tokens that the connector issues. The
+[request decision](../decisions/20261103-connector-requests.md) records the list
+frames and their bounds, and the
+[content transfer decision](../decisions/20261201-content-transfer.md) the
+reading frames.
 
 The decoder rejects a challenge or handshake error carrying a generation or MAC.
 A control frame requires the current generation and a MAC. A connector cannot send an error envelope.
@@ -288,6 +297,8 @@ sealing of its reply starts sends no reply, and neither does one whose connectio
 ends first. Either closes any cursor its result opened, as does a reply that
 fails to seal or send. A reset or an account deletion during `accounts.list`
 answers `failed` instead of issuing handles.
+The adapter answers `read_message`, `read_transfer`, and `close_transfer` with
+`unsupported` until it reads messages.
 
 ## Versioning
 

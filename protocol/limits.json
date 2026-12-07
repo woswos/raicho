@@ -1,5 +1,5 @@
 {
-  "protocol_version": 2,
+  "protocol_version": 3,
   "authentication_deadline_ms": 5000,
   "maximum_authentication_bytes": 4096,
   "maximum_control_bytes": 65536,
@@ -13,6 +13,11 @@
   "maximum_pending_requests": 16,
   "maximum_open_lists": 16,
   "list_idle_timeout_ms": 300000,
+  "maximum_transfer_chunk_bytes": 32768,
+  "maximum_body_transfers": 4,
+  "transfer_idle_timeout_ms": 30000,
+  "maximum_raw_message_bytes": 41943040,
+  "maximum_body_part_bytes": 2097152,
   "authentication_failure_close_code": 4001,
   "protocol_failure_close_code": 4002,
   "session_replaced_close_code": 4003

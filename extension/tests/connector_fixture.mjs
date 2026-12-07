@@ -30,18 +30,18 @@ export async function until(condition, description) {
 }
 export const challenge = {
   type: 'challenge',
-  protocol_version: 2,
+  protocol_version: 3,
   server_nonce: 'f'.repeat(64),
 };
 export const welcome = {
   type: 'welcome',
-  protocol_version: 2,
+  protocol_version: 3,
   generation,
   capabilities: [],
 };
 export const ping = {
   type: 'ping',
-  protocol_version: 2,
+  protocol_version: 3,
   generation,
   sequence: 1,
 };

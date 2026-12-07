@@ -35,6 +35,11 @@ LIMIT_NAMES = {
     'maximum_pending_requests',
     'maximum_open_lists',
     'list_idle_timeout_ms',
+    'maximum_transfer_chunk_bytes',
+    'maximum_body_transfers',
+    'transfer_idle_timeout_ms',
+    'maximum_raw_message_bytes',
+    'maximum_body_part_bytes',
     'authentication_failure_close_code',
     'protocol_failure_close_code',
     'session_replaced_close_code',
@@ -105,6 +110,21 @@ def validate_status(status, diagnostics):
             raise ValueError(f'Status schema disagrees with diagnostics {key}.')
 
 
+def chunk_data_pattern(chunk_bytes):
+    """Canonical padded base64 that decodes to at most `chunk_bytes`."""
+    character = '[A-Za-z0-9+/]'
+    # Base64 decodes three bytes per four characters before padding, so bounding those
+    # characters keeps the decoded data within the chunk limit for any limit value.
+    unpadded = (4 * chunk_bytes + 3) // 3
+    # The character before padding may only carry data bits, so its unused low bits are zero.
+    before_two = '[AQgw]'
+    before_one = '[AEIMQUYcgkosw048]'
+    return (
+        f'^(?={character}{{0,{unpadded}}}=*$)(?:{character}{{4}})*'
+        f'(?:{character}{before_two}==|{character}{{2}}{before_one}=)?$'
+    )
+
+
 def validate_sources(schema, limits, diagnostics):
     validate_document(schema)
     definitions = schema.get('definitions', {})
@@ -132,4 +152,13 @@ def validate_sources(schema, limits, diagnostics):
         raise ValueError('Authentication frames cannot exceed the control limit.')
     if limits['heartbeat_interval_ms'] >= limits['heartbeat_timeout_ms']:
         raise ValueError('Heartbeat timeout must exceed its interval.')
+    chunk_data = definitions.get('ChunkResult', {}).get('properties', {}).get('data', {})
+    chunk_bytes = limits['maximum_transfer_chunk_bytes']
+    if chunk_data.get('maxLength') != 4 * -(-chunk_bytes // 3) or chunk_data.get('pattern') != chunk_data_pattern(
+        chunk_bytes
+    ):
+        raise ValueError('Protocol schema disagrees with limit maximum_transfer_chunk_bytes.')
+    # A chunk reply carries the base64 data plus its envelope, which must fit one frame.
+    if 2 * limits['maximum_transfer_chunk_bytes'] > limits['maximum_control_bytes']:
+        raise ValueError('A transfer chunk must stay within half the control limit.')
     validate_diagnostics(diagnostics, schema)

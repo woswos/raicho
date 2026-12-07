@@ -9,7 +9,7 @@ from unittest import mock
 from protocol.generator import cli
 from protocol.generator.cli import NODE_REPORTER, ROOT, node_reporter
 from protocol.generator.outputs import DESTINATIONS, sync_outputs
-from protocol.generator.validation import validate_sources, validate_status
+from protocol.generator.validation import chunk_data_pattern, validate_sources, validate_status
 
 
 class Stop(Exception):
@@ -89,6 +89,35 @@ class ProtocolGenerationTests(unittest.TestCase):
         schema['definitions']['RequestId']['maximum'] = self.limits['maximum_wire_integer'] - 1
         with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_wire_integer'):
             validate_sources(schema, self.limits, self.diagnostics)
+
+    def test_chunk_data_matches_the_chunk_limit_and_fits_a_frame(self):
+        schema = copy.deepcopy(self.schema)
+        schema['definitions']['ChunkResult']['properties']['data']['maxLength'] += 4
+        with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
+            validate_sources(schema, self.limits, self.diagnostics)
+        loose = copy.deepcopy(self.schema)
+        loose['definitions']['ChunkResult']['properties']['data']['pattern'] = '^[A-Za-z0-9+/]{0,43691}={0,2}$'
+        with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
+            validate_sources(loose, self.limits, self.diagnostics)
+        lenient = copy.deepcopy(self.schema)
+        lenient['definitions']['ChunkResult']['properties']['data']['pattern'] = (
+            '^(?=[A-Za-z0-9+/]{0,43691}=*$)(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$'
+        )
+        with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
+            validate_sources(lenient, self.limits, self.diagnostics)
+        unpadded = copy.deepcopy(self.schema)
+        unpadded['definitions']['ChunkResult']['properties']['data']['pattern'] = '^[A-Za-z0-9+/]*={0,2}$'
+        with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
+            validate_sources(unpadded, self.limits, self.diagnostics)
+        control_bytes = self.limits['maximum_control_bytes']
+        oversized = self.limits | {'maximum_transfer_chunk_bytes': control_bytes}
+        oversized_schema = copy.deepcopy(self.schema)
+        oversized_schema['definitions']['ChunkResult']['properties']['data'] |= {
+            'maxLength': 4 * -(-control_bytes // 3),
+            'pattern': chunk_data_pattern(control_bytes),
+        }
+        with self.assertRaisesRegex(ValueError, 'half the control limit'):
+            validate_sources(oversized_schema, oversized, self.diagnostics)
 
     def test_limits_must_be_positive_integers(self):
         for value in [0, -1, True, 1.5, '4096']:

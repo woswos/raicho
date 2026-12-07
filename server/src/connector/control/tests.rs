@@ -81,7 +81,7 @@ async fn a_pong_that_arrives_during_a_stalled_write_keeps_the_session() {
     settle().await;
     tokio::time::advance(Duration::from_secs(1)).await;
     let pong =
-        json!({"type":"pong","protocol_version":2,"generation":generation.as_str(),"sequence":ping.sequence.get()});
+        json!({"type":"pong","protocol_version":3,"generation":generation.as_str(),"sequence":ping.sequence.get()});
     incoming.send(Ok(Message::Text(peer.seal(&pong).into()))).unwrap();
     settle().await;
     tokio::time::advance(Duration::from_secs(3)).await;

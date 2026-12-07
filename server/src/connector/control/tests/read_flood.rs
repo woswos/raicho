@@ -97,7 +97,7 @@ async fn a_flood_of_late_replies_does_not_hold_back_the_ping() {
 
     // The first reply completes the request, and every copy after it is a late reply the session ignores.
     for _ in 0..=LATE_REPLIES {
-        let reply = json!({"type":"reply","protocol_version":2,"generation":generation.as_str(),
+        let reply = json!({"type":"reply","protocol_version":3,"generation":generation.as_str(),
             "request_id":1,"result":{"kind":"accounts","accounts":[]}});
         incoming.send(Message::Text(peer.seal(&reply).into())).unwrap();
     }

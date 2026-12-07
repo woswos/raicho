@@ -569,6 +569,16 @@ stage 4 is itself a stage of the foundation plan.
   [reads during sync](../../reference/mail-api-compatibility.md#reading-attachments-and-search)
   row records. Slice 2 adds a read that forces a chunked fetch of a large
   message before offline sync stores it, since no run tested that on 2.1.16.
+- 2026-12-07 slice 2 split: slice 2 ships as three stacked pull requests,
+  because a protocol bump rewrites every shared fixture and both authentication
+  vectors, and the slice as one change measured about 3,300 counted lines. The
+  maintainer chose stacked parts under the size guard. The first part carries
+  protocol version 3 with its fixtures and bindings, and the adapter answers the
+  new operations with `unsupported`. The second adds the adapter's reading,
+  transfers, and send queue. The third adds the server's pull loop, the message
+  route, the reading pane, the documentation, and the quality gate, and checks
+  this slice off. The forced chunked read from the 2026-12-06 note stays part of
+  slice 2.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.

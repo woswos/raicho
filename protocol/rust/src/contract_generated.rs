@@ -99,6 +99,111 @@ impl ::std::convert::TryFrom<::std::string::String> for AccountsResultKind {
         value.parse()
     }
 }
+///`Attachment`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Attachment {
+    pub content_type: AttachmentContentType,
+    pub id: Handle,
+    pub name: AttachmentName,
+    pub size: i64,
+}
+///`AttachmentContentType`
+#[derive(::serde::Serialize, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct AttachmentContentType(::std::string::String);
+impl ::std::ops::Deref for AttachmentContentType {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<AttachmentContentType> for ::std::string::String {
+    fn from(value: AttachmentContentType) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for AttachmentContentType {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 255usize {
+            return Err("longer than 255 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for AttachmentContentType {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for AttachmentContentType {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for AttachmentContentType {
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
+    where
+        Deserializer: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
+    }
+}
+///`AttachmentName`
+#[derive(::serde::Serialize, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct AttachmentName(::std::string::String);
+impl ::std::ops::Deref for AttachmentName {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<AttachmentName> for ::std::string::String {
+    fn from(value: AttachmentName) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for AttachmentName {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 255usize {
+            return Err("longer than 255 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for AttachmentName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for AttachmentName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for AttachmentName {
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
+    where
+        Deserializer: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
+    }
+}
 ///`Authenticate`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -299,7 +404,7 @@ impl ::std::convert::From<AuthenticateProtocolVersion> for i64 {
 impl ::std::convert::TryFrom<i64> for AuthenticateProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![2_i64].contains(&value) {
+        if ![3_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -349,6 +454,40 @@ impl ::std::convert::TryFrom<::std::string::String> for AuthenticateType {
         value.parse()
     }
 }
+///`BodyKind`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum BodyKind {
+    #[serde(rename = "plain")]
+    Plain,
+}
+impl ::std::fmt::Display for BodyKind {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Plain => formatter.write_str("plain"),
+        }
+    }
+}
+impl ::std::str::FromStr for BodyKind {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "plain" => Ok(Self::Plain),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for BodyKind {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for BodyKind {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 ///`Cancel`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -378,7 +517,7 @@ impl ::std::convert::From<CancelProtocolVersion> for i64 {
 impl ::std::convert::TryFrom<i64> for CancelProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![2_i64].contains(&value) {
+        if ![3_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -475,7 +614,7 @@ impl ::std::convert::From<ChallengeProtocolVersion> for i64 {
 impl ::std::convert::TryFrom<i64> for ChallengeProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![2_i64].contains(&value) {
+        if ![3_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -525,6 +664,109 @@ impl ::std::convert::TryFrom<::std::string::String> for ChallengeType {
         value.parse()
     }
 }
+///`ChunkResult`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct ChunkResult {
+    pub data: ChunkResultData,
+    pub kind: ChunkResultKind,
+    pub last: bool,
+    pub offset: i64,
+}
+///`ChunkResultData`
+#[derive(::serde::Serialize, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct ChunkResultData(::std::string::String);
+impl ::std::ops::Deref for ChunkResultData {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<ChunkResultData> for ::std::string::String {
+    fn from(value: ChunkResultData) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for ChunkResultData {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 43692usize {
+            return Err("longer than 43692 characters".into());
+        }
+        static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(|| {
+            ::regress::Regex::new(
+                    "^(?=[A-Za-z0-9+/]{0,43691}=*$)(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$",
+                )
+                .unwrap()
+        });
+        if PATTERN.find(value).is_none() {
+            return Err(
+                "doesn't match pattern \"^(?=[A-Za-z0-9+/]{0,43691}=*$)(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$\""
+                    .into(),
+            );
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for ChunkResultData {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ChunkResultData {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for ChunkResultData {
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
+    where
+        Deserializer: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
+    }
+}
+///`ChunkResultKind`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum ChunkResultKind {
+    #[serde(rename = "chunk")]
+    Chunk,
+}
+impl ::std::fmt::Display for ChunkResultKind {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Chunk => formatter.write_str("chunk"),
+        }
+    }
+}
+impl ::std::str::FromStr for ChunkResultKind {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "chunk" => Ok(Self::Chunk),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ChunkResultKind {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ChunkResultKind {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 ///`CloseList`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -561,6 +803,47 @@ impl ::std::convert::TryFrom<&str> for CloseListName {
     }
 }
 impl ::std::convert::TryFrom<::std::string::String> for CloseListName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`CloseTransfer`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct CloseTransfer {
+    pub name: CloseTransferName,
+    pub transfer: Handle,
+}
+///`CloseTransferName`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum CloseTransferName {
+    #[serde(rename = "close_transfer")]
+    CloseTransfer,
+}
+impl ::std::fmt::Display for CloseTransferName {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::CloseTransfer => formatter.write_str("close_transfer"),
+        }
+    }
+}
+impl ::std::str::FromStr for CloseTransferName {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "close_transfer" => Ok(Self::CloseTransfer),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for CloseTransferName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for CloseTransferName {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
         value.parse()
@@ -1313,6 +1596,349 @@ impl ::std::convert::TryFrom<::std::string::String> for MailboxesResultKind {
         value.parse()
     }
 }
+///`MessageResult`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct MessageResult {
+    pub attachments: ::std::vec::Vec<Attachment>,
+    pub attachments_truncated: bool,
+    pub author: MessageResultAuthor,
+    #[serde(skip_serializing_if = "::std::option::Option::is_none")]
+    pub body: ::std::option::Option<Transfer>,
+    pub cc: ::std::vec::Vec<MessageResultCcItem>,
+    pub date: MessageResultDate,
+    pub html: MessageResultHtml,
+    pub kind: MessageResultKind,
+    pub notices: ::std::vec::Vec<Notice>,
+    pub recipients_truncated: bool,
+    pub subject: MessageResultSubject,
+    pub to: ::std::vec::Vec<MessageResultToItem>,
+}
+///`MessageResultAuthor`
+#[derive(::serde::Serialize, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct MessageResultAuthor(::std::string::String);
+impl ::std::ops::Deref for MessageResultAuthor {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<MessageResultAuthor> for ::std::string::String {
+    fn from(value: MessageResultAuthor) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for MessageResultAuthor {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 998usize {
+            return Err("longer than 998 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultAuthor {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for MessageResultAuthor {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for MessageResultAuthor {
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
+    where
+        Deserializer: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
+    }
+}
+///`MessageResultCcItem`
+#[derive(::serde::Serialize, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct MessageResultCcItem(::std::string::String);
+impl ::std::ops::Deref for MessageResultCcItem {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<MessageResultCcItem> for ::std::string::String {
+    fn from(value: MessageResultCcItem) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for MessageResultCcItem {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 998usize {
+            return Err("longer than 998 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultCcItem {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for MessageResultCcItem {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for MessageResultCcItem {
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
+    where
+        Deserializer: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
+    }
+}
+///`MessageResultDate`
+#[derive(::serde::Serialize, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct MessageResultDate(::std::string::String);
+impl ::std::ops::Deref for MessageResultDate {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<MessageResultDate> for ::std::string::String {
+    fn from(value: MessageResultDate) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for MessageResultDate {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 20usize {
+            return Err("longer than 20 characters".into());
+        }
+        if value.chars().count() < 20usize {
+            return Err("shorter than 20 characters".into());
+        }
+        static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(|| {
+            ::regress::Regex::new("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$").unwrap()
+        });
+        if PATTERN.find(value).is_none() {
+            return Err("doesn't match pattern \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$\"".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultDate {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for MessageResultDate {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for MessageResultDate {
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
+    where
+        Deserializer: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
+    }
+}
+///`MessageResultHtml`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum MessageResultHtml {
+    #[serde(rename = "none")]
+    None,
+    #[serde(rename = "available")]
+    Available,
+    #[serde(rename = "oversized")]
+    Oversized,
+}
+impl ::std::fmt::Display for MessageResultHtml {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::None => formatter.write_str("none"),
+            Self::Available => formatter.write_str("available"),
+            Self::Oversized => formatter.write_str("oversized"),
+        }
+    }
+}
+impl ::std::str::FromStr for MessageResultHtml {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "none" => Ok(Self::None),
+            "available" => Ok(Self::Available),
+            "oversized" => Ok(Self::Oversized),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultHtml {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for MessageResultHtml {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`MessageResultKind`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum MessageResultKind {
+    #[serde(rename = "message")]
+    Message,
+}
+impl ::std::fmt::Display for MessageResultKind {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Message => formatter.write_str("message"),
+        }
+    }
+}
+impl ::std::str::FromStr for MessageResultKind {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "message" => Ok(Self::Message),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultKind {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for MessageResultKind {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`MessageResultSubject`
+#[derive(::serde::Serialize, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct MessageResultSubject(::std::string::String);
+impl ::std::ops::Deref for MessageResultSubject {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<MessageResultSubject> for ::std::string::String {
+    fn from(value: MessageResultSubject) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for MessageResultSubject {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 998usize {
+            return Err("longer than 998 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultSubject {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for MessageResultSubject {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for MessageResultSubject {
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
+    where
+        Deserializer: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
+    }
+}
+///`MessageResultToItem`
+#[derive(::serde::Serialize, Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct MessageResultToItem(::std::string::String);
+impl ::std::ops::Deref for MessageResultToItem {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<MessageResultToItem> for ::std::string::String {
+    fn from(value: MessageResultToItem) -> Self {
+        value.0
+    }
+}
+impl ::std::str::FromStr for MessageResultToItem {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 998usize {
+            return Err("longer than 998 characters".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultToItem {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for MessageResultToItem {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for MessageResultToItem {
+    fn deserialize<Deserializer>(deserializer: Deserializer) -> ::std::result::Result<Self, Deserializer::Error>
+    where
+        Deserializer: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|error: self::error::ConversionError| {
+                <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
+            })
+    }
+}
 ///`MessageSummary`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -1625,6 +2251,52 @@ impl<'de> ::serde::Deserialize<'de> for Nonce {
             })
     }
 }
+///`Notice`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum Notice {
+    #[serde(rename = "partial")]
+    Partial,
+    #[serde(rename = "decryption_failed")]
+    DecryptionFailed,
+    #[serde(rename = "too_large")]
+    TooLarge,
+    #[serde(rename = "body_truncated")]
+    BodyTruncated,
+}
+impl ::std::fmt::Display for Notice {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Partial => formatter.write_str("partial"),
+            Self::DecryptionFailed => formatter.write_str("decryption_failed"),
+            Self::TooLarge => formatter.write_str("too_large"),
+            Self::BodyTruncated => formatter.write_str("body_truncated"),
+        }
+    }
+}
+impl ::std::str::FromStr for Notice {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "partial" => Ok(Self::Partial),
+            "decryption_failed" => Ok(Self::DecryptionFailed),
+            "too_large" => Ok(Self::TooLarge),
+            "body_truncated" => Ok(Self::BodyTruncated),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for Notice {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for Notice {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 ///`Operation`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 #[serde(untagged)]
@@ -1634,6 +2306,9 @@ pub enum Operation {
     ListMessages(ListMessages),
     ContinueList(ContinueList),
     CloseList(CloseList),
+    ReadMessage(ReadMessage),
+    ReadTransfer(ReadTransfer),
+    CloseTransfer(CloseTransfer),
 }
 impl ::std::convert::From<ListAccounts> for Operation {
     fn from(value: ListAccounts) -> Self {
@@ -1660,6 +2335,21 @@ impl ::std::convert::From<CloseList> for Operation {
         Self::CloseList(value)
     }
 }
+impl ::std::convert::From<ReadMessage> for Operation {
+    fn from(value: ReadMessage) -> Self {
+        Self::ReadMessage(value)
+    }
+}
+impl ::std::convert::From<ReadTransfer> for Operation {
+    fn from(value: ReadTransfer) -> Self {
+        Self::ReadTransfer(value)
+    }
+}
+impl ::std::convert::From<CloseTransfer> for Operation {
+    fn from(value: CloseTransfer) -> Self {
+        Self::CloseTransfer(value)
+    }
+}
 ///`Outcome`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 #[serde(untagged)]
@@ -1668,6 +2358,8 @@ pub enum Outcome {
     MailboxesResult(MailboxesResult),
     MessagesResult(MessagesResult),
     ClosedResult(ClosedResult),
+    MessageResult(MessageResult),
+    ChunkResult(ChunkResult),
     FailedResult(FailedResult),
 }
 impl ::std::convert::From<AccountsResult> for Outcome {
@@ -1688,6 +2380,16 @@ impl ::std::convert::From<MessagesResult> for Outcome {
 impl ::std::convert::From<ClosedResult> for Outcome {
     fn from(value: ClosedResult) -> Self {
         Self::ClosedResult(value)
+    }
+}
+impl ::std::convert::From<MessageResult> for Outcome {
+    fn from(value: MessageResult) -> Self {
+        Self::MessageResult(value)
+    }
+}
+impl ::std::convert::From<ChunkResult> for Outcome {
+    fn from(value: ChunkResult) -> Self {
+        Self::ChunkResult(value)
     }
 }
 impl ::std::convert::From<FailedResult> for Outcome {
@@ -1724,7 +2426,7 @@ impl ::std::convert::From<PingProtocolVersion> for i64 {
 impl ::std::convert::TryFrom<i64> for PingProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![2_i64].contains(&value) {
+        if ![3_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -1803,7 +2505,7 @@ impl ::std::convert::From<PongProtocolVersion> for i64 {
 impl ::std::convert::TryFrom<i64> for PongProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![2_i64].contains(&value) {
+        if ![3_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -1950,7 +2652,7 @@ impl ::std::convert::From<ProtocolErrorProtocolVersion> for i64 {
 impl ::std::convert::TryFrom<i64> for ProtocolErrorProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![2_i64].contains(&value) {
+        if ![3_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -2000,6 +2702,90 @@ impl ::std::convert::TryFrom<::std::string::String> for ProtocolErrorType {
         value.parse()
     }
 }
+///`ReadMessage`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct ReadMessage {
+    pub body: BodyKind,
+    pub message: Handle,
+    pub name: ReadMessageName,
+}
+///`ReadMessageName`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum ReadMessageName {
+    #[serde(rename = "read_message")]
+    ReadMessage,
+}
+impl ::std::fmt::Display for ReadMessageName {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::ReadMessage => formatter.write_str("read_message"),
+        }
+    }
+}
+impl ::std::str::FromStr for ReadMessageName {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "read_message" => Ok(Self::ReadMessage),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ReadMessageName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ReadMessageName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ReadTransfer`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct ReadTransfer {
+    pub name: ReadTransferName,
+    pub offset: i64,
+    pub transfer: Handle,
+}
+///`ReadTransferName`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]
+pub enum ReadTransferName {
+    #[serde(rename = "read_transfer")]
+    ReadTransfer,
+}
+impl ::std::fmt::Display for ReadTransferName {
+    fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::ReadTransfer => formatter.write_str("read_transfer"),
+        }
+    }
+}
+impl ::std::str::FromStr for ReadTransferName {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "read_transfer" => Ok(Self::ReadTransfer),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ReadTransferName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ReadTransferName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 ///`Reply`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -2030,7 +2816,7 @@ impl ::std::convert::From<ReplyProtocolVersion> for i64 {
 impl ::std::convert::TryFrom<i64> for ReplyProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![2_i64].contains(&value) {
+        if ![3_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -2153,7 +2939,7 @@ impl ::std::convert::From<RequestProtocolVersion> for i64 {
 impl ::std::convert::TryFrom<i64> for RequestProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![2_i64].contains(&value) {
+        if ![3_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -2259,6 +3045,13 @@ impl<'de> ::serde::Deserialize<'de> for Signature {
             })
     }
 }
+///`Transfer`
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
+#[serde(deny_unknown_fields)]
+pub struct Transfer {
+    pub size: i64,
+    pub transfer: Handle,
+}
 ///`Welcome`
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 #[serde(deny_unknown_fields)]
@@ -2288,7 +3081,7 @@ impl ::std::convert::From<WelcomeProtocolVersion> for i64 {
 impl ::std::convert::TryFrom<i64> for WelcomeProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![2_i64].contains(&value) {
+        if ![3_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
