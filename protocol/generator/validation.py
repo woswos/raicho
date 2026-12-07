@@ -116,7 +116,13 @@ def chunk_data_pattern(chunk_bytes):
     # Base64 decodes three bytes per four characters before padding, so bounding those
     # characters keeps the decoded data within the chunk limit for any limit value.
     unpadded = (4 * chunk_bytes + 3) // 3
-    return f'^(?={character}{{0,{unpadded}}}=*$)(?:{character}{{4}})*(?:{character}{{2}}==|{character}{{3}}=)?$'
+    # The character before padding may only carry data bits, so its unused low bits are zero.
+    before_two = '[AQgw]'
+    before_one = '[AEIMQUYcgkosw048]'
+    return (
+        f'^(?={character}{{0,{unpadded}}}=*$)(?:{character}{{4}})*'
+        f'(?:{character}{before_two}==|{character}{{2}}{before_one}=)?$'
+    )
 
 
 def validate_sources(schema, limits, diagnostics):

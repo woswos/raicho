@@ -696,13 +696,13 @@ impl ::std::str::FromStr for ChunkResultData {
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(|| {
             ::regress::Regex::new(
-                "^(?=[A-Za-z0-9+/]{0,43691}=*$)(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
-            )
-            .unwrap()
+                    "^(?=[A-Za-z0-9+/]{0,43691}=*$)(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$",
+                )
+                .unwrap()
         });
         if PATTERN.find(value).is_none() {
             return Err(
-                "doesn't match pattern \"^(?=[A-Za-z0-9+/]{0,43691}=*$)(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$\""
+                "doesn't match pattern \"^(?=[A-Za-z0-9+/]{0,43691}=*$)(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$\""
                     .into(),
             );
         }

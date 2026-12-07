@@ -99,6 +99,12 @@ class ProtocolGenerationTests(unittest.TestCase):
         loose['definitions']['ChunkResult']['properties']['data']['pattern'] = '^[A-Za-z0-9+/]{0,43691}={0,2}$'
         with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
             validate_sources(loose, self.limits, self.diagnostics)
+        lenient = copy.deepcopy(self.schema)
+        lenient['definitions']['ChunkResult']['properties']['data']['pattern'] = (
+            '^(?=[A-Za-z0-9+/]{0,43691}=*$)(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$'
+        )
+        with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):
+            validate_sources(lenient, self.limits, self.diagnostics)
         unpadded = copy.deepcopy(self.schema)
         unpadded['definitions']['ChunkResult']['properties']['data']['pattern'] = '^[A-Za-z0-9+/]*={0,2}$'
         with self.assertRaisesRegex(ValueError, 'disagrees with limit maximum_transfer_chunk_bytes'):

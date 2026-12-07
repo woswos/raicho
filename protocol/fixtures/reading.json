@@ -678,6 +678,46 @@
     "error": "invalid_message"
   },
   {
+    "name": "chunk reply with nonzero bits before two padding characters",
+    "phase": "client_control",
+    "valid": false,
+    "generation": "0123456789abcdef0123456789abcdef",
+    "message": {
+      "type": "reply",
+      "protocol_version": 3,
+      "generation": "0123456789abcdef0123456789abcdef",
+      "request_id": 1,
+      "result": {
+        "kind": "chunk",
+        "offset": 0,
+        "data": "AB==",
+        "last": false
+      },
+      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "error": "invalid_message"
+  },
+  {
+    "name": "chunk reply with nonzero bits before one padding character",
+    "phase": "client_control",
+    "valid": false,
+    "generation": "0123456789abcdef0123456789abcdef",
+    "message": {
+      "type": "reply",
+      "protocol_version": 3,
+      "generation": "0123456789abcdef0123456789abcdef",
+      "request_id": 1,
+      "result": {
+        "kind": "chunk",
+        "offset": 0,
+        "data": "AAB=",
+        "last": false
+      },
+      "mac": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "error": "invalid_message"
+  },
+  {
     "name": "chunk reply with base64url data",
     "phase": "client_control",
     "valid": false,
