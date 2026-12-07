@@ -171,7 +171,7 @@ def check_release_lines(lines, source):
             run, rest = marker.groups()
             if not fence:
                 fence = run
-            elif run[0] == fence[0] and len(run) >= len(fence) and not rest.strip(' '):
+            elif run[0] == fence[0] and len(run) >= len(fence) and not rest.strip(' \t'):
                 fence = ''
             continue
         if fence:

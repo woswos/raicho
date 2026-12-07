@@ -175,7 +175,8 @@ jobs:
           added=$(tail -n +2 <<< "${block}" | grep -v '^+$' || true)
           [[ "$(head -n 1 <<< "${added}")" =~ ^\+##\ \[${escaped}\]\ -\ [0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] ||
             refuse "CHANGELOG.md must gain the ${new_version} section at the top of the block."
-          # A fence closes only on a line of its own marker, at least as long and with nothing after it.
+          # A fence closes only on a line of its own marker, at least as long and with only spaces or tabs after it.
+          # A bullet closes its own fences, so a new bullet or heading, or the end, inside one is not a fold's output.
           fence_marker='^\+ +(`{3,}|~{3,})(.*)$'
           fence=''
           while IFS= read -r line; do
@@ -187,11 +188,12 @@ jobs:
               rest="${BASH_REMATCH[2]}"
               if [ -z "${fence}" ]; then
                 fence="${run}"
-              elif [ "${run:0:1}" = "${fence:0:1}" ] && [ "${#run}" -ge "${#fence}" ] && [[ "${rest}" =~ ^\ *$ ]]; then
+              elif [ "${run:0:1}" = "${fence:0:1}" ] && [ "${#run}" -ge "${#fence}" ] && [[ "${rest}" =~ ^[[:blank:]]*$ ]]; then
                 fence=''
               fi
               plain=''
             elif [ -n "${fence}" ]; then
+              [[ "${line}" =~ ^\+(-\ |###\ ) ]] && refuse "CHANGELOG.md gains a line inside a fence its bullet never closed: ${line}"
               plain=''
             fi
             if [[ ! "${line}" =~ ^\+(###\ (Added|Changed|Deprecated|Removed|Fixed|Security)|-\ .*|\ \ .*)$ ]] ||
@@ -199,6 +201,7 @@ jobs:
               refuse "CHANGELOG.md gains a line a fold never writes: ${line}"
             fi
           done < <(tail -n +2 <<< "${added}")
+          [ -z "${fence}" ] || refuse "CHANGELOG.md gains a fenced block that its bullet never closes."
           # Each versioned file must be main's file with only the product version written in, as the fold writes it,
           # so no other version, such as a dependency's, can move and no file can keep the old version.
           expected_file() {
