@@ -665,7 +665,9 @@ class ReleasePushTests(GuardTestCase):
 
         def identity_and_index():
             def output(*arguments):
-                return subprocess.run(['git', *arguments], cwd=repo.root, capture_output=True, text=True).stdout
+                return subprocess.run(
+                    ['git', *arguments], cwd=repo.root, capture_output=True, text=True, check=True
+                ).stdout
 
             return output('config', '--local', '--get-regexp', '^user[.]'), output('diff', '--cached', '--name-only')
 
