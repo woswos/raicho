@@ -51,7 +51,10 @@ merge commit, because only tags that `main` contains get a release. Without
 release, and the run does not report it. Once that tag is on its merge commit,
 the next run publishes it, after a push to `main` or a manual run of the
 workflow on `main`. The first run releases the next version with every waiting
-changelog file and publishes a release for each past tag. Check it with
+changelog file and publishes a release for each past tag. When `main` moves
+during the run, its push step pushes nothing, leaves a notice, and still
+succeeds. The run for the newer push then releases the version, and when no
+such run follows, a manual run of the workflow on `main` does. Check it with
 read-only commands:
 
 ```bash
