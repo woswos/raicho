@@ -579,11 +579,19 @@ class ReleasePushTests(GuardTestCase):
             ([' '], False),
             (['lazy line.'], False),
             (['  ```text', ' ', '  ```'], False),
+            (['  ```text', '  open', '- Second:', '  ```text', '  a < b', '  ```'], False),
         )
         for lines, accepted in cases:
             with self.subTest(lines=lines):
+                items = [['- A feature.']]
+                for line in lines:
+                    if line.startswith('- '):
+                        items.append([line])
+                    else:
+                        items[-1].append(line)
                 try:
-                    check_release_lines(['- A feature.', *lines], 'changelog/feature.minor.md')
+                    for item in items:
+                        check_release_lines(item, 'changelog/feature.minor.md')
                     reader = True
                 except ValueError:
                     reader = False
