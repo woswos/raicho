@@ -4,6 +4,7 @@ export function probeFixture() {
   const sockets = [];
   const timers = new Map();
   let timerIdentifier = 0;
+  let clock = 0;
   const dependencies = {
     connect(endpoint) {
       const socket = {
@@ -34,6 +35,7 @@ export function probeFixture() {
       timers.delete(identifier);
     },
     random: () => 0,
+    now: () => clock,
   };
   return {
     dependencies,
@@ -44,6 +46,7 @@ export function probeFixture() {
       assert.ok(pending, `No timer is pending for ${String(delay)} ms.`);
       const [identifier, timer] = pending;
       timers.delete(identifier);
+      clock += delay;
       timer.callback();
     },
   };

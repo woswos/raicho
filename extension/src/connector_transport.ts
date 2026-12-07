@@ -1,7 +1,8 @@
 import type { Configuration } from './configuration.js';
+import { drained } from './connector_drain.js';
 import { connectorSession, type Metadata } from './connector_session.js';
 import type { MailAdapter } from './mail_adapter.js';
-import type { Operation } from '../../protocol/typescript/src/contract_generated.js';
+import type { Operation, Outcome } from '../../protocol/typescript/src/contract_generated.js';
 import { LIMITS } from '../../protocol/typescript/src/limits_generated.js';
 
 const INITIAL_RETRY_DELAY_MS = 1000;
@@ -13,6 +14,7 @@ interface Dependencies {
   schedule: (callback: () => void, delay: number) => number;
   cancel: (identifier: number) => void;
   random: () => number;
+  now: () => number;
 }
 
 const browserDependencies: Dependencies = {
@@ -20,7 +22,20 @@ const browserDependencies: Dependencies = {
   schedule: (callback, delay) => globalThis.setTimeout(callback, delay),
   cancel: (identifier) => globalThis.clearTimeout(identifier),
   random: () => Math.random(),
+  now: () => performance.now(),
 };
+
+// The server never sees the cursor or transfer of a dropped reply, so it would hold a slot.
+function releaser(adapter: Pick<MailAdapter, 'execute'>) {
+  return (result: Outcome) => {
+    if ('cursor' in result && result.cursor !== undefined) {
+      void adapter.execute({ name: 'close_list', cursor: result.cursor });
+    }
+    if (result.kind === 'message' && result.body !== undefined) {
+      void adapter.execute({ name: 'close_transfer', transfer: result.body.transfer });
+    }
+  };
+}
 
 export function startConnectorTransport(
   configuration: Configuration,
@@ -32,6 +47,7 @@ export function startConnectorTransport(
   let timer: number | undefined;
   let stopped = false;
   let failures = 0;
+  const release = releaser(adapter);
 
   function clearTimer() {
     if (timer !== undefined) dependencies.cancel(timer);
@@ -83,7 +99,7 @@ export function startConnectorTransport(
         }, delay);
       };
       const send = (message: string) => {
-        // A reply may still be buffered, but a socket holding more than one frame has stalled.
+        // The send queue waits for the buffer to drain, so a socket still holding more has stalled.
         if (
           current.readyState !== WebSocket.OPEN ||
           current.bufferedAmount > LIMITS.maximum_control_bytes ||
@@ -103,6 +119,12 @@ export function startConnectorTransport(
             return;
           }
           try {
+            if (!(await drained(current, active, dependencies.schedule, dependencies.now)))
+              throw new Error('Connector socket stalled.');
+            if (dropped()) {
+              discard();
+              return;
+            }
             send(await session.seal(message));
           } catch {
             discard();
@@ -119,13 +141,11 @@ export function startConnectorTransport(
       const run = async (requestId: number, operation: Operation) => {
         running.set(requestId, false);
         const result = await adapter.execute(operation);
-        // The server never sees the cursor of a dropped reply, so it would hold a list slot.
-        const closeCursor = () => {
-          if ('cursor' in result && result.cursor !== undefined) {
-            void adapter.execute({ name: 'close_list', cursor: result.cursor });
-          }
-        };
-        await transmit(session.reply(requestId, result), () => running.get(requestId) === true, closeCursor);
+        await transmit(
+          session.reply(requestId, result),
+          () => running.get(requestId) === true,
+          () => release(result),
+        );
         running.delete(requestId);
       };
       const handle = async (data: unknown) => {

@@ -6,31 +6,28 @@ import type {
   Operation,
   Outcome,
 } from '../../protocol/typescript/src/contract_generated.js';
-import { LIMITS } from '../../protocol/typescript/src/limits_generated.js';
 import type { MailApi, MessageHeader, MessageList } from './mail_api.js';
 import { createHandleRegistry } from './mail_handles.js';
 import { createListRegistry, type ListState, type PendingMailbox } from './mail_lists.js';
-import { mailboxRole, mailDate, mailText } from './mail_text.js';
+import { createMessageReader } from './mail_reading.js';
+import { encodedSize as size, mailboxRole, mailDate, mailText, RESULT_BUDGET_BYTES } from './mail_text.js';
+import { createTransferRegistry } from './mail_transfers.js';
 
-// The envelope, request identifier, and MAC fit in the rest of the frame limit.
-export const RESULT_BUDGET_BYTES = LIMITS.maximum_control_bytes - 4096;
+export { RESULT_BUDGET_BYTES };
 export const PAGE_MESSAGES = 50;
 export const PAGE_MAILBOXES = 200;
 const REMEMBERED_REMOVALS = 20000;
-const encoder = new TextEncoder();
 
 function failure(code: MailError): Outcome {
   return { kind: 'error', code };
 }
 
-function size(value: unknown): number {
-  return encoder.encode(JSON.stringify(value)).byteLength + 1;
-}
-
 /** Answers read-only mail operations from Thunderbird, keeping its objects behind transient handles. */
-export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
+export function createMailAdapter(api: MailApi, now: () => number = () => performance.now()) {
   const handles = createHandleRegistry();
   const lists = createListRegistry(api, now);
+  const transfers = createTransferRegistry(now);
+  const readMessage = createMessageReader(api, handles, transfers);
   // Messages that moved or were deleted after a list captured them must not reappear.
   const removed = new Set<number>();
   // A reset invalidates every listing that was waiting for Thunderbird, an account deletion
@@ -268,9 +265,13 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
             lists.close(operation.cursor);
             return { kind: 'closed' };
           case 'read_message':
+            transfers.expire();
+            return await readMessage(operation.message);
           case 'read_transfer':
+            return transfers.read(operation.transfer, operation.offset);
           case 'close_transfer':
-            return failure('unsupported');
+            transfers.close(operation.transfer);
+            return { kind: 'closed' };
         }
       } catch {
         return failure('failed');
@@ -278,12 +279,14 @@ export function createMailAdapter(api: MailApi, now: () => number = Date.now) {
     },
     expire() {
       lists.expire();
+      transfers.expire();
     },
     // Handles and cursors belong to one connector session.
     reset() {
       accountChanges += 1;
       handles.clear();
       lists.clear();
+      transfers.clear();
     },
   };
 }

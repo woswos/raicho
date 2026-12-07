@@ -21,7 +21,7 @@ interface Entry {
 }
 
 /** Open list cursors, bounded in number and idle time, which also abort Thunderbird's lists. */
-export function createListRegistry(api: MailApi, now: () => number = Date.now) {
+export function createListRegistry(api: MailApi, now: () => number = () => performance.now()) {
   const entries = new Map<string, Entry>();
 
   function abort(state: ListState) {

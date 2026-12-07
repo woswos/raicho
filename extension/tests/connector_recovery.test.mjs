@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { challenge, connectorFixture, generation, ping, until } from './connector_fixture.mjs';
+import { DRAIN_POLLS, challenge, connectorFixture, drainPoll, generation, ping, until } from './connector_fixture.mjs';
 
 test('uses bounded exponential retry for connection and handshake timeouts', () => {
   const fixture = connectorFixture();
@@ -98,6 +98,7 @@ test('closes congested senders and handles connection and send failures', async 
   await socket.handshake();
   socket.bufferedAmount = 65537;
   await socket.receiveSealed(ping);
+  for (let poll = 0; poll < DRAIN_POLLS; poll += 1) await drainPoll(fixture);
   await until(() => socket.readyState === 3, 'the congested socket stayed open');
   fixture.dependencies.connect = () => {
     throw new Error('Private endpoint');

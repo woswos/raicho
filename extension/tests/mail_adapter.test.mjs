@@ -162,18 +162,6 @@ test('an account list over the byte budget answers too_large, because accounts h
   assert.deepEqual(await execute(adapter, { name: 'list_accounts' }), { kind: 'error', code: 'too_large' });
 });
 
-test('reading operations answer unsupported until the adapter reads messages', async () => {
-  const adapter = createMailAdapter(thunderbird());
-  const handle = 'A'.repeat(22);
-  for (const operation of [
-    { name: 'read_message', message: handle, body: 'plain' },
-    { name: 'read_transfer', transfer: handle, offset: 0 },
-    { name: 'close_transfer', transfer: handle },
-  ]) {
-    assert.deepEqual(await execute(adapter, operation), { kind: 'error', code: 'unsupported' });
-  }
-});
-
 test('mailboxes keep their hierarchy and roles across pages', async () => {
   const folders = [folder('INBOX', ['inbox']), folder('Archives', ['archives']), folder('INBOX/Projects')];
   for (let index = 0; index < 220; index += 1) folders.push(folder(`Many/${String(index).padStart(3, '0')}`));
