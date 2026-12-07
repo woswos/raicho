@@ -1,5 +1,11 @@
-from automation.release.version_files import write_product_version
+from automation.release.version_files import product_version_files
 from automation.testing.guard_fixtures import GuardTestCase
+
+
+def write_product_version(root, version):
+    for path, text in product_version_files(root, version).items():
+        path.write_text(text)
+
 
 CARGO = """[workspace]
 members = ["server", "helper"]

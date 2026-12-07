@@ -7,7 +7,7 @@ records what works today.
 
 ```text
 AGENTS.md          Always-loaded instructions and pointers to task-specific docs
-CHANGELOG.md       Product changelog used to cut semantic versions
+CHANGELOG.md       Product changelog, one dated section per released version
 VERSION            Declared product version that Cargo and the extension manifests follow
 changelog/         One pending changelog file per merged pull request until its release
 compose*.yaml      Base deployment and its administration, credential, and login overlays
@@ -93,7 +93,7 @@ Do not add thin compatibility wrappers or restore a flat helper directory.
 | Language and workflow linting, formatting, and type checking                                                                         | `automation/quality/`    |
 | Development tooling image, entrypoint, Compose files, Make modes, the target guide, deployment health, step logs, and cleanup        | `automation/tooling/`    |
 | Cross-component application build/test dispatch and coverage                                                                         | `automation/build/`      |
-| Versioning, changelogs, release preparation, and the release commit, tag, and push                                                   | `automation/release/`    |
+| Versioning, changelog files, the fold, and the release commit and tag                                                                | `automation/release/`    |
 | Cross-service disposable deployment checks                                                                                           | `automation/acceptance/` |
 | Fixtures shared by automation tests                                                                                                  | `automation/testing/`    |
 

@@ -18,7 +18,7 @@ outside both.
 - `lint`: repository integrity, every Python unit suite, language linting,
   formatting checks, TypeScript type checking, and runner fixture tests on
   pushes and PRs, including designs. `make lint` also checks protocol generation drift
-  and lints every workflow file, the release workflows included.
+  and lints every workflow file, the version workflow included.
   It first validates every runtime and fixture Compose configuration.
 - `pr-guards`, in `pull-request-guards.yml`: PR context checks, including the
   changelog file every pull request adds.
@@ -43,8 +43,8 @@ outside both.
 The acceptance jobs run `make acceptance-runtime`, `make acceptance-connector`,
 `make acceptance-credentials`, `make acceptance-browsing`, and
 `make acceptance-mail`, each under `setsid`.
-There are no image publication or deployment jobs. Changelog
-releases are separate workflows described below. Runtime tests
+There are no image publication or deployment jobs. Releases are a separate
+workflow described below. Runtime tests
 use no accounts and remove only their job-specific resources, as
 [acceptance cleanup](#acceptance-cleanup) describes.
 
@@ -107,8 +107,13 @@ for scope and limits.
   [scheduled audit](#scheduled-audit) never run on pull requests, and the
   audit writes issues only on `main`, so a green pull request proves only that
   `make lint-workflows` and the workflow unit tests accept them statically.
-  Reproduce their runtime behavior locally before merging. The audit's issue
-  writes rely on the unit tests of `automation/repository/audit_report.py`.
+  Reproduce their runtime behavior locally before merging.
+  `automation/release/tests/push_tests.py` runs the fold, the commit, the
+  bundle, and the push step's shell against a local bare repository, and
+  `workflow_tests.py` checks the job structure. Token permissions, branch
+  protection, the `release` environment, and the real credentials stay
+  untested. The audit's issue writes rely on the unit tests of
+  `automation/repository/audit_report.py`.
 
 ## Acceptance cleanup
 
@@ -303,8 +308,8 @@ comparison base the local guard skips that check and says so.
 
 The description may hold at most 400 words, counted from markdown-it-py's
 CommonMark parse. HTML comments do not count, and neither does a top-level
-`## Changelog` or `## Checklist` section, up to the next top-level level-one or
-level-two heading. Link destinations, HTML tags, and tokens without a letter,
+`## Checklist` section, up to the next top-level level-one or level-two
+heading. Link destinations, HTML tags, and tokens without a letter,
 digit, or underscore, such as bullet markers, do not count either. Link text,
 image alt text, and code do. The [word budget](../contributing/git-and-pull-requests.md#pull-requests)
 asks for about 300.
@@ -398,7 +403,9 @@ every job of both workflows as a status check: `changes`, `lint`,
 a Markdown-only change skips counts as passed. A draft cannot merge, and
 marking it ready runs the jobs it skipped. PRs can change their own
 workflow files, so this is a contributor workflow check rather than a
-tamper-proof governance boundary.
+tamper-proof governance boundary. Admins are not enforced, so the release
+commit that the version workflow pushes with the owner's token passes these
+rules without a review.
 
 Future image-publication checks belong to the
 [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md#future-ci-jobs)
@@ -406,11 +413,67 @@ and are not part of the current workflow.
 
 ## Releases
 
-[version.yml](../../.github/workflows/version.yml) runs on pushes to `main` and
-turns waiting changelog files into a version, as
-[versioning](versioning.md#folding-changelog-files) describes. Only its push job receives
-`RELEASE_TOKEN`, as the [release token procedure](../operations/release-token.md)
-describes.
+[version.yml](../../.github/workflows/version.yml) runs on every push to `main`
+and by hand. It turns the waiting changelog files into one version, as
+[versioning](versioning.md#releases) describes, in four jobs:
+
+- **Fold.** Checks out the tip of `main`, installs the hashed markdown-it-py
+  wheels, runs `automation.release.fold --write`, and has
+  `automation.release.commit_and_tag` commit the release files and tag the
+  commit. That module refuses a tag that is not `v` followed by a product
+  version before it changes anything, so the tag can never act as a Git option
+  or refspec. It hands the commit and the tag on as a Git bundle artifact. It holds
+  no secret.
+- **Push.** The only job in the `release` environment and the only one that
+  receives `RELEASE_TOKEN`. It downloads the bundle and runs inline shell only:
+  it refuses a tag that is not a version or does not name the release commit, a
+  commit without exactly one parent, a `VERSION` other than the tag or other
+  than the version the fold picks (`main`'s own version while `main` holds no
+  released tag, and otherwise the bump of the highest kind among the deleted
+  files), removed `CHANGELOG.md` lines, deleted files
+  other than top-level changelog files, deletions without new `CHANGELOG.md`
+  lines, any other file, and a `Cargo.toml`, `Cargo.lock`, or extension
+  manifest that differs from `main`'s with only the new version written in, the
+  way the fold writes it. So no dependency version can move and no versioned
+  file can keep the old version. When `main` moved after the fold or
+  during the push, it pushes nothing and succeeds, because the run for the
+  newer push folds the same files, unless a manual run from another branch
+  replaced that run, as the concurrency paragraph below describes. Otherwise it
+  pushes `main` with a lease and
+  the tag atomically, with hooks and global and system Git configuration turned
+  off. It also refuses a release commit or tag that `raicho-release` did not
+  make, and a file mode change.
+- **Notes.** Runs after the other two unless the run was cancelled, with a
+  read-only token. It lists the existing releases once and stops when that
+  listing fails, so a tag counts as unreleased only when a successful listing
+  lacks it.
+  For every version tag that `main` contains and that has no GitHub release, it extracts that version's section from `CHANGELOG.md` on
+  `main`, which also holds the sections of past tags on older merges, and hands the notes on as an artifact. A later run therefore repairs an
+  earlier one. A tag whose section is missing from `CHANGELOG.md` on `main`
+  stays unreleased until a pull request restores that section.
+- **Publish.** The only job with `contents: write`. It runs when the notes
+  upload succeeded, runs no repository code, skips releases that exist, and
+  creates the missing ones from the notes, oldest version first, only for tags
+  that `main` contains. An older version never takes Latest from a newer
+  release. A tag without notes or a failed release fails the run without
+  holding back the others.
+
+One concurrency group never cancels a running run. A newer push can replace a
+run that is still waiting, which loses nothing, because each run checks out the
+current tip of `main` and folds every file there. A manual run from another
+branch can replace it too, but skips the fold, so the files wait for the next
+push to `main` or a manual run on `main`. The push with the owner's
+token starts the workflow again. That run's fold finds no files, unless a pull
+request merged in between brought new ones, which it then releases as the next
+version. Its notes and publish jobs repair any missing release. The [release token procedure](../operations/release-token.md)
+describes the token. The
+[changelog files decision](../decisions/20261206-changelog-files.md) records
+the trade-offs. Nothing builds or publishes images.
+
+This workflow does not run on pull requests, so no pull request run proves it.
+`automation/release/tests/push_tests.py` runs the fold, the commit, the bundle,
+and the push step's shell against a local bare repository, and
+`workflow_tests.py` checks the job structure.
 
 See [GitHub events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request)
 and [delivery workflow](../contributing/workflow.md) for context.

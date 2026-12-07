@@ -436,6 +436,22 @@ class ReleasePushTests(GuardTestCase):
         mock.chmod(0o755)
         return f'{bin_directory}:{os.environ["PATH"]}'
 
+    def test_one_tag_without_notes_does_not_stall_the_others(self):
+        repo, remote, temporary = self.release_repository()
+        self.fold_and_bundle(repo, temporary)
+        path = self.mock_gh(temporary, 'exit 0\n')
+        environment = {
+            'RUNNER_TEMP': str(temporary),
+            'PATH': path,
+            'GITHUB_OUTPUT': str(temporary / 'output'),
+            'GITHUB_REPOSITORY': 'woswos/raicho',
+        }
+        result = self.run_step('notes', 'Collect the notes', repo.root, environment)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('v0.1.0', result.stdout + result.stderr)
+        self.assertEqual(sorted(path.name for path in (temporary / 'notes').iterdir()), ['v0.2.0.md'])
+        self.assertEqual((temporary / 'output').read_text(), 'count=1\nfailed=1\n')
+
     def test_publish_skips_existing_releases_and_continues_after_a_failure(self):
         repo, remote, temporary = self.release_repository()
         bundle = self.fold_and_bundle(repo, temporary)
@@ -640,3 +656,33 @@ class ReleasePushTests(GuardTestCase):
         result = self.run_step('notes', 'Collect the notes', repo.root, environment)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('The start.', (temporary / 'notes/v0.1.0.md').read_text())
+
+    def test_commit_and_tag_refuses_a_tag_that_is_not_a_version(self):
+        repo, remote, temporary = self.release_repository()
+        # A dirty release file shows whether a refused tag still stages anything.
+        repo.write('VERSION', '0.2.0\n')
+        head = repo.head()
+
+        def identity_and_index():
+            def output(*arguments):
+                return subprocess.run(
+                    ['git', *arguments], cwd=repo.root, capture_output=True, text=True, check=True
+                ).stdout
+
+            return output('config', '--local', '--get-regexp', '^user[.]'), output('diff', '--cached', '--name-only')
+
+        before = identity_and_index()
+        environment = {**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT)}
+        for tag in ('+v1', '-v0.1.1', 'v0.1', '0.1.1', 'v0.1.1:refs/heads/main'):
+            with self.subTest(tag=tag):
+                result = subprocess.run(
+                    ['python3', '-B', '-m', 'automation.release.commit_and_tag', tag],
+                    cwd=repo.root,
+                    env=environment,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertIn('the release tag must be v followed by a product version', result.stderr)
+                self.assertEqual(repo.head(), head)
+                self.assertEqual(identity_and_index(), before)

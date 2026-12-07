@@ -39,11 +39,6 @@ def replace_manifest_version(text, version):
     return MANIFEST_VERSION.sub(substitute, text, count=1)
 
 
-def write_product_version(root, version):
-    for path, text in product_version_files(root, version).items():
-        path.write_text(text)
-
-
 def product_version_files(root, version):
     cargo = root / 'Cargo.toml'
     lockfile = root / 'Cargo.lock'

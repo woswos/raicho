@@ -564,13 +564,10 @@ enter the archive.
 
 ## Releases
 
-Product versions are cut from the changelog. The commands and the bump rules
-are in [versioning](versioning.md). A dry run writes nothing. The fold applies
-to `changelog/` files and refuses them while `CHANGELOG.md` has an Unreleased
-section:
+The version workflow folds the changelog files into a version on `main`. The
+rules are in [versioning](versioning.md). A dry run of the fold writes nothing:
 
 ```bash
-python3 -B -m automation.release.cut_release
 python3 -B -m automation.release.fold
 ```
 
