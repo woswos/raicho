@@ -7,6 +7,15 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.10.1] - 2026-12-07
+
+### Changed
+
+- The connector protocol is now version 3. It adds the frames for reading a
+  message and pulling its body in chunks, which later releases use. The server and
+  Thunderbird images must be upgraded together, because a version 2 connector
+  cannot authenticate to a version 3 server. (#70)
+
 ## [0.10.0] - 2026-12-07
 
 ### Added
