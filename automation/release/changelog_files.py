@@ -40,7 +40,7 @@ INVISIBLE = frozenset(
 RELEASE_CODE_SPANS = (re.compile(r'``(?:[^`]|`[^`])*``'), re.compile(r'`[^`]*`'))
 RELEASE_AUTOLINK = re.compile(r'<(?:https?://|mailto:)[^ <>]*>')
 RELEASE_LINK_OPENER = re.compile(r'\]\((?:https?://|mailto:)')
-RELEASE_FENCE = re.compile(r' +(?:```|~~~)')
+RELEASE_FENCE = re.compile(r' +(`{3,}|~{3,})(.*)')
 # The default parser turns javascript: and data: links into text, so the reader parses without that filter.
 PARSER = MarkdownIt('commonmark')
 PARSER.validateLink = lambda url: True
@@ -160,16 +160,21 @@ def read_item(tokens, index, lines, source, number):
 
 def check_release_lines(lines, source):
     """Refuse a bullet line that the release push would refuse once the fold adds it to CHANGELOG.md."""
-    in_fence = False
+    fence = ''
     for index, line in enumerate(lines):
         if not line:
             continue
         if not line.startswith('- ' if index == 0 else '  '):
             raise ValueError(f'{source}: indent each continuation line by two spaces: {line!r}')
-        if RELEASE_FENCE.match(line):
-            in_fence = not in_fence
+        marker = RELEASE_FENCE.fullmatch(line)
+        if marker:
+            run, rest = marker.groups()
+            if not fence:
+                fence = run
+            elif run[0] == fence[0] and len(run) >= len(fence) and not rest.strip(' '):
+                fence = ''
             continue
-        if in_fence:
+        if fence:
             continue
         plain = line
         for span in RELEASE_CODE_SPANS:
@@ -179,6 +184,6 @@ def check_release_lines(lines, source):
             raise ValueError(
                 f'{source}: put < or ]( in backticks or a fenced block, not in a link title or URL: {line!r}'
             )
-    if in_fence:
+    if fence:
         # The release push reads the fences of all bullets in one pass, so an open one would flip the next bullet.
         raise ValueError(f'{source}: close each fenced block inside its bullet: {lines[0]!r}')
