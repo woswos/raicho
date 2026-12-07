@@ -579,7 +579,9 @@ class ReleasePushTests(GuardTestCase):
             ([' '], False),
             (['lazy line.'], False),
             (['  ```text', ' ', '  ```'], False),
-            (['  ```text', '  open', '- Second:', '  ```text', '  a < b', '  ```'], False),
+            (['  ```text', '  open', '- Second:', '  ```', '  a < b', '  ```'], False),
+            (['  ````text', '  ```', '  a < b', '  ````'], True),
+            (['  ````text', '  ```', '  ````'], True),
         )
         for lines, accepted in cases:
             with self.subTest(lines=lines):
