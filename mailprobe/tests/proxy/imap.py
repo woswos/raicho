@@ -39,8 +39,7 @@ def relay_commands(client, upstream, reply, state, log=None) -> None:
         login = None if continued else LOGIN.match(line)
         if login is not None:
             user = login.group(1).decode('ascii')
-        if not continued and PARTIAL_BODY_FETCH.search(line):
-            state.record('partial_body_fetch' if user is None else f'partial_body_fetch:{user}')
+        ranged = not continued and PARTIAL_BODY_FETCH.search(line) is not None
         literal = LITERAL.search(line)
         continued = literal is not None
         append = APPEND.match(line)
@@ -54,6 +53,9 @@ def relay_commands(client, upstream, reply, state, log=None) -> None:
             continued = False
             continue
         write(upstream, line)
+        # Counting after forwarding keeps the evidence file write off the request's path.
+        if ranged:
+            state.record('partial_body_fetch' if user is None else f'partial_body_fetch:{user}')
         if literal is not None:
             write(upstream, read_literal(client, int(literal.group(1))))
 

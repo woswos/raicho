@@ -39,10 +39,12 @@ READ_STEPS = ('get', 'inline', 'attachments')
 READER_FETCHES = 'partial_body_fetch:reader'
 
 
-def chunked_evidence(before, after, sequence):
+def chunked_evidence(before, after, sequence, marker):
     fetches = after.get(READER_FETCHES, 0) - before.get(READER_FETCHES, 0)
     errors = {step: sequence[step]['error'] for step in READ_STEPS if sequence[step].get('error')}
-    return {'partial_body_fetches': fetches, 'errors': errors}
+    # Empty chunks once read as an empty body without an error, so the body must carry its marker.
+    found = any(marker in part['markers'] for part in sequence['inline'].get('parts') or [])
+    return {'partial_body_fetches': fetches, 'errors': errors, 'marker_found': found}
 
 
 def attachment_part(sequence, name):

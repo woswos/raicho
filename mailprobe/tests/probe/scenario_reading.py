@@ -57,16 +57,16 @@ def measure(client):
     names = [*fixtures.SHAPE_NAMES, *fixtures.SEEDED_SIZES]
     identifiers = {name: find(client, located['inbox'], name) for name in names}
     identifiers['offline'] = find(client, located['reader'], 'offline')
-    identifiers['chunked'] = find(client, located['reader'], 'chunked')
     evidence['identifiers'] = identifiers
-    # Offline sync never stores the reader's mail, so this read has to fetch the message in ranges.
-    before = client.events()
-    forced = read(client, identifiers['chunked'], [fixtures.PLAIN_MARKER])
-    evidence['forced_chunked'] = chunked_evidence(before, client.events(), forced)
     # One read while Thunderbird may still sync the fresh messages keeps a busy failure in the evidence.
     evidence['during_sync'] = {
         name: read(client, identifiers[name])['inline'].get('error') for name in fixtures.SEEDED_SIZES
     }
+    identifiers['chunked'] = find(client, located['reader'], 'chunked')
+    # Offline sync never stores the reader's mail, so this read has to fetch the message in ranges.
+    before = client.events()
+    forced = read(client, identifiers['chunked'], [fixtures.PLAIN_MARKER])
+    evidence['forced_chunked'] = chunked_evidence(before, client.events(), forced, fixtures.PLAIN_MARKER)
     client.record('reading', evidence)
 
     def bulk_listed():
@@ -119,7 +119,7 @@ EXPECTED_MARKERS = {
 
 
 def assert_forced_chunked(forced):
-    assert forced['partial_body_fetches'] > 0 and not forced['errors'], forced
+    assert forced['partial_body_fetches'] > 0 and not forced['errors'] and forced['marker_found'], forced
 
 
 def assert_reads(evidence):

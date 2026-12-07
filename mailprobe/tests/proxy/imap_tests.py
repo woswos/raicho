@@ -55,6 +55,19 @@ class ImapProxyTests(unittest.TestCase):
         self.assertEqual(upstream, content)
         self.assertEqual(events, ['partial_body_fetch:reader'])
 
+    def test_counts_a_range_only_after_forwarding_it(self):
+        upstream = io.BytesIO()
+        forwarded_when_recorded = []
+
+        class RecordingState(MockState):
+            def record(self, event):
+                forwarded_when_recorded.append(upstream.getvalue())
+                super().record(event)
+
+        line = b'1 UID fetch 2 (BODY.PEEK[]<0.65536>)\r\n'
+        relay_commands(io.BytesIO(line), upstream, [].append, RecordingState('normal'))
+        self.assertEqual(forwarded_when_recorded, [line])
+
     def test_forwards_normal_sent_append(self):
         content = b'one APPEND Sent {4}\r\nbody\r\ntwo NOOP\r\n'
         self.assertEqual(self.relay(content)[0], content)
