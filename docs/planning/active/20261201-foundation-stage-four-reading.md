@@ -596,6 +596,10 @@ stage 4 is itself a stage of the foundation plan.
   only in ranges, and the fault proxy counts those ranges. That part records
   the `make acceptance-mail` result in the compatibility matrix and checks
   this slice off, in place of the third part.
+- 2026-12-07 slice 2 inspection: the browser inspection of the third part
+  found one cosmetic defect. At 375 pixels the reading pane's focus ring sits
+  flush against its content, and the back button overlaps it. The maintainer
+  moved the fix to slice 3, whose browser inspection checks it.
 - 2026-12-08 slice 2 review fixes: the maintainer approved two more changes to
   the third part.
   - **Full outbox.** The `close_transfer` for an ignored reply falls outside the
