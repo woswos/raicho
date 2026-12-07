@@ -582,6 +582,9 @@ class ReleasePushTests(GuardTestCase):
             (['  ```text', '  open', '- Second:', '  ```', '  a < b', '  ```'], False),
             (['  ````text', '  ```', '  a < b', '  ````'], True),
             (['  ````text', '  ```', '  ````'], True),
+            (['  ```text', '- Second: <b>bold</b>', '  ```'], False),
+            (['  ```text', '  open'], False),
+            (['  ```text', '  a', '  ```\t'], True),
         )
         for lines, accepted in cases:
             with self.subTest(lines=lines):
