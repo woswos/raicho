@@ -44,9 +44,10 @@ waiting for a version live in `changelog/`, one file per pull request.
   line after a bullet's first that is neither empty nor indented by two spaces
   fail. The release push cannot tell a `<` or `](` from HTML or a link, so both
   fail outside code spans and fenced examples, also in link titles, link URLs,
-  and indented code, and in text even when an entity spells them. The `](`
-  that opens an absolute link and an autolink such as `<https://example.com>`
-  pass. Any
+  and indented code, and in text even when an entity spells them. A link
+  passes when its URL starts right after `](` with a lowercase `https://`,
+  `http://`, or `mailto:`, and so does a lowercase autolink such as
+  `<https://example.com>`. Any
   character other than letters, marks, digits, punctuation, symbols, and
   ordinary spaces fails as well, even when an entity spells it, because the
   bullets move into `CHANGELOG.md` and the GitHub release notes. A file holds
@@ -115,11 +116,13 @@ python3 -B -m automation.release.fold --write
 ## Releases
 
 [version.yml](../../.github/workflows/version.yml) runs the fold on every push
-to `main`. When changelog files wait, the fold dates a new section, bumps
-`VERSION`, and deletes the files. The workflow commits that as
-`chore(release): vX.Y.Z`, tags it, pushes both atomically with the owner's
-token, and publishes the section as the GitHub release. A push that leaves no
-changelog file makes no version. [Continuous integration](ci-cd.md#releases)
+to `main` and on a manual run on `main`. A `v*` tag pushed by hand starts no
+run. When changelog files wait, the fold dates a new section, sets `VERSION`,
+and deletes the files. It keeps `VERSION` for the first release, while `main`
+holds no version tag, and bumps it for every release after that. The workflow
+commits that as `chore(release): vX.Y.Z`, tags it, pushes both atomically with
+the owner's token, and publishes the section as the GitHub release. A push that
+leaves no changelog file makes no version. [Continuous integration](ci-cd.md#releases)
 describes the jobs, and the
 [release token procedure](../operations/release-token.md) the credential.
 
