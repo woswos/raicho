@@ -56,7 +56,7 @@ read-only commands:
 
 ```bash
 gh run list --workflow version.yml --repo woswos/raicho
-gh release list --repo woswos/raicho
+gh release list --repo woswos/raicho --limit 1000
 ```
 
 A push rejected by branch protection means the owner's bypass does not cover
