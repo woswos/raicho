@@ -54,9 +54,12 @@ test('other failures and empty answers are not retried', async () => {
   });
 });
 
-test('every notice has text, and a stale message says it moved', () => {
+test('every notice has text, and a stale message says to reopen it', () => {
   assert.deepEqual(Object.keys(NOTICE_TEXT).sort(), ['body_truncated', 'decryption_failed', 'partial', 'too_large']);
-  assert.match(readingFailureMessage({ kind: 'api', code: 'stale_handle' }), /moved or was deleted/u);
+  assert.match(
+    readingFailureMessage({ kind: 'api', code: 'stale_handle' }),
+    /out of date.*Open it again from the message list/u,
+  );
   assert.match(readingFailureMessage({ kind: 'api', code: 'backend_busy' }), /busy/u);
 });
 
@@ -66,7 +69,7 @@ test('a loading or failed read shows its state, and a failure says why', () => {
   assert.deepEqual(describeReading({ status: 'loading' }, false), { state: 'loading' });
   const moved = describeReading({ status: 'failed', failure: { kind: 'api', code: 'stale_handle' } }, false);
   assert.equal(moved.state, 'failed');
-  assert.match(moved.failure, /moved or was deleted/u);
+  assert.match(moved.failure, /out of date/u);
 });
 
 test('a read message shows its headers and text', () => {
@@ -125,7 +128,7 @@ test('an aborted read sends no busy retry and passes its signal to the request',
   assert.deepEqual(signals, [controller.signal]);
 });
 
-test('a moved or deleted message offers no retry, and other failures do', () => {
+test('a stale message offers no retry, and other failures do', () => {
   const failedWith = (code) => describeReading({ status: 'failed', failure: { kind: 'api', code } }, false);
   assert.equal(failedWith('stale_handle').retry, false);
   assert.equal(failedWith('backend_busy').retry, true);

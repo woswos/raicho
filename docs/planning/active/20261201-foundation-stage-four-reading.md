@@ -586,8 +586,9 @@ stage 4 is itself a stage of the foundation plan.
     request deadline with `backend_timeout`. So the browser's 20-second timeout
     always sees the server's answer.
   - **Reading pane.** The pane abandons a read that another message, closing,
-    or leaving the view replaces, offers no retry for a moved or deleted
-    message, and moves keyboard focus with it at narrow widths. It shows no
+    or leaving the view replaces, offers no retry for a stale message but asks
+    for it to be reopened from the list, and keeps keyboard focus inside it at
+    narrow widths and across a retry. It shows no
     attachment list, which slice 4 adds with downloads.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in

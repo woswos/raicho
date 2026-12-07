@@ -36,7 +36,15 @@ export function ReadingPane({ load, stale, onBack, onRetry }: ReadingPaneProps) 
         <div class="notice" role="alert">
           <p>{view.failure}</p>
           {view.retry && (
-            <button type="button" class="secondary" onClick={onRetry}>
+            <button
+              type="button"
+              class="secondary"
+              onClick={() => {
+                // The button disappears while the read loads, so focus stays in the pane.
+                pane.current?.focus();
+                onRetry();
+              }}
+            >
               Try again
             </button>
           )}
