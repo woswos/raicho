@@ -1,7 +1,7 @@
 import unittest
 
 from mailprobe.tests.probe.reading_measurements import attachment_part, chunked_evidence
-from mailprobe.tests.probe.scenario_reading import failed_reads
+from mailprobe.tests.probe.scenario_reading import assert_forced_chunked, failed_reads
 
 
 class AttachmentPartTests(unittest.TestCase):
@@ -26,6 +26,17 @@ class ChunkedEvidenceTests(unittest.TestCase):
         failed = clean | {'inline': {'error': 'Error reading message 9'}}
         evidence = chunked_evidence({}, {}, failed)
         self.assertEqual(evidence, {'partial_body_fetches': 0, 'errors': {'inline': 'Error reading message 9'}})
+
+
+class ForcedChunkedTests(unittest.TestCase):
+    def test_passes_only_a_read_that_fetched_ranges_without_errors(self):
+        assert_forced_chunked({'partial_body_fetches': 42, 'errors': {}})
+        for forced in (
+            {'partial_body_fetches': 0, 'errors': {}},
+            {'partial_body_fetches': 42, 'errors': {'inline': 'Error reading message 9'}},
+        ):
+            with self.subTest(forced=forced), self.assertRaises(AssertionError):
+                assert_forced_chunked(forced)
 
 
 class FailedReadsTests(unittest.TestCase):

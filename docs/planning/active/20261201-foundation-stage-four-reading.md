@@ -595,7 +595,7 @@ stage 4 is itself a stage of the foundation plan.
   `reader` account, which keeps no offline copies, so Thunderbird can fetch it
   only in ranges, and the fault proxy counts those ranges. That part records
   the `make acceptance-mail` result in the compatibility matrix and checks
-  this slice off.
+  this slice off, in place of the third part.
 - 2026-12-08 slice 2 review fixes: the maintainer approved two more changes to
   the third part.
   - **Full outbox.** The `close_transfer` for an ignored reply falls outside the

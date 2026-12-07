@@ -118,9 +118,12 @@ EXPECTED_MARKERS = {
 }
 
 
-def assert_reads(evidence):
-    forced = evidence['forced_chunked']
+def assert_forced_chunked(forced):
     assert forced['partial_body_fetches'] > 0 and not forced['errors'], forced
+
+
+def assert_reads(evidence):
+    assert_forced_chunked(evidence['forced_chunked'])
     for name, sequence in evidence['sequences'].items():
         errors = {step: sequence[step].get('error') for step in STEPS}
         assert not any(errors.values()), (name, errors)
