@@ -7,6 +7,13 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.11.1] - 2026-12-07
+
+### Changed
+
+- The Thunderbird connector waits up to five seconds for a congested socket to
+  drain before it reconnects, instead of reconnecting at once. (#71)
+
 ## [0.11.0] - 2026-12-07
 
 ### Changed
