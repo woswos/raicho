@@ -447,7 +447,8 @@ and by hand. It turns the waiting changelog files into one version, as
   lacks it.
   For every version tag that `main` contains and that has no GitHub release, it extracts that version's section from `CHANGELOG.md` on
   `main`, which also holds the sections of past tags on older merges, and hands the notes on as an artifact. A later run therefore repairs an
-  earlier one.
+  earlier one. A tag whose section is missing from `CHANGELOG.md` on `main`
+  stays unreleased until a pull request restores that section.
 - **Publish.** The only job with `contents: write`. It runs when the notes
   upload succeeded, runs no repository code, skips releases that exist, and
   creates the missing ones from the notes, oldest version first, only for tags
@@ -460,8 +461,9 @@ run that is still waiting, which loses nothing, because each run checks out the
 current tip of `main` and folds every file there. A manual run from another
 branch can replace it too, but skips the fold, so the files wait for the next
 push to `main` or a manual run on `main`. The push with the owner's
-token starts the workflow again. That run's fold finds no files, and its notes
-and publish jobs repair any missing release. The [release token procedure](../operations/release-token.md)
+token starts the workflow again. That run's fold finds no files, unless a pull
+request merged in between brought new ones, which it then releases as the next
+version. Its notes and publish jobs repair any missing release. The [release token procedure](../operations/release-token.md)
 describes the token. The
 [changelog files decision](../decisions/20261206-changelog-files.md) records
 the trade-offs. Nothing builds or publishes images.
