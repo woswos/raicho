@@ -40,8 +40,10 @@ waiting for a version live in `changelog/`, one file per pull request.
   holds, such as a nested list or a fenced example, and starts with text. Text
   before the first heading, other headings at any depth, text between bullets,
   `TODO:` bullets, HTML, reference definitions, links and images without an
-  `http`, `https`, or `mailto` URL, and a bare `@name` outside a code span
-  fail. So does any character other than letters, marks, digits, punctuation,
+  `http`, `https`, or `mailto` URL, a bare `@name` outside a code span, a `<`
+  or `](` outside code, which the release push cannot tell from HTML or a link,
+  and a continuation line not indented by two spaces fail. So does any
+  character other than letters, marks, digits, punctuation,
   symbols, and ordinary spaces, also when an entity spells it, because the
   bullets move into `CHANGELOG.md` and the GitHub release notes. A file holds
   at most 32 KiB of UTF-8.

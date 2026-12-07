@@ -85,7 +85,10 @@ def check_inline(tokens, source):
             target = child.attrGet('href') if child.type == 'link_open' else child.attrGet('src')
             if urlsplit(target or '').scheme not in ABSOLUTE_SCHEMES:
                 raise ValueError(f'{source}: links need an http, https, or mailto URL, not {target!r}.')
-        elif child.type == 'text':
+        if child.type in ('text', 'code_block') and ('<' in child.content or '](' in child.content):
+            # The release push refuses these outside code spans and fences, so a release would stop on them.
+            raise ValueError(f'{source}: put text with < or ]( in backticks: {child.content!r}')
+        if child.type == 'text':
             mention = MENTION.search(child.content)
             if mention:
                 raise ValueError(
@@ -139,6 +142,9 @@ def read_item(tokens, index, lines, source, number):
         raise ValueError(f'{source}: start each bullet at the left margin: {item[0].strip()}')
     if lead.type != 'paragraph_open':
         raise ValueError(f'{source}: start each bullet with a sentence: {item[0].strip()}')
+    lazy = next((line for line in item[1:] if line.strip() and not line.startswith('  ')), None)
+    if lazy:
+        raise ValueError(f'{source}: indent each continuation line by two spaces: {lazy.strip()}')
     lead_text = tokens[index + 2].content
     if lead_text.startswith('TODO:'):
         raise ValueError(f'{source}: replace the placeholder bullet: {item[0].strip()}')
