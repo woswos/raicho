@@ -131,6 +131,9 @@ class ChangelogFileContentTests(unittest.TestCase):
             'lazy continuation line': '### Added\n\n- Keep values\nwhere they were.\n',
             'literal comparison': '### Added\n\n- Keep values where 2 < 3.\n',
             'literal bracket and parenthesis': '### Added\n\n- Read a](b here.\n',
+            'comparison in a link title': '### Added\n\n- See [a](https://example.com "<b>").\n',
+            'bracket and parenthesis in a link URL': '### Added\n\n- See [docs](https://example.com/a](b)).\n',
+            'one-space line in a fenced example': '### Added\n\n- An example:\n\n  ```text\n  a\n \n  b\n  ```\n',
             'comparison in an indented code block': '### Added\n\n- Item:\n\n      if a < b\n',
         }
         for reason, text in cases.items():

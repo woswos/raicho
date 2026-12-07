@@ -6,6 +6,7 @@ from pathlib import Path
 import yaml
 
 from automation.paths import REPOSITORY_ROOT
+from automation.release.changelog_files import check_release_lines
 from automation.testing.guard_fixtures import GuardTestCase
 
 WORKFLOW = REPOSITORY_ROOT / '.github/workflows/version.yml'
@@ -563,6 +564,38 @@ class ReleasePushTests(GuardTestCase):
                 repo.git('push', '-q', 'origin', 'HEAD:main')
                 result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_the_reader_and_the_push_agree_on_changelog_lines(self):
+        # The reader runs at pull request time and the push at release time, so a line only one of them refuses
+        # would stop every release until a repair.
+        cases = (
+            (['  More text.'], True),
+            (['  Uses `a < b` and ``a`<b`` here.'], True),
+            (['  See [docs](https://example.com/a) and <https://example.com/b>.'], True),
+            (['  ```text', '  a < b', '  ```'], True),
+            (['  Keep a < b.'], False),
+            (['  See [a](https://example.com "<b>").'], False),
+            (['  See [docs](https://example.com/a](b)).'], False),
+            ([' '], False),
+            (['lazy line.'], False),
+            (['  ```text', ' ', '  ```'], False),
+        )
+        for lines, accepted in cases:
+            with self.subTest(lines=lines):
+                try:
+                    check_release_lines(['- A feature.', *lines], 'changelog/feature.minor.md')
+                    reader = True
+                except ValueError:
+                    reader = False
+
+                def insert(repo, lines=lines):
+                    changelog = (repo.root / 'CHANGELOG.md').read_text()
+                    bullet = next(line for line in changelog.splitlines() if line.startswith('- A feature.'))
+                    repo.write('CHANGELOG.md', changelog.replace(bullet, '\n'.join([bullet, *lines]), 1))
+
+                repo, remote, temporary = self.release_repository()
+                result = self.push(self.fold_and_bundle(repo, temporary, edit=insert), remote, temporary)
+                self.assertEqual((reader, result.returncode == 0), (accepted, accepted), result.stdout + result.stderr)
 
     def test_notes_for_a_past_tag_come_from_main(self):
         # The past tags sit on merges older than the sections that CHANGELOG.md on main holds for them.
