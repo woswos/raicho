@@ -437,7 +437,9 @@ and by hand. It turns the waiting changelog files into one version, as
   way the fold writes it. So no dependency version can move and no versioned
   file can keep the old version. When `main` moved after the fold or
   during the push, it pushes nothing and succeeds, because the run for the
-  newer push folds the same files. Otherwise it pushes `main` with a lease and
+  newer push folds the same files, unless a manual run from another branch
+  replaced that run, as the concurrency paragraph below describes. Otherwise it
+  pushes `main` with a lease and
   the tag atomically, with hooks and global and system Git configuration turned
   off. It also refuses a release commit or tag that `raicho-release` did not
   make, and a file mode change.
