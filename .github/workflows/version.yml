@@ -100,6 +100,7 @@ jobs:
             exit 1
           }
           [[ "${TAG}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || refuse "${TAG} is not a version tag."
+          (( BASH_REMATCH[1] <= 65535 && BASH_REMATCH[2] <= 65535 && BASH_REMATCH[3] <= 65535 )) || refuse "${TAG} is not a version tag."
           new_version="${TAG#v}"
           [ -f "${BUNDLE}" ] || refuse "The release bundle is missing."
           release_git init -q release
@@ -126,8 +127,11 @@ jobs:
           if release_git diff --summary "${main}" "${commit}" | grep -q 'mode change'; then
             refuse "The release commit changes a file mode."
           fi
-          # The new version is the next step from main, or main's own version before the first release.
+          # The new version is the one the fold picks: main's own version before the first release, and otherwise the bump
+          # of the highest kind among the folded files.
           main_version=$(release_git show "${main}:VERSION")
+          main_version="${main_version#"${main_version%%[![:space:]]*}"}"
+          main_version="${main_version%"${main_version##*[![:space:]]}"}"
           # Shell arithmetic would run text it is given, so only a plain version reaches it.
           [[ "${main_version}" =~ ^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || refuse "VERSION on main is not a version."
           major=${BASH_REMATCH[1]}
@@ -136,11 +140,18 @@ jobs:
           released=$(release_git for-each-ref --merged "${main}" --format='%(refname)' refs/released |
             { grep -E '^refs/released/v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$' || true; } |
             awk -F '[v.]' '$2 <= 65535 && $3 <= 65535 && $4 <= 65535' | wc -l)
-          case "${new_version}" in
-            "$((major + 1)).0.0" | "${major}.$((minor + 1)).0" | "${major}.${minor}.$((patch + 1))") ;;
-            "${main_version}") [ "${released}" = 0 ] || refuse "${new_version} is already released, so it is not the next version." ;;
-            *) refuse "${new_version} is not the next version after ${main_version}." ;;
-          esac
+          kinds=$(release_git diff --name-only --no-renames --diff-filter=D "${main}" "${commit}" -- changelog |
+            sed -nE 's#^changelog/[^/]+\.(patch|minor|major)\.md$#\1#p')
+          if [ "${released}" = 0 ]; then
+            expected="${main_version}"
+          elif grep -qx major <<< "${kinds}"; then
+            expected="$((major + 1)).0.0"
+          elif grep -qx minor <<< "${kinds}"; then
+            expected="${major}.$((minor + 1)).0"
+          else
+            expected="${major}.${minor}.$((patch + 1))"
+          fi
+          [ "${new_version}" = "${expected}" ] || refuse "${new_version} is not the next version after ${main_version}, which is ${expected}."
           disallowed=$(release_git diff --name-status --no-renames "${main}" "${commit}" |
             while IFS=$'\t' read -r status path; do
               case "${status} ${path}" in
@@ -201,9 +212,9 @@ jobs:
                 awk -v version="${new_version}" 'FNR == 1 { for (entry in names) if (!(entry in remote)) local[names[entry]] = old[entry]; pass++; block = 0 }
                   /^\[\[package\]\]/ { block++; name = "" }
                   /^name = / { name = $3 }
-                  pass == 1 { if (/^source = /) remote[block] = 1; if (block && match($0, /^version[ \t]*=[ \t]*"[^"]+"/)) { names[block] = name; old[block] = substr($0, index($0, "\"")) } next }
+                  pass == 1 { if (/^source = /) remote[block] = 1; if (block && match($0, /^version[ \t]*=[ \t]*"[^"]+"/)) { quoted = substr($0, 1, RLENGTH); names[block] = name; old[block] = substr(quoted, index(quoted, "\"")) } next }
                   /^version[ \t]*=[ \t]*"/ && block && !(block in remote) { sub(/"[^"]+"/, "\"" version "\"") }
-                  match($0, /^ *"[^ "]+ [^ "]+",?$/) {
+                  match($0, /^[ \t]*"[^ "]+ [^ "]+"[ \t]*,?[ \t]*(#.*)?$/) {
                     split(substr($0, RSTART, RLENGTH), parts, /[ "]+/)
                     if ("\"" parts[2] "\"" in local && "\"" parts[3] "\"" == local["\"" parts[2] "\""]) sub(/ [^ "]+"/, " " version "\"")
                   }
@@ -341,17 +352,22 @@ jobs:
           # Oldest first, so the newest version ends up as the latest release.
           tags=$(find "${NOTES}" -maxdepth 1 -name 'v*.md' -printf '%f\n' | sed 's/\.md$//' | sort -V)
           released=$(gh release list --repo "${GITHUB_REPOSITORY}" --limit 10000 --json tagName --jq '.[].tagName')
+          newest=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "${released}" | sort -V | tail -n 1 || true)
           failed=0
           for tag in ${tags}; do
             [[ "${tag}" =~ ^v(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$ ]] || continue
             git -C tags merge-base --is-ancestor "refs/tags/${tag}" refs/heads/main || continue
             # A rerun skips what an earlier attempt already published.
             grep -qxF "${tag}" <<< "${released}" && continue
-            if ! gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${tag}" --notes-file "${NOTES}/${tag}.md"; then
+            latest=true
+            [ "$(printf '%s\n' "${newest}" "${tag}" | sort -V | tail -n 1)" = "${tag}" ] || latest=false
+            if ! gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --verify-tag --title "${tag}" --latest="${latest}" \
+              --notes-file "${NOTES}/${tag}.md"; then
               echo "::error::Could not publish ${tag}."
               failed=$((failed + 1))
               continue
             fi
+            [ "${latest}" = false ] || newest="${tag}"
             echo "Released ${tag}." >> "${GITHUB_STEP_SUMMARY}"
           done
           [ "${failed}" = 0 ]
