@@ -610,6 +610,21 @@ class ReleasePushTests(GuardTestCase):
                 result = self.push(self.fold_and_bundle(repo, temporary, edit=insert), remote, temporary)
                 self.assertEqual((reader, result.returncode == 0), (accepted, accepted), result.stdout + result.stderr)
 
+    def test_a_fence_marker_in_text_stops_the_fold_before_the_push(self):
+        # The fold appends the pull request number to the paragraph's last line, so the push would not see it close.
+        repo, remote, temporary = self.release_repository()
+        repo.write('changelog/feature.minor.md', '### Added\n\n- Text\n      ```\n      x < y\n      ```\n')
+        repo.commit('Merge pull request #8 from woswos/span')
+        result = subprocess.run(
+            ['python3', '-B', '-m', 'automation.release.fold', '--write', str(repo.root)],
+            cwd=repo.root,
+            env={**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT)},
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn('fence marker', result.stderr)
+
     def test_notes_for_a_past_tag_come_from_main(self):
         # The past tags sit on merges older than the sections that CHANGELOG.md on main holds for them.
         repo, remote, temporary = self.release_repository()

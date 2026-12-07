@@ -137,6 +137,7 @@ class ChangelogFileContentTests(unittest.TestCase):
             'fence left open before the next bullet': (
                 '### Added\n\n- First:\n\n  ```text\n  open\n\n- Second:\n\n  ```text\n  a < b\n  ```\n'
             ),
+            'fence marker inside a code span': '### Added\n\n- Text\n      ```\n      x < y\n      ```\n',
             'comparison in an indented code block': '### Added\n\n- Item:\n\n      if a < b\n',
         }
         for reason, text in cases.items():
