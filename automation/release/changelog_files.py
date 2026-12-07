@@ -149,6 +149,12 @@ def read_item(tokens, index, lines, source, number):
     if lead.type != 'paragraph_open':
         raise ValueError(f'{source}: start each bullet with a sentence: {item[0].strip()}')
     check_release_lines(item, source)
+    # The push reads any such line as a fence, so one that Markdown keeps as text, such as the end of a code span
+    # that the fold then follows with the pull request number, would open a fence the push never sees close.
+    boundaries = {line for fence in tokens if fence.type == 'fence' for line in (fence.map[0], fence.map[1] - 1)}
+    for position, line in enumerate(item):
+        if RELEASE_FENCE.fullmatch(line) and token.map[0] + position not in boundaries:
+            raise ValueError(f'{source}: use a fence marker only to open or close a fenced block: {line.strip()!r}')
     lead_text = tokens[index + 2].content
     if lead_text.startswith('TODO:'):
         raise ValueError(f'{source}: replace the placeholder bullet: {item[0].strip()}')
