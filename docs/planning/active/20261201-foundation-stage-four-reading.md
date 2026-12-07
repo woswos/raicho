@@ -410,7 +410,7 @@ stage 4 is itself a stage of the foundation plan.
       Quality gate: `make lint`, `make test-mailprobe`, `make test-python`, and
       `make acceptance-mail`. Stop for review of the evidence and any limit it
       changes.
-- [ ] Slice 2: Plain-text reading.
+- [x] Slice 2: Plain-text reading.
       Protocol version 3 with `read_message` for the `plain` kind,
       `read_transfer`, and `close_transfer`, shared fixtures, and regenerated
       bindings. The adapter reads bodies within the raw limit and the transfer
