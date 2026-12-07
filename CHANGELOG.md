@@ -7,6 +7,26 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.10.0] - 2026-12-07
+
+### Added
+
+- A root `VERSION` file holds the product version. The Cargo workspace and the
+  extension manifests must match it. (#52)
+- A push to `main` that leaves changelog entries waiting releases them as a
+  version: the entries move into `CHANGELOG.md`, `VERSION` and the extension
+  manifests carry the new number, and a `vX.Y.Z` tag and GitHub release follow.
+  Entries from merges that land close together can share one version. (#55)
+
+### Changed
+
+- Every pull request adds one changelog file named after its branch, with its
+  entries under Keep a Changelog headings, instead of a Changelog section in its
+  description. Dependabot version updates carry `skip-changelog` instead. (#54)
+- `CHANGELOG.md` lists every earlier change under the version it would have had when
+  its pull request merged, from 0.1.0 to 0.9.2, and the product version continues
+  from 0.9.2. (#68)
+
 ## [0.9.2] - 2026-12-05
 
 ### Fixed
