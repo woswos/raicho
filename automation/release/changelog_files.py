@@ -179,3 +179,6 @@ def check_release_lines(lines, source):
             raise ValueError(
                 f'{source}: put < or ]( in backticks or a fenced block, not in a link title or URL: {line!r}'
             )
+    if in_fence:
+        # The release push reads the fences of all bullets in one pass, so an open one would flip the next bullet.
+        raise ValueError(f'{source}: close each fenced block inside its bullet: {lines[0]!r}')
