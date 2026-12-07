@@ -659,7 +659,17 @@ class ReleasePushTests(GuardTestCase):
 
     def test_commit_and_tag_refuses_a_tag_that_is_not_a_version(self):
         repo, remote, temporary = self.release_repository()
+        # A dirty release file shows whether a refused tag still stages anything.
+        repo.write('VERSION', '0.2.0\n')
         head = repo.head()
+
+        def identity_and_index():
+            def output(*arguments):
+                return subprocess.run(['git', *arguments], cwd=repo.root, capture_output=True, text=True).stdout
+
+            return output('config', '--local', '--get-regexp', '^user[.]'), output('diff', '--cached', '--name-only')
+
+        before = identity_and_index()
         environment = {**os.environ, 'PYTHONPATH': str(REPOSITORY_ROOT)}
         for tag in ('+v1', '-v0.1.1', 'v0.1', '0.1.1', 'v0.1.1:refs/heads/main'):
             with self.subTest(tag=tag):
@@ -673,3 +683,4 @@ class ReleasePushTests(GuardTestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn('the release tag must be v followed by a product version', result.stderr)
                 self.assertEqual(repo.head(), head)
+                self.assertEqual(identity_and_index(), before)
