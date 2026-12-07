@@ -595,7 +595,9 @@ stage 4 is itself a stage of the foundation plan.
   `reader` account, which keeps no offline copies, so Thunderbird can fetch it
   only in ranges, and the fault proxy counts those ranges. That part records
   the `make acceptance-mail` result in the compatibility matrix and checks
-  this slice off, in place of the third part.
+  this slice off, in place of the third part. Review then tightened the check
+  after the recorded run, so that run covers an earlier version of it, and a
+  new run covers the current one.
 - 2026-12-07 slice 2 inspection: the browser inspection of the third part
   found one cosmetic defect. At 375 pixels the reading pane's focus ring sits
   flush against its content, and the back button overlaps it. The maintainer
