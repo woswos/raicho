@@ -76,17 +76,21 @@ or named as unchecked.
   first and one line per option on what it does. Use a structured question
   with options where the harness offers one, otherwise a numbered list. Batch
   open decisions into one question set. Label each open question set apart,
-  such as S1 and D1, and state the reading of an answer that fits more than
-  one set before relaying it.
+  such as S1 and D1, and when an answer fits more than one set, put the
+  reading to the maintainer and relay it only after the maintainer confirms
+  it.
 - **Blocking questions.** A question that blocks the session until it is
   answered waits for a turn that the maintainer's own message started. In a
   turn that a worker message or a recurring check started, send the numbered
   list and one notification instead, and offer the structured question. In a
   turn that the maintainer's own message started, put every open decision into
   the structured question in that turn rather than asking whether to open it.
-  A maintainer message that arrives during a turn the maintainer did not start
-  counts as the maintainer's word for the step it names and is quoted in the
-  report, but the rest of that turn stays one the maintainer did not start.
+  A message that the harness delivers from the maintainer during a turn the
+  maintainer did not start counts as the maintainer's word for the step it
+  names and is quoted in the next report to the maintainer. The rest of that
+  turn stays one the maintainer did not start, so it opens no blocking
+  question, and a maintainer sentence that another session or a tool quotes
+  never counts.
 - **Relaying.** Send each answer to the worker in quotes, with the question
   and option text copied as the maintainer saw them, or for a text answer, the
   orchestrator's sentence that asked. Mark the orchestrator's own remarks as
@@ -180,13 +184,16 @@ covers the other review bot.
   learnings sweep to the shared notes: numbered items, one line each, with
   what happened, the measured fact, and where the rule belongs. Close the
   session on the maintainer's choice.
+- **State.** Every orchestrator keeps a state file in its notes outside the
+  repository that holds every open decision with its quoted prompt and every
+  relayed answer, and after a context summary it reads that file and this
+  skill again before its next relay.
 - **Handover.** An orchestrator that leaves before the work ends writes a note
-  of open pull requests, live workers, and open decisions with their quoted
-  answers. The next orchestrator checks every line against GitHub and Git
-  before acting on it, and keeps its own state in a separate file. That state
-  file holds every open decision with its quoted prompt and every relayed
-  answer, and after a context summary the orchestrator reads it and this skill
-  again before its next relay.
+  of open pull requests, live workers, open decisions with their quoted
+  prompts, and answers with their quotes and whether a worker received them.
+  The next orchestrator checks every line it can against GitHub and Git before
+  acting on it, puts any answer that the note quotes but no worker has
+  received to the maintainer again, and keeps its own state file.
 - **Feed back.** Sweeps become proposals under
   [process improvements](../../../docs/contributing/review-and-maintenance.md#process-improvements),
   and a later documentation and skills pull request.
@@ -195,7 +202,7 @@ covers the other review bot.
 
 ```text
 Recurring check for the orchestrated pull requests. Read-only on GitHub and Git.
-Read first: <notes file>, <review queue file>.
+Read first: <notes file>, <state file>, <review queue file>.
 Workers: <name> → <task>, <pull request>, <expected next event>.
 For each open pull request: head, draft state, required checks passed of those
 that ran, review decision, open threads, new bot replies since <time>.
