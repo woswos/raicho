@@ -316,8 +316,26 @@ if [ "$DRAFT" = true ]; then
         exit 1
     fi
     printf '%s\n' "$EARLIER_EVENTS" | sed '/^$/d' | wc -l > ../ready-pending || exit 1
+fi
+```
+
+Then mark the draft ready in its own step, so the marker exists even when
+the permission check refuses this command:
+
+```bash
+if [ -e ../ready-pending ]; then
     timeout 60 gh pr ready "$PR" || exit 1
 fi
+```
+
+Then find the ready time:
+
+```bash
+ready_events() {
+    local pages
+    pages=$(timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate --slurp) || return 1
+    printf '%s' "$pages" | jq -r '.[][] | select(.event == "ready_for_review") | .created_at'
+}
 if ! READY_EVENTS=$(ready_events); then
     echo "ready time lookup failed"
     exit 1
@@ -456,7 +474,8 @@ default keeps only the latest run of each check. Checks belong to the commit,
 so two open pull requests at the same head commit cannot be told apart, as
 for the CI wait. A check that ran or still runs on the head,
 also one from before the ready event or one the maintainer requested, counts
-as the head's request: do not post another one. When several exist, a
+as the head's request: do not post another one. A check skipped because automated
+review is disabled is not a request. When several exist, a
 successful one is the review, and its start is the start of the review.
 Without one, wait for a check that still runs before accepting a skipped
 one. When the checks cannot be
