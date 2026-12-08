@@ -381,8 +381,8 @@ push, and the skill can request a full review. Kodus reviews only on request.
 Run both waits below in the background at the same time. A round ends
 when both have reported on the current head. Whenever the head has changed
 since the last [design check](#design-check), run it on the new head before
-the CodeRabbit request and before taking a standing verdict, unless the skip
-rule applies.
+the CodeRabbit request, before the wait that runs before it, and before taking
+a standing verdict, unless the skip rule applies.
 
 ### CodeRabbit
 
@@ -445,10 +445,13 @@ Act on the last line it prints:
 
 - **`verdict: <review id> <STATE>`.** The review with that id is the verdict.
   Read its body as [findings](#findings) describes.
-- **`verdict: finished without a review`.** CodeRabbit finished and submitted no
-  review. Treat it like a `COMMENTED` review with nothing actionable. There is
-  no review body to read, so skip that lookup in [findings](#findings).
-- **`verdict: rate limited`.** Read the wait that CodeRabbit's rate-limit reply
+- **`verdict: finished without a review`.** After a wait before the request,
+  request the full review now. After a request, CodeRabbit finished and
+  submitted no review. Treat it like a `COMMENTED` review with nothing
+  actionable. There is no review body to read, so skip that lookup in
+  [findings](#findings).
+- **`verdict: rate limited`.** After a wait before the request, request the
+  full review now. After a request, read the wait that CodeRabbit's rate-limit reply
   names. When it is 60 minutes or less, wait in the background for that long
   or for 15 minutes, whichever is longer, then return to the CodeRabbit
   request. The retry does not count as a round. When the named wait is longer than 60

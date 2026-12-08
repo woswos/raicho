@@ -329,7 +329,8 @@ error line after that, so act on the line that starts with the result's name or
   `make pr-wait-coderabbit PR=<number> SINCE=<UTC timestamp> HEAD_SHA=<full commit hash>`,
   with a timestamp such as `2026-11-30T10:00:00Z`, polls at most 60 times for a
   verdict after `SINCE`. It counts only reviews of that commit, and a
-  `COMMENTED` review only when it has a body. It counts only replies that
+  `COMMENTED` review only when it has a body. An `APPROVED` or
+  `CHANGES_REQUESTED` review wins over a `COMMENTED` one. It counts only replies that
   CodeRabbit created at or after `SINCE`. It prints
   `verdict: <review id> <STATE>`, `verdict: finished without a review`,
   `verdict: rate limited`, or `verdict: none`.

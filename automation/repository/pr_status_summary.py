@@ -66,7 +66,7 @@ def check_result(check):
 
 
 def is_commented_review(review):
-    # CodeRabbit's thread replies are COMMENTED reviews without a body, and its own COMMENTED reviews carry one.
+    # CodeRabbit's thread replies are COMMENTED reviews without a body, and its reviews with findings carry one.
     return review['state'] == 'COMMENTED' and bool(review.get('body'))
 
 
