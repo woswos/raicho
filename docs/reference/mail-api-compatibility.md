@@ -232,8 +232,8 @@ bash mailprobe/tests/check_mail_compatibility.bash --native
   partial body fetch on the reader's own IMAP connections when its tagged
   completion arrives, before the client sees it, and the run fails unless that read fetched in ranges
   without an error, its body carries the fixture marker, and a later read of
-  its attachment matches the seed. The row on reads during sync records a run
-  of an earlier version of this check and a run of the current one. It records read,
+  its attachment matches the seed. The row on reads during sync records two runs
+  of earlier versions of this check, the second before its range pattern was anchored to `FETCH` commands. It records read,
   search, expunge, and load evidence. While the load phase runs, a sampler inside the
   Thunderbird container reads its cgroup v2 `memory.current` every 200 ms.
   Where the container has no cgroup v2 memory files, the load still runs and
