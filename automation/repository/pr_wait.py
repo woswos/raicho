@@ -67,7 +67,9 @@ def verdicts(reviews):
 
 
 def review_verdict(number, since, head):
-    latest = max(verdicts(coderabbit_reviews(number, since, head)), key=lambda review: review['submitted_at'], default=None)
+    latest = max(
+        verdicts(coderabbit_reviews(number, since, head)), key=lambda review: review['submitted_at'], default=None
+    )
     return f'{latest["id"]} {latest["state"]}' if latest else None
 
 

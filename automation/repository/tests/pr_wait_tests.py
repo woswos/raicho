@@ -191,7 +191,9 @@ class CodeRabbitTests(unittest.TestCase):
 
     def test_a_review_submitted_during_a_poll_is_read_after_the_finished_reply(self):
         approval = review(12, 'APPROVED', '2026-11-30T10:05:00Z')
-        pages = reviews_on_the_second_listing([approval], comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z'))
+        pages = reviews_on_the_second_listing(
+            [approval], comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z')
+        )
         self.assertEqual(self.wait_on(pages), 'verdict: 12 APPROVED')
 
     def test_a_decided_review_wins_over_a_later_reply_after_the_finished_reply(self):
@@ -233,12 +235,16 @@ class CodeRabbitTests(unittest.TestCase):
 
     def test_a_review_submitted_during_a_poll_wins_over_a_rate_limit_reply(self):
         approval = review(12, 'APPROVED', '2026-11-30T10:05:00Z')
-        pages = reviews_on_the_second_listing([approval], comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE))
+        pages = reviews_on_the_second_listing(
+            [approval], comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE)
+        )
         self.assertEqual(self.wait_on(pages), 'verdict: 12 APPROVED')
 
     def test_a_commented_review_submitted_during_a_poll_wins_over_a_rate_limit_reply(self):
         findings = review(14, 'COMMENTED', '2026-11-30T10:05:00Z', body='**Actionable comments posted: 1**')
-        pages = reviews_on_the_second_listing([findings], comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE))
+        pages = reviews_on_the_second_listing(
+            [findings], comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE)
+        )
         self.assertEqual(self.wait_on(pages), 'verdict: 14 COMMENTED')
 
     def test_a_decided_review_wins_over_a_later_commented_review_with_a_body(self):
