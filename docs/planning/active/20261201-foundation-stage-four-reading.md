@@ -410,7 +410,7 @@ stage 4 is itself a stage of the foundation plan.
       Quality gate: `make lint`, `make test-mailprobe`, `make test-python`, and
       `make acceptance-mail`. Stop for review of the evidence and any limit it
       changes.
-- [ ] Slice 2: Plain-text reading.
+- [x] Slice 2: Plain-text reading.
       Protocol version 3 with `read_message` for the `plain` kind,
       `read_transfer`, and `close_transfer`, shared fixtures, and regenerated
       bindings. The adapter reads bodies within the raw limit and the transfer
@@ -590,6 +590,20 @@ stage 4 is itself a stage of the foundation plan.
     for it to be reopened from the list, and keeps keyboard focus inside it at
     narrow widths and across a retry. It shows no
     attachment list, which slice 4 adds with downloads.
+- 2026-12-07 forced chunked read: the maintainer gave the forced chunked read
+  its own fourth stacked part, after the third. It reads a message in the
+  `reader` account, which keeps no offline copies, so Thunderbird can fetch it
+  only in ranges, and the fault proxy counts those ranges. That part records
+  the `make acceptance-mail` result in the compatibility matrix and checks
+  this slice off, in place of the third part. Review then tightened the check
+  after the recorded run, so that run covers an earlier version of it. A later
+  run passed before review anchored the range pattern to `FETCH` commands,
+  which Thunderbird's ranges also match, and the matrix records it without its
+  range count, which was not captured.
+- 2026-12-07 slice 2 inspection: the browser inspection of the third part
+  found one cosmetic defect. At 375 pixels the reading pane's focus ring sits
+  flush against its content, and the back button overlaps it. The maintainer
+  moved the fix to slice 3, whose browser inspection checks it.
 - 2026-12-08 slice 2 review fixes: the maintainer approved two more changes to
   the third part.
   - **Full outbox.** The `close_transfer` for an ignored reply falls outside the

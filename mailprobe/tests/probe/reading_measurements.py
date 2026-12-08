@@ -34,6 +34,19 @@ def read(client, identifier, markers=()):
     return probe(client, 'read_sequence', {'message_id': identifier, 'markers': list(markers)})
 
 
+READ_STEPS = ('get', 'inline', 'attachments')
+# The reader account holds only the small offline message and the chunked one, so its ranges belong to that read.
+READER_FETCHES = 'partial_body_fetch:reader'
+
+
+def chunked_evidence(before, after, sequence, marker):
+    fetches = after.get(READER_FETCHES, 0) - before.get(READER_FETCHES, 0)
+    errors = {step: sequence[step]['error'] for step in READ_STEPS if sequence[step].get('error')}
+    # Empty chunks once read as an empty body without an error, so the body must carry its marker.
+    found = any(marker in part['markers'] for part in sequence['inline'].get('parts') or [])
+    return {'partial_body_fetches': fetches, 'errors': errors, 'marker_found': found}
+
+
 def attachment_part(sequence, name):
     parts = sequence['attachments'].get('parts') or []
     return next((part['partName'] for part in parts if part['name'] == f'{name}.bin'), None)

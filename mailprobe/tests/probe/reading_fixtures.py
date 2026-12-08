@@ -10,6 +10,9 @@ ATTACHMENT_SIZES = {'small': 1 * MEBIBYTE, 'medium': 10 * MEBIBYTE, 'limit': 25 
 # Base64 grows content by four thirds, so these attachments put the raw message below and above 40 MiB.
 RAW_LIMIT_SIZES = {'below_raw_limit': 29 * MEBIBYTE, 'above_raw_limit': 32 * MEBIBYTE}
 RAW_LIMIT_BYTES = 40 * MEBIBYTE
+# Thunderbird's default mail.imap.chunk_size, the range it fetches at a time.
+IMAP_CHUNK_BYTES = 65536
+CHUNKED_SIZE = 2 * MEBIBYTE
 SEEDED_SIZES = {**ATTACHMENT_SIZES, **RAW_LIMIT_SIZES}
 BULK_COUNT = 120
 BULK_NEEDLE = 'raicho-bulk-needle'
@@ -105,6 +108,13 @@ def offline():
     return message
 
 
+def chunked():
+    # The reader account keeps no offline copy, so every read fetches this message from the server in chunks.
+    message = with_attachment('chunked', CHUNKED_SIZE)
+    message.replace_header('To', 'Reading Reader <reader@raicho.test>')
+    return message
+
+
 def shapes():
     case = case_message()
     case.set_content('Case fixture.\n')
@@ -117,7 +127,8 @@ def attachments():
 
 @functools.cache
 def expected_attachment_digests():
-    return {name: digest(fixture_bytes(name, size)) for name, size in SEEDED_SIZES.items()}
+    sizes = SEEDED_SIZES | {'chunked': CHUNKED_SIZE}
+    return {name: digest(fixture_bytes(name, size)) for name, size in sizes.items()}
 
 
 SHAPE_NAMES = tuple(shapes())

@@ -4,8 +4,10 @@ from mailprobe.tests.probe import reading_fixtures as fixtures
 from mailprobe.tests.probe.client import wait_until
 from mailprobe.tests.probe.reading_measurements import (
     DISCOVERY_SECONDS,
+    READ_STEPS,
     attachment_part,
     case_searches,
+    chunked_evidence,
     expunge,
     find,
     probe,
@@ -18,7 +20,6 @@ from mailprobe.tests.proxy.mail_inspect import append_message
 
 READER_ACCOUNT = 'Disposable reader fixture'
 SETTLE_SECONDS = 240
-STEPS = ('get', 'inline', 'attachments')
 MARKERS = [fixtures.PLAIN_MARKER, fixtures.HTML_MARKER, fixtures.LATIN_MARKER, fixtures.NESTED_MARKER]
 
 
@@ -46,6 +47,7 @@ def prepare(client):
     for index in range(fixtures.BULK_COUNT):
         append_message('sender', 'Bulk', fixtures.bulk(index))
     append_message('reader', 'INBOX', fixtures.offline())
+    append_message('reader', 'INBOX', fixtures.chunked())
     client.record('reading_seed', {'bulk': fixtures.BULK_COUNT, 'raw_limit_bytes': fixtures.RAW_LIMIT_BYTES})
 
 
@@ -60,6 +62,11 @@ def measure(client):
     evidence['during_sync'] = {
         name: read(client, identifiers[name])['inline'].get('error') for name in fixtures.SEEDED_SIZES
     }
+    identifiers['chunked'] = find(client, located['reader'], 'chunked')
+    # Offline sync never stores the reader's mail, so this read has to fetch the message in ranges.
+    before = client.events()
+    forced = read(client, identifiers['chunked'], [fixtures.PLAIN_MARKER])
+    evidence['forced_chunked'] = chunked_evidence(before, client.events(), forced, fixtures.PLAIN_MARKER)
     client.record('reading', evidence)
 
     def bulk_listed():
@@ -99,7 +106,7 @@ def measure(client):
 
 
 def failed_reads(sequences):
-    return [name for name, sequence in sequences.items() if any(sequence[step].get('error') for step in STEPS)]
+    return [name for name, sequence in sequences.items() if any(sequence[step].get('error') for step in READ_STEPS)]
 
 
 EXPECTED_MARKERS = {
@@ -111,9 +118,14 @@ EXPECTED_MARKERS = {
 }
 
 
+def assert_forced_chunked(forced):
+    assert forced['partial_body_fetches'] > 0 and not forced['errors'] and forced['marker_found'], forced
+
+
 def assert_reads(evidence):
+    assert_forced_chunked(evidence['forced_chunked'])
     for name, sequence in evidence['sequences'].items():
-        errors = {step: sequence[step].get('error') for step in STEPS}
+        errors = {step: sequence[step].get('error') for step in READ_STEPS}
         assert not any(errors.values()), (name, errors)
     for name in fixtures.SHAPE_NAMES:
         found = {marker for part in evidence['sequences'][name]['inline']['parts'] for marker in part['markers']}
