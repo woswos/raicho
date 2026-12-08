@@ -43,7 +43,7 @@ updates:
         applies-to: security-updates
         patterns: ['*']
     ignore:
-      # TypeScript 7 has no compiler API at its root, which typescript-eslint and the standalone validator need.
+      # TypeScript 7 drops the root compiler API that typescript-eslint and the standalone validator use.
       - dependency-name: typescript
         update-types: [version-update:semver-major]
   - package-ecosystem: pip

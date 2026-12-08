@@ -105,10 +105,11 @@ upstream security advisory names one of them.
   `nginx` image, because odd minor versions are mainline releases. Move the
   gateway to the next even minor version by hand.
 - **TypeScript majors.** Dependabot proposes no major updates of `typescript`.
-  TypeScript 7 exposes no compiler API at its root, which
-  `protocol/generator/standalone_validator.mjs` and typescript-eslint use, and
-  typescript-eslint 8 accepts only TypeScript below 6.1. Move to the next major
-  by hand once both work with it.
+  TypeScript 7 drops the root compiler API that
+  `protocol/generator/standalone_validator.mjs` and typescript-eslint use. Move to
+  the next major by hand once both work with it. typescript-eslint 8 also accepts
+  only TypeScript below 6.1, so a 6.1 minor update fails `npm ci` until
+  typescript-eslint widens its range.
 - **GreenMail.** The image digest in `mailprobe/compose.yaml` and
   `automation/acceptance/browsing/compose.browsing.yaml`. `dependabot.yml` has
   no `docker-compose` entry, because the compatibility matrix records the
