@@ -271,7 +271,7 @@ for room in a full queue. The session also sends `close_transfer` without awaiti
 reply for a transfer in a reply it ignores, because the request timed out or its
 caller went away. When the outbound frame queue is full, the session skips that
 close instead of ending, and the extension's idle expiry frees the transfer. A caller that goes away after its reply arrived, but before it
-read it, closes that reply's transfer the same way.
+read it, closes that reply's transfer through the request queue instead, which waits for room like a dropped read's close, so the full-queue skip does not apply to it.
 
 ## Thunderbird adapter
 

@@ -136,7 +136,8 @@ impl Requests {
     }
 
     // Nobody pulls the transfer of an ignored reply, so the session closes it without awaiting the reply.
-    // The close is outside the outbox bound, so a full queue skips it and the extension's idle expiry frees the transfer.
+    // shortcut: the close is outside the outbox bound, so a full queue skips it until the extension's idle expiry,
+    // wait for room instead if lingering transfers make new reads answer busy.
     fn close_transfer(
         &mut self,
         outbox: &Outbox,
