@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 import { apiPath, apiRequest, type Failure } from './api.js';
 import type {
@@ -46,7 +46,7 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
   const mounted = useRef(true);
   const wasConnected = useRef(connected);
 
-  useEffect(
+  useLayoutEffect(
     () => () => {
       mounted.current = false;
     },
