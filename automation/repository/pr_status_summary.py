@@ -73,10 +73,10 @@ def is_commented_review(review):
 def coderabbit_line(reviews, head):
     own = [review for review in reviews if login(review) == CODERABBIT]
     decided = [review for review in own if review['state'] not in ('COMMENTED', 'DISMISSED')]
-    latest = max(decided, key=lambda review: review['submitted_at'], default=None)
-    if latest is None or latest['commit_id'] != head:
-        commented = [review for review in own if is_commented_review(review) and review['commit_id'] == head]
-        latest = max(commented, key=lambda review: review['submitted_at'], default=latest)
+    of_head = [review for review in decided if review['commit_id'] == head] or [
+        review for review in own if is_commented_review(review) and review['commit_id'] == head
+    ]
+    latest = max(of_head or decided, key=lambda review: review['submitted_at'], default=None)
     if latest is None:
         return 'CodeRabbit: no verdict'
     place = 'the head' if latest['commit_id'] == head else 'not the head'

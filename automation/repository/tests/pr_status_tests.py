@@ -297,6 +297,25 @@ class SummarizeTests(unittest.TestCase):
         ]
         self.assertIn('CodeRabbit: APPROVED on f449bb4, the head, 2026-11-29T15:00:00Z', '\n'.join(summarize(data)))
 
+    def test_a_decided_review_of_the_head_wins_over_a_later_one_of_another_commit(self):
+        data = collected()
+        data['reviews'] += [
+            {
+                'user': {'login': 'coderabbitai[bot]'},
+                'state': 'APPROVED',
+                'commit_id': HEAD,
+                'submitted_at': '2026-11-29T09:00:00Z',
+            },
+            {
+                'user': {'login': 'coderabbitai[bot]'},
+                'state': 'COMMENTED',
+                'commit_id': HEAD,
+                'submitted_at': '2026-11-29T16:00:00Z',
+                'body': '**Actionable comments posted: 1**',
+            },
+        ]
+        self.assertIn('CodeRabbit: APPROVED on f449bb4, the head, 2026-11-29T09:00:00Z', '\n'.join(summarize(data)))
+
     def test_a_commented_review_of_another_commit_is_not_the_standing_verdict(self):
         data = collected()
         data['reviews'].append(

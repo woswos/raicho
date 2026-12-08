@@ -121,7 +121,7 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
   ```
 
   When `RAICHO_CACHE_DIRECTORY` is set, the cache is that folder instead.
-  Export it in this shell first, then repair only its Cargo folders:
+  Export it in this shell first, then repair only its Cargo and coverage folders:
 
   ```bash
   docker run --rm --network none --user 0:0 --mount type=bind,source="$(realpath "$RAICHO_CACHE_DIRECTORY")",target=/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target /cache/coverage-target
