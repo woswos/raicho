@@ -15,10 +15,18 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   be at least seven days old before Dependabot proposes it. The cooldown does
   not apply to security updates, so those can propose a release of any age.
 - **Groups.** Each ecosystem gets at most one pull request for minor and patch
-  updates and one for major updates per directory. The Docker entry covers
-  four directories, so the same image can arrive in several pull requests. With Dependabot security updates turned on
+  updates and one for major updates. The Docker entry covers four
+  directories, and one grouped pull request can span several of them. A
+  digest-only update of a tag, such as a new build of a Debian codename image,
+  matches no update-type group, so it arrives as one pull request per
+  directory. When a group gains an update, Dependabot closes its pull request
+  and opens a new one, and labels added by hand do not carry over. With Dependabot security updates turned on
   in the repository settings, security updates come as soon as an advisory
   appears, grouped per ecosystem.
+- **Transitive packages.** Version updates propose direct dependencies only,
+  and they never edit an `overrides` entry. A transitive package moves only
+  with a security update or a lock refresh, so an advisory in one can outlast
+  the monthly run.
 - **Guards.** A Dependabot pull request that changes only dependency files needs
   no `Decision:` line and may exceed the word limit, because its description
   holds the upstream release notes. The
@@ -32,11 +40,21 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   describes. That file is not a dependency file, so the pull request then also
   needs a `Decision:` line and a description within the word limit.
   Dependabot applies labels only when it opens or recreates a pull request.
-- **Review.** CodeRabbit reviews and approves these pull requests as it does
-  others. The maintainer can approve them too, because Dependabot is the
-  author. After the maintainer pushes to a Dependabot branch, wait for
-  CodeRabbit's approval instead, so someone other than the author of that push
-  reviews it. Every check runs, because Dependabot pull requests are not drafts.
+- **Preact.** `package.json` lists Preact as a development dependency, but it
+  ships in the browser bundle. Its updates arrive with the `deps-dev` prefix
+  and `skip-changelog`, so the maintainer treats them like an advisory fix:
+  remove the label and push a `.patch.md` file.
+- **Review.** The maintainer reviews and approves these pull requests, because
+  Dependabot is the author. CodeRabbit skips pull requests that bots open, and
+  Kodus ignores the dependency files they change. After the maintainer pushes
+  to a Dependabot branch, someone other than the author of that push reviews
+  it. Every check runs, because Dependabot pull requests are not drafts. The
+  [review bots decision](../decisions/20261208-review-bots.md) records this.
+- **Stuck runs.** `@dependabot recreate` sometimes runs no job and posts no
+  reply. When a pull request shows no runs of the required checks, or keeps
+  runs that failed before an [Actions policy](../reference/ci-cd.md#actions-policy)
+  change, the owner closes and reopens it. That starts both workflows on the
+  same head and keeps the branch.
 - **Coupled pins.** A Dockerfile base image update can need a newer Debian
   snapshot when an apt package needs an exact version of a base package. Push
   the snapshot change to the Dependabot branch. Dependabot then stops rebasing
