@@ -25,6 +25,12 @@ impl ::std::convert::From<AccountName> for ::std::string::String {
 impl ::std::str::FromStr for AccountName {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for AccountName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 128usize {
             return Err("longer than 128 characters".into());
         }
@@ -34,16 +40,10 @@ impl ::std::str::FromStr for AccountName {
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for AccountName {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for AccountName {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AccountName {
@@ -51,11 +51,11 @@ impl<'de> ::serde::Deserialize<'de> for AccountName {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`AccountsResult`
@@ -126,22 +126,22 @@ impl ::std::convert::From<AttachmentContentType> for ::std::string::String {
 impl ::std::str::FromStr for AttachmentContentType {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for AttachmentContentType {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 255usize {
             return Err("longer than 255 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for AttachmentContentType {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for AttachmentContentType {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AttachmentContentType {
@@ -149,11 +149,11 @@ impl<'de> ::serde::Deserialize<'de> for AttachmentContentType {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`AttachmentName`
@@ -174,22 +174,22 @@ impl ::std::convert::From<AttachmentName> for ::std::string::String {
 impl ::std::str::FromStr for AttachmentName {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for AttachmentName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 255usize {
             return Err("longer than 255 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for AttachmentName {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for AttachmentName {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AttachmentName {
@@ -197,11 +197,11 @@ impl<'de> ::serde::Deserialize<'de> for AttachmentName {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`Authenticate`
@@ -236,6 +236,12 @@ impl ::std::convert::From<AuthenticateBackendKind> for ::std::string::String {
 impl ::std::str::FromStr for AuthenticateBackendKind {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for AuthenticateBackendKind {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 32usize {
             return Err("longer than 32 characters".into());
         }
@@ -243,23 +249,17 @@ impl ::std::str::FromStr for AuthenticateBackendKind {
             return Err("shorter than 1 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-            ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[a-z][a-z0-9_]*$").unwrap());
+            ::std::sync::LazyLock::new(|| ::regress::Regex::with_flags("^[a-z][a-z0-9_]*$", "u").unwrap());
         if PATTERN.find(value).is_none() {
             return Err("doesn't match pattern \"^[a-z][a-z0-9_]*$\"".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for AuthenticateBackendKind {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for AuthenticateBackendKind {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AuthenticateBackendKind {
@@ -267,11 +267,11 @@ impl<'de> ::serde::Deserialize<'de> for AuthenticateBackendKind {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`AuthenticateBackendVersion`
@@ -292,6 +292,12 @@ impl ::std::convert::From<AuthenticateBackendVersion> for ::std::string::String 
 impl ::std::str::FromStr for AuthenticateBackendVersion {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for AuthenticateBackendVersion {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 64usize {
             return Err("longer than 64 characters".into());
         }
@@ -299,23 +305,17 @@ impl ::std::str::FromStr for AuthenticateBackendVersion {
             return Err("shorter than 1 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-            ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[ -~]+$").unwrap());
+            ::std::sync::LazyLock::new(|| ::regress::Regex::with_flags("^[ -~]+$", "u").unwrap());
         if PATTERN.find(value).is_none() {
             return Err("doesn't match pattern \"^[ -~]+$\"".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for AuthenticateBackendVersion {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for AuthenticateBackendVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AuthenticateBackendVersion {
@@ -323,11 +323,11 @@ impl<'de> ::serde::Deserialize<'de> for AuthenticateBackendVersion {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`AuthenticateConnectorVersion`
@@ -348,6 +348,12 @@ impl ::std::convert::From<AuthenticateConnectorVersion> for ::std::string::Strin
 impl ::std::str::FromStr for AuthenticateConnectorVersion {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for AuthenticateConnectorVersion {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 64usize {
             return Err("longer than 64 characters".into());
         }
@@ -355,23 +361,17 @@ impl ::std::str::FromStr for AuthenticateConnectorVersion {
             return Err("shorter than 1 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-            ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[ -~]+$").unwrap());
+            ::std::sync::LazyLock::new(|| ::regress::Regex::with_flags("^[ -~]+$", "u").unwrap());
         if PATTERN.find(value).is_none() {
             return Err("doesn't match pattern \"^[ -~]+$\"".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for AuthenticateConnectorVersion {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for AuthenticateConnectorVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for AuthenticateConnectorVersion {
@@ -379,11 +379,11 @@ impl<'de> ::serde::Deserialize<'de> for AuthenticateConnectorVersion {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`AuthenticateProtocolVersion`
@@ -399,6 +399,15 @@ impl ::std::ops::Deref for AuthenticateProtocolVersion {
 impl ::std::convert::From<AuthenticateProtocolVersion> for i64 {
     fn from(value: AuthenticateProtocolVersion) -> Self {
         value.0
+    }
+}
+impl ::std::str::FromStr for AuthenticateProtocolVersion {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value
+            .parse::<i64>()
+            .map_err(|error| ::std::string::ToString::to_string(&error).into())
+            .and_then(Self::try_from)
     }
 }
 impl ::std::convert::TryFrom<i64> for AuthenticateProtocolVersion {
@@ -514,6 +523,15 @@ impl ::std::convert::From<CancelProtocolVersion> for i64 {
         value.0
     }
 }
+impl ::std::str::FromStr for CancelProtocolVersion {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value
+            .parse::<i64>()
+            .map_err(|error| ::std::string::ToString::to_string(&error).into())
+            .and_then(Self::try_from)
+    }
+}
 impl ::std::convert::TryFrom<i64> for CancelProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
@@ -611,6 +629,15 @@ impl ::std::convert::From<ChallengeProtocolVersion> for i64 {
         value.0
     }
 }
+impl ::std::str::FromStr for ChallengeProtocolVersion {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value
+            .parse::<i64>()
+            .map_err(|error| ::std::string::ToString::to_string(&error).into())
+            .and_then(Self::try_from)
+    }
+}
 impl ::std::convert::TryFrom<i64> for ChallengeProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
@@ -691,12 +718,19 @@ impl ::std::convert::From<ChunkResultData> for ::std::string::String {
 impl ::std::str::FromStr for ChunkResultData {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for ChunkResultData {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 43692usize {
             return Err("longer than 43692 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(|| {
-            ::regress::Regex::new(
+            ::regress::Regex::with_flags(
                     "^(?=[A-Za-z0-9+/]{0,43691}=*$)(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?$",
+                    "u",
                 )
                 .unwrap()
         });
@@ -709,16 +743,10 @@ impl ::std::str::FromStr for ChunkResultData {
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for ChunkResultData {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for ChunkResultData {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for ChunkResultData {
@@ -726,11 +754,11 @@ impl<'de> ::serde::Deserialize<'de> for ChunkResultData {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`ChunkResultKind`
@@ -1048,6 +1076,12 @@ impl ::std::convert::From<Generation> for ::std::string::String {
 impl ::std::str::FromStr for Generation {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for Generation {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 32usize {
             return Err("longer than 32 characters".into());
         }
@@ -1055,23 +1089,17 @@ impl ::std::str::FromStr for Generation {
             return Err("shorter than 32 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-            ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[a-f0-9]{32}$").unwrap());
+            ::std::sync::LazyLock::new(|| ::regress::Regex::with_flags("^[a-f0-9]{32}$", "u").unwrap());
         if PATTERN.find(value).is_none() {
             return Err("doesn't match pattern \"^[a-f0-9]{32}$\"".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for Generation {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for Generation {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for Generation {
@@ -1079,11 +1107,11 @@ impl<'de> ::serde::Deserialize<'de> for Generation {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`Handle`
@@ -1104,6 +1132,12 @@ impl ::std::convert::From<Handle> for ::std::string::String {
 impl ::std::str::FromStr for Handle {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for Handle {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 22usize {
             return Err("longer than 22 characters".into());
         }
@@ -1111,23 +1145,17 @@ impl ::std::str::FromStr for Handle {
             return Err("shorter than 22 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-            ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[A-Za-z0-9_-]{22}$").unwrap());
+            ::std::sync::LazyLock::new(|| ::regress::Regex::with_flags("^[A-Za-z0-9_-]{22}$", "u").unwrap());
         if PATTERN.find(value).is_none() {
             return Err("doesn't match pattern \"^[A-Za-z0-9_-]{22}$\"".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for Handle {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for Handle {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for Handle {
@@ -1135,11 +1163,11 @@ impl<'de> ::serde::Deserialize<'de> for Handle {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`Identity`
@@ -1168,6 +1196,12 @@ impl ::std::convert::From<IdentityEmail> for ::std::string::String {
 impl ::std::str::FromStr for IdentityEmail {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for IdentityEmail {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 254usize {
             return Err("longer than 254 characters".into());
         }
@@ -1177,16 +1211,10 @@ impl ::std::str::FromStr for IdentityEmail {
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for IdentityEmail {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for IdentityEmail {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for IdentityEmail {
@@ -1194,11 +1222,11 @@ impl<'de> ::serde::Deserialize<'de> for IdentityEmail {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`IdentityName`
@@ -1219,22 +1247,22 @@ impl ::std::convert::From<IdentityName> for ::std::string::String {
 impl ::std::str::FromStr for IdentityName {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for IdentityName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 128usize {
             return Err("longer than 128 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for IdentityName {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for IdentityName {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for IdentityName {
@@ -1242,11 +1270,11 @@ impl<'de> ::serde::Deserialize<'de> for IdentityName {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`ListAccounts`
@@ -1458,6 +1486,12 @@ impl ::std::convert::From<MailboxName> for ::std::string::String {
 impl ::std::str::FromStr for MailboxName {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MailboxName {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 255usize {
             return Err("longer than 255 characters".into());
         }
@@ -1467,16 +1501,10 @@ impl ::std::str::FromStr for MailboxName {
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MailboxName {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MailboxName {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MailboxName {
@@ -1484,11 +1512,11 @@ impl<'de> ::serde::Deserialize<'de> for MailboxName {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MailboxRole`
@@ -1632,22 +1660,22 @@ impl ::std::convert::From<MessageResultAuthor> for ::std::string::String {
 impl ::std::str::FromStr for MessageResultAuthor {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultAuthor {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 998usize {
             return Err("longer than 998 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MessageResultAuthor {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MessageResultAuthor {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageResultAuthor {
@@ -1655,11 +1683,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageResultAuthor {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MessageResultCcItem`
@@ -1680,22 +1708,22 @@ impl ::std::convert::From<MessageResultCcItem> for ::std::string::String {
 impl ::std::str::FromStr for MessageResultCcItem {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultCcItem {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 998usize {
             return Err("longer than 998 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MessageResultCcItem {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MessageResultCcItem {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageResultCcItem {
@@ -1703,11 +1731,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageResultCcItem {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MessageResultDate`
@@ -1728,6 +1756,12 @@ impl ::std::convert::From<MessageResultDate> for ::std::string::String {
 impl ::std::str::FromStr for MessageResultDate {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultDate {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 20usize {
             return Err("longer than 20 characters".into());
         }
@@ -1735,7 +1769,7 @@ impl ::std::str::FromStr for MessageResultDate {
             return Err("shorter than 20 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(|| {
-            ::regress::Regex::new("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$").unwrap()
+            ::regress::Regex::with_flags("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$", "u").unwrap()
         });
         if PATTERN.find(value).is_none() {
             return Err("doesn't match pattern \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$\"".into());
@@ -1743,16 +1777,10 @@ impl ::std::str::FromStr for MessageResultDate {
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MessageResultDate {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MessageResultDate {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageResultDate {
@@ -1760,11 +1788,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageResultDate {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MessageResultHtml`
@@ -1861,22 +1889,22 @@ impl ::std::convert::From<MessageResultSubject> for ::std::string::String {
 impl ::std::str::FromStr for MessageResultSubject {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultSubject {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 998usize {
             return Err("longer than 998 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MessageResultSubject {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MessageResultSubject {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageResultSubject {
@@ -1884,11 +1912,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageResultSubject {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MessageResultToItem`
@@ -1909,22 +1937,22 @@ impl ::std::convert::From<MessageResultToItem> for ::std::string::String {
 impl ::std::str::FromStr for MessageResultToItem {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageResultToItem {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 998usize {
             return Err("longer than 998 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MessageResultToItem {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MessageResultToItem {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageResultToItem {
@@ -1932,11 +1960,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageResultToItem {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MessageSummary`
@@ -1969,22 +1997,22 @@ impl ::std::convert::From<MessageSummaryAuthor> for ::std::string::String {
 impl ::std::str::FromStr for MessageSummaryAuthor {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageSummaryAuthor {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 300usize {
             return Err("longer than 300 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MessageSummaryAuthor {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MessageSummaryAuthor {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageSummaryAuthor {
@@ -1992,11 +2020,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageSummaryAuthor {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MessageSummaryDate`
@@ -2017,6 +2045,12 @@ impl ::std::convert::From<MessageSummaryDate> for ::std::string::String {
 impl ::std::str::FromStr for MessageSummaryDate {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageSummaryDate {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 20usize {
             return Err("longer than 20 characters".into());
         }
@@ -2024,7 +2058,7 @@ impl ::std::str::FromStr for MessageSummaryDate {
             return Err("shorter than 20 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> = ::std::sync::LazyLock::new(|| {
-            ::regress::Regex::new("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$").unwrap()
+            ::regress::Regex::with_flags("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$", "u").unwrap()
         });
         if PATTERN.find(value).is_none() {
             return Err("doesn't match pattern \"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$\"".into());
@@ -2032,16 +2066,10 @@ impl ::std::str::FromStr for MessageSummaryDate {
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MessageSummaryDate {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MessageSummaryDate {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageSummaryDate {
@@ -2049,11 +2077,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageSummaryDate {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MessageSummaryRecipients`
@@ -2074,22 +2102,22 @@ impl ::std::convert::From<MessageSummaryRecipients> for ::std::string::String {
 impl ::std::str::FromStr for MessageSummaryRecipients {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageSummaryRecipients {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 300usize {
             return Err("longer than 300 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MessageSummaryRecipients {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MessageSummaryRecipients {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageSummaryRecipients {
@@ -2097,11 +2125,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageSummaryRecipients {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MessageSummarySubject`
@@ -2122,22 +2150,22 @@ impl ::std::convert::From<MessageSummarySubject> for ::std::string::String {
 impl ::std::str::FromStr for MessageSummarySubject {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for MessageSummarySubject {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 300usize {
             return Err("longer than 300 characters".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for MessageSummarySubject {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for MessageSummarySubject {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for MessageSummarySubject {
@@ -2145,11 +2173,11 @@ impl<'de> ::serde::Deserialize<'de> for MessageSummarySubject {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`MessagesResult`
@@ -2213,6 +2241,12 @@ impl ::std::convert::From<Nonce> for ::std::string::String {
 impl ::std::str::FromStr for Nonce {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for Nonce {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 64usize {
             return Err("longer than 64 characters".into());
         }
@@ -2220,23 +2254,17 @@ impl ::std::str::FromStr for Nonce {
             return Err("shorter than 64 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-            ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[a-f0-9]{64}$").unwrap());
+            ::std::sync::LazyLock::new(|| ::regress::Regex::with_flags("^[a-f0-9]{64}$", "u").unwrap());
         if PATTERN.find(value).is_none() {
             return Err("doesn't match pattern \"^[a-f0-9]{64}$\"".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for Nonce {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for Nonce {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for Nonce {
@@ -2244,11 +2272,11 @@ impl<'de> ::serde::Deserialize<'de> for Nonce {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`Notice`
@@ -2423,6 +2451,15 @@ impl ::std::convert::From<PingProtocolVersion> for i64 {
         value.0
     }
 }
+impl ::std::str::FromStr for PingProtocolVersion {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value
+            .parse::<i64>()
+            .map_err(|error| ::std::string::ToString::to_string(&error).into())
+            .and_then(Self::try_from)
+    }
+}
 impl ::std::convert::TryFrom<i64> for PingProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
@@ -2500,6 +2537,15 @@ impl ::std::ops::Deref for PongProtocolVersion {
 impl ::std::convert::From<PongProtocolVersion> for i64 {
     fn from(value: PongProtocolVersion) -> Self {
         value.0
+    }
+}
+impl ::std::str::FromStr for PongProtocolVersion {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value
+            .parse::<i64>()
+            .map_err(|error| ::std::string::ToString::to_string(&error).into())
+            .and_then(Self::try_from)
     }
 }
 impl ::std::convert::TryFrom<i64> for PongProtocolVersion {
@@ -2647,6 +2693,15 @@ impl ::std::ops::Deref for ProtocolErrorProtocolVersion {
 impl ::std::convert::From<ProtocolErrorProtocolVersion> for i64 {
     fn from(value: ProtocolErrorProtocolVersion) -> Self {
         value.0
+    }
+}
+impl ::std::str::FromStr for ProtocolErrorProtocolVersion {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value
+            .parse::<i64>()
+            .map_err(|error| ::std::string::ToString::to_string(&error).into())
+            .and_then(Self::try_from)
     }
 }
 impl ::std::convert::TryFrom<i64> for ProtocolErrorProtocolVersion {
@@ -2813,6 +2868,15 @@ impl ::std::convert::From<ReplyProtocolVersion> for i64 {
         value.0
     }
 }
+impl ::std::str::FromStr for ReplyProtocolVersion {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value
+            .parse::<i64>()
+            .map_err(|error| ::std::string::ToString::to_string(&error).into())
+            .and_then(Self::try_from)
+    }
+}
 impl ::std::convert::TryFrom<i64> for ReplyProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
@@ -2909,18 +2973,6 @@ impl ::std::str::FromStr for RequestId {
         Ok(Self(value.parse()?))
     }
 }
-impl ::std::convert::TryFrom<&str> for RequestId {
-    type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
-    fn try_from(value: &str) -> ::std::result::Result<Self, Self::Error> {
-        value.parse()
-    }
-}
-impl ::std::convert::TryFrom<String> for RequestId {
-    type Error = <::std::num::NonZeroU64 as ::std::str::FromStr>::Err;
-    fn try_from(value: String) -> ::std::result::Result<Self, Self::Error> {
-        value.parse()
-    }
-}
 ///`RequestProtocolVersion`
 #[derive(::serde::Serialize, Clone)]
 #[serde(transparent)]
@@ -2934,6 +2986,15 @@ impl ::std::ops::Deref for RequestProtocolVersion {
 impl ::std::convert::From<RequestProtocolVersion> for i64 {
     fn from(value: RequestProtocolVersion) -> Self {
         value.0
+    }
+}
+impl ::std::str::FromStr for RequestProtocolVersion {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value
+            .parse::<i64>()
+            .map_err(|error| ::std::string::ToString::to_string(&error).into())
+            .and_then(Self::try_from)
     }
 }
 impl ::std::convert::TryFrom<i64> for RequestProtocolVersion {
@@ -3007,6 +3068,12 @@ impl ::std::convert::From<Signature> for ::std::string::String {
 impl ::std::str::FromStr for Signature {
     type Err = self::error::ConversionError;
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        ::std::convert::TryFrom::try_from(value)
+    }
+}
+impl ::std::convert::TryFrom<&str> for Signature {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         if value.chars().count() > 64usize {
             return Err("longer than 64 characters".into());
         }
@@ -3014,23 +3081,17 @@ impl ::std::str::FromStr for Signature {
             return Err("shorter than 64 characters".into());
         }
         static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
-            ::std::sync::LazyLock::new(|| ::regress::Regex::new("^[a-f0-9]{64}$").unwrap());
+            ::std::sync::LazyLock::new(|| ::regress::Regex::with_flags("^[a-f0-9]{64}$", "u").unwrap());
         if PATTERN.find(value).is_none() {
             return Err("doesn't match pattern \"^[a-f0-9]{64}$\"".into());
         }
         Ok(Self(value.to_string()))
     }
 }
-impl ::std::convert::TryFrom<&str> for Signature {
-    type Error = self::error::ConversionError;
-    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
-    }
-}
 impl ::std::convert::TryFrom<::std::string::String> for Signature {
     type Error = self::error::ConversionError;
     fn try_from(value: ::std::string::String) -> ::std::result::Result<Self, self::error::ConversionError> {
-        value.parse()
+        ::std::convert::TryFrom::try_from(value.as_str())
     }
 }
 impl<'de> ::serde::Deserialize<'de> for Signature {
@@ -3038,11 +3099,11 @@ impl<'de> ::serde::Deserialize<'de> for Signature {
     where
         Deserializer: ::serde::Deserializer<'de>,
     {
-        ::std::string::String::deserialize(deserializer)?
-            .parse()
-            .map_err(|error: self::error::ConversionError| {
+        ::std::convert::TryFrom::try_from(::std::string::String::deserialize(deserializer)?).map_err(
+            |error: self::error::ConversionError| {
                 <Deserializer::Error as ::serde::de::Error>::custom(error.to_string())
-            })
+            },
+        )
     }
 }
 ///`Transfer`
@@ -3076,6 +3137,15 @@ impl ::std::ops::Deref for WelcomeProtocolVersion {
 impl ::std::convert::From<WelcomeProtocolVersion> for i64 {
     fn from(value: WelcomeProtocolVersion) -> Self {
         value.0
+    }
+}
+impl ::std::str::FromStr for WelcomeProtocolVersion {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value
+            .parse::<i64>()
+            .map_err(|error| ::std::string::ToString::to_string(&error).into())
+            .and_then(Self::try_from)
     }
 }
 impl ::std::convert::TryFrom<i64> for WelcomeProtocolVersion {
