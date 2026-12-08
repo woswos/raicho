@@ -278,11 +278,6 @@ in `package-lock.json`:
 | markdownlint-cli2         | Markdown linting                  |
 | Preact (browser runtime)  | browser client                    |
 
-An `overrides` entry in `package.json` pins minimatch 11.0.3. ESLint,
-`@eslint/config-array`, and typescript-eslint still require minimatch 10, and
-GHSA-g3hv-75wg-m249 affects every 10.x release. Remove the entry once their
-releases accept minimatch 11.
-
 The contract uses typify for Rust generation,
 jsonschema in tests that check the decoders and status documents against the
 schemas, and prettyplease with syn for generated syntax. Exact direct dependencies live in `Cargo.toml`,
