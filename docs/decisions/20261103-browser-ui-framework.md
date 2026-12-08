@@ -1,6 +1,6 @@
 # Build the browser client with Preact
 
-- Status: accepted
+- Status: accepted, amended by `20261208-preact-11`
 - Date: 2026-11-03
 - Deciders: Barkin Simsek
 

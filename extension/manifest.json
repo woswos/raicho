@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "Raicho Connector",
   "description": "Raicho authenticated Thunderbird connector.",
-  "version": "0.12.7",
+  "version": "0.12.9",
   "browser_specific_settings": {
     "gecko": {
       "id": "connector@raicho",
