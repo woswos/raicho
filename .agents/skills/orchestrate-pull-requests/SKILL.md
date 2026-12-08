@@ -186,8 +186,8 @@ covers the other review bot.
   session on the maintainer's choice.
 - **State.** Every orchestrator keeps a state file in its notes outside the
   repository that holds every open decision with its quoted prompt and every
-  relayed answer, and after a context summary it reads that file and this
-  skill again before its next relay.
+  answer with its quote and whether a worker received it, and after a context
+  summary it reads that file and this skill again before its next relay.
 - **Handover.** An orchestrator that leaves before the work ends writes a note
   of open pull requests, live workers, open decisions with their quoted
   prompts, and answers with their quotes and whether a worker received them.
