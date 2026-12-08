@@ -23,6 +23,8 @@ impl Awaited {
 
 impl Drop for Awaited {
     fn drop(&mut self) {
+        // After close, a reply sent late fails back to the session, which closes its transfer itself.
+        self.receiver.close();
         let Ok(Ok(outcome)) = self.receiver.try_recv() else {
             return;
         };
