@@ -7,6 +7,13 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.11.2] - 2026-12-08
+
+### Fixed
+
+- A changelog file may hold a shorter fence marker line inside a longer fenced
+  example, as the release push already accepts. (#75)
+
 ## [0.11.1] - 2026-12-07
 
 ### Changed

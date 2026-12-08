@@ -1446,7 +1446,7 @@ checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
 name = "raicho-protocol"
-version = "0.11.1"
+version = "0.11.2"
 dependencies = [
  "criterion",
  "hmac",
@@ -1460,7 +1460,7 @@ dependencies = [
 
 [[package]]
 name = "raicho-protocol-generator"
-version = "0.11.1"
+version = "0.11.2"
 dependencies = [
  "prettyplease",
  "serde_json",
@@ -1471,7 +1471,7 @@ dependencies = [
 
 [[package]]
 name = "raicho-server"
-version = "0.11.1"
+version = "0.11.2"
 dependencies = [
  "argon2",
  "axum",
