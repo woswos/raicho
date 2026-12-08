@@ -104,8 +104,8 @@ work around it and does not ask another session to run it.
 - **Replies.** One line for a sweep that found no change. Lead every status
   update with what changed.
 - **Notifications.** Use the harness's notification channel, if any, only
-  when a plan waits, a pull request is ready to merge, or the default branch
-  breaks.
+  when a plan or a decision waits, a pull request is ready to merge, or the
+  default branch breaks.
 - **Starting sessions.** A harness can refuse to start a session while a
   recurring job runs. Stop the job on the maintainer's word, start the
   workers, and schedule the job again.
@@ -119,14 +119,18 @@ describes the allowance and its rate-limit replies, and the
 covers the other review bot.
 
 - Keep one queue for all pull requests, closest to merge first. Only the top
-  of the queue requests a review, once every required check that runs on its
-  head has passed.
+  of the queue requests a review, once `make pr-wait-ci` reports `ci: passed`
+  on its head. After a ready event it counts only runs created at or after
+  that event, as [marking ready](../prepare-branch-merge/SKILL.md#step-6-mark-ready)
+  describes.
 - Read the reply again a few minutes after a request, because a rate-limit
   message can follow "Review triggered".
 - Log each request and reply with its time in the orchestrator's notes.
 - Workers push only a complete round, so one push carries one batch.
   Automatic reviews after a push or a ready event spend the same allowance,
   and marking several pull requests ready at once spends several reviews.
+- Mark pull requests ready one at a time in queue order. A ready pull request
+  below the top holds its next push until it reaches the top.
 
 ## Stop rules
 
@@ -165,8 +169,8 @@ For each open pull request: head, draft state, required checks passed of those
 that ran, review decision, open threads, new bot replies since <time>.
 Approved actions in this check: <list, or "none">.
 Do not open a question that blocks the session in this turn.
-Notify only when: a plan waits, a pull request is ready to merge, or the default
-branch breaks. Reply in one line when nothing changed.
+Notify only when: a plan or a decision waits, a pull request is ready to merge,
+or the default branch breaks. Reply in one line when nothing changed.
 ```
 
 ## Worker brief

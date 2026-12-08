@@ -35,6 +35,14 @@ pass decisions between them. The run showed where that gap hurts.
   that step. It never overrides a session's permission check. A refused action
   goes back to the maintainer with the exact command.
 - **Review queue.** One queue for all pull requests, closest to merge first.
+  Pull requests become ready one at a time in queue order, and a ready pull
+  request below the top holds its next push, because each push and each ready
+  event starts an automatic review.
+- **Ready approval.** Only the maintainer approves marking a pull request
+  ready, by invoking `prepare-branch-merge` or by explicit approval. The
+  [pull request rules](../contributing/git-and-pull-requests.md#pull-requests)
+  already allowed both. The two workflow sentences that named only the
+  invocation now say the same.
 - **Simplify option.** When review findings do not shrink, the options for the
   maintainer include a simpler design next to another patch.
 - **Skill.** `orchestrate-pull-requests` holds the procedure, the check-in and
