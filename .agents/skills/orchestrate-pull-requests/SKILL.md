@@ -91,8 +91,7 @@ maintainer.
   An answer that picks an option the worker did not plan goes back to the
   worker as a request for a plan of that option.
 - **No proxy approval.** The orchestrator never answers a plan or a parked
-  question for the maintainer. It states a decision of the maintainer only
-  with the maintainer's quoted words.
+  question for the maintainer.
 
 ## Permission refusals
 
