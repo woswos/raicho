@@ -19,7 +19,9 @@ how the sessions divide the work and pass decisions between them. Follow
 - **Orchestrator.** One session. It never edits the repository, never merges,
   never marks a pull request ready on its own reading, and never approves a
   plan. It starts workers, verifies their reports, relays decisions, keeps the
-  [review queue](#review-queue), and reports to the maintainer.
+  [review queue](#review-queue), and reports to the maintainer. On the
+  maintainer's word for that step, it may change an issue's state or post an
+  approved review bot comment itself.
 - **Worker.** One session per task, with a fresh context and its own Git
   worktree. It reads first and sends a plan, and it edits only after the
   maintainer approves that plan. It keeps to one worktree and switches
@@ -51,7 +53,10 @@ closing a worker session.
 
 A worker's report is a claim. Check it against GitHub or Git before passing it
 on, and [measure the change](../../../docs/contributing/workflow.md#implement-and-verify)
-rather than its description.
+rather than its description. The orchestrator's own proposals are claims too,
+so a proposed sentence that changes what a skill step does names the command
+it relies on, and that command is read before the sentence reaches the
+maintainer.
 
 - Report measured values: the head commit, the number of required checks that
   passed out of those that ran, open threads, and counts before and after.
@@ -68,18 +73,26 @@ rather than its description.
 - **Asking.** Put each decision to the maintainer with a recommended option
   first and one line per option on what it does. Use a structured question
   with options where the harness offers one, otherwise a numbered list. Batch
-  open decisions into one question set.
+  open decisions into one question set. Label each open question set apart,
+  such as S1 and D1, and state the reading of an answer that fits more than
+  one set before relaying it.
 - **Blocking questions.** A question that blocks the session until it is
   answered waits for a turn that the maintainer's own message started. In a
   turn that a worker message or a recurring check started, send the numbered
-  list and one notification instead, and offer the structured question.
+  list and one notification instead, and offer the structured question. In a
+  turn that the maintainer's own message started, put every open decision into
+  the structured question in that turn rather than asking whether to open it.
 - **Relaying.** Send each answer to the worker in quotes, with the question
-  and option text as the maintainer saw them. Mark the orchestrator's own
-  remarks as its own. A decision relayed in quotes counts as the maintainer's
-  approval of that step, as the
+  and option text copied as the maintainer saw them, or for a text answer, the
+  orchestrator's sentence that asked. Mark the orchestrator's own remarks as
+  its own. A decision relayed in quotes counts as the maintainer's approval of
+  that step, as the
   [workflow](../../../docs/contributing/workflow.md#plan-and-approval) says.
+  An answer that picks an option the worker did not plan goes back to the
+  worker as a request for a plan of that option.
 - **No proxy approval.** The orchestrator never answers a plan or a parked
-  question for the maintainer.
+  question for the maintainer. It states a decision of the maintainer only
+  with the maintainer's quoted words.
 
 ## Permission refusals
 
@@ -98,11 +111,14 @@ work around it and does not ask another session to run it.
 ## Rhythm
 
 - **Recurring check.** Sweep GitHub about every 15 minutes while reviews run,
-  and about hourly while every worker waits for the maintainer. Use the
-  harness's scheduler where it has one, otherwise check at each maintainer
-  message. Its prompt follows the [check-in template](#check-in-template).
+  and about hourly otherwise. Use the harness's scheduler where it has one,
+  otherwise check at each maintainer message. Its prompt follows the
+  [check-in template](#check-in-template).
 - **Replies.** One line for a sweep that found no change. Lead every status
-  update with what changed.
+  update with what changed. In a turn the maintainer did not start, give one
+  line per waiting decision, leave the option detail to the structured
+  question, and offer a one-word approval only for what those lines show word
+  for word.
 - **Notifications.** Use the harness's notification channel, if any, only
   when a plan or a decision waits, a pull request is ready to merge, or the
   default branch breaks.
@@ -160,6 +176,10 @@ covers the other review bot.
   learnings sweep to the shared notes: numbered items, one line each, with
   what happened, the measured fact, and where the rule belongs. Close the
   session on the maintainer's choice.
+- **Handover.** An orchestrator that leaves before the work ends writes a note
+  of open pull requests, live workers, and open decisions with their quoted
+  answers. The next orchestrator checks every line against GitHub and Git
+  before acting on it, and keeps its own state in a separate file.
 - **Feed back.** Sweeps become proposals under
   [process improvements](../../../docs/contributing/review-and-maintenance.md#process-improvements),
   and a later documentation and skills pull request.
@@ -204,6 +224,9 @@ draft pull request.
 Done means: <measured end state>.
 
 Boundaries: <files other workers own>.
+Notes: write only into <absolute path of the one shared notes folder>. Write
+your learnings sweep there only after your last pull request merges, or when
+asked.
 Report: pull request number, head, measured check results, anything refused.
 ```
 
@@ -220,5 +243,7 @@ change them for their own use without changing the rules above.
 - **Away.** "Take care of it while I am away" means keep pull requests moving,
   verify, and queue decisions. It never means merging or approving a plan.
 - **Size.** Small, separate pull requests. A follow-up starts after the
-  current pull request merges, unless the maintainer says otherwise.
+  current pull request merges, unless the maintainer says otherwise. A
+  question that adds scope to an open pull request offers a separate pull
+  request as one option.
 - **Closing.** A learnings sweep before a worker session closes.
