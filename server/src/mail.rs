@@ -1,10 +1,14 @@
 mod connector_backend;
+mod connector_reading;
 mod contract;
 
 use std::future::Future;
 
 pub use connector_backend::ConnectorBackend;
-pub use contract::{Account, Identity, MailFailure, Mailbox, MailboxRole, Mailboxes, MessagePage, MessageSummary};
+pub use contract::{
+    Account, AttachmentSummary, HtmlState, Identity, MailFailure, Mailbox, MailboxRole, Mailboxes, Message,
+    MessagePage, MessageSummary, Notice,
+};
 
 /// A mail backend that browser routes use without knowing its implementation.
 ///
@@ -19,4 +23,6 @@ pub trait MailBackend: Send + Sync + 'static {
     fn continue_messages(&self, cursor: &str) -> impl Future<Output = Result<MessagePage, MailFailure>> + Send;
 
     fn close(&self, cursor: &str) -> impl Future<Output = ()> + Send;
+
+    fn read_message(&self, message: &str) -> impl Future<Output = Result<Message, MailFailure>> + Send;
 }

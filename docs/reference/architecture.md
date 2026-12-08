@@ -32,11 +32,12 @@ from that target.
   keeps the password's hash instead of the password, session token digests, and
   the theme preference.
 - **Mail browsing.** Session-protected routes list accounts, mailboxes, and
-  message summaries, and they reject state changes from any origin other than
-  `RAICHO_PUBLIC_ORIGIN`. The server sends those requests to the extension,
-  which answers them through Thunderbird's read-only mail APIs. The browser
-  shows accounts, mailboxes, and paginated summaries, and keeps them only in
-  memory.
+  message summaries and read one message, and they reject state changes from
+  any origin other than `RAICHO_PUBLIC_ORIGIN`. The server sends those requests
+  to the extension, which answers them through Thunderbird's read-only mail
+  APIs. A message body travels as base64 chunks that the server pulls and joins
+  in memory. The browser shows accounts, mailboxes, paginated summaries, and a
+  message's headers and plain text, and keeps them only in memory.
 - **Mail compatibility fixture.** A separate test-only extension and disposable
   GreenMail deployment exercise mail API compatibility. A fixed SMTP/IMAP fault
   proxy and test controller run on an internal network with a fresh fictional
@@ -96,7 +97,7 @@ flowchart LR
     Admin[Optional local browser or VNC desktop] -.-> Display[Internal display]
     Display --> Thunderbird[Thunderbird]
     Thunderbird --> Profile[(Thunderbird profile)]
-    Thunderbird -->|Accounts, folders, summaries| Extension[Packaged extension]
+    Thunderbird -->|Accounts, folders, summaries, messages| Extension[Packaged extension]
     Extension -->|WebSocket| Gateway[Fixed internal gateway]
     Gateway --> Listener[Rust connector listener]
     Listener --> State
@@ -117,8 +118,8 @@ Raicho keeps login, preferences, and connector credentials in SQLite, and does
 not persist mail or run a second filter engine. The browser talks to a Raicho mail
 contract. Thunderbird-specific objects stay in the extension adapter.
 
-Message bodies, search, mail changes, and compose are still missing. They will
-use the same gateway and control transport as the read-only requests.
+HTML bodies, attachments, search, mail changes, and compose are still missing.
+They will use the same gateway and control transport as the read-only requests.
 
 The foundation plan holds the target component diagram, storage rules, backup
 requirements, and stage gates. The
@@ -147,8 +148,8 @@ heartbeats, never from a profile file or desktop listener.
   contract have separate implementations.
 - **Implemented.** Credential persistence, offline provisioning, production
   control transport, gateway, and connection diagnostics are implemented. So
-  are browser login, the session-protected mail routes, and the Thunderbird
-  adapter that answers them.
+  are browser login, the session-protected mail routes, plain-text reading over
+  chunked transfers, and the Thunderbird adapter that answers them.
 - **Tests.** Route tests use a mock backend, and adapter tests use a mock
   Thunderbird API. Browsing acceptance runs the routes, connector, and adapter
   together against fictional GreenMail mail. Dedicated CI jobs run the source

@@ -6,7 +6,9 @@ use raicho_protocol::contract_generated::{
 };
 
 use super::MailBackend;
-use super::contract::{Account, Identity, MailFailure, Mailbox, MailboxRole, Mailboxes, MessagePage, MessageSummary};
+use super::contract::{
+    Account, Identity, MailFailure, Mailbox, MailboxRole, Mailboxes, Message, MessagePage, MessageSummary,
+};
 use crate::connector::{Connector, RequestFailure};
 
 // The browser receives at most this many mailboxes per account, and the rest are reported as truncated.
@@ -17,7 +19,7 @@ pub const MAXIMUM_MAILBOXES: usize = 1000;
 /// Every handle the browser receives is prefixed with the connection generation, so a
 /// reconnect makes it stale before any request reaches Thunderbird.
 pub struct ConnectorBackend {
-    connector: Arc<Connector>,
+    pub(super) connector: Arc<Connector>,
 }
 
 impl ConnectorBackend {
@@ -25,7 +27,7 @@ impl ConnectorBackend {
         Self { connector }
     }
 
-    async fn request(
+    pub(super) async fn request(
         &self,
         generation: Option<&Generation>,
         operation: Operation,
@@ -169,13 +171,17 @@ impl MailBackend for ConnectorBackend {
             let _ = self.request(Some(&generation), operation).await;
         }
     }
+
+    async fn read_message(&self, message: &str) -> Result<Message, MailFailure> {
+        self.read(message).await
+    }
 }
 
-fn scoped(generation: &Generation, handle: &Handle) -> String {
+pub(super) fn scoped(generation: &Generation, handle: &Handle) -> String {
     format!("{}.{}", generation.as_str(), handle.as_str())
 }
 
-fn unscoped(value: &str) -> Result<(Generation, Handle), MailFailure> {
+pub(super) fn unscoped(value: &str) -> Result<(Generation, Handle), MailFailure> {
     let (generation, handle) = value.split_once('.').ok_or(MailFailure::InvalidRequest)?;
     let generation = generation.parse().map_err(|_| MailFailure::InvalidRequest)?;
     let handle = handle.parse().map_err(|_| MailFailure::InvalidRequest)?;

@@ -42,7 +42,7 @@ pub(super) async fn run(
             failure = &mut writer => Err(failure),
             received = transport::receive_text(reader), if reading => {
                 reads += 1;
-                accept(received, connector, generation, channel, &mut heartbeat, &mut requests)
+                accept(received, connector, generation, channel, outbox, &mut heartbeat, &mut requests)
             },
             _ = sleep_until(heartbeat.deadline) => {
                 reads = 0;
@@ -79,12 +79,13 @@ fn accept(
     connector: &Connector,
     generation: &Generation,
     channel: &mut Channel,
+    outbox: &Outbox,
     heartbeat: &mut Heartbeat,
     requests: &mut Requests,
 ) -> Result<(), Failure> {
     match channel.open(&received?, Phase::ClientControl, generation)? {
         ConnectorMessage::Pong(pong) => heartbeat.accept(&pong, connector, generation),
-        ConnectorMessage::Reply(reply) => requests.complete(reply),
+        ConnectorMessage::Reply(reply) => requests.complete(outbox, generation, channel, reply),
         _ => Err(Failure::new(BackendError::UnexpectedMessage)),
     }
 }

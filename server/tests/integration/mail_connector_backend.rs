@@ -9,14 +9,14 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::support::{Fixture, Socket, receive};
 
-struct Connection {
+pub(crate) struct Connection {
     socket: Socket,
     channel: Channel,
-    generation: String,
+    pub(crate) generation: String,
 }
 
 impl Connection {
-    async fn open(fixture: &Fixture) -> Self {
+    pub(crate) async fn open(fixture: &Fixture) -> Self {
         let (socket, welcome, channel) = fixture.session().await;
         Self {
             socket,
@@ -25,22 +25,31 @@ impl Connection {
         }
     }
 
-    async fn answer(&mut self, result: Value) -> Value {
+    pub(crate) async fn request(&mut self) -> Value {
         let request = receive(&mut self.socket).await;
         self.channel
             .open(&request.to_string(), Phase::ServerControl, &self.generation)
             .unwrap();
+        request
+    }
+
+    pub(crate) async fn answer(&mut self, result: Value) -> Value {
+        let request = self.request().await;
+        self.reply(&request, result).await;
+        request["operation"].clone()
+    }
+
+    pub(crate) async fn reply(&mut self, request: &Value, result: Value) {
         let reply = json!({"type":"reply","protocol_version":3,"generation":self.generation,
             "request_id":request["request_id"],"result":result});
         self.socket
             .send(Message::Text(self.channel.seal(&reply).into()))
             .await
             .unwrap();
-        request["operation"].clone()
     }
 }
 
-fn handle(character: char) -> String {
+pub(crate) fn handle(character: char) -> String {
     character.to_string().repeat(22)
 }
 

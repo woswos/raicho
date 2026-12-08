@@ -9,12 +9,13 @@ use serde_json::json;
 use crate::support::PUBLIC_ORIGIN;
 use crate::support::browser::{Browser, PASSWORD};
 
-const PROTECTED: [&str; 5] = [
+const PROTECTED: [&str; 6] = [
     "/api/session",
     "/api/preferences",
     "/api/mail/accounts",
     "/api/mail/accounts/mock.account/mailboxes",
     "/api/mail/mailboxes/mock.inbox/messages",
+    "/api/mail/messages/mock.message-1",
 ];
 
 #[tokio::test]

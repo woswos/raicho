@@ -1,7 +1,7 @@
 # Run the local foundation
 
-Use this procedure for diagnostics or disposable development profiles. Message
-bodies and mail changes are not implemented, as
+Use this procedure for diagnostics or disposable development profiles. HTML
+bodies, attachments, search, and mail changes are not implemented, as
 [architecture](../reference/architecture.md#current-state) describes. For use from
 another computer, the [login runbook](browser-login.md#origin-and-https) documents
 the reverse proxy procedure. End-to-end verification of remote operation is part of

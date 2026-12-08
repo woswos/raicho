@@ -2,8 +2,8 @@
 
 Raicho provides diagnostics, persistent application initialization, browser
 login, and an authenticated connection to the packaged Thunderbird extension.
-Session-protected routes list accounts, mailboxes, and message summaries through
-a backend-neutral contract. Later mail operations are planned in the
+Session-protected routes list accounts, mailboxes, and message summaries, and
+read one message's plain text, through a backend-neutral contract. Later mail operations are planned in the
 [foundation plan](../planning/active/20261017-thunderbird-first-foundation.md).
 
 See [architecture](architecture.md) for ownership,
@@ -103,10 +103,12 @@ External Thunderbird mail directories require their own explicit mounts.
 | `/api/mail/accounts/{account}/mailboxes` | One account's mailboxes                                                              |
 | `/api/mail/mailboxes/{mailbox}/messages` | The first page of a mailbox's message summaries                                      |
 | `/api/mail/cursors/{cursor}`             | The next page of summaries                                                           |
+| `/api/mail/messages/{message}`           | One message's headers, plain text, attachment list, and notices                      |
 | `/`                                      | Static browser client                                                                |
 
-`HEAD` on the first summary page and cursor routes answers `405` with
-`Allow: GET`, because those `GET` requests issue or consume single-use cursors.
+`HEAD` on the first summary page, cursor, and message routes answers `405` with
+`Allow: GET`, because those `GET` requests issue or consume single-use cursors or
+read a whole message from Thunderbird.
 
 `/api` and `/health` responses use `Cache-Control: no-store`. Page files use
 `no-cache`, so browsers revalidate them after an upgrade, because their names carry
@@ -123,8 +125,13 @@ and shows the connection beside every view.
 
 The client is a Preact page bundled into `main.js`. It signs in, applies the theme
 preference, lists each account's mailboxes with special folders first, and shows
-summaries newest first with a button for older pages. Loading, empty, error, stale,
-and disconnected states each have their own message. A stale mailbox or cursor
+summaries newest first with a button for older pages. Choosing a summary opens a
+reading pane with the headers, the plain text, and notices, which replaces the
+lists behind a back button at narrow widths, where keyboard focus moves into the
+pane, also when the window narrows, and back to the summary. A busy read is retried once. Opening another message,
+closing the pane, or leaving the view abandons the read in progress, and a moved
+or deleted message, or one a reconnect made stale, asks for its mailbox to be chosen again to reload the list before it is reopened, instead of offering a retry. Loading, empty, error, stale, and disconnected states each have their
+own message, and an open message stays visible while Thunderbird is disconnected. A stale mailbox or cursor
 offers a reload instead of reusing the old handle, and a reconnect reloads the
 mailboxes. Mail lives only in the page's memory, and signing out discards it.
 Sign-out finishes only when the server confirms it. Otherwise the view stays

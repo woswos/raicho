@@ -50,7 +50,8 @@ the [frame authentication decision](../decisions/20261026-thunderbird-connector.
   `status_validator_generated.js`, and shared documents in
   `protocol/fixtures/status/` run against the Rust and browser validators.
 - [Browser API schema](../../protocol/schema/api.schema.json): the JSON documents
-  that the session, preference, and mail routes return. It generates the browser's
+  that the session, preference, and mail routes return, including the message
+  document with its plain text. It generates the browser's
   `web/src/api_generated.ts` types and bundled `api_validator_generated.js`. The
   server's route tests check every success body against its route's document and
   every error body against `ErrorDocument`. Only HEAD requests and 204, 404, and
@@ -257,6 +258,20 @@ Otherwise the backend fails the listing, and it also fails a listing whose
 continuation fails. In both cases it requests a close of the list it was reading.
 That close is not retried, so a close that fails, for example as busy, leaves the
 list open until the connector's idle limit.
+
+The backend reads a message with `read_message`, then pulls its body transfer one
+chunk at a time with the offset it has received so far. The whole read has one
+`request_timeout_ms` deadline, inside the browser's request timeout, and fails with
+`backend_timeout` when it passes. It refuses a body above
+`maximum_body_part_bytes`, a chunk at another offset, data that is not base64 or
+passes the announced size, an empty chunk that is not the last, and a body that is
+short or not UTF-8 once joined. Any failure, and a dropped HTTP handler, sends
+`close_transfer`. Unlike a request, that close waits up to `request_timeout_ms`
+for room in a full queue. The session also sends `close_transfer` without awaiting its
+reply for a transfer in a reply it ignores, because the request timed out or its
+caller went away. When the outbound frame queue is full, the session skips that
+close instead of ending, and the extension's idle expiry frees the transfer. A caller that goes away after its reply arrived, but before it
+read it, closes that reply's transfer through the request queue instead, which waits for room like a dropped read's close, so the full-queue skip does not apply to it.
 
 ## Thunderbird adapter
 

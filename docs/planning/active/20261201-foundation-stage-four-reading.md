@@ -579,6 +579,26 @@ stage 4 is itself a stage of the foundation plan.
   route, the reading pane, the documentation, and the quality gate, and checks
   this slice off. The forced chunked read from the 2026-12-06 note stays part of
   slice 2.
+- 2026-12-07 slice 2 review decisions: the maintainer approved these changes to
+  the third part.
+  - **Read deadline.** Each chunk keeps its own request deadline, and the whole
+    message read, `read_message` and every pull, also ends after one 15-second
+    request deadline with `backend_timeout`. So the browser's 20-second timeout
+    always sees the server's answer.
+  - **Reading pane.** The pane abandons a read that another message, closing,
+    or leaving the view replaces, offers no retry for a stale message but asks
+    for it to be reopened from the list, and keeps keyboard focus inside it at
+    narrow widths and across a retry. It shows no
+    attachment list, which slice 4 adds with downloads.
+- 2026-12-08 slice 2 review fixes: the maintainer approved two more changes to
+  the third part.
+  - **Full outbox.** The `close_transfer` for an ignored reply falls outside the
+    outbound frame queue's bound. When that queue is full, the session skips
+    the close instead of ending, and the adapter's 30-second idle expiry frees
+    the transfer. The orphaned transfers rule above holds otherwise.
+  - **Stale message.** The loaded list still holds a moved message's old
+    handle, so the pane asks the reader to choose its mailbox again to reload
+    the list before reopening it.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.

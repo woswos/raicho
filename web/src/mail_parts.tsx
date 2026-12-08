@@ -66,21 +66,31 @@ export function MailboxList({ account, mailboxes, selected, onSelect, onReload }
 
 const SENDING_ROLES = new Set(['sent', 'drafts', 'outbox', 'templates']);
 
-export function SummaryRow({ summary, mailbox, now }: { summary: MessageSummary; mailbox: Mailbox; now: Date }) {
+interface SummaryRowProps {
+  summary: MessageSummary;
+  mailbox: Mailbox;
+  now: Date;
+  selected: boolean;
+  onOpen: () => void;
+}
+
+export function SummaryRow({ summary, mailbox, now, selected, onOpen }: SummaryRowProps) {
   const correspondent = SENDING_ROLES.has(mailbox.role ?? '') ? summary.recipients : summary.author;
   return (
     <li class="summary" data-read={summary.read ? 'true' : 'false'}>
-      <span class="correspondent">{correspondent || '(no address)'}</span>
-      <span class="subject">{summary.subject || '(no subject)'}</span>
-      <time dateTime={summary.date} title={longDate(summary.date)}>
-        {shortDate(summary.date, now)}
-      </time>
-      {summary.flagged && (
-        <span class="flag" aria-label="Flagged" title="Flagged">
-          ★
-        </span>
-      )}
-      {!summary.read && <span class="visually-hidden">Unread</span>}
+      <button type="button" class="summary-open" aria-current={selected ? 'true' : undefined} onClick={onOpen}>
+        <span class="correspondent">{correspondent || '(no address)'}</span>
+        <span class="subject">{summary.subject || '(no subject)'}</span>
+        <time dateTime={summary.date} title={longDate(summary.date)}>
+          {shortDate(summary.date, now)}
+        </time>
+        {summary.flagged && (
+          <span class="flag" aria-label="Flagged" title="Flagged">
+            ★
+          </span>
+        )}
+        {!summary.read && <span class="visually-hidden">Unread</span>}
+      </button>
     </li>
   );
 }

@@ -16,6 +16,8 @@ export function apiPath(prefix: string, handle: string, suffix = ''): string {
 interface Options {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
+  // Aborts the request early, for example when the user moves on.
+  signal?: AbortSignal;
 }
 
 /** Sends one same-origin JSON request and validates the document it returns. */
@@ -25,6 +27,8 @@ export async function apiRequest<Document extends ApiDocument>(
 ): Promise<Outcome<Document | null>> {
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort('timeout'), REQUEST_TIMEOUT_MS);
+  if (options.signal?.aborted) controller.abort('aborted');
+  options.signal?.addEventListener('abort', () => controller.abort('aborted'), { once: true });
   try {
     const response = await fetch(path, {
       method: options.method ?? 'GET',
