@@ -99,7 +99,8 @@ containers.
 
 - **Symptom.** A target stops with `FAIL: Cargo cache directory /cache/cargo is
 not writable by UID ...`, or Cargo reports a permission error on a file under
-  `/cache/cargo/registry/cache/`.
+  `/cache/cargo/registry/cache/`, or under `/cache/coverage-target` in
+  `make coverage` or `make check-patch-coverage`.
 - **Cause.** The Compose project name is fixed at `raicho-tools`, so the main
   checkout and every worktree share the one `raicho-tools_cache` volume. Make runs
   the tools as the caller's UID and GID. After a run under another UID, the cache
@@ -127,8 +128,8 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
   ```
 
   `chown` and `stat` report a folder that does not exist yet, such as
-  `/cache/coverage-target` before the first `make coverage`, and exit with
-  status 1. They still handle the other folders.
+  `/cache/coverage-target` before the first `make coverage` or
+  `make check-patch-coverage`, and exit with status 1. They still handle the other folders.
 
   Removing the volume with `docker volume rm raicho-tools_cache` also works, and
   the next build fills it from cold. `make clean` removes it too, along with the

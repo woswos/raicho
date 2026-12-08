@@ -67,6 +67,8 @@ def commented(reviews):
     return [review for review in reviews if review['state'] == 'COMMENTED' and review.get('body')]
 
 
+# shortcut: a clean automatic review that submits no review is not seen, so the wait runs to its bound,
+# read CodeRabbit's check run or summary comment once that bound costs a round.
 def coderabbit_verdict(number, since, head):
     reviews = coderabbit_reviews(number, since, head)
     verdicts = decided(reviews) or commented(reviews)
@@ -81,7 +83,7 @@ def coderabbit_verdict(number, since, head):
         return None
     # CodeRabbit can submit its review between the two listings, so read the reviews again.
     reviews = coderabbit_reviews(number, since, head)
-    latest = (decided(reviews) or (reviews if finished else []))[-1:]
+    latest = (decided(reviews) or commented(reviews) or (reviews if finished else []))[-1:]
     if latest:
         return f'{latest[0]["id"]} {latest[0]["state"]}'
     return 'finished without a review' if finished else 'rate limited'

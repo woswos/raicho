@@ -226,6 +226,31 @@ class CodeRabbitTests(unittest.TestCase):
             verdict = pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
         self.assertEqual(verdict, 'verdict: 12 APPROVED')
 
+    def test_a_commented_review_submitted_during_a_poll_wins_over_a_rate_limit_reply(self):
+        endpoints = []
+        findings = review(14, 'COMMENTED', '2026-11-30T10:05:00Z', body='**Actionable comments posted: 1**')
+
+        def pages(endpoint):
+            endpoints.append(endpoint)
+            if endpoint.endswith('/reviews'):
+                return [findings] if endpoints.count(endpoint) > 1 else []
+            return [comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE)]
+
+        with mock.patch.object(pr_wait, 'all_pages', pages):
+            verdict = pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
+        self.assertEqual(verdict, 'verdict: 14 COMMENTED')
+
+    def test_a_decided_review_wins_over_a_later_commented_review_with_a_body(self):
+        timeline = Timeline(
+            {
+                'reviews': [
+                    review(11, 'CHANGES_REQUESTED', '2026-11-30T10:05:00Z'),
+                    review(14, 'COMMENTED', '2026-11-30T10:06:00Z', body='**Actionable comments posted: 1**'),
+                ]
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: 11 CHANGES_REQUESTED')
+
     def test_a_decided_review_wins_over_finished_and_rate_limit_replies(self):
         timeline = Timeline(
             {

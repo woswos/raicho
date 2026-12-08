@@ -402,10 +402,13 @@ When the head's CodeRabbit check is still in progress, CodeRabbit is
 reviewing the head on its own. Run the wait below first, with `SINCE` set to
 that check's `started_at`, and request a full review only when it prints
 `verdict: none`. That `verdict: none` leads to the request, not to the
-question below. Read `started_at` with:
+question below. Read the status and `started_at` of CodeRabbit's latest check
+run on the head with the command below. When it prints nothing, CodeRabbit
+has no check on the head, so request the review.
 
 ```bash
-timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs" --jq '.check_runs[] | select(.app.slug == "coderabbitai") | .started_at'
+timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" --paginate --slurp |
+    jq -r '[.[].check_runs[] | select(.app.slug == "coderabbitai")] | max_by(.started_at) // empty | "\(.status) \(.started_at)"'
 ```
 
 Stop and report on `head lookup failed`. On `moved:`, return to Step 3 for
@@ -468,7 +471,7 @@ push or a ready event spend it too. When several pull requests wait for a
 review, the one closest to merge requests first, and the others wait, even
 when their own rate-limit wait has passed. A "Review triggered" reply does not
 mean the request was accepted, because a rate-limit reply can follow about a
-minute later. The wait reports it as `verdict: rate limited`. Each round requests at most one full review, at its start, on a
+minute later. The wait reports it as `verdict: rate limited`. Each round requests at most one full review, on a
 head where CI passed, and none when CodeRabbit's own review already covers
 that head. When a round's findings call only for wording, nit, or
 documentation-reply fixes, push them and request one last full review, because

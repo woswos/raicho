@@ -30,8 +30,9 @@ and the author do not. 11 of the 22 were followed by an `APPROVED` or
   `prepare-branch-merge` runs the wait with `SINCE` set to that check's start,
   and requests a full review only when no verdict arrives.
 
-This amends the CodeRabbit allowance handling of the
-[review bots decision](20261208-review-bots.md).
+This amends the CodeRabbit queue rule of the
+[review bots decision](20261208-review-bots.md), which decides when a request
+is made.
 
 ## Consequences
 
