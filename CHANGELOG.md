@@ -7,6 +7,13 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.7] - 2026-12-08
+
+### Changed
+
+- The pull request rules warn that a negated closing phrase such as `does not close #12` still closes the issue, and the orchestrate skill says when a pull request leaves and rejoins the review queue. (#83)
+- Review fixes prefer naming an existing rule or step over adding one, `review-branch` checks that cited targets say what the text claims, and the orchestrate skill offers "merge now, follow-up" and hands drafts over when a task moves. (#83)
+
 ## [0.12.6] - 2026-12-08
 
 ### Changed
