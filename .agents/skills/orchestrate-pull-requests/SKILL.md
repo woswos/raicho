@@ -78,7 +78,8 @@ or named as unchecked.
   open decisions into one question set. Label each open question set apart,
   such as S1 and D1, and when an answer fits more than one set, put the
   reading to the maintainer and relay it only after the maintainer confirms
-  it.
+  it. A route that the orchestrator adds goes into the question set as a
+  labelled option, marked as not planned by the worker.
 - **Blocking questions.** A question that blocks the session until it is
   answered waits for a turn that the maintainer's own message started. In a
   turn that a worker message or a recurring check started, send the numbered
@@ -157,6 +158,8 @@ covers the other review bot.
   below the top holds its next push until it reaches the top. A pull request
   that is ready to merge leaves the queue, and returns in queue order when it
   needs another round.
+- When two open pull requests change the same file, run a trial merge, tell
+  both workers the conflicting lines, and give the maintainer a merge order.
 
 ## Stop rules
 
@@ -188,6 +191,9 @@ covers the other review bot.
   repository that holds every open decision with its quoted prompt and every
   answer with its quote and whether a worker received it, and after a context
   summary it reads that file and this skill again before its next relay.
+  After a usage limit or any other gap in its turns, it measures every pull
+  request again and sends each worker one fact message with the measured
+  state.
 - **Handover.** An orchestrator that leaves before the work ends writes a note
   of open pull requests, live workers, open decisions with their quoted
   prompts, and answers with their quotes and whether a worker received them.
@@ -207,6 +213,8 @@ Workers: <name> → <task>, <pull request>, <expected next event>.
 For each open pull request: head, draft state, required checks passed of those
 that ran, review decision, open threads, new bot replies since <time>.
 Approved actions in this check: <list, or "none">.
+If a worker shows no push, request, or report for two checks while a step it
+may take is open, send it one fact message with the measured state.
 Do not open a question that blocks the session in this turn.
 Notify only when: a plan or a decision waits, a pull request is ready to merge,
 or the default branch breaks. Reply in one line when nothing changed.
