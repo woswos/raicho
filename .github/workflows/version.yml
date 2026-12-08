@@ -204,11 +204,10 @@ jobs:
           [ -z "${fence}" ] || refuse "CHANGELOG.md gains a fenced block that its bullet never closes."
           # The new section holds the bullet lines of main's deleted files and nothing else. Line endings, trailing
           # blanks, the number the fold appends, blank lines, and headings do not count.
-          # Python's rstrip in the fold also drops no-break spaces. Before a file's first bullet only headings occur,
-          # and after it bullet text starts with two spaces, so a # line there is bullet text, not a heading.
+          # Python's rstrip in the fold also drops no-break spaces. The reader keeps kind headings at the left margin,
+          # and bullet lines start with "- " or two spaces, so only headings start with #.
           entry_lines() {
-            tr '\r' '\n' | LC_ALL=C sed -E 's/([[:blank:]]|\xc2\xa0)+$//; s/ \(#[0-9]+\)$//; s/([[:blank:]]|\xc2\xa0)+$//; /^$/d' |
-              LC_ALL=C awk 'bullet && /^  / { print; next } /^ *#/ { next } /^- / { bullet = 1 } 1'
+            tr '\r' '\n' | LC_ALL=C sed -E 's/([[:blank:]]|\xc2\xa0)+$//; s/ \(#[0-9]+\)$//; s/([[:blank:]]|\xc2\xa0)+$//; /^$/d; /^#/d'
           }
           folded=$(release_git diff --name-only --no-renames --diff-filter=D "${main}" "${commit}" -- changelog |
             while IFS= read -r path; do release_git show "${main}:${path}" | entry_lines; done | LC_ALL=C sort)

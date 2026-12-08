@@ -143,6 +143,8 @@ class ChangelogFileContentTests(unittest.TestCase):
             ),
             'fence marker inside a code span': '### Added\n\n- Text\n      ```\n      x < y\n      ```\n',
             'comparison in an indented code block': '### Added\n\n- Item:\n\n      if a < b\n',
+            'indented kind heading': '   ### Added\n\n- Item.\n',
+            'indented kind heading after an empty one': '### Added\n\n- Item.\n### Changed\n  ### Fixed\n- Fix.\n',
         }
         for reason, text in cases.items():
             with self.subTest(reason=reason):

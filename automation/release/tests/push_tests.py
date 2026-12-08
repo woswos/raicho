@@ -589,7 +589,6 @@ class ReleasePushTests(GuardTestCase):
             {
                 'crlf.patch.md': '### Fixed\r\n\r\n- A fix\r\n  with CRLF.\r\n',
                 'closed.patch.md': '### Security ###\n\n- Already numbered. (#3)\n',
-                'indented.patch.md': '   ### Changed\n\n- Under an indented heading.\n ### Removed\n\n- After it.\n',
                 'nbsp.patch.md': '### Fixed\n\n- Ends in no-break spaces\u00a0\u00a0\n',
             }
         )
