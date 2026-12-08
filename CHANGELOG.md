@@ -7,6 +7,12 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.6] - 2026-12-08
+
+### Changed
+
+- The server uses tokio-tungstenite 0.30, which refuses a connector WebSocket upgrade whose `Sec-WebSocket-Key` is malformed. (#81)
+
 ## [0.12.5] - 2026-12-08
 
 ### Added
