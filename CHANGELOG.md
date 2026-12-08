@@ -7,6 +7,15 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.0] - 2026-12-08
+
+### Added
+
+- Choosing a message opens a reading pane with its headers, plain text, and
+  notices. Messages above 40 MiB and partial or undecryptable messages show their
+  headers and a notice, and a plain body is cut at 2 MiB. At narrow widths the
+  pane replaces the lists behind a back button, and keyboard focus moves with it. (#72)
+
 ## [0.11.2] - 2026-12-08
 
 ### Fixed
