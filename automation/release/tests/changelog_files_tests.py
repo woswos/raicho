@@ -77,6 +77,10 @@ class ChangelogFileContentTests(unittest.TestCase):
         text = '### Added\n\n- Café, naïve, 日本語, emoji 🎉, and a\u00a0non-breaking space are fine.\n'
         self.assertEqual(len(read_entries(text, 'changelog/x.minor.md', None)['Added']), 1)
 
+    def test_a_longer_fence_may_hold_a_shorter_fence_line(self):
+        text = '### Added\n\n- Example:\n\n  ````text\n  ```\n  a < b\n  ````\n'
+        self.assertEqual(len(read_entries(text, 'changelog/x.minor.md', None)['Added']), 1)
+
     def test_absolute_links_code_and_email_addresses_are_fine(self):
         text = '### Added\n\n- See [docs](https://example.com/a) and `@scope/pkg`, mail a@example.com.\n'
         self.assertEqual(len(read_entries(text, 'changelog/x.minor.md', None)['Added']), 1)

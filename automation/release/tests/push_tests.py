@@ -641,6 +641,15 @@ class ReleasePushTests(GuardTestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn('fence marker', result.stderr)
 
+    def test_a_longer_fence_holding_a_shorter_line_folds_and_pushes(self):
+        repo, remote, temporary = self.release_repository()
+        repo.write('changelog/feature.minor.md', '### Added\n\n- Example:\n\n  ````text\n  ```\n  a < b\n  ````\n')
+        repo.commit('Merge pull request #8 from woswos/fence')
+        repo.git('push', '-q', 'origin', 'HEAD:main')
+        result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('- Example: (#7)', (repo.root / 'CHANGELOG.md').read_text())
+
     def test_notes_for_a_past_tag_come_from_main(self):
         # The past tags sit on merges older than the sections that CHANGELOG.md on main holds for them.
         repo, remote, temporary = self.release_repository()

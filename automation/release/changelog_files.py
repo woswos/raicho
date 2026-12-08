@@ -115,6 +115,7 @@ def read_entries(text, source, number):
     if html:
         raise ValueError(f'{source}: write Markdown instead of the HTML {html.content.strip()!r}.')
     check_inline(tokens, source)
+    fenced = {line for fence in tokens if fence.type == 'fence' for line in range(*fence.map)}
     entries = {}
     kind = None
     for index, token in enumerate(tokens):
@@ -132,13 +133,13 @@ def read_entries(text, source, number):
                 f'{source}: only bullets may follow a kind heading, so move or reword: {lines[token.map[0]]}'
             )
         elif token.type == 'list_item_open' and token.level == 1:
-            entries.setdefault(kind, []).append(read_item(tokens, index, lines, source, number))
+            entries.setdefault(kind, []).append(read_item(tokens, index, lines, source, number, fenced))
     if not entries:
         raise ValueError(f'{source}: add at least one bullet under a kind heading.')
     return entries
 
 
-def read_item(tokens, index, lines, source, number):
+def read_item(tokens, index, lines, source, number, fenced):
     token = tokens[index]
     item = lines[token.map[0] : token.map[1]]
     lead = tokens[index + 1]
@@ -151,10 +152,9 @@ def read_item(tokens, index, lines, source, number):
     check_release_lines(item, source)
     # The push reads any such line as a fence, so one that Markdown keeps as text, such as the end of a code span
     # that the fold then follows with the pull request number, would open a fence the push never sees close.
-    boundaries = {line for fence in tokens if fence.type == 'fence' for line in (fence.map[0], fence.map[1] - 1)}
     for position, line in enumerate(item):
-        if RELEASE_FENCE.fullmatch(line) and token.map[0] + position not in boundaries:
-            raise ValueError(f'{source}: use a fence marker only to open or close a fenced block: {line.strip()!r}')
+        if RELEASE_FENCE.fullmatch(line) and token.map[0] + position not in fenced:
+            raise ValueError(f'{source}: keep a fence marker inside a fenced block: {line.strip()!r}')
     lead_text = tokens[index + 2].content
     if lead_text.startswith('TODO:'):
         raise ValueError(f'{source}: replace the placeholder bullet: {item[0].strip()}')
