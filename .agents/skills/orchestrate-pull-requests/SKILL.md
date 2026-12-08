@@ -53,10 +53,10 @@ closing a worker session.
 
 A worker's report is a claim. Check it against GitHub or Git before passing it
 on, and [measure the change](../../../docs/contributing/workflow.md#implement-and-verify)
-rather than its description. The orchestrator's own proposals are claims too,
-so a proposed sentence that changes what a skill step does names the command
-it relies on, and that command is read before the sentence reaches the
-maintainer.
+rather than its description. The orchestrator's own proposals and any text it
+puts to the maintainer for approval are claims too, so each sentence is checked
+against the diff or the command it relies on before it reaches the maintainer,
+or named as unchecked.
 
 - Report measured values: the head commit, the number of required checks that
   passed out of those that ran, open threads, and counts before and after.
@@ -82,6 +82,9 @@ maintainer.
   list and one notification instead, and offer the structured question. In a
   turn that the maintainer's own message started, put every open decision into
   the structured question in that turn rather than asking whether to open it.
+  A maintainer message that arrives during a turn the maintainer did not start
+  counts as the maintainer's word for the step it names and is quoted in the
+  report, but the rest of that turn stays one the maintainer did not start.
 - **Relaying.** Send each answer to the worker in quotes, with the question
   and option text copied as the maintainer saw them, or for a text answer, the
   orchestrator's sentence that asked. Mark the orchestrator's own remarks as
@@ -178,7 +181,10 @@ covers the other review bot.
 - **Handover.** An orchestrator that leaves before the work ends writes a note
   of open pull requests, live workers, and open decisions with their quoted
   answers. The next orchestrator checks every line against GitHub and Git
-  before acting on it, and keeps its own state in a separate file.
+  before acting on it, and keeps its own state in a separate file. That state
+  file holds every open decision with its quoted prompt and every relayed
+  answer, and after a context summary the orchestrator reads it and this skill
+  again before its next relay.
 - **Feed back.** Sweeps become proposals under
   [process improvements](../../../docs/contributing/review-and-maintenance.md#process-improvements),
   and a later documentation and skills pull request.
