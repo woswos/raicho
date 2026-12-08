@@ -252,6 +252,19 @@ class SummarizeTests(unittest.TestCase):
         )
         self.assertIn('CodeRabbit: CHANGES_REQUESTED on c67d507, not the head', '\n'.join(summarize(data)))
 
+    def test_a_commented_review_of_the_head_with_a_body_is_the_standing_verdict(self):
+        data = collected()
+        data['reviews'].append(
+            {
+                'user': {'login': 'coderabbitai[bot]'},
+                'state': 'COMMENTED',
+                'commit_id': HEAD,
+                'submitted_at': '2026-11-29T16:00:00Z',
+                'body': '**Actionable comments posted: 1**',
+            }
+        )
+        self.assertIn('CodeRabbit: COMMENTED on f449bb4, the head, 2026-11-29T16:00:00Z', '\n'.join(summarize(data)))
+
     def test_a_kilo_summary_from_the_push_second_covers_the_head(self):
         data = collected()
         data['comments'][0]['updated_at'] = data['pushed_at']

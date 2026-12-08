@@ -66,14 +66,19 @@ def check_result(check):
 
 
 def coderabbit_line(reviews, head):
-    verdicts = [
+    own = [review for review in reviews if login(review) == CODERABBIT]
+    verdicts = [review for review in own if review['state'] not in ('COMMENTED', 'DISMISSED')]
+    # CodeRabbit's thread replies are COMMENTED reviews without a body, and its own COMMENTED reviews carry one.
+    commented = [
         review
-        for review in reviews
-        if login(review) == CODERABBIT and review['state'] not in ('COMMENTED', 'DISMISSED')
+        for review in own
+        if review['state'] == 'COMMENTED' and review.get('body') and review['commit_id'] == head
     ]
-    if not verdicts:
+    latest = max(verdicts, key=lambda review: review['submitted_at'], default=None)
+    if commented and (latest is None or latest['commit_id'] != head):
+        latest = max(commented, key=lambda review: review['submitted_at'])
+    if latest is None:
         return 'CodeRabbit: no verdict'
-    latest = max(verdicts, key=lambda review: review['submitted_at'])
     place = 'the head' if latest['commit_id'] == head else 'not the head'
     return f'CodeRabbit: {latest["state"]} on {latest["commit_id"][:7]}, {place}, {latest["submitted_at"]}'
 

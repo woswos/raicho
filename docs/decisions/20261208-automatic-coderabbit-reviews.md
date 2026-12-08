@@ -29,6 +29,10 @@ and the author do not. 11 of the 22 were followed by an `APPROVED` or
 - **Wait first.** When the head's CodeRabbit check is still in progress,
   `prepare-branch-merge` runs the wait with `SINCE` set to that check's start,
   and requests a full review only when no verdict arrives.
+- **Standing verdict.** When no `APPROVED` or `CHANGES_REQUESTED` review
+  covers the head, `make pr-status` names a `COMMENTED` review of the head
+  with a body as CodeRabbit's verdict. A finished automatic review then skips
+  the request too, because the skill reads that line before it requests one.
 
 This amends the CodeRabbit queue rule of the
 [review bots decision](20261208-review-bots.md), which decides when a request

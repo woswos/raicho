@@ -387,15 +387,18 @@ rule applies.
 ### CodeRabbit
 
 First read the CodeRabbit line of `make pr-status PR="$PR"`. When it reads
-`CodeRabbit: APPROVED on <commit>, the head, <time>` or
-`CodeRabbit: CHANGES_REQUESTED on <commit>, the head, <time>`, CodeRabbit's own
+`CodeRabbit: APPROVED on <commit>, the head, <time>`,
+`CodeRabbit: CHANGES_REQUESTED on <commit>, the head, <time>`, or
+`CodeRabbit: COMMENTED on <commit>, the head, <time>`, CodeRabbit's own
 review already covers the current head. Skip the request and the wait, and take
 that review as the round's verdict. A second request for the same head only
 spends allowance. CodeRabbit pauses its own reviews after several reviewed
 pushes. Its check on the head then reads `skipped` with "Review paused", no
 verdict covers the head, and the request below is needed. Its id is that of the latest `coderabbitai[bot]` review in
 `timeout 60 gh api repos/$REPO/pulls/$PR/reviews --paginate` whose `state` is
-not `COMMENTED` and whose `commit_id` equals `HEAD_SHA`.
+the one the line names and whose `commit_id` equals `HEAD_SHA`. For
+`COMMENTED`, take only a review with a body, because CodeRabbit's thread
+replies are `COMMENTED` reviews without one.
 
 Otherwise request a full review once CI has passed on the current head.
 When the head's CodeRabbit check is still in progress, CodeRabbit is
