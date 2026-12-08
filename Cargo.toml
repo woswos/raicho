@@ -3,7 +3,7 @@ members = ["server", "protocol/rust", "protocol/generator"]
 resolver = "3"
 
 [workspace.package]
-version = "0.12.1"
+version = "0.12.3"
 edition = "2024"
 rust-version = "1.99.1"
 license = "MIT"
@@ -21,12 +21,12 @@ futures-util = { version = "=0.3.34", features = ["sink"] }
 getrandom = "=0.4.3"
 hmac = "=0.13.0"
 jsonschema = { version = "=0.59.0", default-features = false }
-libsqlite3-sys = { version = "=0.37.0", default-features = false }
+libsqlite3-sys = { version = "=0.40.0", default-features = false }
 prettyplease = "=0.3.0"
 regress = "=0.12.0"
 rustix = { version = "=1.1.6", features = ["fs"] }
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+serde_json = { version = "=1.0.157", features = ["float_roundtrip"] }
 sha2 = "=0.11.1"
 sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled", "migrate"] }
 subtle = "=2.6.1"

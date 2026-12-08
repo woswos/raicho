@@ -66,6 +66,21 @@ A push rejected by branch protection means the owner's bypass does not cover
 the token. The changelog files stay in place. Revoke the token and decide on a
 GitHub App with a ruleset bypass instead.
 
+## Refused push
+
+The push job checks the release commit before it uses the token, as
+[releases](../reference/ci-cd.md#releases) lists. When a check fails, the job's
+error names it and nothing reaches `main`.
+
+- **Waiting files.** The changelog files stay in `changelog/`, and no tag or
+  release appears for the version.
+- **Cause.** The fold job builds the release commit from `main`'s own files, so
+  a refusal of that commit means the fold or the check is wrong. A refused
+  section, for example, means the section does not hold exactly the bullets of
+  the deleted files.
+- **Repair.** Fix the fold or the check in a pull request, with its own
+  changelog file. Its merge folds every waiting file into one version.
+
 ## Rotate it
 
 Before the expiry, create a new token with the same settings, store it with the

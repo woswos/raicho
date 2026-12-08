@@ -36,8 +36,9 @@ waiting for a version live in `changelog/`, one file per pull request.
   or `major`, and it alone decides the bump. Git keeps no empty directory, so
   `changelog/` is missing whenever no file waits. Create it with
   `mkdir -p changelog` before writing the file.
-- **Content.** Kind headings at level three (`### Added`, `### Changed`,
-  `### Deprecated`, `### Removed`, `### Fixed`, `### Security`) with bullets at
+- **Content.** Kind headings at level three and at the left margin
+  (`### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`,
+  `### Security`) with bullets at
   the left margin that start with a `-` marker, and at least one bullet. A bullet keeps what its list item
   holds, such as a nested list or a fenced example, and starts with text. Text
   before the first heading, other headings at any depth, text between bullets,

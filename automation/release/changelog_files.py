@@ -127,6 +127,9 @@ def read_entries(text, source, number):
                 raise ValueError(
                     f'{source}: "{lines[token.map[0]]}" is not one of the kind headings {", ".join(KINDS)}.'
                 )
+            # The release push tells headings from bullet text only by a # at the left margin.
+            if not lines[token.map[0]].startswith('#'):
+                raise ValueError(f'{source}: start each kind heading at the left margin: {lines[token.map[0]].strip()}')
             kind = title
         elif token.level == 0 and token.map and not (token.type == 'bullet_list_open' and kind):
             raise ValueError(

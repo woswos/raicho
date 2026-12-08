@@ -461,7 +461,12 @@ and by hand. It turns the waiting changelog files into one version, as
   lines, any other file, and a `Cargo.toml`, `Cargo.lock`, or extension
   manifest that differs from `main`'s with only the new version written in, the
   way the fold writes it. So no dependency version can move and no versioned
-  file can keep the old version. When `main` moved after the fold or
+  file can keep the old version. It also refuses a new section whose bullet
+  lines differ from those of the deleted files on `main`, so a release cannot
+  drop, change, or add an entry. That comparison ignores line endings, trailing
+  blanks, the pull request number the fold appends, blank lines, and headings,
+  so it does not check which kind heading holds a bullet, which number it
+  carries, or the order of bullets. When `main` moved after the fold or
   during the push, it pushes nothing and succeeds, because the run for the
   newer push folds the same files, unless a manual run from another branch
   replaced that run, as the concurrency paragraph below describes. Otherwise it
