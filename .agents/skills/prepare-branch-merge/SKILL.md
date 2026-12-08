@@ -445,53 +445,29 @@ as a `Kody Code Review` check on the head. Its findings arrive as inline
 comments in `COMMENTED` reviews, and a clean review ends in an `APPROVED`
 review of the head. Its thread replies are `COMMENTED` reviews too.
 
-Request one review per head, once CI has passed on it and no fix batch is
-pending. The ready event does not start a second review, and a second request
-for the same head only ends in a skipped check. So first look for a review
-that Kodus already finished, or still runs, on `HEAD_SHA`, also from before
-the ready event, such as one the maintainer requested. Stop and report on
-`Kodus lookup failed`. The check listing needs `filter=all`, because the
-default keeps only the latest run of each check:
+Request at most one review per head, once CI has passed on it and no fix
+batch is pending. A second request for the same head only ends in a skipped
+check, and the ready event does not start a review. Read the
+`Kody Code Review` checks on the head first, in the pull request's checks
+page or the check-runs API with `filter=all`, because the default keeps only
+the latest run of each check. A check that ran or still runs on the head,
+also one from before the ready event or one the maintainer requested, counts
+as the head's request: do not post another one. When the checks cannot be
+read, stop and report instead of requesting. Otherwise post a top-level
+`@kody start-review` comment, and keep its creation time from GitHub's reply
+as the start of the review.
 
-```bash
-if ! KODUS_CHECKS=$(timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?filter=all" --paginate --slurp); then
-    echo "Kodus lookup failed"
-    exit 1
-fi
-KODUS_EARLIER=$(printf '%s' "$KODUS_CHECKS" | jq -r '[.[].check_runs[]
-    | select(.name == "Kody Code Review" and (.conclusion == "success" or .status != "completed"))]
-    | sort_by(.started_at) | last // empty | "\(.started_at) \(.status)"') || exit 1
-```
+Wait in the background, at most about 30 minutes, until that check has
+completed, then act on its conclusion:
 
-When `KODUS_EARLIER` is set, its first word is that run's start time. Set
-`KODUS_SINCE` to it and skip the request. A `completed` run is the review of
-the head, so skip the wait too, and read its findings from `KODUS_SINCE` on.
-A run that is not complete yet goes to the wait below. Otherwise check the
-head as the CodeRabbit request does, then post the request. GitHub's creation
-time of the comment is the boundary, so the host clock does not matter:
-
-```bash
-KODUS_SINCE=$(timeout 60 gh api "repos/$REPO/issues/$PR/comments" -f body='@kody start-review' --jq .created_at) || exit 1
-```
-
-Wait in the background, once a minute and at most 30 times, until a
-`Kody Code Review` check on the head that started at or after `KODUS_SINCE`
-has completed:
-
-```bash
-timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?filter=all" --paginate --slurp \
-    | jq -r --arg since "$KODUS_SINCE" '[.[].check_runs[] | select(.name == "Kody Code Review" and .started_at >= $since)]
-        | sort_by(.started_at) | last // empty | "\(.status) \(.conclusion) \(.output.summary)"'
-```
-
-- **`completed success`.** Kodus reviewed the head. Read its reviews and
-  comments as [findings](#findings) describes.
-- **`completed skipped`.** The summary names the reason, such as "No changed
-  files in this pull request", "All Files Ignored", or "No New Commits". Kodus
-  posts it nowhere else. Report it, because Kodus did not review the head.
-- **`completed` with another conclusion,** such as `failure` or `cancelled`.
-  Report the conclusion and the summary, and ask the user how to go on.
-- **Nothing after 30 polls.** Report and ask whether to keep waiting.
+- **Success.** Kodus reviewed the head. Read its reviews and comments as
+  [findings](#findings) describes.
+- **Skipped.** The check's summary names the reason, such as "No changed
+  files in this pull request", "All Files Ignored", or "No New Commits".
+  Kodus posts it nowhere else. Report it, because Kodus did not review the
+  head.
+- **Any other conclusion,** such as failure or cancelled, or no result in
+  time. Report the conclusion and the summary, and ask the user how to go on.
 
 Kodus's ignore list lives in its own settings, not in the repository. It
 skips `automation/release/`, Dockerfiles, `package.json`, and
@@ -526,9 +502,10 @@ Collect the findings:
   answer them in the next full review request.
 - **Kodus reviews and inline comments.** The same review and pull request
   comment listings, filtered to `kody-ai[bot]`, `commit_id` equal to
-  `HEAD_SHA`, and `created_at >= KODUS_SINCE` for comments.
+  `HEAD_SHA`, and, for comments, created at or after the start of the Kodus
+  check that reviewed the head.
 - **Kodus summary.** `timeout 60 gh api repos/$REPO/issues/$PR/comments --paginate`,
-  filtered to `kody-ai[bot]` and `created_at >= KODUS_SINCE`, for its file
+  filtered to `kody-ai[bot]` and created at or after that start, for its file
   table.
 - **Threads and decision.** A fresh `make pr-status` snapshot, taken after
   both reviewers have reported, so threads opened during the round count.
