@@ -361,7 +361,9 @@ allows, so it fails without results. The `lint` job runs Ruff at the pinned
 version. Its other checks keep their defaults.
 
 CodeRabbit's included allowance belongs to the account, so every pull request
-draws on it, and it frees about one full review per hour. CodeRabbit skips pull
+draws on it. CodeRabbit sets an hourly number of included reviews from the
+past seven days of attempts, and each review body names it and how many
+remain. CodeRabbit skips pull
 requests that bots open, such as Dependabot's.
 
 Kodus (`kody-ai[bot]`) reviews only on a top-level `@kody start-review`

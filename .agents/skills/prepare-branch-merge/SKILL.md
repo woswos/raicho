@@ -423,7 +423,9 @@ Act on the last line it prints:
 Each full review spends CodeRabbit's included allowance, which counts review
 attempts over the past seven days. A large pull request runs it out within a
 few rounds. The allowance belongs to the account, so every pull request draws
-on it, and it frees about one full review per hour. Automatic reviews after a
+on it. CodeRabbit sets an hourly number of included reviews from the past
+seven days of attempts, and each review body names it and how many remain.
+Automatic reviews after a
 push or a ready event spend it too. When several pull requests wait for a
 review, the one closest to merge requests first, and the others wait, even
 when their own rate-limit wait has passed. A "Review triggered" reply does not
@@ -446,23 +448,30 @@ review of the head. Its thread replies are `COMMENTED` reviews too.
 Request one review per head, once CI has passed on it and no fix batch is
 pending. The ready event does not start a second review, and a second request
 for the same head only ends in a skipped check. So first look for a review
-that Kodus already finished on `HEAD_SHA`, also before the ready event. The
-check listing needs `filter=all`, because the default keeps only the latest
-run of each check:
+that Kodus already finished, or still runs, on `HEAD_SHA`, also from before
+the ready event, such as one the maintainer requested. Stop and report on
+`Kodus lookup failed`. The check listing needs `filter=all`, because the
+default keeps only the latest run of each check:
 
 ```bash
-KODUS_SINCE=$(timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?filter=all" --paginate --slurp \
-    | jq -r '[.[].check_runs[] | select(.name == "Kody Code Review" and .conclusion == "success")]
-        | sort_by(.started_at) | last // empty | .started_at')
+if ! KODUS_CHECKS=$(timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?filter=all" --paginate --slurp); then
+    echo "Kodus lookup failed"
+    exit 1
+fi
+KODUS_EARLIER=$(printf '%s' "$KODUS_CHECKS" | jq -r '[.[].check_runs[]
+    | select(.name == "Kody Code Review" and (.conclusion == "success" or .status != "completed"))]
+    | sort_by(.started_at) | last // empty | "\(.started_at) \(.status)"') || exit 1
 ```
 
-When `KODUS_SINCE` is set, that run is the review of the head. Skip the
-request and the wait, and read its findings from `KODUS_SINCE` on. Otherwise
-check the head as the CodeRabbit request does, then post:
+When `KODUS_EARLIER` is set, its first word is that run's start time. Set
+`KODUS_SINCE` to it and skip the request. A `completed` run is the review of
+the head, so skip the wait too, and read its findings from `KODUS_SINCE` on.
+A run that is not complete yet goes to the wait below. Otherwise check the
+head as the CodeRabbit request does, then post the request. GitHub's creation
+time of the comment is the boundary, so the host clock does not matter:
 
 ```bash
-KODUS_SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-timeout 60 gh pr comment "$PR" --body '@kody start-review'
+KODUS_SINCE=$(timeout 60 gh api "repos/$REPO/issues/$PR/comments" -f body='@kody start-review' --jq .created_at) || exit 1
 ```
 
 Wait in the background, once a minute and at most 30 times, until a
