@@ -7,6 +7,16 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.5] - 2026-12-08
+
+### Added
+
+- A shared `orchestrate-pull-requests` skill describes how an orchestrator session coordinates worker sessions, relays the maintainer's decisions, and keeps one review queue. (#82)
+
+### Changed
+
+- The workflow lets the maintainer approve marking a pull request ready by invoking `prepare-branch-merge` or by explicit approval, as the pull request rules already did. (#82)
+
 ## [0.12.4] - 2026-12-08
 
 ### Changed
