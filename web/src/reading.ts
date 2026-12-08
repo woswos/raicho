@@ -91,3 +91,13 @@ export function describeReading(load: Load<MessageDocument>, stale: boolean): Re
     empty: body === undefined && message.notices.length === 0,
   };
 }
+
+/** Calls focus when the layout is or turns narrow, and returns the function that stops listening. */
+export function followNarrowLayout(layout: MediaQueryList, focus: () => void): () => void {
+  if (layout.matches) focus();
+  const follow = (change: MediaQueryListEvent) => {
+    if (change.matches) focus();
+  };
+  layout.addEventListener('change', follow);
+  return () => layout.removeEventListener('change', follow);
+}

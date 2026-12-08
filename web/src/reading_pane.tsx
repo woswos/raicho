@@ -2,7 +2,7 @@ import { Fragment } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { MessageDocument } from './api_generated.js';
 import type { Load } from './mail_parts.js';
-import { describeReading } from './reading.js';
+import { describeReading, followNarrowLayout } from './reading.js';
 import { longDate } from './summaries.js';
 
 // The layout stylesheet replaces the message list with the reading pane at this width.
@@ -23,15 +23,7 @@ export function ReadingPane({ load, stale, onBack, onRetry }: ReadingPaneProps) 
   const view = describeReading(load, stale);
   const pane = useRef<HTMLElement>(null);
   // The focused summary disappears when the pane replaces the list, on opening or on narrowing, so focus follows the message.
-  useEffect(() => {
-    const narrow = window.matchMedia(NARROW_LAYOUT);
-    if (narrow.matches) pane.current?.focus();
-    const follow = (change: MediaQueryListEvent) => {
-      if (change.matches) pane.current?.focus();
-    };
-    narrow.addEventListener('change', follow);
-    return () => narrow.removeEventListener('change', follow);
-  }, []);
+  useEffect(() => followNarrowLayout(window.matchMedia(NARROW_LAYOUT), () => pane.current?.focus()), []);
   return (
     <article ref={pane} tabIndex={-1} class="reading" aria-label="Message" data-stale={stale ? 'true' : 'false'}>
       <button type="button" class="secondary back" onClick={onBack}>

@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url';
 
 const outputDirectory = process.env.RAICHO_WEB_BUILD_DIR ?? 'web/dist';
 const load = (name) => import(pathToFileURL(resolve(outputDirectory, name)).href);
-const { NOTICE_TEXT, describeReading, readMessage, readingFailureMessage } = await load('reading.js');
+const { NOTICE_TEXT, describeReading, followNarrowLayout, readMessage, readingFailureMessage } =
+  await load('reading.js');
 
 const message = {
   subject: 'Quarterly notes',
@@ -141,4 +142,28 @@ test('the reading pane shows headers and text but leaves attachments to slice 4'
   );
   assert.equal('attachments' in view, false);
   assert.equal('attachmentsTruncated' in view, false);
+});
+
+test('the pane takes focus when the layout turns narrow, and stops listening when it closes', () => {
+  const listeners = new Set();
+  const layout = {
+    matches: false,
+    addEventListener: (_type, listener) => listeners.add(listener),
+    removeEventListener: (_type, listener) => listeners.delete(listener),
+  };
+  let focused = 0;
+  const stop = followNarrowLayout(layout, () => {
+    focused += 1;
+  });
+  assert.equal(focused, 0);
+  for (const listener of listeners) listener({ matches: false });
+  assert.equal(focused, 0);
+  for (const listener of listeners) listener({ matches: true });
+  assert.equal(focused, 1);
+  stop();
+  assert.equal(listeners.size, 0);
+  followNarrowLayout({ ...layout, matches: true }, () => {
+    focused += 1;
+  });
+  assert.equal(focused, 2);
 });
