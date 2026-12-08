@@ -57,8 +57,9 @@ waiting for a version live in `changelog/`, one file per pull request.
   at most 32 KiB of UTF-8.
   The pull request reader is at least as strict as the release push, so a
   stricter reader only refuses a valid file early and never lets a bad one
-  through. Every new reader check gets a case in
+  through. Every new check in `check_release_lines` gets a case in
   `test_the_reader_and_the_push_agree_on_changelog_lines` in the same commit.
+  A check only `read_entries` makes gets its own reader test.
 - **Guard.** `automation/repository/check_changelog.py` requires every pull
   request to add exactly one such file under its own name, for every base
   branch. Documentation, Markdown-only, and planning-only `design` pull

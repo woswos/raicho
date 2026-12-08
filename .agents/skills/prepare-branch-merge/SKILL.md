@@ -451,14 +451,18 @@ Request at most one review per head, once CI has passed on it and no fix
 batch is pending. A second request for the same head only ends in a skipped
 check, and the ready event does not start a review. Read the
 `Kody Code Review` checks on the head first, in the pull request's checks
-page or the check-runs API with `filter=all`, because the default keeps only
-the latest run of each check. A check that ran or still runs on the head,
+page or the check-runs API with `filter=all` and `--paginate`, because the
+default keeps only the latest run of each check. Checks belong to the commit,
+so two open pull requests at the same head commit cannot be told apart, as
+for the CI wait. A check that ran or still runs on the head,
 also one from before the ready event or one the maintainer requested, counts
 as the head's request: do not post another one. When several exist, a
 successful one is the review, and its start is the start of the review.
 Without one, wait for a check that still runs before accepting a skipped
 one. When the checks cannot be
-read, stop and report instead of requesting. Otherwise post a top-level
+read, stop and report instead of requesting. Right before posting, read the
+live head as the CodeRabbit request does. Return to Step 3 when it moved, and
+stop and report when the lookup fails. Otherwise post a top-level
 `@kody start-review` comment, and keep its creation time from GitHub's reply
 as the start of the review.
 
