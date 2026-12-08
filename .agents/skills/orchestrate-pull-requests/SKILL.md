@@ -140,7 +140,8 @@ covers the other review bot.
   compared with the one before, stop patching. Triage the round, then put
   "simplify" and "merge now, follow-up" beside "patch again" and "accept as a
   known limit" for the maintainer. A simpler design ended loops that patching
-  did not end. The [stop triggers](../prepare-branch-merge/SKILL.md#stop-triggers) still apply.
+  did not end. The
+  [stop triggers](../prepare-branch-merge/SKILL.md#stop-triggers) still apply.
 - **Expected numbers.** A plan states the numbers it expects, such as advisory
   counts or test counts, for its base commit. A different measured number stops
   that step.
