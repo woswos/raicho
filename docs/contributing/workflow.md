@@ -3,8 +3,8 @@
 The shared workflow for AI-assisted work in Raicho.
 
 In these documents, "the user" means the maintainer or the contributor directing
-the agent. Only the maintainer's invocation of `prepare-branch-merge` approves
-marking a pull request ready.
+the agent. Only the maintainer approves marking a pull request ready, by
+invoking `prepare-branch-merge` or by explicit approval.
 
 ## Plan and approval
 
@@ -24,6 +24,13 @@ and explicit approval before files change. Include the validation commands in
 that plan. This includes review fixes that expand the approved scope.
 [Review findings](review-and-maintenance.md#review-findings) covers fixes within it. Ask again before
 materially expanding an approved stage.
+
+Several pull requests that one orchestrating session coordinates through
+worker sessions follow `orchestrate-pull-requests`.
+A decision that the orchestrating session relays in quotes, with the question
+as the user saw it, counts as the user's approval of that step. It never
+overrides a session's permission check. A refused action goes back to the user
+with the exact command.
 
 A new request that arrives mid-task is a queue, not an interrupt. Acknowledge it
 in one line, finish the task in flight to a committed or verified state, then
@@ -105,7 +112,8 @@ request is only to commit.
   pull request queries, such as `make pr-status`, `gh run view`, and
   `gh pr view`, need no approval. The user's invocation of a skill whose
   documented steps push or request bot reviews approves those steps for that
-  run. Marking a pull request ready needs the maintainer's invocation.
+  run. Only the maintainer approves marking a pull request ready, by invoking
+  `prepare-branch-merge` or by explicit approval.
 - **Data integrity.** Never weaken a validation to make a test pass. A failed
   validation means the data or the code that produced it is wrong. Fix that, or
   ask the owner of the data.

@@ -31,7 +31,7 @@ The always-loaded workflow covers planning, implementation, and documentation up
 - CI and pull request guards: `docs/reference/ci-cd.md`
 - Coding and naming conventions, and prose rules for docs, commits, pull requests, and issues: `docs/coding/coding-standards.md`
 - Formatters and linters: `docs/coding/linting-and-formatting.md`
-- Shared skills `compact-docs`, `execute-doc-housekeeping`, `execute-plan-stage`, `prepare-branch-merge`,
-  `review-branch`, `review-plan-doc`, `verify-against-design`, `write-evergreen-doc`, and `write-plan-doc`: when the
+- Shared skills `compact-docs`, `execute-doc-housekeeping`, `execute-plan-stage`, `orchestrate-pull-requests`,
+  `prepare-branch-merge`, `review-branch`, `review-plan-doc`, `verify-against-design`, `write-evergreen-doc`, and `write-plan-doc`: when the
   harness does not list them, read `SKILL.md` in the skill's directory under `.agents/skills/`.
   [Precedence](docs/contributing/working-agreement.md#precedence) covers personal skills with the same name.
