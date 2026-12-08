@@ -15,12 +15,12 @@ min_ident_chars = "deny"
 [workspace.dependencies]
 argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "password-hash"] }
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
-base64 = { version = "=0.22.1", default-features = false, features = ["alloc"] }
+base64 = { version = "=0.23.1", default-features = false, features = ["alloc"] }
 criterion = { version = "=0.8.2", default-features = false, features = ["cargo_bench_support"] }
 futures-util = { version = "=0.3.34", features = ["sink"] }
 getrandom = "=0.4.3"
 hmac = "=0.13.0"
-jsonschema = { version = "=0.59.0", default-features = false }
+jsonschema = { version = "=0.64.0", default-features = false }
 libsqlite3-sys = { version = "=0.40.0", default-features = false }
 prettyplease = "=0.3.0"
 regress = "=0.12.0"
@@ -33,7 +33,7 @@ subtle = "=2.6.1"
 syn = { version = "=3.0.10", features = ["full", "visit-mut"] }
 tempfile = "=3.27.0"
 tokio = { version = "=1.54.1", features = ["macros", "rt-multi-thread", "signal", "net", "time", "sync"] }
-tokio-tungstenite = { version = "=0.29.0", default-features = false, features = ["handshake"] }
+tokio-tungstenite = { version = "=0.30.0", default-features = false, features = ["handshake"] }
 tower = { version = "=0.5.3", features = ["util"] }
 tower-http = { version = "=0.7.1", features = ["fs", "set-header"] }
-typify = { version = "=0.8.0", default-features = false }
+typify = { version = "=0.10.2", default-features = false }

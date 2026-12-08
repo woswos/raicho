@@ -29,7 +29,7 @@ fn write_bindings(output: &Path) -> Result<(), Box<dyn Error>> {
     };
     let mut types = typify::TypeSpace::default();
     types.add_root_schema(serde_json::from_value(read(CONTRACT)?)?)?;
-    let mut syntax = syn::parse2(types.to_stream())?;
+    let mut syntax = syn::parse2(types.to_stream()?)?;
     remove_debug::RemoveDebug.visit_file_mut(&mut syntax);
     renaming::RenameShortNames::default().visit_file_mut(&mut syntax);
     fs::create_dir_all(output)?;
