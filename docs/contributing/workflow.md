@@ -25,6 +25,12 @@ that plan. This includes review fixes that expand the approved scope.
 [Review findings](review-and-maintenance.md#review-findings) covers fixes within it. Ask again before
 materially expanding an approved stage.
 
+Work split across several agent sessions follows `orchestrate-pull-requests`.
+A decision that the orchestrating session relays in quotes, with the question
+as the user saw it, counts as the user's approval of that step. It never
+overrides a session's permission check. A refused action goes back to the user
+with the exact command.
+
 A new request that arrives mid-task is a queue, not an interrupt. Acknowledge it
 in one line, finish the task in flight to a committed or verified state, then
 start the new one. Switch at once only when the message says to stop or pause,
