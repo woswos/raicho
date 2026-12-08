@@ -66,12 +66,17 @@ def verdicts(reviews):
     return decided(reviews) or [review for review in reviews if is_commented_review(review)]
 
 
-# shortcut: a clean automatic review that submits no review is not seen, so the wait runs to its bound,
-# read CodeRabbit's check run or summary comment once that bound costs a round.
-def coderabbit_verdict(number, since, head):
+def review_verdict(number, since, head):
     latest = verdicts(coderabbit_reviews(number, since, head))[-1:]
-    if latest:
-        return f'{latest[0]["id"]} {latest[0]["state"]}'
+    return f'{latest[0]["id"]} {latest[0]["state"]}' if latest else None
+
+
+# shortcut: an automatic review that submits no review, such as a clean, failed, or rate-limited one, is not seen,
+# so the wait runs to its bound, read CodeRabbit's check run once that bound costs a round.
+def coderabbit_verdict(number, since, head):
+    verdict = review_verdict(number, since, head)
+    if verdict:
+        return verdict
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
     # A reply names no commit. One created at or after the request answers that request, and an earlier one does not.
     replies = [comment['body'] or '' for comment in comments if comment['created_at'] >= since]
@@ -80,9 +85,9 @@ def coderabbit_verdict(number, since, head):
     if not finished and not limited:
         return None
     # CodeRabbit can submit its review between the two listings, so read the reviews again.
-    latest = verdicts(coderabbit_reviews(number, since, head))[-1:]
-    if latest:
-        return f'{latest[0]["id"]} {latest[0]["state"]}'
+    verdict = review_verdict(number, since, head)
+    if verdict:
+        return verdict
     return 'finished without a review' if finished else 'rate limited'
 
 

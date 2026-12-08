@@ -6,19 +6,21 @@
 
 ## Context
 
-CodeRabbit reviews a pull request on its own when it is marked ready and on
-each push. Those reviews spend the same included allowance as a requested full
-review, as the [review bots decision](20261208-review-bots.md) records.
-`make pr-wait-coderabbit` ended only on an `APPROVED` or `CHANGES_REQUESTED`
-review, or on a reply to a request. An automatic review that finished as
-`COMMENTED` with findings never ended it, so `prepare-branch-merge` requested
-a full review of a head that CodeRabbit had just reviewed.
-
-Across CodeRabbit's reviews on pull requests 1 to 83, all 201 `COMMENTED`
-reviews without a body were thread replies, and all 22 with a body were
-reviews with findings or failed checks. The body tells them apart. The state
-and the author do not. 11 of the 22 were followed by an `APPROVED` or
-`CHANGES_REQUESTED` review of the same commit, 3 of them within 8 seconds.
+- **Automatic reviews.** CodeRabbit reviews a pull request on its own when it
+  is marked ready and on each push. Those reviews spend the same included
+  allowance as a requested full review, as the
+  [review bots decision](20261208-review-bots.md) records.
+- **Missed verdicts.** `make pr-wait-coderabbit` ended only on an `APPROVED`
+  or `CHANGES_REQUESTED` review, or on a reply to a request. An automatic
+  review that finished as `COMMENTED` with findings never ended it, so
+  `prepare-branch-merge` requested a full review of a head that CodeRabbit had
+  just reviewed.
+- **Bodies.** Across pull requests 1 to 83, all 201 CodeRabbit `COMMENTED`
+  reviews without a body were thread replies, and all 22 with a body were
+  reviews with findings or failed checks. The body tells them apart. The state
+  and the author do not.
+- **Follow-ups.** 11 of the 22 were followed by an `APPROVED` or
+  `CHANGES_REQUESTED` review of the same commit, 3 of them within 8 seconds.
 
 ## Decision
 
@@ -45,5 +47,7 @@ is made.
   taken after both reviewers report, shows the approval.
 - **Known limit.** A clean automatic review can submit no review at all and
   only edit CodeRabbit's summary comment. On pull request 83 the approval came
-  only after an open thread was resolved. While a thread stays open, the wait
-  runs its 60 polls, and the full review request follows.
+  only after an open thread was resolved. An automatic review that fails or
+  hits the rate limit after its check was listed as pending submits none
+  either. In these cases the wait runs its 60 polls, and the full review
+  request follows.
