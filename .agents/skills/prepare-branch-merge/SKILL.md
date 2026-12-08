@@ -155,6 +155,8 @@ error line after a failure:
   describes, and propose a fix for approval. Then apply it as
   [applying fixes](#applying-fixes) describes and watch CI again on the new
   head. Propose any rerun as an exact command and wait for an explicit go.
+  When the pull request guard fails right after a description edit, check
+  the description first, as [findings](#findings) describes for bot edits.
 
 Go on only when the latest run of each workflow on `HEAD_SHA` has passed. A
 draft runs a reduced set of jobs, and marking it ready starts the full set.
@@ -452,7 +454,10 @@ check, and the ready event does not start a review. Read the
 page or the check-runs API with `filter=all`, because the default keeps only
 the latest run of each check. A check that ran or still runs on the head,
 also one from before the ready event or one the maintainer requested, counts
-as the head's request: do not post another one. When the checks cannot be
+as the head's request: do not post another one. When several exist, a
+successful one is the review, and its start is the start of the review.
+Without one, wait for a check that still runs before accepting a skipped
+one. When the checks cannot be
 read, stop and report instead of requesting. Otherwise post a top-level
 `@kody start-review` comment, and keep its creation time from GitHub's reply
 as the start of the review.
@@ -564,8 +569,9 @@ A bot can rewrite the description and drop the `Decision:` line or the
 template's sections. The guard run that the edit starts then fails, or ends in
 `startup_failure` when the bot may not start workflows. When the merge state
 reads `BLOCKED` with an approval, green checks, and no open thread, open the
-description's edit history on GitHub before checking protection rules, and
-restore the body from `pr-body.md`.
+description's edit history on GitHub before checking protection rules.
+Restore only what the history shows a bot removed, and keep later edits by
+people. Change nothing when no bot edit removed content.
 
 Triage each finding with the [review findings](../../../docs/contributing/review-and-maintenance.md#review-findings)
 rule. It says when to fix or decline without asking and when to ask first.
