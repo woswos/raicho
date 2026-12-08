@@ -34,8 +34,9 @@ waiting for a version live in `changelog/`, one file per pull request.
   `/` replaced by `-`, in ASCII letters, digits, `.`, `_`, and `-`, at most 100
   characters. Rename a branch that does not fit. The kind is `patch`, `minor`,
   or `major`, and it alone decides the bump.
-- **Content.** Kind headings at level three (`### Added`, `### Changed`,
-  `### Deprecated`, `### Removed`, `### Fixed`, `### Security`) with bullets at
+- **Content.** Kind headings at level three and at the left margin
+  (`### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`,
+  `### Security`) with bullets at
   the left margin that start with a `-` marker, and at least one bullet. A bullet keeps what its list item
   holds, such as a nested list or a fenced example, and starts with text. Text
   before the first heading, other headings at any depth, text between bullets,

@@ -21,6 +21,7 @@ LOCKFILE = (
     'source = "registry+https://github.com/rust-lang/crates.io-index"\n\n'
     '[[package]]\nname = "raicho-server"\nversion = "0.1.0"\n'
 )
+SECTION_REFUSAL = 'must hold exactly the entries of the deleted changelog files'
 
 
 def workflow_step(job, name):
@@ -538,15 +539,62 @@ class ReleasePushTests(GuardTestCase):
 
                 self.assert_refused(edit, 'CHANGELOG.md')
 
-    def test_code_spans_and_absolute_links_pass_the_changelog_check(self):
-        def edit(repo):
-            text = (repo.root / 'CHANGELOG.md').read_text()
-            repo.write('CHANGELOG.md', text.replace('- A feature.', '- A `a < b` [feature](https://example.com).'))
-
+    def release_with_files(self, files):
         repo, remote, temporary = self.release_repository()
-        bundle = self.fold_and_bundle(repo, temporary, edit=edit)
-        result = self.push(bundle, remote, temporary)
-        self.assertEqual(result.returncode, 0, result.stdout)
+        for name, text in files.items():
+            repo.write(f'changelog/{name}', text)
+        repo.commit('Merge pull request #8 from woswos/more')
+        repo.git('push', '-q', 'origin', 'HEAD:main')
+        return repo, remote, temporary
+
+    def test_code_spans_and_absolute_links_pass_the_changelog_check(self):
+        entry = '### Added\n\n- A `a < b` [feature](https://example.com).\n'
+        repo, remote, temporary = self.release_with_files({'feature.minor.md': entry})
+        result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('- A `a < b` [feature](https://example.com). (#7)', (repo.root / 'CHANGELOG.md').read_text())
+
+    def test_the_section_must_hold_exactly_the_folded_entries(self):
+        cases = {
+            'a dropped bullet': ('- A feature. (#7)\n', ''),
+            'a changed bullet': ('- A feature. (#7)', '- A better feature. (#7)'),
+            'a changed continuation line': ('  over two lines. (#8)', '  over three lines. (#8)'),
+            'an extra bullet': ('- A feature. (#7)', '- A feature. (#7)\n- An extra feature.'),
+            'a changed line that starts with a hash': ('  #123 fixed. (#8)', '  #124 fixed. (#8)'),
+            'a changed fenced line that starts with a hash': ('  # a comment', '  # another comment'),
+        }
+        for reason, (old, new) in cases.items():
+            with self.subTest(reason=reason):
+
+                def edit(repo, old=old, new=new):
+                    text = (repo.root / 'CHANGELOG.md').read_text()
+                    self.assertIn(old, text)
+                    repo.write('CHANGELOG.md', text.replace(old, new, 1))
+
+                repo, remote, temporary = self.release_with_files(
+                    {
+                        'fix.patch.md': '### Fixed\n\n- A fix\n  over two lines.\n- Another fix\n  #123 fixed.\n'
+                        '- An example:\n\n  ```text\n  # a comment\n  ```\n'
+                    }
+                )
+                result = self.push(self.fold_and_bundle(repo, temporary, edit=edit), remote, temporary)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn(SECTION_REFUSAL, result.stdout + result.stderr)
+                self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
+
+    def test_entries_the_fold_rewrites_still_match(self):
+        # The fold drops carriage returns, heading variants, and trailing no-break spaces, and keeps a number the
+        # bullet already carries.
+        repo, remote, temporary = self.release_with_files(
+            {
+                'crlf.patch.md': '### Fixed\r\n\r\n- A fix\r\n  with CRLF.\r\n',
+                'closed.patch.md': '### Security ###\n\n- Already numbered. (#3)\n',
+                'nbsp.patch.md': '### Fixed\n\n- Ends in no-break spaces\u00a0\u00a0\n',
+            }
+        )
+        result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('- Already numbered. (#3)\n', (repo.root / 'CHANGELOG.md').read_text())
 
     def test_code_the_fold_keeps_passes_the_changelog_check(self):
         entry = '### Added\n\n- Accept ``Vec<u8>`` values.\n- An example:\n\n  ```text\n  a < b\n  ```\n'
@@ -622,8 +670,16 @@ class ReleasePushTests(GuardTestCase):
                     bullet = next(line for line in changelog.splitlines() if line.startswith('- A feature.'))
                     repo.write('CHANGELOG.md', changelog.replace(bullet, '\n'.join([bullet, *lines]), 1))
 
-                repo, remote, temporary = self.release_repository()
-                result = self.push(self.fold_and_bundle(repo, temporary, edit=insert), remote, temporary)
+                if reader:
+                    # Lines the reader accepts reach the section through the fold, as they would in a release.
+                    entry = '\n'.join(['### Added', '', '- A feature.', *lines]) + '\n'
+                    repo, remote, temporary = self.release_with_files({'feature.minor.md': entry})
+                    result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
+                else:
+                    repo, remote, temporary = self.release_repository()
+                    result = self.push(self.fold_and_bundle(repo, temporary, edit=insert), remote, temporary)
+                    # The line check must refuse them, not the later comparison with the folded files.
+                    self.assertNotIn(SECTION_REFUSAL, result.stdout + result.stderr)
                 self.assertEqual((reader, result.returncode == 0), (accepted, accepted), result.stdout + result.stderr)
 
     def test_a_fence_marker_in_text_stops_the_fold_before_the_push(self):
