@@ -33,7 +33,9 @@ waiting for a version live in `changelog/`, one file per pull request.
 - **Name.** `changelog/<stem>.<kind>.md`. The stem is the head branch with every
   `/` replaced by `-`, in ASCII letters, digits, `.`, `_`, and `-`, at most 100
   characters. Rename a branch that does not fit. The kind is `patch`, `minor`,
-  or `major`, and it alone decides the bump.
+  or `major`, and it alone decides the bump. Git keeps no empty directory, so
+  `changelog/` is missing whenever no file waits. Create it with
+  `mkdir -p changelog` before writing the file.
 - **Content.** Kind headings at level three and at the left margin
   (`### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`,
   `### Security`) with bullets at
@@ -53,6 +55,11 @@ waiting for a version live in `changelog/`, one file per pull request.
   ordinary spaces fails as well, even when an entity spells it, because the
   bullets move into `CHANGELOG.md` and the GitHub release notes. A file holds
   at most 32 KiB of UTF-8.
+  The pull request reader is at least as strict as the release push, so a
+  stricter reader only refuses a valid file early and never lets a bad one
+  through. Every new check in `check_release_lines` gets a case in
+  `test_the_reader_and_the_push_agree_on_changelog_lines` in the same commit.
+  A check only `read_entries` makes gets its own reader test.
 - **Guard.** `automation/repository/check_changelog.py` requires every pull
   request to add exactly one such file under its own name, for every base
   branch. Documentation, Markdown-only, and planning-only `design` pull
@@ -70,8 +77,8 @@ waiting for a version live in `changelog/`, one file per pull request.
   includes renaming a pending file to another kind. A file the base branch has
   already released is not pending, even when an older branch still holds it.
   For a Dependabot security
-  update the maintainer removes the label and pushes a `.patch.md` file to the
-  branch.
+  update and a Preact update the maintainer removes the label and pushes a
+  `.patch.md` file to the branch.
 - **Stacks.** Each stacked pull request carries its own file. Right after a
   retarget to `main` the diff still holds the lower layer's file, so the guard
   fails until the lower layer merges and the branch is rebuilt.

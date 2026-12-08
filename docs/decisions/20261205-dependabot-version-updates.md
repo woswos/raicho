@@ -1,6 +1,6 @@
 # Propose dependency updates with Dependabot
 
-- Status: accepted, amended by `20261206-changelog-files`
+- Status: accepted, amended by `20261206-changelog-files` and `20261208-review-bots`
 - Date: 2026-12-05
 - Deciders: Barkin Simsek
 
