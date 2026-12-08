@@ -323,8 +323,14 @@ Then mark the draft ready in its own step, so the marker exists even when
 the permission check refuses this command:
 
 ```bash
-if [ -e ../ready-pending ] && [ "$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft)" = true ]; then
-    timeout 60 gh pr ready "$PR" || exit 1
+if [ -e ../ready-pending ]; then
+    if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
+        echo "draft lookup failed"
+        exit 1
+    fi
+    if [ "$DRAFT" = true ]; then
+        timeout 60 gh pr ready "$PR" || exit 1
+    fi
 fi
 ```
 
