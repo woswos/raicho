@@ -10,11 +10,11 @@
   is marked ready and on each push. Those reviews spend the same included
   allowance as a requested full review, as the
   [review bots decision](20261208-review-bots.md) records.
-- **Missed verdicts.** `make pr-wait-coderabbit` ended only on an `APPROVED`
-  or `CHANGES_REQUESTED` review, or on a reply to a request. An automatic
-  review that finished as `COMMENTED` with findings never ended it, so
-  `prepare-branch-merge` requested a full review of a head that CodeRabbit had
-  just reviewed.
+- **Missed verdicts.** `make pr-status` named only an `APPROVED` or
+  `CHANGES_REQUESTED` review as CodeRabbit's verdict. An automatic review that
+  finished as `COMMENTED` with findings did not count, so `prepare-branch-merge`
+  requested a full review of a head that CodeRabbit had just reviewed.
+  `make pr-wait-coderabbit` did not end on such a review either.
 - **Bodies.** Across pull requests 1 to 83, all 201 CodeRabbit `COMMENTED`
   reviews without a body were thread replies, and all 22 with a body were
   reviews with findings or failed checks. The body tells them apart. The state
