@@ -97,7 +97,7 @@ flowchart LR
     Admin[Optional local browser or VNC desktop] -.-> Display[Internal display]
     Display --> Thunderbird[Thunderbird]
     Thunderbird --> Profile[(Thunderbird profile)]
-    Thunderbird -->|Accounts, folders, summaries| Extension[Packaged extension]
+    Thunderbird -->|Accounts, folders, summaries, messages| Extension[Packaged extension]
     Extension -->|WebSocket| Gateway[Fixed internal gateway]
     Gateway --> Listener[Rust connector listener]
     Listener --> State
