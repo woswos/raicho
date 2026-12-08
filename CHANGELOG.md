@@ -7,6 +7,12 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.8] - 2026-12-08
+
+### Changed
+
+- The browser client moves from Preact 10.29.8 to 11.2.0, with no change in behavior. (#84)
+
 ## [0.12.7] - 2026-12-08
 
 ### Changed
