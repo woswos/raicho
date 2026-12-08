@@ -590,6 +590,15 @@ stage 4 is itself a stage of the foundation plan.
     for it to be reopened from the list, and keeps keyboard focus inside it at
     narrow widths and across a retry. It shows no
     attachment list, which slice 4 adds with downloads.
+- 2026-12-08 slice 2 review fixes: the maintainer approved two more changes to
+  the third part.
+  - **Full outbox.** The `close_transfer` for an ignored reply falls outside the
+    outbound frame queue's bound. When that queue is full, the session skips
+    the close instead of ending, and the adapter's 30-second idle expiry frees
+    the transfer. The orphaned transfers rule above holds otherwise.
+  - **Stale message.** The loaded list still holds a moved message's old
+    handle, so the pane asks the reader to choose its mailbox again to reload
+    the list before reopening it.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.
