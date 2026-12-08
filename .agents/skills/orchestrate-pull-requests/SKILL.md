@@ -231,9 +231,9 @@ draft pull request.
 Done means: <measured end state>.
 
 Boundaries: <files other workers own>.
-Notes: write only into <absolute path of the one shared notes folder>. Write
-your learnings sweep there only after your last pull request merges, or when
-asked.
+Notes: write notes only into <absolute path of the one shared notes folder>.
+Write your learnings sweep there only after your last pull request merges, or
+when asked.
 Report: pull request number, head, measured check results, anything refused.
 ```
 
