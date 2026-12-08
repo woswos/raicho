@@ -85,10 +85,7 @@ def coderabbit_verdict(number, since, head):
     if not finished and not limited:
         return None
     # CodeRabbit can submit its review between the two listings, so read the reviews again.
-    verdict = review_verdict(number, since, head)
-    if verdict:
-        return verdict
-    return 'finished without a review' if finished else 'rate limited'
+    return review_verdict(number, since, head) or ('finished without a review' if finished else 'rate limited')
 
 
 def wait_for_coderabbit(number, since, head, polls=60, interval=60, sleep=time.sleep):

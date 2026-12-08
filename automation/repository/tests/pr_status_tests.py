@@ -308,6 +308,12 @@ class SummarizeTests(unittest.TestCase):
             },
             {
                 'user': {'login': 'coderabbitai[bot]'},
+                'state': 'CHANGES_REQUESTED',
+                'commit_id': OLD_HEAD,
+                'submitted_at': '2026-11-29T12:00:00Z',
+            },
+            {
+                'user': {'login': 'coderabbitai[bot]'},
                 'state': 'COMMENTED',
                 'commit_id': HEAD,
                 'submitted_at': '2026-11-29T16:00:00Z',

@@ -297,10 +297,10 @@ and `python3`. Every call is a read-only query.
 - **Checks.** The latest run of each job on the head, with counts.
 - **Threads.** Unresolved review threads with their path, author, link, and
   thread ID.
-- **Reviewers.** The latest CodeRabbit verdict and the commit it covers. When
-  no `APPROVED` or `CHANGES_REQUESTED` review covers the head, a `COMMENTED`
-  review of the head with a body is the verdict. A
-  Kilo line follows it. Kilo no longer reviews this repository, so ignore that
+- **Reviewers.** CodeRabbit's verdict and the commit it covers. An `APPROVED`
+  or `CHANGES_REQUESTED` review of the head comes first, then a `COMMENTED`
+  review of the head with a body, then the latest `APPROVED` or
+  `CHANGES_REQUESTED` review of any commit. A Kilo line follows it. Kilo no longer reviews this repository, so ignore that
   line, as the [review bots decision](../decisions/20261208-review-bots.md)
   says.
 
