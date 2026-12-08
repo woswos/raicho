@@ -29,8 +29,10 @@ This amends the changelog exception of the
 
 ## Consequences
 
-- **Guard.** The guard needs no change. A pull request that changes a file
-  other than a dependency file already loses the exemption, so the reference
-  and word limit apply.
+- **Guard.** The pull request guard needs no change. A pull request that
+  changes a file other than a dependency file already loses the exemption, so
+  the reference and word limit apply. The changelog guard still accepts
+  `skip-changelog` on a Dependabot pull request that changes code, so removing
+  the label stays a manual step.
 - **Rebasing.** Dependabot stops rebasing a branch that someone else pushed to,
   so later updates to the group need a new pull request or a manual rebase.

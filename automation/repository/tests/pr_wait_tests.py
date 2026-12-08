@@ -13,17 +13,15 @@ KILO = 'kilo-code-bot[bot]'
 CHECK_RUNS = f'{REPOSITORY}/commits/{HEAD}/check-runs?per_page=100'
 
 
-def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD, body=None):
-    fields = {
+def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD, body=''):
+    return {
         'id': identifier,
         'state': state,
         'submitted_at': submitted_at,
         'commit_id': commit,
         'user': {'login': author},
+        'body': body,
     }
-    if body is not None:
-        fields['body'] = body
-    return fields
 
 
 def check_run(status, slug='kilo-code-bot', name='Kilo Code Review', head=HEAD, started='2026-11-30T09:15:00Z'):
@@ -94,7 +92,11 @@ class CodeRabbitTests(unittest.TestCase):
     def test_a_finished_reply_ignores_a_review_of_another_commit(self):
         timeline = Timeline(
             {
-                'reviews': [review(13, 'COMMENTED', '2026-11-30T10:07:00Z', commit=OTHER)],
+                'reviews': [
+                    review(
+                        13, 'COMMENTED', '2026-11-30T10:07:00Z', commit=OTHER, body='**Actionable comments posted: 1**'
+                    )
+                ],
                 'comments': [comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z')],
             }
         )

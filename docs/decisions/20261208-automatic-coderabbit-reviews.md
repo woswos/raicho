@@ -30,15 +30,22 @@
   `COMMENTED` one.
 - **Wait first.** When `make pr-status` lists the head's CodeRabbit check as
   pending, `prepare-branch-merge` runs the wait with `SINCE` set to the time of
-  the push, and requests a full review only when no verdict arrives.
+  the push. It takes only a review as the verdict, and on any other result it
+  requests a full review at once, because a reply since the push can answer an
+  earlier request.
 - **Standing verdict.** When no `APPROVED` or `CHANGES_REQUESTED` review
   covers the head, `make pr-status` names a `COMMENTED` review of the head
   with a body as CodeRabbit's verdict. A finished automatic review then skips
   the request too, because the skill reads that line before it requests one.
+- **Round cap.** The stop after five CodeRabbit reviews without an approval
+  counts every review that a round took as its verdict, automatic ones
+  included, because they spend the same allowance as requested ones.
 
-This amends the CodeRabbit queue rule of the
-[review bots decision](20261208-review-bots.md), which decides when a request
-is made.
+This amends the reviewer waits rule of the
+[documentation review decision](20261130-documentation-review-fixes.md), under
+which `prepare-branch-merge` reads CodeRabbit's standing verdict before it
+requests a review, and the round cap of the
+[merge preparation limits decision](20261201-merge-preparation-limits.md).
 
 ## Consequences
 
@@ -46,8 +53,9 @@ is made.
   CodeRabbit approves the same head. The round's `make pr-status` snapshot,
   taken after both reviewers report, shows the approval.
 - **Known limit.** A clean automatic review can submit no review at all and
-  only edit CodeRabbit's summary comment. On pull request 83 the approval came
-  only after an open thread was resolved. An automatic review that fails or
+  only edit CodeRabbit's summary comment. On pull request 83 the automatic
+  review of `cac65bba` submitted none, and the approval came only after an
+  open thread was resolved. An automatic review that fails or
   hits the rate limit after its check was listed as pending submits none
   either. In these cases the wait runs its 60 polls, and the full review
   request follows.

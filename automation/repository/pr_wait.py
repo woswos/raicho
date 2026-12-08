@@ -71,14 +71,14 @@ def review_verdict(number, since, head):
     return f'{latest[0]["id"]} {latest[0]["state"]}' if latest else None
 
 
-# shortcut: an automatic review that submits no review, such as a clean, failed, or rate-limited one, is not seen,
-# so the wait runs to its bound, read CodeRabbit's check run once that bound costs a round.
+# shortcut: an automatic review that submits no review (clean, failed, or rate limited) runs the wait to its bound,
+# until rounds that reach the bound call for reading CodeRabbit's check run.
 def coderabbit_verdict(number, since, head):
     verdict = review_verdict(number, since, head)
     if verdict:
         return verdict
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
-    # A reply names no commit. One created at or after the request answers that request, and an earlier one does not.
+    # A reply names no commit, so only one created at or after SINCE counts.
     replies = [comment['body'] or '' for comment in comments if comment['created_at'] >= since]
     finished = any('Full review finished' in reply for reply in replies)
     limited = any(re.search('rate limit', reply, re.IGNORECASE) for reply in replies)
