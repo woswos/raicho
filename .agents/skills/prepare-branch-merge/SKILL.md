@@ -381,8 +381,8 @@ push, and the skill can request a full review. Kodus reviews only on request.
 Run both waits below in the background at the same time. A round ends
 when both have reported on the current head. Whenever the head has changed
 since the last [design check](#design-check), run it on the new head before
-the CodeRabbit request, before the wait that runs before it, and before taking
-a standing verdict, unless the skip rule applies.
+the CodeRabbit request and before taking a standing verdict, unless the skip
+rule applies.
 
 ### CodeRabbit
 
@@ -400,14 +400,8 @@ the one the line names and whose `commit_id` equals `HEAD_SHA`. For
 `COMMENTED`, take only a review with a body, because CodeRabbit's thread
 replies are `COMMENTED` reviews without one.
 
-Otherwise request a full review once CI has passed on the current head.
-When `make pr-status` lists the CodeRabbit check as `pending`, CodeRabbit is
-reviewing the head on its own. Run the wait below first, with `SINCE` set to
-`PUSHED` as [findings](#findings) reads it. Take only a
-`verdict: <review id> <STATE>` line from it as the round's verdict. On any
-other line, request a full review at once, because a reply since the push can
-answer an earlier request. Stop and report on `head lookup failed`.
-On `moved:`, return to Step 3 for the new head:
+Otherwise request a full review once CI has passed on the current head. Stop and report
+on `head lookup failed`. On `moved:`, return to Step 3 for the new head:
 
 ```bash
 if ! LIVE_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid) || [ -z "$LIVE_SHA" ]; then
@@ -445,19 +439,15 @@ Act on the last line it prints:
 
 - **`verdict: <review id> <STATE>`.** The review with that id is the verdict.
   Read its body as [findings](#findings) describes.
-- **`verdict: finished without a review`.** After a wait before the request,
-  request the full review now. After a request, CodeRabbit finished and
-  submitted no review. Treat it like a `COMMENTED` review with nothing
-  actionable. There is no review body to read, so skip that lookup in
-  [findings](#findings).
-- **`verdict: rate limited`.** After a wait before the request, request the
-  full review now. After a request, read the wait that CodeRabbit's rate-limit reply
+- **`verdict: finished without a review`.** CodeRabbit finished and submitted no
+  review. Treat it like a `COMMENTED` review with nothing actionable. There is
+  no review body to read, so skip that lookup in [findings](#findings).
+- **`verdict: rate limited`.** Read the wait that CodeRabbit's rate-limit reply
   names. When it is 60 minutes or less, wait in the background for that long
   or for 15 minutes, whichever is longer, then return to the CodeRabbit
   request. The retry does not count as a round. When the named wait is longer than 60
   minutes, report it and ask the user how to go on.
-- **`verdict: none`.** No verdict arrived. After a wait before the request,
-  request the full review now. After a request, report and ask whether to keep
+- **`verdict: none`.** No verdict arrived. Report and ask whether to keep
   waiting.
 
 Each full review spends CodeRabbit's included allowance, which counts review
@@ -470,11 +460,10 @@ push or a ready event spend it too. When several pull requests wait for a
 review, the one closest to merge requests first, and the others wait, even
 when their own rate-limit wait has passed. A "Review triggered" reply does not
 mean the request was accepted, because a rate-limit reply can follow about a
-minute later. The wait reports it as `verdict: rate limited`. Each round requests at most one full review, on a
+minute later. The wait reports it as `verdict: rate limited`. Each round requests at most one full review, at its start, on a
 head where CI passed, and none when CodeRabbit's own review already covers
 that head. When a round's findings call only for wording, nit, or
-documentation-reply fixes, push them and get one last verdict on the new head
-as this section describes, because
+documentation-reply fixes, push them and request one last full review, because
 the exit needs an approval on the current head. Do not request a review for a
 push that does not end a round, such as a fix to a Kodus comment that arrives
 while CodeRabbit is still reviewing. Push it with the round's other fixes.
@@ -644,12 +633,12 @@ that the Step 4 Record rule parks also stops the loop. Stop too when a round's f
 do not shrink in count or severity compared with the round before, or when the
 same code needs a third fix. Stop and ask too when a round leaves nothing to
 fix while the exit conditions are unmet, such as a declined thread that the
-reviewer has not accepted. Stop and ask too after five CodeRabbit reviews
-of the pull request without an approval. Count every CodeRabbit review or
-"Full review finished" reply that a round took as its verdict, including
-those of earlier sessions, whether it answered a `@coderabbitai full review`
-request of the maintainer or this skill, or followed a push or the ready
-event on its own. A rate-limited request or one that ended in `verdict: none`
+reviewer has not accepted. Stop and ask too after five completed CodeRabbit
+full reviews of the pull request without an approval. Count the
+`@coderabbitai full review` requests that the maintainer or this skill
+posted on the pull request, including those of earlier sessions, that
+CodeRabbit answered with a review or a "Full review
+finished" reply. A rate-limited request or one that ended in `verdict: none`
 does not count, and an approval that a later push dismissed does not reset
 the count. Offer to run one more round or to stop. At this stop and at the
 nothing-to-fix stop, list the unresolved findings above nit and the open
@@ -730,5 +719,5 @@ Both loops apply a round's fixes the same way:
 4. Refresh the description when the commits or validation changed (Step 5).
 5. Return to Step 3 for CI on the new head, then to the loop the fixes came
    from. In Step 7, the next round starts with the design check, a CodeRabbit
-   verdict, as [CodeRabbit](#coderabbit) describes, and a Kodus request for
+   full review, as [CodeRabbit](#coderabbit) describes, and a Kodus request for
    the new head.

@@ -1,6 +1,6 @@
 # Bound merge preparation waits and rounds
 
-- Status: accepted, amended by `20261206-accepted-review-gaps`, `20261208-review-bots`, and `20261208-automatic-coderabbit-reviews`
+- Status: accepted, amended by `20261206-accepted-review-gaps` and `20261208-review-bots`
 - Date: 2026-12-01
 - Deciders: Barkin Simsek
 

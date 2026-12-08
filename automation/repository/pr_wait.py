@@ -71,8 +71,6 @@ def review_verdict(number, since, head):
     return f'{latest[0]["id"]} {latest[0]["state"]}' if latest else None
 
 
-# shortcut: an automatic review that submits no review (clean, failed, or rate limited) runs the wait to its bound,
-# until rounds that reach the bound call for reading CodeRabbit's check run.
 def coderabbit_verdict(number, since, head):
     verdict = review_verdict(number, since, head)
     if verdict:
