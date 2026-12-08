@@ -440,10 +440,21 @@ comments in `COMMENTED` reviews, and a clean review ends in an `APPROVED`
 review of the head. Its thread replies are `COMMENTED` reviews too.
 
 Request one review per head, once CI has passed on it and no fix batch is
-pending. Skip the request when Kodus already reviewed `HEAD_SHA`, also before
-the ready event. The ready event does not start a second review, and a second
-request for the same head only ends in a skipped check. Check the head as the
-CodeRabbit request does, then post:
+pending. The ready event does not start a second review, and a second request
+for the same head only ends in a skipped check. So first look for a review
+that Kodus already finished on `HEAD_SHA`, also before the ready event. The
+check listing needs `filter=all`, because the default keeps only the latest
+run of each check:
+
+```bash
+KODUS_SINCE=$(timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?filter=all" --paginate --slurp \
+    | jq -r '[.[].check_runs[] | select(.name == "Kody Code Review" and .conclusion == "success")]
+        | sort_by(.started_at) | last // empty | .started_at')
+```
+
+When `KODUS_SINCE` is set, that run is the review of the head. Skip the
+request and the wait, and read its findings from `KODUS_SINCE` on. Otherwise
+check the head as the CodeRabbit request does, then post:
 
 ```bash
 KODUS_SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -452,8 +463,7 @@ timeout 60 gh pr comment "$PR" --body '@kody start-review'
 
 Wait in the background, once a minute and at most 30 times, until a
 `Kody Code Review` check on the head that started at or after `KODUS_SINCE`
-has completed. The listing needs `filter=all`, because the default keeps only
-the latest run of each check:
+has completed:
 
 ```bash
 timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?filter=all" --paginate --slurp \
@@ -466,6 +476,8 @@ timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?filter=all" --pagina
 - **`completed skipped`.** The summary names the reason, such as "No changed
   files in this pull request", "All Files Ignored", or "No New Commits". Kodus
   posts it nowhere else. Report it, because Kodus did not review the head.
+- **`completed` with another conclusion,** such as `failure` or `cancelled`.
+  Report the conclusion and the summary, and ask the user how to go on.
 - **Nothing after 30 polls.** Report and ask whether to keep waiting.
 
 Kodus's ignore list lives in its own settings, not in the repository. It
