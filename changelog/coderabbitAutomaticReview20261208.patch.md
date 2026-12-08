@@ -1,3 +1,5 @@
 ### Changed
 
 - `make pr-wait-coderabbit` ends on a CodeRabbit `COMMENTED` review of the head that has a body, so `prepare-branch-merge` waits for an automatic review that is still running before it requests a full one.
+- The cache repair commands in the build reference also cover `/cache/coverage-target`, which `make coverage` builds into.
+- The dependency runbook describes a Dependabot update that needs a code fix on its branch.

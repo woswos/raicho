@@ -107,7 +107,7 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
 - **Check.** Print the owners without changing anything:
 
   ```bash
-  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache:ro --entrypoint stat raicho-tools:local -c '%u:%g %n' /cache/cargo /cache/target
+  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache:ro --entrypoint stat raicho-tools:local -c '%u:%g %n' /cache/cargo /cache/target /cache/coverage-target
   ```
 
 - **Workaround.** Set `RAICHO_CACHE_DIRECTORY` to a private folder, for example
@@ -116,15 +116,19 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
 - **Repair.** Give the cache back to the caller and keep it warm:
 
   ```bash
-  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target
+  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target /cache/coverage-target
   ```
 
   When `RAICHO_CACHE_DIRECTORY` is set, the cache is that folder instead.
-  Export it in this shell first, then repair only its Cargo folders:
+  Export it in this shell first, then repair only its Cargo build folders:
 
   ```bash
-  docker run --rm --network none --user 0:0 --mount type=bind,source="$(realpath "$RAICHO_CACHE_DIRECTORY")",target=/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target
+  docker run --rm --network none --user 0:0 --mount type=bind,source="$(realpath "$RAICHO_CACHE_DIRECTORY")",target=/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target /cache/coverage-target
   ```
+
+  `chown` and `stat` report a folder that does not exist yet, such as
+  `/cache/coverage-target` before the first `make coverage`, and exit with
+  status 1. They still handle the other folders.
 
   Removing the volume with `docker volume rm raicho-tools_cache` also works, and
   the next build fills it from cold. `make clean` removes it too, along with the
