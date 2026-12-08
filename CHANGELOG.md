@@ -7,6 +7,15 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.3] - 2026-12-08
+
+### Security
+
+- Update the bundled SQLite from 3.51.3 to 3.54.1 through libsqlite3-sys
+  0.40.0. It fixes a vulnerability in SQLite's C library (RUSTSEC-2026-0459). (#80)
+- The release push refuses a release commit whose new changelog section drops, changes, or adds an entry compared with
+  the changelog files it deletes. Changelog files must start each kind heading at the left margin. (#78)
+
 ## [0.12.2] - 2026-12-08
 
 ### Security
