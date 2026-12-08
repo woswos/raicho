@@ -130,14 +130,17 @@ covers the other review bot.
   Automatic reviews after a push or a ready event spend the same allowance,
   and marking several pull requests ready at once spends several reviews.
 - Mark pull requests ready one at a time in queue order. A ready pull request
-  below the top holds its next push until it reaches the top.
+  below the top holds its next push until it reaches the top. A pull request
+  that is ready to merge leaves the queue, and returns in queue order when it
+  needs another round.
 
 ## Stop rules
 
 - **Findings that do not shrink.** When a review round does not shrink
   compared with the one before, stop patching. Triage the round, then put
-  "simplify" beside "patch again" and "accept as a known limit" for the
-  maintainer. A simpler design ended loops that patching did not end. The
+  "simplify" and "merge now, follow-up" beside "patch again" and "accept as a
+  known limit" for the maintainer. A simpler design ended loops that patching
+  did not end. The
   [stop triggers](../prepare-branch-merge/SKILL.md#stop-triggers) still apply.
 - **Expected numbers.** A plan states the numbers it expects, such as advisory
   counts or test counts, for its base commit. A different measured number stops
@@ -151,6 +154,8 @@ covers the other review bot.
 
 - **Start.** Brief each worker with the [worker brief](#worker-brief), and
   give workers that run at the same time disjoint files.
+- **Moves.** When a task moves to another worker, tell the worker that holds
+  drafts for it, and point the new worker at those drafts.
 - **Finish.** After a worker's last pull request merges, it writes a final
   learnings sweep to the shared notes: numbered items, one line each, with
   what happened, the measured fact, and where the rule belongs. Close the

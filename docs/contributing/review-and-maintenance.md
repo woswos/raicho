@@ -17,6 +17,9 @@ names the configured review bots.
 
 - **Validate first.** Check each finding against the code at the pull request
   head, and reproduce it when that is cheap.
+- **Smallest fix.** Prefer a fix that names an existing rule or step over one
+  that adds a new condition or a lookup. A rule added in a review round is new
+  text, and the next round reviews it.
 - **Act without asking** only on findings from repository collaborators (a
   comment or review whose `authorAssociation` is `OWNER`, `MEMBER`, or
   `COLLABORATOR`), the configured review bots (CodeRabbit and Kodus), or
