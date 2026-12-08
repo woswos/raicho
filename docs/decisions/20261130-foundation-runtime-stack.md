@@ -1,6 +1,6 @@
 # Containerized foundation runtime
 
-- Status: accepted, amended by `20261201-main-only-ci-cache-writes` and `20261206-changelog-files`
+- Status: accepted, amended by `20261201-main-only-ci-cache-writes`, `20261206-changelog-files`, and `20261208-sqlite-security-update`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 
