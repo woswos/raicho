@@ -10,7 +10,7 @@ import time
 from datetime import datetime
 
 from automation.repository.pr_status import REPOSITORY, all_pages, gh
-from automation.repository.pr_status_summary import CODERABBIT, kilo_summaries, login
+from automation.repository.pr_status_summary import CODERABBIT, is_commented_review, kilo_summaries, login
 from automation.repository.pr_wait_ci import wait_for_ci
 
 VERDICTS = ('APPROVED', 'CHANGES_REQUESTED')
@@ -62,18 +62,16 @@ def decided(reviews):
     return [review for review in reviews if review['state'] in VERDICTS]
 
 
-def commented(reviews):
-    # CodeRabbit's thread replies are COMMENTED reviews without a body, and its own COMMENTED reviews carry one.
-    return [review for review in reviews if review['state'] == 'COMMENTED' and review.get('body')]
+def verdicts(reviews):
+    return decided(reviews) or [review for review in reviews if is_commented_review(review)]
 
 
 # shortcut: a clean automatic review that submits no review is not seen, so the wait runs to its bound,
 # read CodeRabbit's check run or summary comment once that bound costs a round.
 def coderabbit_verdict(number, since, head):
-    reviews = coderabbit_reviews(number, since, head)
-    verdicts = decided(reviews) or commented(reviews)
-    if verdicts:
-        return f'{verdicts[-1]["id"]} {verdicts[-1]["state"]}'
+    latest = verdicts(coderabbit_reviews(number, since, head))[-1:]
+    if latest:
+        return f'{latest[0]["id"]} {latest[0]["state"]}'
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
     # A reply names no commit. One created at or after the request answers that request, and an earlier one does not.
     replies = [comment['body'] or '' for comment in comments if comment['created_at'] >= since]
@@ -82,8 +80,7 @@ def coderabbit_verdict(number, since, head):
     if not finished and not limited:
         return None
     # CodeRabbit can submit its review between the two listings, so read the reviews again.
-    reviews = coderabbit_reviews(number, since, head)
-    latest = (decided(reviews) or commented(reviews) or (reviews if finished else []))[-1:]
+    latest = verdicts(coderabbit_reviews(number, since, head))[-1:]
     if latest:
         return f'{latest[0]["id"]} {latest[0]["state"]}'
     return 'finished without a review' if finished else 'rate limited'

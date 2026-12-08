@@ -65,18 +65,18 @@ def check_result(check):
     return ('skipped' if conclusion in SKIPPED else 'failed'), name
 
 
+def is_commented_review(review):
+    # CodeRabbit's thread replies are COMMENTED reviews without a body, and its own COMMENTED reviews carry one.
+    return review['state'] == 'COMMENTED' and bool(review.get('body'))
+
+
 def coderabbit_line(reviews, head):
     own = [review for review in reviews if login(review) == CODERABBIT]
-    verdicts = [review for review in own if review['state'] not in ('COMMENTED', 'DISMISSED')]
-    # CodeRabbit's thread replies are COMMENTED reviews without a body, and its own COMMENTED reviews carry one.
-    commented = [
-        review
-        for review in own
-        if review['state'] == 'COMMENTED' and review.get('body') and review['commit_id'] == head
-    ]
-    latest = max(verdicts, key=lambda review: review['submitted_at'], default=None)
-    if commented and (latest is None or latest['commit_id'] != head):
-        latest = max(commented, key=lambda review: review['submitted_at'])
+    decided = [review for review in own if review['state'] not in ('COMMENTED', 'DISMISSED')]
+    latest = max(decided, key=lambda review: review['submitted_at'], default=None)
+    if latest is None or latest['commit_id'] != head:
+        commented = [review for review in own if is_commented_review(review) and review['commit_id'] == head]
+        latest = max(commented, key=lambda review: review['submitted_at'], default=latest)
     if latest is None:
         return 'CodeRabbit: no verdict'
     place = 'the head' if latest['commit_id'] == head else 'not the head'

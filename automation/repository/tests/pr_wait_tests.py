@@ -144,12 +144,21 @@ class CodeRabbitTests(unittest.TestCase):
             {
                 'reviews': [
                     review(9, 'APPROVED', '2026-11-30T09:00:00Z'),
-                    review(13, 'COMMENTED', '2026-11-30T10:07:00Z'),
+                    review(13, 'COMMENTED', '2026-11-30T10:07:00Z', body='<!-- coderabbit-ai-generated:v1 -->'),
                 ],
                 'comments': [comment(31, '<!-- x -->\nFull review finished.', SINCE, '2026-11-30T10:08:00Z')],
             }
         )
         self.assertEqual(self.wait(timeline), 'verdict: 13 COMMENTED')
+
+    def test_a_thread_reply_is_not_the_finished_verdict(self):
+        timeline = Timeline(
+            {
+                'reviews': [review(3, 'COMMENTED', '2026-11-30T10:07:00Z', body='')],
+                'comments': [comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z')],
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: finished without a review')
 
     def test_a_review_submitted_during_a_poll_is_read_after_the_finished_reply(self):
         endpoints = []

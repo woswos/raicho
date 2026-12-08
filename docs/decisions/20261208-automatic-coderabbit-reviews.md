@@ -26,9 +26,9 @@ and the author do not. 11 of the 22 were followed by an `APPROVED` or
   the wait when it is `APPROVED`, `CHANGES_REQUESTED`, or `COMMENTED` with a
   body. The latest `APPROVED` or `CHANGES_REQUESTED` review wins over a
   `COMMENTED` one.
-- **Wait first.** When the head's CodeRabbit check is still in progress,
-  `prepare-branch-merge` runs the wait with `SINCE` set to that check's start,
-  and requests a full review only when no verdict arrives.
+- **Wait first.** When `make pr-status` lists the head's CodeRabbit check as
+  pending, `prepare-branch-merge` runs the wait with `SINCE` set to the time of
+  the push, and requests a full review only when no verdict arrives.
 - **Standing verdict.** When no `APPROVED` or `CHANGES_REQUESTED` review
   covers the head, `make pr-status` names a `COMMENTED` review of the head
   with a body as CodeRabbit's verdict. A finished automatic review then skips

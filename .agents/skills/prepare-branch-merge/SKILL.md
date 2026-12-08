@@ -401,21 +401,11 @@ the one the line names and whose `commit_id` equals `HEAD_SHA`. For
 replies are `COMMENTED` reviews without one.
 
 Otherwise request a full review once CI has passed on the current head.
-When the head's CodeRabbit check is still in progress, CodeRabbit is
+When `make pr-status` lists the CodeRabbit check as `pending`, CodeRabbit is
 reviewing the head on its own. Run the wait below first, with `SINCE` set to
-that check's `started_at`, and request a full review only when it prints
-`verdict: none`. That `verdict: none` leads to the request, not to the
-question below. Read the status and `started_at` of CodeRabbit's latest check
-run on the head with the command below. When it prints nothing, CodeRabbit
-has no check on the head, so request the review.
-
-```bash
-timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs?per_page=100" --paginate --slurp |
-    jq -r '[.[].check_runs[] | select(.app.slug == "coderabbitai")] | max_by(.started_at) // empty | "\(.status) \(.started_at)"'
-```
-
-Stop and report on `head lookup failed`. On `moved:`, return to Step 3 for
-the new head:
+`PUSHED` as [findings](#findings) reads it, and request a full review only
+when the wait prints `verdict: none`. Stop and report on `head lookup failed`.
+On `moved:`, return to Step 3 for the new head:
 
 ```bash
 if ! LIVE_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid) || [ -z "$LIVE_SHA" ]; then
@@ -461,7 +451,8 @@ Act on the last line it prints:
   or for 15 minutes, whichever is longer, then return to the CodeRabbit
   request. The retry does not count as a round. When the named wait is longer than 60
   minutes, report it and ask the user how to go on.
-- **`verdict: none`.** No verdict arrived. Report and ask whether to keep
+- **`verdict: none`.** No verdict arrived. After a wait before the request,
+  request the full review now. After a request, report and ask whether to keep
   waiting.
 
 Each full review spends CodeRabbit's included allowance, which counts review
