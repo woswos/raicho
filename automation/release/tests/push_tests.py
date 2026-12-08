@@ -560,6 +560,8 @@ class ReleasePushTests(GuardTestCase):
             'a changed bullet': ('- A feature. (#7)', '- A better feature. (#7)'),
             'a changed continuation line': ('  over two lines. (#8)', '  over three lines. (#8)'),
             'an extra bullet': ('- A feature. (#7)', '- A feature. (#7)\n- An extra feature.'),
+            'a changed line that starts with a hash': ('  #123 fixed. (#8)', '  #124 fixed. (#8)'),
+            'a changed fenced line that starts with a hash': ('  # a comment', '  # another comment'),
         }
         for reason, (old, new) in cases.items():
             with self.subTest(reason=reason):
@@ -570,7 +572,10 @@ class ReleasePushTests(GuardTestCase):
                     repo.write('CHANGELOG.md', text.replace(old, new, 1))
 
                 repo, remote, temporary = self.release_with_files(
-                    {'fix.patch.md': '### Fixed\n\n- A fix\n  over two lines.\n'}
+                    {
+                        'fix.patch.md': '### Fixed\n\n- A fix\n  over two lines.\n- Another fix\n  #123 fixed.\n'
+                        '- An example:\n\n  ```text\n  # a comment\n  ```\n'
+                    }
                 )
                 result = self.push(self.fold_and_bundle(repo, temporary, edit=edit), remote, temporary)
                 self.assertNotEqual(result.returncode, 0, result.stdout)
@@ -578,12 +583,14 @@ class ReleasePushTests(GuardTestCase):
                 self.assertEqual(self.remote_ref(remote, 'refs/tags/v0.2.0'), '')
 
     def test_entries_the_fold_rewrites_still_match(self):
-        # The fold drops carriage returns and heading variants, and keeps a number the bullet already carries.
+        # The fold drops carriage returns, heading variants, and trailing no-break spaces, and keeps a number the
+        # bullet already carries.
         repo, remote, temporary = self.release_with_files(
             {
                 'crlf.patch.md': '### Fixed\r\n\r\n- A fix\r\n  with CRLF.\r\n',
                 'closed.patch.md': '### Security ###\n\n- Already numbered. (#3)\n',
-                'indented.patch.md': '   ### Changed\n\n- Under an indented heading.\n',
+                'indented.patch.md': '   ### Changed\n\n- Under an indented heading.\n ### Removed\n\n- After it.\n',
+                'nbsp.patch.md': '### Fixed\n\n- Ends in no-break spaces\u00a0\u00a0\n',
             }
         )
         result = self.push(self.fold_and_bundle(repo, temporary), remote, temporary)
