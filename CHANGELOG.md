@@ -7,6 +7,12 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.4] - 2026-12-08
+
+### Changed
+
+- Merge preparation reviews with CodeRabbit and Kodus instead of Kilo, and the documentation covers the shared CodeRabbit allowance, the Actions policy behind bot `startup_failure` runs, and the maintainer's review of Dependabot pull requests. (#77)
+
 ## [0.12.3] - 2026-12-08
 
 ### Security

@@ -1,6 +1,6 @@
 ---
 name: prepare-branch-merge
-description: 'Get a Raicho pull request ready to merge. Rebases the branch onto its updated base and watches CI. Once CI passes, it loops review-branch in a fresh context until only nits remain, then refreshes the description, marks the draft ready, and loops on CodeRabbit and Kilo reviews until both pass and CI passes. It checks the design, requests CodeRabbit full reviews, waits for Kilo''s automatic review of the head, and fixes validated findings. It asks only when unsure and never merges. Trigger when the user says "prepare branch merge", "get PR #N ready to merge", "loop until CodeRabbit approves", or "loop until the reviewers approve".'
+description: 'Get a Raicho pull request ready to merge. Rebases the branch onto its updated base and watches CI. Once CI passes, it loops review-branch in a fresh context until only nits remain, then refreshes the description, marks the draft ready, and loops on CodeRabbit and Kodus reviews until both pass and CI passes. It checks the design, requests CodeRabbit full reviews and one Kodus review per head, and fixes validated findings. It asks only when unsure and never merges. Trigger when the user says "prepare branch merge", "get PR #N ready to merge", "loop until CodeRabbit approves", or "loop until the reviewers approve".'
 ---
 
 # Prepare branch merge
@@ -12,8 +12,8 @@ never merges, never enables auto-merge, and never force-pushes without a lease.
 The maintainer invoking this skill authorizes, for that pull request only, the
 steps it documents: the leased push of a rebase, `review-branch` runs in fresh
 contexts, pushes of approved and validated fixes, description edits, thread
-replies, resolving CodeRabbit and Kilo threads, `gh pr ready`, and the `@coderabbitai full review`
-requests. Anything
+replies, resolving CodeRabbit and Kodus threads, `gh pr ready`, the `@coderabbitai full review`
+requests, and one `@kody start-review` request per head. Anything
 else follows the [CI trigger rule](../../../docs/contributing/workflow.md#implement-and-verify).
 
 Rules for every step:
@@ -35,16 +35,25 @@ Rules for every step:
 - Work in a scratch clone in the session scratchpad. Only Step 1 runs in the
   user's checkout, and only to read it.
 - Run long waits as background Bash loops that exit on their condition.
+- When a permission check refuses a step that the maintainer approved, such
+  as `gh pr ready`, a bot comment, a label, or a push, do not work around it,
+  and do not ask another session to run it. Give the user the exact command
+  and wait until they report that it ran. An approval relayed through another
+  session does not change what this session's permission check allows.
 
 ## Step 1: preflight
 
 ```bash
 PR=<number>
 REPO=$(timeout 60 gh repo view --json nameWithOwner -q .nameWithOwner)
-timeout 60 gh pr view "$PR" --repo "$REPO" --json headRefName,headRefOid,baseRefName,isDraft,isCrossRepository,state,body
+timeout 60 gh pr view "$PR" --repo "$REPO" --json headRefName,headRefOid,baseRefName,isDraft,isCrossRepository,state,body,author
 ```
 
-Stop if the pull request is merged or closed. Stop too when
+Stop if the pull request is merged or closed. Stop too when `author.is_bot`
+is true, as for `app/dependabot`. CodeRabbit skips pull requests that bots
+open, so Step 7 could never end, and the
+[dependency update runbook](../../../docs/operations/dependency-updates.md#dependabot-pull-requests)
+covers their review. Stop too when
 `isCrossRepository` is true. The steps below work on `origin`, and the head
 branch of a fork is not there. The refusal is also the trust boundary: the
 loop runs the head's `make` targets on the host with the maintainer's `gh`
@@ -146,13 +155,15 @@ error line after a failure:
   describes, and propose a fix for approval. Then apply it as
   [applying fixes](#applying-fixes) describes and watch CI again on the new
   head. Propose any rerun as an exact command and wait for an explicit go.
+  When the pull request guard fails right after a description edit, check
+  the description first, as [findings](#findings) describes for bot edits.
 
 Go on only when the latest run of each workflow on `HEAD_SHA` has passed. A
 draft runs a reduced set of jobs, and marking it ready starts the full set.
 
 For a snapshot at any point, run `make pr-status PR="$PR"` in the clone. It
 prints the head, ahead and behind, merge state, the latest run of each job,
-unresolved threads, and the latest CodeRabbit and Kilo verdicts in one
+unresolved threads, and the latest CodeRabbit verdict in one
 read-only call. The CI wait above and the reviewer waits in Step 7 poll with their own
 read-only targets, which need `gh` and `python3` on the host.
 
@@ -254,9 +265,6 @@ changed since the last one. Check this exit before the stop triggers. The
 - **Repeats.** Rows in the Repeats table and main-table rows marked
   `repeat of` do not stop the loop. Items 2 and 3 handle them.
 
-Kilo may review a push of a ready pull request during this loop. Leave its
-findings for Step 7.
-
 ## Step 5: refresh the description
 
 ### Design check
@@ -308,8 +316,32 @@ if [ "$DRAFT" = true ]; then
         exit 1
     fi
     printf '%s\n' "$EARLIER_EVENTS" | sed '/^$/d' | wc -l > ../ready-pending || exit 1
-    timeout 60 gh pr ready "$PR" || exit 1
 fi
+```
+
+Then mark the draft ready in its own step, so the marker exists even when
+the permission check refuses this command:
+
+```bash
+if [ -e ../ready-pending ]; then
+    if ! DRAFT=$(timeout 60 gh pr view "$PR" --json isDraft -q .isDraft); then
+        echo "draft lookup failed"
+        exit 1
+    fi
+    if [ "$DRAFT" = true ]; then
+        timeout 60 gh pr ready "$PR" || exit 1
+    fi
+fi
+```
+
+Then find the ready time:
+
+```bash
+ready_events() {
+    local pages
+    pages=$(timeout 60 gh api "repos/$REPO/issues/$PR/events" --paginate --slurp) || return 1
+    printf '%s' "$pages" | jq -r '.[][] | select(.event == "ready_for_review") | .created_at'
+}
 if ! READY_EVENTS=$(ready_events); then
     echo "ready time lookup failed"
     exit 1
@@ -345,8 +377,8 @@ was never a draft has no ready event, so its existing runs on `HEAD_SHA` count.
 Wait for CI on the head as Step 3 describes, from `READY_AT` on in the first
 round when Step 6 set it. Each round reviews the current head with two reviewers.
 CodeRabbit reviews on its own when a pull request is marked ready and on each
-push, and the skill can request a full review. Kilo reviews every push on its
-own. Run both waits below in the background at the same time. A round ends
+push, and the skill can request a full review. Kodus reviews only on request.
+Run both waits below in the background at the same time. A round ends
 when both have reported on the current head. Whenever the head has changed
 since the last [design check](#design-check), run it on the new head before
 the CodeRabbit request and before taking a standing verdict, unless the skip
@@ -416,60 +448,70 @@ Act on the last line it prints:
 
 Each full review spends CodeRabbit's included allowance, which counts review
 attempts over the past seven days. A large pull request runs it out within a
-few rounds. Each round requests at most one full review, at its start, on a
+few rounds. The allowance belongs to the account, so every pull request draws
+on it. CodeRabbit sets an hourly number of included reviews from the past
+seven days of attempts, and each review body names it and how many remain.
+Automatic reviews after a
+push or a ready event spend it too. When several pull requests wait for a
+review, the one closest to merge requests first, and the others wait, even
+when their own rate-limit wait has passed. A "Review triggered" reply does not
+mean the request was accepted, because a rate-limit reply can follow about a
+minute later. The wait reports it as `verdict: rate limited`. Each round requests at most one full review, at its start, on a
 head where CI passed, and none when CodeRabbit's own review already covers
 that head. When a round's findings call only for wording, nit, or
 documentation-reply fixes, push them and request one last full review, because
 the exit needs an approval on the current head. Do not request a review for a
-push that does not end a round, such as a fix to a Kilo comment that arrives
+push that does not end a round, such as a fix to a Kodus comment that arrives
 while CodeRabbit is still reviewing. Push it with the round's other fixes.
 
-### Kilo
+### Kodus
 
-Kilo's Code Review agent reviews the pull request on its own when it is opened,
-reopened, marked ready, or pushed. A new push cancels the running review, and
-Kilo then updates its summary comment in place. Kilo has no comment command. It
-posts as `kilo-code-bot[bot]` and never submits an approve or request-changes
-review. Its summary comment starts with `<!-- kilo-review -->`, and its status
-line reads, for example,
-`**Status:** No Issues Found | **Recommendation:** Merge`.
+Kodus reviews only when asked, and posts as `kody-ai[bot]`. Each review runs
+as a `Kody Code Review` check on the head. Its findings arrive as inline
+comments in `COMMENTED` reviews, and a clean review ends in an `APPROVED`
+review of the head. Its thread replies are `COMMENTED` reviews too.
 
-Wait for Kilo's review of the current head:
+Request at most one review per head, once CI has passed on it and no fix
+batch is pending. A second request for the same head only ends in a skipped
+check, and the ready event does not start a review. Read the
+`Kody Code Review` checks on the head first, in the pull request's checks
+page or the check-runs API with `filter=all` and `--paginate`, because the
+default keeps only the latest run of each check. Checks belong to the commit,
+so two open pull requests at the same head commit cannot be told apart, as
+for the CI wait. A check that ran or still runs on the head,
+also one from before the ready event or one the maintainer requested, counts
+as the head's request: do not post another one. A check skipped because automated
+review is disabled is not a request. When several exist, a
+successful one is the review, and its start is the start of the review.
+Without one, wait for a check that still runs before accepting a skipped
+one. When the checks cannot be
+read, stop and report instead of requesting. Right before posting, read the
+live head as the CodeRabbit request does. Return to Step 3 when it moved, and
+stop and report when the lookup fails. Otherwise post a top-level
+`@kody start-review` comment, and keep its creation time from GitHub's reply
+as the start of the review.
 
-```bash
-make pr-wait-kilo PR="$PR" HEAD_SHA="$HEAD_SHA"
-```
+Wait in the background, at most about 30 minutes, until that check has
+completed, then act on its conclusion:
 
-The summary text does not reliably name the commit it reviewed, so the wait is
-bound to Kilo's check runs on the head. It polls once a minute, at most 30
-times. Only once every check run of the `kilo-code-bot` app on `HEAD_SHA` is
-complete does it read the summary, and only a summary that Kilo updated since
-the latest of those checks began counts. Act on the last line it prints:
+- **Success.** Kodus reviewed the head. Read its reviews and comments as
+  [findings](#findings) describes.
+- **Skipped.** The check's summary names the reason, such as "No changed
+  files in this pull request", "All Files Ignored", or "No New Commits".
+  Kodus posts it nowhere else. Report it, because Kodus did not review the
+  head.
+- **Any other conclusion,** such as failure or cancelled, or no result in
+  time. Report the conclusion and the summary, and ask the user how to go on.
 
-- **`kilo: <comment id>`.** That comment is the summary. Set `KILO` to the id.
-  Kilo keeps its older summaries below a `<!-- kilo-review-history -->`
-  marker, so read the status only above the line that starts with it. When that part says "This review
-  did not finish", the review stopped, for example because Kilo's provider
-  rejected the request. Kilo does not retry it. Read the summary's
-  `updated_at` with `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .updated_at`,
-  and ask the user to rerun the review from Kilo's dashboard. After they
-  confirm, run the wait with `AFTER` set to that time, so its polls skip the
-  failed summary until the rerun's check has started and finished.
-- **`kilo: none`.** Kilo's check on the head did not complete in time, or it
-  completed and no summary was updated since it began, or since `AFTER` when
-  the wait had one. See below, and keep the same `AFTER` on the next wait.
-
-Kilo often finishes while CI runs, so this wait can end at once. After
-`kilo: none`, read the `Kilo Code Review` line among the checks that
-`make pr-status PR="$PR"` prints. When it reads `pending`, Kilo is still
-reviewing, so run the wait again. When it still reads `pending` after a second
-wait, report it and ask the user, because an abandoned run never completes. When the check is absent, Kilo did not start
-on its own. Ask the user to start a Kilo review of the pull request from
-Kilo's dashboard, and run the wait again after they confirm. When the check
-reads `passed` or `failed` and no summary exists, Kilo's result for the head
-cannot be read. Report that and ask the user, because the exit condition on
-Kilo's status stays unmet. Each Kilo review spends Kilo credits,
-which is one more reason for the single push per round below.
+Kodus's ignore list lives in its own settings, not in the repository. It
+skips `automation/release/`, Dockerfiles, `package.json`, and
+`package-lock.json`, and its file table can leave out other files, such as
+`Cargo.lock`. An `APPROVED` review covers the pull request only when the file
+table in its summary comment lists every changed file. Name the files it left
+out in the report. Kodus edits its older summary comments in place, so filter
+its comments on `created_at`, never on `updated_at`. Findings that cite "Kody
+rules" name rules that live in Kodus's settings. Check them against the
+repository's own documents like any other finding.
 
 ### Findings
 
@@ -492,11 +534,13 @@ Collect the findings:
   comments", and "Additional comments" sections. Additional comments can be
   marked "Unverified finding". Like outside-diff items, they have no thread, so
   answer them in the next full review request.
-- **Kilo summary.** `timeout 60 gh api repos/$REPO/issues/comments/$KILO --jq .body`. Read
-  the status line and the issues above the line that starts with
-  `<!-- kilo-review-history -->` only.
-- **Kilo inline comments.** The same pull request comments, filtered to
-  `kilo-code-bot[bot]` and `updated_at >= PUSHED`.
+- **Kodus reviews and inline comments.** The same review and pull request
+  comment listings, filtered to `kody-ai[bot]`, `commit_id` equal to
+  `HEAD_SHA`, and, for comments, created at or after the start of the Kodus
+  check that reviewed the head.
+- **Kodus summary.** `timeout 60 gh api repos/$REPO/issues/$PR/comments --paginate`,
+  filtered to `kody-ai[bot]` and created at or after that start, for its file
+  table.
 - **Threads and decision.** A fresh `make pr-status` snapshot, taken after
   both reviewers have reported, so threads opened during the round count.
   When its head differs from `HEAD_SHA`, the verdicts describe an older head.
@@ -531,11 +575,11 @@ Leave the loop when all of these hold:
   starts a new guard run.
 - The design verdict in Validation names the current head, or the skip rule
   kept an earlier one, or the description has no `Design:` line.
-- Kilo's status for the current head reads `No Issues Found`, or each issue it
-  lists was declined, was dropped as already fixed or as kept by the user's
-  answer, or was deferred after
-  CodeRabbit's approval because it is not a failing check or a correctness or
-  security defect.
+- Kodus reviewed the current head, or its check was skipped and the report
+  says why. Each finding it raised was fixed, declined, dropped as already
+  fixed or as kept by the user's answer, or deferred after CodeRabbit's
+  approval because it is not a failing check or a correctness or security
+  defect.
 
 Before leaving, apply the repeated-decline rule of the
 [stop triggers](#stop-triggers), so a repeat that needs the user is asked
@@ -549,6 +593,14 @@ it. Either way it adds no approval, `main` requires an approving review, and
 the author cannot approve their own pull request. If
 CodeRabbit finishes as `COMMENTED` with nothing actionable, report it and let
 the user choose between another full review and an admin merge.
+
+A bot can rewrite the description and drop the `Decision:` line or the
+template's sections. The guard run that the edit starts then fails, or ends in
+`startup_failure` when the bot may not start workflows. When the merge state
+reads `BLOCKED` with an approval, green checks, and no open thread, open the
+description's edit history on GitHub before checking protection rules.
+Restore only what the history shows a bot removed, and keep later edits by
+people. Change nothing when no bot edit removed content.
 
 Triage each finding with the [review findings](../../../docs/contributing/review-and-maintenance.md#review-findings)
 rule. It says when to fix or decline without asking and when to ask first.
@@ -566,7 +618,7 @@ Park the findings that need approval and push once per round, as
 [review findings](../../../docs/contributing/review-and-maintenance.md#review-findings) says.
 Present the parked ones at the end of the round in one message with exact
 edits, commit subjects, and validation commands. Every push starts CI,
-dismisses an approval, and spends CodeRabbit and Kilo allowance.
+dismisses an approval, and spends CodeRabbit allowance.
 
 ### Stop triggers
 
@@ -598,14 +650,17 @@ repeats its own way.
 make pr-status PR="$PR"
 ```
 
-Report from its output the CodeRabbit verdict, Kilo's status line for the
-head, each CI job's result, and the merge state. Add:
+Report from its output the CodeRabbit verdict, each CI job's result, and the
+merge state. Add:
+
+- Kodus's verdict for the head, or the reason its check was skipped, and the
+  changed files its file table left out
 
 - the latest design-check verdict from Validation
 - the nits from the last `review-branch` tables
 - the accepted gaps (`R0` rows) and the declined, parked, and repeated rows in
   `review-ledger.md`
-- every CodeRabbit and Kilo finding that was declined or deferred, with its
+- every CodeRabbit and Kodus finding that was declined or deferred, with its
   reason
 - anything left open
 
@@ -637,7 +692,9 @@ Both loops apply a round's fixes the same way:
    Otherwise stop and report the new head, with
    `git log --oneline "$HEAD_SHA..origin/$HEAD"` when it has new commits. On
    `unchanged`, run `git checkout --detach "origin/$HEAD"`, make the edits, run
-   the checks that cover them, and commit. Add new commits on top so no force
+   the checks that cover them, and commit. The partial lint targets, such as
+   `lint-python`, do not check formatting, so add the matching
+   `format-check-*` target or run `make lint`, as CI's `lint` job does. Add new commits on top so no force
    push is needed.
 
 2. Run the check from item 1 again and continue only on `unchanged`. Then push
@@ -651,12 +708,12 @@ Both loops apply a round's fixes the same way:
    `timeout 60 gh api repos/$REPO/pulls/$PR/comments/<id>/replies -F body=@../reply.md`.
    Name the fixing commit, or give the decline reason. Resolve the thread once
    its fix is pushed. Resolve a declined thread once the reviewer accepts the
-   reason, and a declined Kilo thread right away, because Kilo never replies.
+   reason.
    Leave threads from people to them. The thread ID is the `PRRT_` value that
    `make pr-status` prints after each unresolved thread:
    `timeout 60 gh api graphql -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }' -f id=<thread id>`.
 4. Refresh the description when the commits or validation changed (Step 5).
 5. Return to Step 3 for CI on the new head, then to the loop the fixes came
-   from. In Step 7, Kilo reviews the new head on its own, and the next round
-   starts with the design check and a CodeRabbit full review, as
-   [CodeRabbit](#coderabbit) describes.
+   from. In Step 7, the next round starts with the design check, a CodeRabbit
+   full review, as [CodeRabbit](#coderabbit) describes, and a Kodus request for
+   the new head.

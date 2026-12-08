@@ -215,6 +215,8 @@ requests or pushes.
   keeps the issue open until a separate change decides how to handle it.
 - **Inactivity.** GitHub disables the schedule after 60 days without repository
   activity. Re-enable it in the Actions tab.
+- **Delays.** GitHub can start a scheduled run hours after its cron time. A
+  missing Monday morning run is not a failure until the day has passed.
 
 The [scheduled audit decision](../decisions/20261205-scheduled-dependency-audit.md)
 records the choices.
@@ -338,7 +340,8 @@ record them. Without a comparison base the local guard skips the count.
 
 ## Automated review
 
-CodeRabbit and Kilo review pull requests outside CI. `.coderabbit.yaml` turns on
+CodeRabbit and Kodus review pull requests outside CI, as the
+[review bots decision](../decisions/20261208-review-bots.md) records. `.coderabbit.yaml` turns on
 CodeRabbit approvals (`reviews.auto_approvals.enabled`,
 which replaces the deprecated `request_changes_workflow`). CodeRabbit then
 requests changes for blocking findings and approves once it has reviewed the
@@ -357,14 +360,37 @@ CodeRabbit runs a newer Ruff than the `required-version` pin in `pyproject.toml`
 allows, so it fails without results. The `lint` job runs Ruff at the pinned
 version. Its other checks keep their defaults.
 
+CodeRabbit's included allowance belongs to the account, so every pull request
+draws on it. CodeRabbit sets an hourly number of included reviews from the
+past seven days of attempts, and each review body names it and how many
+remain. CodeRabbit skips pull
+requests that bots open, such as Dependabot's.
+
+Kodus (`kody-ai[bot]`) reviews only on a top-level `@kody start-review`
+comment. Each review runs as a `Kody Code Review` check, and the check's
+summary is the only place that gives the reason for a skipped review. Its
+ignore list and its "Kody rules" live in Kodus's settings, not in this
+repository. [Merge preparation](../../.agents/skills/prepare-branch-merge/SKILL.md#kodus)
+covers when to request it and when its approval covers a pull request.
+
 CodeRabbit does not edit the description unless it holds a
 `@coderabbitai summary` placeholder. `reviews.high_level_summary` stays on, and
 `reviews.high_level_summary_in_walkthrough` puts the summary in the walkthrough
-comment instead. A description edit fires the guard's `edited` trigger, and GitHub
-ends every guard run that CodeRabbit triggers in `startup_failure` before any job
-starts, while the same workflow at the same head passes for the author. The
-template therefore leaves the placeholder out. The
+comment instead. A description edit fires the guard's `edited` trigger, and a
+bot's rewrite can drop the `Decision:` line, so the template leaves the
+placeholder out. The
 [shared workflow decision](../decisions/20261130-adopt-shared-workflow.md#pull-requests) records this.
+
+### Actions policy
+
+A repository Actions policy, "CI restrict" (Settings → Actions → Policies),
+lets only the listed actors start workflows: the owner, `dependabot[bot]`, and
+two GitHub App installations added for the review bots. A run that any other actor starts
+ends in `startup_failure` before any job starts, and its run page says "Actor
+is not allowed to trigger Actions workflows". The API shows no annotation for
+it. A new bot that edits descriptions or pushes needs an entry in the policy.
+A pull request whose runs failed this way keeps them after the policy changes.
+Closing and reopening it starts both workflows again on the same head.
 
 ## Labels
 
