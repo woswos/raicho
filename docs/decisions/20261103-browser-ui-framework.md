@@ -1,6 +1,6 @@
 # Build the browser client with Preact
 
-- Status: accepted
+- Status: accepted, amended by `20261208-preact-11`
 - Date: 2026-11-03
 - Deciders: Barkin Simsek
 
@@ -14,7 +14,7 @@ import map, and the build uses only `tsc` today.
 
 ## Decision
 
-The browser client uses Preact 11 components written in TSX. `tsc` type-checks the
+The browser client uses Preact 10 components written in TSX. `tsc` type-checks the
 sources and compiles them for tests, and the pinned esbuild bundles the page that
 ships. Preact is one runtime package without dependencies. It escapes JSX text, so
 mail subjects, names, and addresses rendered as JSX text cannot add markup. That
