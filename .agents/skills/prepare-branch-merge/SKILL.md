@@ -46,10 +46,14 @@ Rules for every step:
 ```bash
 PR=<number>
 REPO=$(timeout 60 gh repo view --json nameWithOwner -q .nameWithOwner)
-timeout 60 gh pr view "$PR" --repo "$REPO" --json headRefName,headRefOid,baseRefName,isDraft,isCrossRepository,state,body
+timeout 60 gh pr view "$PR" --repo "$REPO" --json headRefName,headRefOid,baseRefName,isDraft,isCrossRepository,state,body,author
 ```
 
-Stop if the pull request is merged or closed. Stop too when
+Stop if the pull request is merged or closed. Stop too when `author.is_bot`
+is true, as for `app/dependabot`. CodeRabbit skips pull requests that bots
+open, so Step 7 could never end, and the
+[dependency update runbook](../../../docs/operations/dependency-updates.md#dependabot-pull-requests)
+covers their review. Stop too when
 `isCrossRepository` is true. The steps below work on `origin`, and the head
 branch of a fork is not there. The refusal is also the trust boundary: the
 loop runs the head's `make` targets on the host with the maintainer's `gh`
