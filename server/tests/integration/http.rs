@@ -28,7 +28,7 @@ async fn diagnostics_report_database_readiness_independently_of_thunderbird() {
                 status,
                 json!({
                     "status": "ready",
-                    "database": {"status": "ready", "engine": "sqlite", "version": "3.51.3"},
+                    "database": {"status": "ready", "engine": "sqlite", "version": "3.54.1"},
                     "backend": {
                         "status": "unconfigured", "kind": "thunderbird",
                         "generation": null, "last_error": null, "heartbeat_count": 0

@@ -9,7 +9,7 @@ use tempfile::tempdir;
 async fn fresh_database_has_application_schema_and_survives_reopening() {
     let directory = tempdir().unwrap();
     let database = Database::open(directory.path()).await.unwrap();
-    assert_eq!(database.version(), "3.51.3");
+    assert_eq!(database.version(), "3.54.1");
     let tables: Vec<String> = sqlx::query_scalar(
         "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*' ORDER BY name",
     )
@@ -34,7 +34,7 @@ async fn fresh_database_has_application_schema_and_survives_reopening() {
     database.close().await;
     drop(database);
     let reopened = Database::open(directory.path()).await.unwrap();
-    assert_eq!(reopened.version(), "3.51.3");
+    assert_eq!(reopened.version(), "3.54.1");
     let versions: Vec<i64> = sqlx::query_scalar("SELECT version FROM _sqlx_migrations")
         .fetch_all(reopened.pool())
         .await

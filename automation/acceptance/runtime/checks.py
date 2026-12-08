@@ -37,7 +37,7 @@ def check_http():
                 'heartbeat_count': 0,
             }
             assert payload['database']['engine'] == 'sqlite'
-            assert payload['database']['version'] == '3.51.3'
+            assert payload['database']['version'] == '3.54.1'
             if not isinstance(payload.get('version'), str) or not payload['version']:
                 raise AssertionError('/api/status: missing product version')
             if not isinstance(payload.get('commit'), str) or not payload['commit']:
