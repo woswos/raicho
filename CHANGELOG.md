@@ -7,6 +7,14 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.1] - 2026-12-08
+
+### Changed
+
+- The mail compatibility check now reads a message that Thunderbird can fetch
+  only in ranges, and fails unless that read succeeds and its attachment matches
+  what was seeded. (#73)
+
 ## [0.12.0] - 2026-12-08
 
 ### Added
