@@ -22,9 +22,15 @@ interface ReadingPaneProps {
 export function ReadingPane({ load, stale, onBack, onRetry }: ReadingPaneProps) {
   const view = describeReading(load, stale);
   const pane = useRef<HTMLElement>(null);
-  // The focused summary disappears when the pane replaces the list, so focus follows the message.
+  // The focused summary disappears when the pane replaces the list, on opening or on narrowing, so focus follows the message.
   useEffect(() => {
-    if (narrowLayout()) pane.current?.focus();
+    const narrow = window.matchMedia(NARROW_LAYOUT);
+    if (narrow.matches) pane.current?.focus();
+    const follow = (change: MediaQueryListEvent) => {
+      if (change.matches) pane.current?.focus();
+    };
+    narrow.addEventListener('change', follow);
+    return () => narrow.removeEventListener('change', follow);
   }, []);
   return (
     <article ref={pane} tabIndex={-1} class="reading" aria-label="Message" data-stale={stale ? 'true' : 'false'}>
