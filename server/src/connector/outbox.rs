@@ -13,7 +13,7 @@ use super::transport::WRITE_TIMEOUT;
 // leave in order, so for a peer that answers only requests it has read, a slot queues a third frame
 // only after one of its requests waited unsent past its deadline. A reservation that finds the queue full
 // therefore means a frame waited longer than a request deadline.
-const OUTBOX_FRAMES: usize = 2 * MAXIMUM_PENDING_REQUESTS + 1;
+pub(super) const OUTBOX_FRAMES: usize = 2 * MAXIMUM_PENDING_REQUESTS + 1;
 
 /// Sealed frames that the session's one writer sends in order while reads continue.
 pub(super) struct Outbox(mpsc::Sender<String>);

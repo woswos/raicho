@@ -136,6 +136,7 @@ impl Requests {
     }
 
     // Nobody pulls the transfer of an ignored reply, so the session closes it without awaiting the reply.
+    // The close is outside the outbox bound, so a full queue skips it and the extension's idle expiry frees the transfer.
     fn close_transfer(
         &mut self,
         outbox: &Outbox,
@@ -146,9 +147,12 @@ impl Requests {
         if self.next_identifier > MAXIMUM_WIRE_INTEGER as u64 {
             return Err(Failure::new(BackendError::ServerBusy));
         }
+        let Ok(slot) = outbox.reserve() else {
+            return Ok(());
+        };
         let identifier = self.next_identifier;
         self.next_identifier += 1;
-        outbox.reserve()?.send(wire::request(
+        slot.send(wire::request(
             generation,
             identifier,
             close_operation(transfer),

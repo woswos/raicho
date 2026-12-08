@@ -269,7 +269,8 @@ short or not UTF-8 once joined. Any failure, and a dropped HTTP handler, sends
 `close_transfer`. Unlike a request, that close waits up to `request_timeout_ms`
 for room in a full queue. The session also sends `close_transfer` without awaiting its
 reply for a transfer in a reply it ignores, because the request timed out or its
-caller went away. A caller that goes away after its reply arrived, but before it
+caller went away. When the outbound frame queue is full, the session skips that
+close instead of ending, and the extension's idle expiry frees the transfer. A caller that goes away after its reply arrived, but before it
 read it, closes that reply's transfer the same way.
 
 ## Thunderbird adapter

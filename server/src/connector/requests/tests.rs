@@ -50,3 +50,49 @@ async fn a_read_reply_or_one_without_a_body_closes_nothing() {
     tokio::task::yield_now().await;
     assert!(exchanges.try_recv().is_err());
 }
+
+#[tokio::test]
+async fn a_late_reply_keeps_the_session_when_the_outbox_has_no_room_for_its_close() {
+    use raicho_protocol::channel::{Channel, Peer};
+    use raicho_protocol::contract_generated::{Generation, Reply};
+
+    use super::super::outbox::{OUTBOX_FRAMES, channel};
+    use super::super::wire;
+    use super::Requests;
+
+    let generation: Generation = "0123456789abcdef0123456789abcdef".parse().unwrap();
+    let mut sealing = Channel::new([7; 32], Peer::Server);
+    // The writer is never driven, so every sealed frame stays queued.
+    let (outbox, _outgoing) = channel(futures_util::sink::drain::<tokio_tungstenite::tungstenite::Message>());
+    let mut requests = Requests::new();
+    let (requests_sender, mut exchanges) = queue();
+    let (reply, receiver) = oneshot::channel();
+    requests_sender
+        .try_send(super::Exchange {
+            operation: super::close_operation("CCCCCCCCCCCCCCCCCCCCCC".parse().unwrap()),
+            reply,
+        })
+        .unwrap();
+    assert!(
+        requests
+            .send(&outbox, &generation, &mut sealing, exchanges.try_recv().unwrap())
+            .is_ok()
+    );
+    drop(receiver);
+    for sequence in 2..=OUTBOX_FRAMES as u64 {
+        assert!(outbox.reserve().is_ok_and(|slot| {
+            slot.send(wire::ping(&generation, sequence, &mut sealing));
+            true
+        }));
+    }
+    let late: Reply = serde_json::from_value(json!({
+        "type": "reply",
+        "protocol_version": 3,
+        "generation": generation.as_str(),
+        "request_id": 1,
+        "mac": "0".repeat(64),
+        "result": serde_json::to_value(message(true)).unwrap(),
+    }))
+    .unwrap();
+    assert!(requests.complete(&outbox, &generation, &mut sealing, late).is_ok());
+}
