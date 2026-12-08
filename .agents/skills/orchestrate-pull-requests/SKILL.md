@@ -130,7 +130,9 @@ covers the other review bot.
   Automatic reviews after a push or a ready event spend the same allowance,
   and marking several pull requests ready at once spends several reviews.
 - Mark pull requests ready one at a time in queue order. A ready pull request
-  below the top holds its next push until it reaches the top.
+  below the top holds its next push until it reaches the top. A pull request
+  that is ready to merge leaves the queue, and returns in queue order when it
+  needs another round.
 
 ## Stop rules
 
