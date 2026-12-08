@@ -77,8 +77,8 @@ Start every reviewer in one message so they run at the same time. Give each the
   contributor instructions, and skills, changed with the code. It also checks
   changed prose against the prose rules in
   [comments and prose](../../../docs/coding/coding-standards.md#comments-and-prose).
-  It opens every target that a changed sentence cites, such as a link, a test,
-  or a function, and checks that the target says what the sentence claims.
+  It opens every file, test, or function in the repository that a changed
+  sentence cites, and checks that the target says what the sentence claims.
 
 Scale to the change. For a small diff with one concern, use fewer reviewers but
 keep correctness and security separate from the mechanical passes. When the

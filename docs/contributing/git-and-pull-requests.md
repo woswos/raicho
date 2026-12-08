@@ -90,10 +90,11 @@ restatements. Follow
 - **No line numbers.** Name the function, type, or file instead of
   `file.rs:42`. Inline review comments are exempt.
 - **Closing keywords.** GitHub closes an issue when a closing keyword, such as
-  `close`, `fixes`, or `resolves`, stands right before its number in a pull
-  request description or in a commit message that reaches `main`. It ignores a
-  negation, so "does not close #12" still closes issue 12. Refer to an issue
-  that stays open without a keyword, such as "keeps #12 open" or "part of #12".
+  `close`, `fixes`, or `resolves`, stands right before its number in the
+  description of a pull request that merges into `main`, or in a commit message
+  that reaches `main`. It ignores a negation, so "does not close #12" still
+  closes issue 12. Refer to an issue that stays open without a keyword, such
+  as "keeps #12 open" or "part of #12".
 
 Include the validation and limitations. Include the design or decision
 reference required by [workflow](workflow.md). Before requesting review of an

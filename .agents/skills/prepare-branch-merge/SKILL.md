@@ -397,11 +397,7 @@ verdict covers the head, and the request below is needed. Its id is that of the 
 `timeout 60 gh api repos/$REPO/pulls/$PR/reviews --paginate` whose `state` is
 not `COMMENTED` and whose `commit_id` equals `HEAD_SHA`.
 
-Otherwise request a full review once CI has passed on the current head.
-Unless the head's CodeRabbit check reads "Review paused", CodeRabbit reviews a
-ready event or a push on its own, up to 40 minutes later, so first run the wait
-below with `SINCE` at that event, and request only when it prints
-`verdict: none`. Stop and report
+Otherwise request a full review once CI has passed on the current head. Stop and report
 on `head lookup failed`. On `moved:`, return to Step 3 for the new head:
 
 ```bash
