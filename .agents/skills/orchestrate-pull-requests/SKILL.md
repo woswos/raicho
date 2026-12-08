@@ -25,7 +25,9 @@ how the sessions divide the work and pass decisions between them. Follow
 - **Worker.** One session per task, with a fresh context and its own Git
   worktree. It reads first and sends a plan, and it edits only after the
   maintainer approves that plan. It keeps to one worktree and switches
-  branches inside it rather than writing into another worktree.
+  branches inside it rather than writing into another worktree. An option that
+  gives a new task to a worker that already has one says that it departs from
+  one session per task, and is never the recommended option.
 - **Maintainer.** Approves plans, answers parked questions, marks pull
   requests ready through `prepare-branch-merge` or an explicit approval, and
   merges.
