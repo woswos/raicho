@@ -95,7 +95,7 @@ export function MailView({ connected, onSignedOut }: { connected: boolean | unde
     setReading(undefined);
   }
 
-  useEffect(() => () => reader.current?.abort(), []);
+  useLayoutEffect(() => () => reader.current?.abort(), []);
 
   useEffect(() => {
     if (reading) return;
