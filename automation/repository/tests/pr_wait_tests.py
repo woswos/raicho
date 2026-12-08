@@ -13,14 +13,17 @@ KILO = 'kilo-code-bot[bot]'
 CHECK_RUNS = f'{REPOSITORY}/commits/{HEAD}/check-runs?per_page=100'
 
 
-def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD):
-    return {
+def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD, body=None):
+    fields = {
         'id': identifier,
         'state': state,
         'submitted_at': submitted_at,
         'commit_id': commit,
         'user': {'login': author},
     }
+    if body is not None:
+        fields['body'] = body
+    return fields
 
 
 def check_run(status, slug='kilo-code-bot', name='Kilo Code Review', head=HEAD, started='2026-11-30T09:15:00Z'):
@@ -112,6 +115,18 @@ class CodeRabbitTests(unittest.TestCase):
         )
         self.assertEqual(self.wait(timeline), 'verdict: 12 CHANGES_REQUESTED')
         self.assertEqual(timeline.sleeps, [60])
+
+    def test_a_commented_review_with_a_body_ends_the_wait(self):
+        reply = review(3, 'COMMENTED', '2026-11-30T10:01:00Z', body='')
+        findings = review(
+            14,
+            'COMMENTED',
+            '2026-11-30T10:05:00Z',
+            body='<!-- coderabbit-ai-generated:v1 -->\n\n**Actionable comments posted: 1**',
+        )
+        timeline = Timeline({'reviews': [reply]}, {'reviews': [reply, findings]})
+        self.assertEqual(self.wait(timeline, polls=3, interval=5), 'verdict: 14 COMMENTED')
+        self.assertEqual(timeline.sleeps, [5])
 
     def test_the_latest_decided_review_is_the_verdict(self):
         timeline = Timeline(

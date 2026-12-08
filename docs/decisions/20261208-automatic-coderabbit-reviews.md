@@ -1,0 +1,44 @@
+# Count automatic CodeRabbit reviews before requesting one
+
+- Status: accepted
+- Date: 2026-12-08
+- Deciders: Barkin Simsek
+
+## Context
+
+CodeRabbit reviews a pull request on its own when it is marked ready and on
+each push. Those reviews spend the same included allowance as a requested full
+review, as the [review bots decision](20261208-review-bots.md) records.
+`make pr-wait-coderabbit` ended only on an `APPROVED` or `CHANGES_REQUESTED`
+review, or on a reply to a request. An automatic review that finished as
+`COMMENTED` with findings never ended it, so `prepare-branch-merge` requested
+a full review of a head that CodeRabbit had just reviewed.
+
+Across CodeRabbit's reviews on pull requests 1 to 83, all 201 `COMMENTED`
+reviews without a body were thread replies, and all 22 with a body were
+reviews with findings or failed checks. The body tells them apart. The state
+and the author do not. 11 of the 22 were followed by an `APPROVED` or
+`CHANGES_REQUESTED` review of the same commit, 3 of them within 8 seconds.
+
+## Decision
+
+- **Verdict.** A CodeRabbit review of the head submitted after `SINCE` ends
+  the wait when it is `APPROVED`, `CHANGES_REQUESTED`, or `COMMENTED` with a
+  body. The latest `APPROVED` or `CHANGES_REQUESTED` review wins over a
+  `COMMENTED` one.
+- **Wait first.** When the head's CodeRabbit check is still in progress,
+  `prepare-branch-merge` runs the wait with `SINCE` set to that check's start,
+  and requests a full review only when no verdict arrives.
+
+This amends the CodeRabbit allowance handling of the
+[review bots decision](20261208-review-bots.md).
+
+## Consequences
+
+- **Quick approvals.** The wait can return a `COMMENTED` review seconds before
+  CodeRabbit approves the same head. The round's `make pr-status` snapshot,
+  taken after both reviewers report, shows the approval.
+- **Known limit.** A clean automatic review can submit no review at all and
+  only edit CodeRabbit's summary comment. On pull request 83 the approval came
+  only after an open thread was resolved. While a thread stays open, the wait
+  runs its 60 polls, and the full review request follows.

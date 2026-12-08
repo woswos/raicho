@@ -1,6 +1,6 @@
 # Review with CodeRabbit and Kodus, and handle Dependabot pull requests by hand
 
-- Status: accepted
+- Status: accepted, amended by `20261208-automatic-coderabbit-reviews`
 - Date: 2026-12-08
 - Deciders: Barkin Simsek
 

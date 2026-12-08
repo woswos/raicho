@@ -62,8 +62,14 @@ def decided(reviews):
     return [review for review in reviews if review['state'] in VERDICTS]
 
 
+def commented(reviews):
+    # CodeRabbit's thread replies are COMMENTED reviews without a body, and its own COMMENTED reviews carry one.
+    return [review for review in reviews if review['state'] == 'COMMENTED' and review.get('body')]
+
+
 def coderabbit_verdict(number, since, head):
-    verdicts = decided(coderabbit_reviews(number, since, head))
+    reviews = coderabbit_reviews(number, since, head)
+    verdicts = decided(reviews) or commented(reviews)
     if verdicts:
         return f'{verdicts[-1]["id"]} {verdicts[-1]["state"]}'
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))

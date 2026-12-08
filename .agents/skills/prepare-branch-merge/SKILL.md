@@ -397,8 +397,19 @@ verdict covers the head, and the request below is needed. Its id is that of the 
 `timeout 60 gh api repos/$REPO/pulls/$PR/reviews --paginate` whose `state` is
 not `COMMENTED` and whose `commit_id` equals `HEAD_SHA`.
 
-Otherwise request a full review once CI has passed on the current head. Stop and report
-on `head lookup failed`. On `moved:`, return to Step 3 for the new head:
+Otherwise request a full review once CI has passed on the current head.
+When the head's CodeRabbit check is still in progress, CodeRabbit is
+reviewing the head on its own. Run the wait below first, with `SINCE` set to
+that check's `started_at`, and request a full review only when it prints
+`verdict: none`. That `verdict: none` leads to the request, not to the
+question below. Read `started_at` with:
+
+```bash
+timeout 60 gh api "repos/$REPO/commits/$HEAD_SHA/check-runs" --jq '.check_runs[] | select(.app.slug == "coderabbitai") | .started_at'
+```
+
+Stop and report on `head lookup failed`. On `moved:`, return to Step 3 for
+the new head:
 
 ```bash
 if ! LIVE_SHA=$(timeout 60 gh pr view "$PR" --json headRefOid -q .headRefOid) || [ -z "$LIVE_SHA" ]; then
@@ -426,8 +437,9 @@ make pr-wait-coderabbit PR="$PR" SINCE="$SINCE" HEAD_SHA="$HEAD_SHA"
 ```
 
 It polls once a minute, at most 60 times, and counts only reviews whose
-`commit_id` equals `HEAD_SHA`. CodeRabbit's thread replies arrive as
-`COMMENTED` reviews, so they do not end the wait. A full review with nothing
+`commit_id` equals `HEAD_SHA`. A `COMMENTED` review ends the wait only when it
+has a body, because CodeRabbit's thread replies arrive as `COMMENTED` reviews
+without one. A full review with nothing
 actionable can finish as a `COMMENTED` review, and CodeRabbit then updates its
 reply to the request to say "Full review finished". A reply counts only when
 CodeRabbit created it at or after `SINCE`, because a reply names no commit.
