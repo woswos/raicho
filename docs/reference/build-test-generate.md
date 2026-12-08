@@ -292,13 +292,13 @@ and `python3`. Every call is a read-only query.
 - **Checks.** The latest run of each job on the head, with counts.
 - **Threads.** Unresolved review threads with their path, author, link, and
   thread ID.
-- **Reviewers.** The latest CodeRabbit verdict and the commit it covers, and
-  Kilo's status line with whether it covers the latest push. The status comes
-  from Kilo's current summary only, and reads `review did not finish` when that
-  summary says the review did not finish.
+- **Reviewers.** The latest CodeRabbit verdict and the commit it covers. A
+  Kilo line follows it. Kilo no longer reviews this repository, so ignore that
+  line, as the [review bots decision](../decisions/20261208-review-bots.md)
+  says.
 
-Three more read-only host targets, run through `automation/repository/pr_wait.py`,
-wait for CI and the review bots. They need the same `gh` and `python3`, and
+Two more read-only host targets, run through `automation/repository/pr_wait.py`,
+wait for CI and CodeRabbit. They need the same `gh` and `python3`, and
 poll once a minute. Each prints exactly one result line on stdout. On an error
 it prints a `FAIL:` line on stderr and exits nonzero, and Make adds its own
 error line after that, so act on the line that starts with the result's name or
@@ -325,13 +325,11 @@ error line after that, so act on the line that starts with the result's name or
   replies that CodeRabbit created at or after `SINCE`. It prints
   `verdict: <review id> <STATE>`, `verdict: finished without a review`,
   `verdict: rate limited`, or `verdict: none`.
-- **Kilo.** `make pr-wait-kilo PR=<number> HEAD_SHA=<full commit hash>` polls
-  at most 30 times until every Kilo check run on that commit is complete, so a
-  rerun in progress keeps it waiting. It then reads the Kilo summary if it was
-  updated since the latest check began, and after `AFTER=<UTC time>`, such as
-  `2026-11-30T10:00:00Z`, when that is set, as after a rerun of an unfinished
-  review. It prints
-  `kilo: <comment id>` or `kilo: none`.
+
+`make pr-wait-kilo` waits for Kilo, which no longer reviews this repository.
+Kodus has no wait target, and
+[merge preparation](../../.agents/skills/prepare-branch-merge/SKILL.md#kodus)
+polls its check instead.
 
 ## Application tooling
 
