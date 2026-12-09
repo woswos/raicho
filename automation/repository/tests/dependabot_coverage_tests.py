@@ -22,6 +22,8 @@ ECOSYSTEM_FILES = {
 }
 LOCKFILES = {'Cargo.lock': 'cargo', 'package-lock.json': 'npm'}
 DIGEST_FROM = re.compile(r'^FROM (?:--\S+ +)*\S+@sha256:[0-9a-f]{64}', re.MULTILINE)
+# The group owns these keys, and GitHub rejects all but schedule on a member of the group.
+GROUP_OWNED_KEYS = ('schedule', 'commit-message', 'milestone', 'target-branch', 'pull-request-branch-name')
 
 
 def tracked_files():
@@ -105,17 +107,21 @@ class DependabotCoverageTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue(is_dependency_file(path))
 
-    def test_updates_are_monthly_grouped_and_cooled_down(self):
+    def test_version_updates_share_one_monthly_group_and_cool_down(self):
+        groups = self.configuration.get('multi-ecosystem-groups', {})
+        self.assertEqual(list(groups), ['dependencies'])
+        group = groups['dependencies']
+        self.assertEqual(group['schedule'], {'interval': 'monthly'})
+        self.assertEqual(group['labels'], ['dependencies', 'skip-changelog'])
+        self.assertEqual(group['commit-message'], {'prefix': 'build', 'include': 'scope'})
+        security_only = {'security': {'applies-to': 'security-updates', 'patterns': ['*']}}
         for ecosystem, entry in self.updates.items():
             with self.subTest(ecosystem=ecosystem):
-                self.assertEqual(entry['schedule']['interval'], 'monthly')
+                self.assertEqual(entry.get('multi-ecosystem-group'), 'dependencies')
+                self.assertEqual(entry.get('patterns'), ['*'])
                 self.assertGreaterEqual(entry['cooldown']['default-days'], 7)
-                groups = entry['groups'].values()
-                version_types = sorted(
-                    tuple(group['update-types']) for group in groups if group.get('applies-to') != 'security-updates'
-                )
-                self.assertEqual(version_types, [('major',), ('minor', 'patch')])
-                self.assertIn('security-updates', [group.get('applies-to') for group in groups])
+                self.assertEqual(entry['groups'], security_only)
+                self.assertEqual([key for key in GROUP_OWNED_KEYS if key in entry], [])
 
     def test_every_ignored_dependency_is_on_the_manual_list(self):
         listed = code_spans(RUNBOOK)
