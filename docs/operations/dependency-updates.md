@@ -156,7 +156,9 @@ upstream security advisory names one of them.
   configuration error after the merge. Check the first combined pull request
   for `skip-changelog`, an ignored dependency, and a release younger than
   seven days, and the next security update for its own pull request per
-  ecosystem. Check too that a run after a merged `ignore` rule updates the
+  ecosystem. The cooldown counts as confirmed only when a run leaves out a
+  release that was under seven days old. Check too that a run after a merged
+  `ignore` rule updates the
   open combined pull request, and that a digest-only image update still
   arrives. Correct this runbook from what they show.
 - **Image scan.** Neither `make audit` nor Dependabot sees the Debian packages
