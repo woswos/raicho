@@ -21,7 +21,8 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   version update pull request for all five ecosystems, major updates included.
   Its title names the group and its branch starts with
   `dependabot/dependencies-`. One update that fails holds the whole pull
-  request. Hold such an update back with an `ignore` rule and its reason in
+  request. Fix it on the branch, as the bullets below describe. When it
+  cannot merge, hold it back with an `ignore` rule and its reason in
   `dependabot.yml`, add it to the manual pins below, and merge that change,
   which starts a new run. GitHub's documentation does not say whether a
   digest-only update of a tag, such as a new build of a Debian codename image,
@@ -46,7 +47,8 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   version updates add no changelog file and make no version. `labels:` replaces
   Dependabot's defaults, so each entry restates `dependencies` and its
   ecosystem label. The combined pull request may show only one ecosystem label.
-  A security update gets its entry's labels. When it fixes an
+  A security update gets its entry's labels. When it, or an update inside
+  the combined pull request, fixes an
   advisory, the maintainer removes `skip-changelog` and pushes a `.patch.md`
   file named after the branch, as [versioning](../reference/versioning.md#changelog-files)
   describes. That file is not a dependency file, so the pull request then also
@@ -65,6 +67,8 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   to a Dependabot branch, someone other than the author of that push reviews
   it. Every check runs, because Dependabot pull requests are not drafts. The
   [review bots decision](../decisions/20261208-review-bots.md) records this.
+  A combined pull request can change workflow pins, so the review reads every
+  hunk under `.github/workflows/`.
 - **Stuck runs.** `@dependabot recreate` sometimes runs no job and posts no
   reply. When a pull request shows no runs of the required checks, or keeps
   runs that failed before an [Actions policy](../reference/ci-cd.md#actions-policy)
@@ -152,7 +156,9 @@ upstream security advisory names one of them.
   configuration error after the merge. Check the first combined pull request
   for `skip-changelog`, an ignored dependency, and a release younger than
   seven days, and the next security update for its own pull request per
-  ecosystem. Correct this runbook from what they show.
+  ecosystem. Check too that a run after a merged `ignore` rule updates the
+  open combined pull request, and that a digest-only image update still
+  arrives. Correct this runbook from what they show.
 - **Image scan.** Neither `make audit` nor Dependabot sees the Debian packages
   inside the images. An `osv-scanner scan image` step would.
 - **Thunderbird version check.** Nothing reports a newer Thunderbird ESR. A
