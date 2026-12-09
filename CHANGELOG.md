@@ -7,6 +7,12 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.11] - 2026-12-09
+
+### Changed
+
+- Dependabot proposes the version updates of all five ecosystems in one combined pull request per monthly run, major updates included, and no longer proposes TypeScript minor updates. (#91)
+
 ## [0.12.10] - 2026-12-09
 
 ### Changed
