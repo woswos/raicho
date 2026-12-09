@@ -7,6 +7,14 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.12.10] - 2026-12-09
+
+### Changed
+
+- `make pr-wait-coderabbit` ends on a CodeRabbit `COMMENTED` review of the head that has a body. `make pr-status` names that review as CodeRabbit's verdict when the latest approval or change request does not cover the head, so a finished automatic review skips the request too. (#86)
+- The cache repair commands in the build reference also cover `/cache/coverage-target`, which `make coverage` and `make check-patch-coverage` build into. (#86)
+- The dependency runbook describes a Dependabot update that needs a code fix on its branch. (#86)
+
 ## [0.12.9] - 2026-12-08
 
 ### Changed
