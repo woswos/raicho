@@ -43,4 +43,6 @@ requests a review.
 
 - **Quick approvals.** The wait can return a `COMMENTED` review seconds before
   CodeRabbit approves the same head. The round's `make pr-status` snapshot,
-  taken after both reviewers report, shows the approval.
+  taken after both reviewers report, usually shows the approval. When
+  CodeRabbit approves after that snapshot, a later `make pr-status` run shows
+  it.

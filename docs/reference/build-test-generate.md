@@ -124,12 +124,13 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
   Export it in this shell first, then repair only its Cargo and coverage folders:
 
   ```bash
-  docker run --rm --network none --user 0:0 --mount type=bind,source="$(realpath "$RAICHO_CACHE_DIRECTORY")",target=/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target /cache/coverage-target
+  docker run --rm --network none --user 0:0 --mount type=bind,source="$(realpath "$RAICHO_CACHE_DIRECTORY")",target=/cache --entrypoint sh raicho-tools:local -c 'mkdir -p /cache/coverage-target && chown -R "$1" /cache/cargo /cache/target /cache/coverage-target' sh "$(id -u):$(id -g)"
   ```
 
   `chown` and `stat` report a folder that does not exist yet, such as
   `/cache/coverage-target` before the first `make coverage` or
   `make check-patch-coverage`, and exit with status 1. They still handle the other folders.
+  The repair for `RAICHO_CACHE_DIRECTORY` creates `/cache/coverage-target` first.
 
   Removing the volume with `docker volume rm raicho-tools_cache` also works, and
   the next build fills it from cold. `make clean` removes it too, along with the
