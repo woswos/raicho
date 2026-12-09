@@ -1,88 +1,64 @@
 # Pins that Dependabot cannot update are listed in docs/operations/dependency-updates.md.
+# Version updates of every ecosystem share one pull request through the multi-ecosystem group.
+# A member of that group cannot set commit-message, so the group sets one prefix for all of them.
 # labels replaces the default labels, so each entry restates dependencies and its ecosystem label.
+# Security updates stay outside the multi-ecosystem group, so each entry keeps its security group.
 version: 2
-updates:
-  - package-ecosystem: cargo
-    directory: /
-    labels: [dependencies, rust, skip-changelog]
+multi-ecosystem-groups:
+  dependencies:
     schedule:
       interval: monthly
-    cooldown:
-      default-days: 7
+    labels: [dependencies, skip-changelog]
     commit-message:
       prefix: build
       include: scope
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    multi-ecosystem-group: dependencies
+    patterns: ['*']
+    labels: [dependencies, rust, skip-changelog]
+    cooldown:
+      default-days: 7
     groups:
-      minor-and-patch:
-        patterns: ['*']
-        update-types: [minor, patch]
-      major:
-        patterns: ['*']
-        update-types: [major]
       security:
         applies-to: security-updates
         patterns: ['*']
   - package-ecosystem: npm
     directory: /
+    multi-ecosystem-group: dependencies
+    patterns: ['*']
     labels: [dependencies, javascript, skip-changelog]
-    schedule:
-      interval: monthly
     cooldown:
       default-days: 7
-    commit-message:
-      prefix: build
-      include: scope
     groups:
-      minor-and-patch:
-        patterns: ['*']
-        update-types: [minor, patch]
-      major:
-        patterns: ['*']
-        update-types: [major]
       security:
         applies-to: security-updates
         patterns: ['*']
     ignore:
+      # typescript-eslint 8 accepts only TypeScript below 6.1.
       # TypeScript 7 drops the root compiler API that typescript-eslint and the standalone validator use.
       - dependency-name: typescript
-        update-types: [version-update:semver-major]
+        update-types: [version-update:semver-minor, version-update:semver-major]
   - package-ecosystem: pip
     directory: /automation/tooling
+    multi-ecosystem-group: dependencies
+    patterns: ['*']
     labels: [dependencies, python, skip-changelog]
-    schedule:
-      interval: monthly
     cooldown:
       default-days: 7
-    commit-message:
-      prefix: build
-      include: scope
     groups:
-      minor-and-patch:
-        patterns: ['*']
-        update-types: [minor, patch]
-      major:
-        patterns: ['*']
-        update-types: [major]
       security:
         applies-to: security-updates
         patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
+    multi-ecosystem-group: dependencies
+    patterns: ['*']
     labels: [dependencies, github_actions, skip-changelog]
-    schedule:
-      interval: monthly
     cooldown:
       default-days: 7
-    commit-message:
-      prefix: ci
-      include: scope
     groups:
-      minor-and-patch:
-        patterns: ['*']
-        update-types: [minor, patch]
-      major:
-        patterns: ['*']
-        update-types: [major]
       security:
         applies-to: security-updates
         patterns: ['*']
@@ -92,21 +68,12 @@ updates:
       - /deploy/gateway
       - /deploy/raicho
       - /deploy/thunderbird
+    multi-ecosystem-group: dependencies
+    patterns: ['*']
     labels: [dependencies, docker, skip-changelog]
-    schedule:
-      interval: monthly
     cooldown:
       default-days: 7
-    commit-message:
-      prefix: build
-      include: scope
     groups:
-      minor-and-patch:
-        patterns: ['*']
-        update-types: [minor, patch]
-      major:
-        patterns: ['*']
-        update-types: [major]
       security:
         applies-to: security-updates
         patterns: ['*']
