@@ -10,7 +10,7 @@ import time
 from datetime import datetime
 
 from automation.repository.pr_status import REPOSITORY, all_pages, gh
-from automation.repository.pr_status_summary import CODERABBIT, kilo_summaries, login
+from automation.repository.pr_status_summary import CODERABBIT, is_commented_review, kilo_summaries, login
 from automation.repository.pr_wait_ci import wait_for_ci
 
 VERDICTS = ('APPROVED', 'CHANGES_REQUESTED')
@@ -62,23 +62,30 @@ def decided(reviews):
     return [review for review in reviews if review['state'] in VERDICTS]
 
 
+def verdicts(reviews):
+    return decided(reviews) or [review for review in reviews if is_commented_review(review)]
+
+
+def review_verdict(number, since, head):
+    latest = max(
+        verdicts(coderabbit_reviews(number, since, head)), key=lambda review: review['submitted_at'], default=None
+    )
+    return f'{latest["id"]} {latest["state"]}' if latest else None
+
+
 def coderabbit_verdict(number, since, head):
-    verdicts = decided(coderabbit_reviews(number, since, head))
-    if verdicts:
-        return f'{verdicts[-1]["id"]} {verdicts[-1]["state"]}'
+    verdict = review_verdict(number, since, head)
+    if verdict:
+        return verdict
     comments = authored(CODERABBIT, all_pages(f'{REPOSITORY}/issues/{number}/comments'))
-    # A reply names no commit. One created at or after the request answers that request, and an earlier one does not.
+    # A reply names no commit, so only one created at or after SINCE counts.
     replies = [comment['body'] or '' for comment in comments if comment['created_at'] >= since]
     finished = any('Full review finished' in reply for reply in replies)
     limited = any(re.search('rate limit', reply, re.IGNORECASE) for reply in replies)
     if not finished and not limited:
         return None
     # CodeRabbit can submit its review between the two listings, so read the reviews again.
-    reviews = coderabbit_reviews(number, since, head)
-    latest = (decided(reviews) or (reviews if finished else []))[-1:]
-    if latest:
-        return f'{latest[0]["id"]} {latest[0]["state"]}'
-    return 'finished without a review' if finished else 'rate limited'
+    return review_verdict(number, since, head) or ('finished without a review' if finished else 'rate limited')
 
 
 def wait_for_coderabbit(number, since, head, polls=60, interval=60, sleep=time.sleep):

@@ -76,9 +76,9 @@ waiting for a version live in `changelog/`, one file per pull request.
   file, and may repair pending changelog files or `VERSION` instead, which
   includes renaming a pending file to another kind. A file the base branch has
   already released is not pending, even when an older branch still holds it.
-  For a Dependabot security
-  update and a Preact update the maintainer removes the label and pushes a
-  `.patch.md` file to the branch.
+  For a Dependabot security update, a Preact update, and an update that needs
+  a code fix, the maintainer removes the label and pushes a `.patch.md` file to
+  the branch.
 - **Stacks.** Each stacked pull request carries its own file. Right after a
   retarget to `main` the diff still holds the lower layer's file, so the guard
   fails until the lower layer merges and the branch is rebuilt.

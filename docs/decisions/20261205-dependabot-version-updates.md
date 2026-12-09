@@ -1,6 +1,6 @@
 # Propose dependency updates with Dependabot
 
-- Status: accepted, amended by `20261206-changelog-files`, `20261208-review-bots`, and `20261208-preact-11`
+- Status: accepted, amended by `20261206-changelog-files`, `20261208-review-bots`, `20261208-preact-11`, and `20261209-dependabot-code-fixes`
 - Date: 2026-12-05
 - Deciders: Barkin Simsek
 

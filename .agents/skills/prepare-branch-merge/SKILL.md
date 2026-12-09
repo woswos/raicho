@@ -387,15 +387,18 @@ rule applies.
 ### CodeRabbit
 
 First read the CodeRabbit line of `make pr-status PR="$PR"`. When it reads
-`CodeRabbit: APPROVED on <commit>, the head, <time>` or
-`CodeRabbit: CHANGES_REQUESTED on <commit>, the head, <time>`, CodeRabbit's own
+`CodeRabbit: APPROVED on <commit>, the head, <time>`,
+`CodeRabbit: CHANGES_REQUESTED on <commit>, the head, <time>`, or
+`CodeRabbit: COMMENTED on <commit>, the head, <time>`, CodeRabbit's own
 review already covers the current head. Skip the request and the wait, and take
 that review as the round's verdict. A second request for the same head only
 spends allowance. CodeRabbit pauses its own reviews after several reviewed
 pushes. Its check on the head then reads `skipped` with "Review paused", no
 verdict covers the head, and the request below is needed. Its id is that of the latest `coderabbitai[bot]` review in
 `timeout 60 gh api repos/$REPO/pulls/$PR/reviews --paginate` whose `state` is
-not `COMMENTED` and whose `commit_id` equals `HEAD_SHA`.
+the one the line names and whose `commit_id` equals `HEAD_SHA`. For
+`COMMENTED`, take only a review with a body, because CodeRabbit's thread
+replies are `COMMENTED` reviews without one.
 
 Otherwise request a full review once CI has passed on the current head. Stop and report
 on `head lookup failed`. On `moved:`, return to Step 3 for the new head:
@@ -426,8 +429,9 @@ make pr-wait-coderabbit PR="$PR" SINCE="$SINCE" HEAD_SHA="$HEAD_SHA"
 ```
 
 It polls once a minute, at most 60 times, and counts only reviews whose
-`commit_id` equals `HEAD_SHA`. CodeRabbit's thread replies arrive as
-`COMMENTED` reviews, so they do not end the wait. A full review with nothing
+`commit_id` equals `HEAD_SHA`. A `COMMENTED` review ends the wait only when it
+has a body, because CodeRabbit's thread replies arrive as `COMMENTED` reviews
+without one. A full review with nothing
 actionable can finish as a `COMMENTED` review, and CodeRabbit then updates its
 reply to the request to say "Full review finished". A reply counts only when
 CodeRabbit created it at or after `SINCE`, because a reply names no commit.

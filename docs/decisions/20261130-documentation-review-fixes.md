@@ -1,6 +1,6 @@
 # Guard documentation links and tighten the shared workflow
 
-- Status: accepted, amended by `20261205-dependabot-version-updates` and `20261206-changelog-files`
+- Status: accepted, amended by `20261205-dependabot-version-updates`, `20261206-changelog-files`, and `20261208-automatic-coderabbit-reviews`
 - Date: 2026-11-30
 - Deciders: Barkin Simsek
 

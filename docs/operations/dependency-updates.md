@@ -64,6 +64,17 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   build fails. Add the missing package with the
   [refresh command](../coding/linting-and-formatting.md#refreshing-the-python-lock)
   and push the lock to the Dependabot branch.
+- **Code fixes.** When an update needs a code change to build or pass its
+  tests, push the fix to the Dependabot branch. The maintainer removes
+  `skip-changelog`. Then a `.patch.md` file named after the branch, as
+  [versioning](../reference/versioning.md#changelog-files) describes, is
+  pushed, and the description is replaced with one that has a `Decision:`
+  line and stays within the word limit. The changelog file is not a dependency
+  file, so the guard exemption ends with it, even when the fix itself changes
+  only dependency files such as a `Dockerfile`. Dependabot then stops rebasing
+  the pull request. Pull request 81 is an example, and the
+  [code fix decision](../decisions/20261209-dependabot-code-fixes.md) records
+  this.
 - **Coverage test.** `automation/repository/tests/dependabot_coverage_tests.py`
   fails when a digest-pinned Dockerfile directory or a lockfile is missing
   from `dependabot.yml`, when an ignored dependency is missing from the manual

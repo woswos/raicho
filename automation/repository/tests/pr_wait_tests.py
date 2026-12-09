@@ -13,13 +13,14 @@ KILO = 'kilo-code-bot[bot]'
 CHECK_RUNS = f'{REPOSITORY}/commits/{HEAD}/check-runs?per_page=100'
 
 
-def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD):
+def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD, body=''):
     return {
         'id': identifier,
         'state': state,
         'submitted_at': submitted_at,
         'commit_id': commit,
         'user': {'login': author},
+        'body': body,
     }
 
 
@@ -35,6 +36,19 @@ def comment(identifier, body, created_at, updated_at=None, author=CODERABBIT):
         'updated_at': updated_at or created_at,
         'user': {'login': author},
     }
+
+
+def reviews_on_the_second_listing(reviews, reply):
+    # CodeRabbit submits its review between the wait's first and second listing of reviews.
+    endpoints = []
+
+    def pages(endpoint):
+        endpoints.append(endpoint)
+        if endpoint.endswith('/reviews'):
+            return reviews if endpoints.count(endpoint) > 1 else []
+        return [reply]
+
+    return pages
 
 
 class Timeline:
@@ -71,6 +85,10 @@ class CodeRabbitTests(unittest.TestCase):
         with mock.patch.object(pr_wait, 'all_pages', timeline.pages), mock.patch.object(pr_wait, 'gh', timeline.gh):
             return pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=timeline.sleep, **bounds)
 
+    def wait_on(self, pages):
+        with mock.patch.object(pr_wait, 'all_pages', pages):
+            return pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
+
     def test_a_decided_review_ends_the_wait_at_once(self):
         timeline = Timeline({'reviews': [review(11, 'APPROVED', '2026-11-30T10:05:00Z')]})
         self.assertEqual(self.wait(timeline), 'verdict: 11 APPROVED')
@@ -91,7 +109,11 @@ class CodeRabbitTests(unittest.TestCase):
     def test_a_finished_reply_ignores_a_review_of_another_commit(self):
         timeline = Timeline(
             {
-                'reviews': [review(13, 'COMMENTED', '2026-11-30T10:07:00Z', commit=OTHER)],
+                'reviews': [
+                    review(
+                        13, 'COMMENTED', '2026-11-30T10:07:00Z', commit=OTHER, body='**Actionable comments posted: 1**'
+                    )
+                ],
                 'comments': [comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z')],
             }
         )
@@ -113,6 +135,18 @@ class CodeRabbitTests(unittest.TestCase):
         self.assertEqual(self.wait(timeline), 'verdict: 12 CHANGES_REQUESTED')
         self.assertEqual(timeline.sleeps, [60])
 
+    def test_a_commented_review_with_a_body_ends_the_wait(self):
+        reply = review(3, 'COMMENTED', '2026-11-30T10:01:00Z', body='')
+        findings = review(
+            14,
+            'COMMENTED',
+            '2026-11-30T10:05:00Z',
+            body='<!-- coderabbit-ai-generated:v1 -->\n\n**Actionable comments posted: 1**',
+        )
+        timeline = Timeline({'reviews': [reply]}, {'reviews': [reply, findings]})
+        self.assertEqual(self.wait(timeline, polls=3, interval=5), 'verdict: 14 COMMENTED')
+        self.assertEqual(timeline.sleeps, [5])
+
     def test_the_latest_decided_review_is_the_verdict(self):
         timeline = Timeline(
             {
@@ -124,47 +158,48 @@ class CodeRabbitTests(unittest.TestCase):
         )
         self.assertEqual(self.wait(timeline), 'verdict: 12 APPROVED')
 
-    def test_a_finished_review_takes_the_latest_review_since_the_request(self):
+    def test_the_latest_review_by_submission_time_is_the_verdict(self):
+        timeline = Timeline(
+            {
+                'reviews': [
+                    review(12, 'APPROVED', '2026-11-30T10:06:00Z'),
+                    review(11, 'CHANGES_REQUESTED', '2026-11-30T10:05:00Z'),
+                ]
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: 12 APPROVED')
+
+    def test_a_decided_review_before_the_request_does_not_win(self):
         timeline = Timeline(
             {
                 'reviews': [
                     review(9, 'APPROVED', '2026-11-30T09:00:00Z'),
-                    review(13, 'COMMENTED', '2026-11-30T10:07:00Z'),
-                ],
-                'comments': [comment(31, '<!-- x -->\nFull review finished.', SINCE, '2026-11-30T10:08:00Z')],
+                    review(13, 'COMMENTED', '2026-11-30T10:07:00Z', body='<!-- coderabbit-ai-generated:v1 -->'),
+                ]
             }
         )
         self.assertEqual(self.wait(timeline), 'verdict: 13 COMMENTED')
 
+    def test_a_thread_reply_is_not_the_finished_verdict(self):
+        timeline = Timeline(
+            {
+                'reviews': [review(3, 'COMMENTED', '2026-11-30T10:07:00Z', body='')],
+                'comments': [comment(31, 'Full review finished.', SINCE, '2026-11-30T10:08:00Z')],
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: finished without a review')
+
     def test_a_review_submitted_during_a_poll_is_read_after_the_finished_reply(self):
-        endpoints = []
-
-        def pages(endpoint):
-            endpoints.append(endpoint)
-            if endpoint.endswith('/reviews'):
-                return [review(12, 'APPROVED', '2026-11-30T10:05:00Z')] if endpoints.count(endpoint) > 1 else []
-            return [comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z')]
-
-        with mock.patch.object(pr_wait, 'all_pages', pages):
-            verdict = pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
-        self.assertEqual(verdict, 'verdict: 12 APPROVED')
+        approval = review(12, 'APPROVED', '2026-11-30T10:05:00Z')
+        pages = reviews_on_the_second_listing(
+            [approval], comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z')
+        )
+        self.assertEqual(self.wait_on(pages), 'verdict: 12 APPROVED')
 
     def test_a_decided_review_wins_over_a_later_reply_after_the_finished_reply(self):
-        endpoints = []
-
-        def pages(endpoint):
-            endpoints.append(endpoint)
-            if endpoint.endswith('/reviews'):
-                later = [
-                    review(12, 'APPROVED', '2026-11-30T10:05:00Z'),
-                    review(14, 'COMMENTED', '2026-11-30T10:07:00Z'),
-                ]
-                return later if endpoints.count(endpoint) > 1 else []
-            return [comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z')]
-
-        with mock.patch.object(pr_wait, 'all_pages', pages):
-            verdict = pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
-        self.assertEqual(verdict, 'verdict: 12 APPROVED')
+        later = [review(12, 'APPROVED', '2026-11-30T10:05:00Z'), review(14, 'COMMENTED', '2026-11-30T10:07:00Z')]
+        pages = reviews_on_the_second_listing(later, comment(21, 'Full review finished', SINCE, '2026-11-30T10:06:00Z'))
+        self.assertEqual(self.wait_on(pages), 'verdict: 12 APPROVED')
 
     def test_a_dismissed_review_is_not_the_finished_verdict(self):
         timeline = Timeline(
@@ -199,17 +234,29 @@ class CodeRabbitTests(unittest.TestCase):
         self.assertEqual(timeline.sleeps, [60])
 
     def test_a_review_submitted_during_a_poll_wins_over_a_rate_limit_reply(self):
-        endpoints = []
+        approval = review(12, 'APPROVED', '2026-11-30T10:05:00Z')
+        pages = reviews_on_the_second_listing(
+            [approval], comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE)
+        )
+        self.assertEqual(self.wait_on(pages), 'verdict: 12 APPROVED')
 
-        def pages(endpoint):
-            endpoints.append(endpoint)
-            if endpoint.endswith('/reviews'):
-                return [review(12, 'APPROVED', '2026-11-30T10:05:00Z')] if endpoints.count(endpoint) > 1 else []
-            return [comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE)]
+    def test_a_commented_review_submitted_during_a_poll_wins_over_a_rate_limit_reply(self):
+        findings = review(14, 'COMMENTED', '2026-11-30T10:05:00Z', body='**Actionable comments posted: 1**')
+        pages = reviews_on_the_second_listing(
+            [findings], comment(32, 'You hit the Rate Limit. Retry in 20 minutes.', SINCE)
+        )
+        self.assertEqual(self.wait_on(pages), 'verdict: 14 COMMENTED')
 
-        with mock.patch.object(pr_wait, 'all_pages', pages):
-            verdict = pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
-        self.assertEqual(verdict, 'verdict: 12 APPROVED')
+    def test_a_decided_review_wins_over_a_later_commented_review_with_a_body(self):
+        timeline = Timeline(
+            {
+                'reviews': [
+                    review(11, 'CHANGES_REQUESTED', '2026-11-30T10:05:00Z'),
+                    review(14, 'COMMENTED', '2026-11-30T10:06:00Z', body='**Actionable comments posted: 1**'),
+                ]
+            }
+        )
+        self.assertEqual(self.wait(timeline), 'verdict: 11 CHANGES_REQUESTED')
 
     def test_a_decided_review_wins_over_finished_and_rate_limit_replies(self):
         timeline = Timeline(

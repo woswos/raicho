@@ -99,7 +99,8 @@ containers.
 
 - **Symptom.** A target stops with `FAIL: Cargo cache directory /cache/cargo is
 not writable by UID ...`, or Cargo reports a permission error on a file under
-  `/cache/cargo/registry/cache/`.
+  `/cache/cargo/registry/cache/`, or under `/cache/coverage-target` in
+  `make coverage` or `make check-patch-coverage`.
 - **Cause.** The Compose project name is fixed at `raicho-tools`, so the main
   checkout and every worktree share the one `raicho-tools_cache` volume. Make runs
   the tools as the caller's UID and GID. After a run under another UID, the cache
@@ -107,7 +108,7 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
 - **Check.** Print the owners without changing anything:
 
   ```bash
-  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache:ro --entrypoint stat raicho-tools:local -c '%u:%g %n' /cache/cargo /cache/target
+  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache:ro --entrypoint stat raicho-tools:local -c '%u:%g %n' /cache/cargo /cache/target /cache/coverage-target
   ```
 
 - **Workaround.** Set `RAICHO_CACHE_DIRECTORY` to a private folder, for example
@@ -116,15 +117,20 @@ not writable by UID ...`, or Cargo reports a permission error on a file under
 - **Repair.** Give the cache back to the caller and keep it warm:
 
   ```bash
-  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target
+  docker run --rm --network none --user 0:0 -v raicho-tools_cache:/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target /cache/coverage-target
   ```
 
   When `RAICHO_CACHE_DIRECTORY` is set, the cache is that folder instead.
-  Export it in this shell first, then repair only its Cargo folders:
+  Export it in this shell first, then repair only its Cargo and coverage folders:
 
   ```bash
-  docker run --rm --network none --user 0:0 --mount type=bind,source="$(realpath "$RAICHO_CACHE_DIRECTORY")",target=/cache --entrypoint chown raicho-tools:local -R "$(id -u):$(id -g)" /cache/cargo /cache/target
+  docker run --rm --network none --user 0:0 --mount type=bind,source="$(realpath "$RAICHO_CACHE_DIRECTORY")",target=/cache --entrypoint sh raicho-tools:local -c 'mkdir -p /cache/coverage-target && chown -R "$1" /cache/cargo /cache/target /cache/coverage-target' sh "$(id -u):$(id -g)"
   ```
+
+  `chown` and `stat` report a folder that does not exist yet, such as
+  `/cache/coverage-target` before the first `make coverage` or
+  `make check-patch-coverage`, and exit with status 1. They still handle the other folders.
+  The repair for `RAICHO_CACHE_DIRECTORY` creates `/cache/coverage-target` first.
 
   Removing the volume with `docker volume rm raicho-tools_cache` also works, and
   the next build fills it from cold. `make clean` removes it too, along with the
@@ -292,10 +298,12 @@ and `python3`. Every call is a read-only query.
 - **Checks.** The latest run of each job on the head, with counts.
 - **Threads.** Unresolved review threads with their path, author, link, and
   thread ID.
-- **Reviewers.** The latest CodeRabbit verdict and the commit it covers. A
-  Kilo line follows it. Kilo no longer reviews this repository, so ignore that
-  line, as the [review bots decision](../decisions/20261208-review-bots.md)
-  says.
+- **Reviewers.** CodeRabbit's verdict and the commit it covers. That is the
+  latest `APPROVED` or `CHANGES_REQUESTED` review of any commit. When it is
+  missing or covers another commit, a `COMMENTED` review of the head with a
+  body takes its place when one exists. A Kilo line follows it. Kilo no longer
+  reviews this repository, so ignore that line, as the
+  [review bots decision](../decisions/20261208-review-bots.md) says.
 
 Two more read-only host targets, run through `automation/repository/pr_wait.py`,
 wait for CI and CodeRabbit. They need the same `gh` and `python3`, and
@@ -321,8 +329,11 @@ error line after that, so act on the line that starts with the result's name or
 - **CodeRabbit.**
   `make pr-wait-coderabbit PR=<number> SINCE=<UTC timestamp> HEAD_SHA=<full commit hash>`,
   with a timestamp such as `2026-11-30T10:00:00Z`, polls at most 60 times for a
-  verdict after `SINCE`. It counts only reviews of that commit, and only
-  replies that CodeRabbit created at or after `SINCE`. It prints
+  verdict after `SINCE`. It counts only reviews of that commit, and a
+  `COMMENTED` review only when it has a body. An `APPROVED` or
+  `CHANGES_REQUESTED` review listed in the same poll wins over a `COMMENTED`
+  one. It counts only replies that CodeRabbit created at or after `SINCE`.
+  It prints
   `verdict: <review id> <STATE>`, `verdict: finished without a review`,
   `verdict: rate limited`, or `verdict: none`.
 
