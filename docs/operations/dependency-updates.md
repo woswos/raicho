@@ -11,18 +11,26 @@ describes.
 [dependabot.yml](../../.github/dependabot.yml) covers Cargo, npm, the Python
 tooling lock, the GitHub Actions pins, and the Dockerfile base images.
 
-- **Schedule.** Monthly, on the first day of the month. A version update must
+- **Schedule.** The `dependencies` group runs monthly, on the first day of the
+  month, and holds the only schedule. A merge that changes `dependabot.yml`
+  also starts a run at once. A version update must
   be at least seven days old before Dependabot proposes it. The cooldown does
   not apply to security updates, so those can propose a release of any age.
-- **Groups.** Each ecosystem gets at most one pull request for minor and patch
-  updates and one for major updates. The Docker entry covers four
-  directories, and one grouped pull request can span several of them. A
+- **Combined pull request.** Every entry joins the `dependencies`
+  multi-ecosystem group with `patterns: ['*']`, so a run opens at most one
+  version update pull request for all five ecosystems, major updates included.
+  Its title names the group and its branch starts with
+  `dependabot/dependencies-`. One update that fails holds the whole pull
+  request. Hold such an update back with an `ignore` rule and its reason in
+  `dependabot.yml`, add it to the manual pins below, and merge that change,
+  which starts a new run. GitHub's documentation does not say whether a
   digest-only update of a tag, such as a new build of a Debian codename image,
-  matches no update-type group, so it arrives as one pull request per
-  directory. When a group gains an update, Dependabot closes its pull request
-  and opens a new one, and labels added by hand do not carry over. With Dependabot security updates turned on
-  in the repository settings, security updates come as soon as an advisory
-  appears, grouped per ecosystem.
+  joins the group, so one may still arrive alone, as one pull request per
+  directory. Labels added by hand do not carry over to a pull request that
+  Dependabot recreates.
+- **Security updates.** They stay outside the combined group. With Dependabot
+  security updates turned on in the repository settings, they come as soon as
+  an advisory appears, grouped per ecosystem by each entry's `security` group.
 - **Transitive packages.** Version updates propose direct dependencies only,
   and they never edit an `overrides` entry. A transitive package moves only
   with a security update or a lock refresh, so an advisory in one can outlast
@@ -31,19 +39,24 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   no `Decision:` line and may exceed the word limit, because its description
   holds the upstream release notes. The
   [PR context guards](../reference/ci-cd.md#pr-context-guards) list those files.
-- **Changelog.** Every entry in `dependabot.yml` sets `skip-changelog`, so
+- **Changelog.** The group and every entry in `dependabot.yml` set
+  `skip-changelog`, so
   version updates add no changelog file and make no version. `labels:` replaces
   Dependabot's defaults, so each entry restates `dependencies` and its
-  ecosystem label. A security update gets the same labels. When it fixes an
+  ecosystem label. The combined pull request may show only one ecosystem label.
+  A security update gets its entry's labels. When it fixes an
   advisory, the maintainer removes `skip-changelog` and pushes a `.patch.md`
   file named after the branch, as [versioning](../reference/versioning.md#changelog-files)
   describes. That file is not a dependency file, so the pull request then also
   needs a `Decision:` line and a description within the word limit.
   Dependabot applies labels only when it opens or recreates a pull request.
 - **Preact.** `package.json` lists Preact as a development dependency, but it
-  ships in the browser bundle. Its updates arrive with the `deps-dev` prefix
-  and `skip-changelog`, so the maintainer treats them like an advisory fix:
-  remove the label and push a `.patch.md` file.
+  ships in the browser bundle. Its updates arrive inside the combined pull
+  request with `skip-changelog`, and the title does not name them, so the
+  maintainer checks the update list of each combined pull request for
+  `preact`. One that holds a Preact update is treated like an advisory fix:
+  remove the label and push a `.patch.md` file. The whole pull request then
+  needs a `Decision:` line and a description within the word limit.
 - **Review.** The maintainer reviews and approves these pull requests, because
   Dependabot is the author. CodeRabbit skips pull requests that bots open, and
   Kodus ignores the dependency files they change. After the maintainer pushes
@@ -77,13 +90,15 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   this.
 - **Coverage test.** `automation/repository/tests/dependabot_coverage_tests.py`
   fails when a digest-pinned Dockerfile directory or a lockfile is missing
-  from `dependabot.yml`, when an ignored dependency is missing from the manual
+  from `dependabot.yml`, when an entry leaves the `dependencies` group, loses
+  its cooldown or its `security` group, or sets a key that belongs to the
+  group, when an ignored dependency is missing from the manual
   pins below, or when a file Dependabot edits, including any `requirements*.txt`,
   would lose the guard exemption.
 
 ## Manual pins
 
-Check these when the monthly Dependabot pull requests arrive, and when an
+Check these when the monthly Dependabot pull request arrives, and when an
 upstream security advisory names one of them.
 
 - **Thunderbird.** The extended support release (ESR) archive URL and its SHA-512 in
@@ -115,12 +130,13 @@ upstream security advisory names one of them.
 - **Nginx stable branch.** Dependabot proposes only patch updates of the
   `nginx` image, because odd minor versions are mainline releases. Move the
   gateway to the next even minor version by hand.
-- **TypeScript majors.** Dependabot proposes no major updates of `typescript`.
-  TypeScript 7 drops the root compiler API that
-  `protocol/generator/standalone_validator.mjs` and typescript-eslint use. Move to
-  the next major by hand once both work with it. typescript-eslint 8 also accepts
-  only TypeScript below 6.1, so a 6.1 minor update fails `npm ci` until
-  typescript-eslint widens its range.
+- **TypeScript minor and major versions.** Dependabot proposes only patch
+  updates of `typescript`. typescript-eslint 8 accepts only TypeScript below
+  6.1, so a 6.1 minor update would fail `npm ci` and hold the combined pull
+  request. Move to the next minor version by hand once the typescript-eslint
+  range in `package-lock.json` allows it. TypeScript 7 drops the root compiler
+  API that `protocol/generator/standalone_validator.mjs` and typescript-eslint
+  use. Move to the next major by hand once both work with it.
 - **GreenMail.** The image digest in `mailprobe/compose.yaml` and
   `automation/acceptance/browsing/compose.browsing.yaml`. `dependabot.yml` has
   no `docker-compose` entry, because the compatibility matrix records the
