@@ -45,4 +45,5 @@ requests a review.
   CodeRabbit approves the same head. The round's `make pr-status` snapshot,
   taken after both reviewers report, usually shows the approval. When
   CodeRabbit approves after that snapshot, a later `make pr-status` run shows
-  it.
+  it, unless a newer `APPROVED` or `CHANGES_REQUESTED` review of another commit
+  follows.
