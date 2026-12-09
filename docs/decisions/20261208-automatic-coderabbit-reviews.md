@@ -28,10 +28,11 @@
   the wait when it is `APPROVED`, `CHANGES_REQUESTED`, or `COMMENTED` with a
   body. The latest `APPROVED` or `CHANGES_REQUESTED` review wins over a
   `COMMENTED` one.
-- **Standing verdict.** When no `APPROVED` or `CHANGES_REQUESTED` review
-  covers the head, `make pr-status` names a `COMMENTED` review of the head
-  with a body as CodeRabbit's verdict. A finished automatic review then skips
-  the request too, because the skill reads that line before it requests one.
+- **Standing verdict.** When the latest `APPROVED` or `CHANGES_REQUESTED`
+  review does not cover the head, `make pr-status` names a `COMMENTED` review
+  of the head with a body as CodeRabbit's verdict. A finished automatic review
+  then skips the request too, because the skill reads that line before it
+  requests one.
 
 This amends the reviewer waits rule of the
 [documentation review decision](20261130-documentation-review-fixes.md), under
