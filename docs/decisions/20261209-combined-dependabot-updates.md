@@ -20,9 +20,9 @@ and that `commit-message`, `milestone`, `target-branch`, and
 ## Decision
 
 - **Combined group.** One multi-ecosystem group named `dependencies` holds all
-  five entries with `patterns: ['*']`, so a run opens at most one version
-  update pull request. It replaces the per-ecosystem groups for minor and patch
-  updates and for major updates.
+  five entries with `patterns: ['*']`, so a run combines their version updates
+  into one pull request. It replaces the per-ecosystem groups for minor and
+  patch updates and for major updates.
 - **Major updates.** Major updates arrive in the combined pull request. A major
   update that cannot merge is held back with an `ignore` rule and its reason in
   `dependabot.yml`, and [dependency updates](../operations/dependency-updates.md)

@@ -31,6 +31,8 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
 - **Security updates.** They stay outside the combined group. With Dependabot
   security updates turned on in the repository settings, they come as soon as
   an advisory appears, grouped per ecosystem by each entry's `security` group.
+  Docker images and actions pinned by commit get no security updates, so their
+  fixes arrive only in the combined pull request.
 - **Transitive packages.** Version updates propose direct dependencies only,
   and they never edit an `overrides` entry. A transitive package moves only
   with a security update or a lock refresh, so an advisory in one can outlast
@@ -144,6 +146,13 @@ upstream security advisory names one of them.
 
 ## Open follow-ups
 
+- **First combined runs.** No run has used the `dependencies` group yet, and
+  GitHub's documentation does not say how `cooldown` and `ignore` act inside
+  it or that security updates stay outside it. Check the Dependabot tab for a
+  configuration error after the merge. Check the first combined pull request
+  for `skip-changelog`, an ignored dependency, and a release younger than
+  seven days, and the next security update for its own pull request per
+  ecosystem. Correct this runbook from what they show.
 - **Image scan.** Neither `make audit` nor Dependabot sees the Debian packages
   inside the images. An `osv-scanner scan image` step would.
 - **Thunderbird version check.** Nothing reports a newer Thunderbird ESR. A

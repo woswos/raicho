@@ -1,6 +1,5 @@
 # Pins that Dependabot cannot update are listed in docs/operations/dependency-updates.md.
-# Version updates of every ecosystem share one pull request through the multi-ecosystem group.
-# A member of that group cannot set commit-message, so the group sets one prefix for all of them.
+# A member of a multi-ecosystem group cannot set commit-message, so the group sets one prefix for all of them.
 # labels replaces the default labels, so each entry restates dependencies and its ecosystem label.
 # Security updates stay outside the multi-ecosystem group, so each entry keeps its security group.
 version: 2
