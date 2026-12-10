@@ -1047,21 +1047,22 @@ dependencies = [
 
 [[package]]
 name = "jsonschema"
-version = "0.64.0"
+version = "0.64.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0fc405718cd607fb9cbcc5aad5d08f02633b3b8151a299e26d18dfc4102dd39a"
+checksum = "c6721332ada72b7f5856796590e1b2f99983663135c59dd8e151989f4d7ecdb3"
 dependencies = [
  "ahash",
  "bytecount",
  "data-encoding",
  "email_address",
  "fancy-regex",
- "fraction",
  "getrandom 0.3.4",
  "itoa",
  "jsonschema-regex 0.64.1",
  "jsonschema-value 0.64.1",
+ "num-bigint",
  "num-cmp",
+ "num-integer",
  "num-traits",
  "percent-encoding",
  "referencing 0.64.1",
@@ -1515,7 +1516,7 @@ version = "0.12.11"
 dependencies = [
  "criterion",
  "hmac",
- "jsonschema 0.64.0",
+ "jsonschema 0.64.1",
  "regress",
  "serde",
  "serde_json",
@@ -1543,7 +1544,7 @@ dependencies = [
  "base64 0.23.1",
  "futures-util",
  "getrandom 0.4.3",
- "jsonschema 0.64.0",
+ "jsonschema 0.64.1",
  "libsqlite3-sys",
  "raicho-protocol",
  "rustix",

@@ -20,7 +20,7 @@ criterion = { version = "=0.8.2", default-features = false, features = ["cargo_b
 futures-util = { version = "=0.3.34", features = ["sink"] }
 getrandom = "=0.4.3"
 hmac = "=0.13.0"
-jsonschema = { version = "=0.64.0", default-features = false }
+jsonschema = { version = "=0.64.1", default-features = false }
 libsqlite3-sys = { version = "=0.40.0", default-features = false }
 prettyplease = "=0.3.0"
 regress = "=0.12.0"
