@@ -99,7 +99,8 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   from `dependabot.yml`, when an entry leaves the `dependencies` group, loses
   its cooldown or its `security` group, or sets a key that belongs to the
   group, when an ignored dependency is missing from the manual
-  pins below, or when a file Dependabot edits, including any `requirements*.txt`,
+  pins below, when the `typescript` rule stops ignoring minor or major
+  updates, or when a file Dependabot edits, including any `requirements*.txt`,
   would lose the guard exemption.
 
 ## Manual pins
