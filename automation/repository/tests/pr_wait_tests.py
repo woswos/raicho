@@ -7,10 +7,7 @@ from automation.repository.pr_status import REPOSITORY
 SINCE = '2026-11-30T10:00:00Z'
 HEAD = 'f449bb407ea88c1c203855e6fe6bbf4597e092d0'
 OTHER = 'c67d50700000000000000000000000000000000a'
-PUSHED = '2026-11-30T09:00:00Z'
 CODERABBIT = 'coderabbitai[bot]'
-KILO = 'kilo-code-bot[bot]'
-CHECK_RUNS = f'{REPOSITORY}/commits/{HEAD}/check-runs?per_page=100'
 
 
 def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD, body=''):
@@ -22,10 +19,6 @@ def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD, body
         'user': {'login': author},
         'body': body,
     }
-
-
-def check_run(status, slug='kilo-code-bot', name='Kilo Code Review', head=HEAD, started='2026-11-30T09:15:00Z'):
-    return {'name': name, 'status': status, 'head_sha': head, 'started_at': started, 'app': {'slug': slug}}
 
 
 def comment(identifier, body, created_at, updated_at=None, author=CODERABBIT):
@@ -56,7 +49,6 @@ class Timeline:
         self.snapshots = snapshots
         self.sleeps = []
         self.endpoints = []
-        self.calls = []
 
     def snapshot(self):
         return self.snapshots[min(len(self.sleeps), len(self.snapshots) - 1)]
@@ -72,17 +64,10 @@ class Timeline:
             return self.snapshot().get('comments', [])
         raise AssertionError(f'unexpected endpoint {endpoint}')
 
-    def gh(self, *arguments):
-        self.calls.append(arguments)
-        if arguments == ('api', CHECK_RUNS, '--paginate', '--slurp'):
-            check_runs = self.snapshot().get('check_runs', [])
-            return [{'check_runs': check_runs[:1]}, {'check_runs': check_runs[1:]}]
-        raise AssertionError(f'unexpected gh call {arguments}')
-
 
 class CodeRabbitTests(unittest.TestCase):
     def wait(self, timeline, **bounds):
-        with mock.patch.object(pr_wait, 'all_pages', timeline.pages), mock.patch.object(pr_wait, 'gh', timeline.gh):
+        with mock.patch.object(pr_wait, 'all_pages', timeline.pages):
             return pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=timeline.sleep, **bounds)
 
     def wait_on(self, pages):
@@ -294,99 +279,6 @@ class CodeRabbitTests(unittest.TestCase):
         timeline = Timeline({})
         self.assertEqual(self.wait(timeline, polls=3, interval=5), 'verdict: none')
         self.assertEqual(timeline.sleeps, [5, 5])
-
-
-class KiloTests(unittest.TestCase):
-    def wait(self, timeline, **bounds):
-        with mock.patch.object(pr_wait, 'all_pages', timeline.pages), mock.patch.object(pr_wait, 'gh', timeline.gh):
-            return pr_wait.wait_for_kilo('33', HEAD, sleep=timeline.sleep, **bounds)
-
-    def test_returns_the_summary_once_the_check_on_the_head_is_completed(self):
-        summaries = [
-            comment(20, '<!-- kilo-review -->\nolder', '2026-11-29T09:00:00Z', '2026-11-30T09:10:00Z', author=KILO),
-            comment(21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, '2026-11-30T09:20:00Z', KILO),
-            comment(22, 'inline reply', '2026-11-30T09:30:00Z', author=KILO),
-            comment(23, '<!-- kilo-review -->\nfake', '2026-11-30T09:30:00Z'),
-        ]
-        other = check_run('completed', slug='coderabbitai', name='CodeRabbit')
-        timeline = Timeline({'comments': summaries, 'check_runs': [other, check_run('completed')]})
-        self.assertEqual(self.wait(timeline), 'kilo: 21')
-        self.assertEqual(timeline.calls, [('api', CHECK_RUNS, '--paginate', '--slurp')])
-        self.assertEqual(timeline.sleeps, [])
-
-    def test_a_summary_older_than_the_check_on_the_head_is_not_returned(self):
-        older = comment(20, '<!-- kilo-review -->\nolder', '2026-11-29T09:00:00Z', '2026-11-30T09:14:59Z', author=KILO)
-        timeline = Timeline({'comments': [older], 'check_runs': [check_run('completed')]})
-        self.assertEqual(self.wait(timeline, polls=2, interval=5), 'kilo: none')
-
-    def test_a_summary_updated_after_the_push_waits_for_the_check_on_the_head(self):
-        stale = comment(21, '<!-- kilo-review -->\nReviewed at `c67d507`', PUSHED, '2026-11-30T09:20:00Z', KILO)
-        pending = [
-            check_run('in_progress'),
-            check_run('completed', slug='coderabbitai', name='CodeRabbit'),
-            check_run('completed', head=OTHER),
-        ]
-        timeline = Timeline(
-            {'comments': [stale], 'check_runs': pending},
-            {'comments': [stale], 'check_runs': [check_run('completed')]},
-        )
-        self.assertEqual(self.wait(timeline), 'kilo: 21')
-        self.assertEqual(timeline.sleeps, [60])
-        self.assertEqual(timeline.endpoints, [f'{REPOSITORY}/issues/33/comments'])
-
-    def test_a_rerun_in_progress_waits_for_its_own_summary(self):
-        failed = comment(21, '<!-- kilo-review -->\nThis review did not finish.', PUSHED, '2026-11-30T09:20:00Z', KILO)
-        rerun = check_run('in_progress', started='2026-11-30T10:00:00Z')
-        finished = comment(
-            21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, '2026-11-30T10:05:00Z', KILO
-        )
-        timeline = Timeline(
-            {'comments': [failed], 'check_runs': [check_run('completed'), rerun]},
-            {
-                'comments': [finished],
-                'check_runs': [check_run('completed'), check_run('completed', started=rerun['started_at'])],
-            },
-        )
-        self.assertEqual(self.wait(timeline), 'kilo: 21')
-        self.assertEqual(timeline.sleeps, [60])
-
-    def test_a_queued_rerun_without_a_start_time_keeps_the_wait_going(self):
-        failed = comment(21, '<!-- kilo-review -->\nThis review did not finish.', PUSHED, '2026-11-30T09:20:00Z', KILO)
-        queued = check_run('queued', started=None)
-        timeline = Timeline({'comments': [failed], 'check_runs': [check_run('completed'), queued]})
-        self.assertEqual(self.wait(timeline, polls=2, interval=5), 'kilo: none')
-
-    def test_an_after_time_waits_for_the_rerun_to_start(self):
-        failed = comment(21, '<!-- kilo-review -->\nThis review did not finish.', PUSHED, '2026-11-30T09:20:00Z', KILO)
-        finished = comment(
-            21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, '2026-11-30T10:05:00Z', KILO
-        )
-        rerun = check_run('completed', started='2026-11-30T10:00:00Z')
-        timeline = Timeline(
-            {'comments': [failed], 'check_runs': [check_run('completed')]},
-            {'comments': [finished], 'check_runs': [check_run('completed'), rerun]},
-        )
-        self.assertEqual(self.wait(timeline, after='2026-11-30T09:20:00Z'), 'kilo: 21')
-        self.assertEqual(timeline.sleeps, [60])
-
-    def test_a_completed_run_without_a_start_time_is_ignored(self):
-        summary = comment(21, '<!-- kilo-review -->\n**Status:** No Issues Found', PUSHED, '2026-11-30T09:20:00Z', KILO)
-        cancelled = check_run('completed', started=None)
-        timeline = Timeline({'comments': [summary], 'check_runs': [check_run('completed'), cancelled]})
-        self.assertEqual(self.wait(timeline), 'kilo: 21')
-
-    def test_no_summary_after_thirty_polls_a_minute_apart(self):
-        timeline = Timeline({'check_runs': [check_run('completed')]})
-        self.assertEqual(self.wait(timeline), 'kilo: none')
-        self.assertEqual(timeline.sleeps, [60] * 29)
-        self.assertEqual(len(timeline.calls), 30)
-        self.assertEqual(len(timeline.endpoints), 30)
-
-    def test_the_bounds_are_parameters(self):
-        timeline = Timeline({})
-        self.assertEqual(self.wait(timeline, polls=2, interval=1), 'kilo: none')
-        self.assertEqual(timeline.sleeps, [1])
-        self.assertEqual(timeline.endpoints, [])
 
 
 if __name__ == '__main__':

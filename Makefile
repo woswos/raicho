@@ -16,7 +16,7 @@ DEPLOYMENT_TARGETS := deploy-up deploy-admin deploy-restart deploy-down deploy-p
     $(addprefix deploy-connector-,init rotate verify status revoke reactivate) \
     $(addprefix deploy-login-,init reset revoke status)
 HOST_TARGETS := images acceptance acceptance-runtime acceptance-connector acceptance-credentials \
-    acceptance-browsing acceptance-mail shell clean mrproper pr-status pr-wait-ci pr-wait-coderabbit pr-wait-kilo \
+    acceptance-browsing acceptance-mail shell clean mrproper pr-status pr-wait-ci pr-wait-coderabbit \
     $(DEPLOYMENT_TARGETS)
 
 ifneq ($(findstring xterm,${TERM}),)

@@ -1,4 +1,4 @@
-"""Wait for a CodeRabbit verdict, a Kilo summary, or CI on a pull request from read-only gh queries.
+"""Wait for a CodeRabbit verdict or CI on a pull request from read-only gh queries.
 
 It runs on the host, because the tooling image has no gh login. Every call is
 a GET, so it needs no approval.
@@ -9,13 +9,12 @@ import sys
 import time
 from datetime import datetime
 
-from automation.repository.pr_status import REPOSITORY, all_pages, gh
-from automation.repository.pr_status_summary import CODERABBIT, is_commented_review, kilo_summaries, login
+from automation.repository.pr_status import REPOSITORY, all_pages
+from automation.repository.pr_status_summary import CODERABBIT, is_commented_review, login
 from automation.repository.pr_wait_ci import wait_for_ci
 
 VERDICTS = ('APPROVED', 'CHANGES_REQUESTED')
 TIME_FORMAT = '%Y-%m-%dT%H:%M:%SZ'
-KILO_APP = 'kilo-code-bot'
 COMMIT = r'[0-9a-f]{40}'
 USAGES = {
     'coderabbit': (
@@ -25,10 +24,6 @@ USAGES = {
     'ci': (
         'a pull request number, a full 40-character commit, and optionally a UTC time,'
         ' as in make pr-wait-ci PR=33 HEAD_SHA=<commit> AFTER=2026-11-30T10:00:00Z'
-    ),
-    'kilo': (
-        'a pull request number, a full 40-character commit, and optionally a UTC time,'
-        ' as in make pr-wait-kilo PR=33 HEAD_SHA=<commit> AFTER=2026-11-30T10:00:00Z'
     ),
 }
 
@@ -93,40 +88,6 @@ def wait_for_coderabbit(number, since, head, polls=60, interval=60, sleep=time.s
     return f'verdict: {verdict or "none"}'
 
 
-def kilo_check_start(head):
-    pages = gh('api', f'{REPOSITORY}/commits/{head}/check-runs?per_page=100', '--paginate', '--slurp')
-    runs = [
-        check_run
-        for page in pages
-        for check_run in page['check_runs']
-        if (check_run.get('app') or {}).get('slug') == KILO_APP and check_run.get('head_sha') == head
-    ]
-    # A rerun starts a new check run, which may be queued without a start time,
-    # so any open run means a review is running.
-    if any(check_run.get('status') != 'completed' for check_run in runs):
-        return None
-    return max((check_run['started_at'] for check_run in runs if check_run.get('started_at')), default=None)
-
-
-def kilo_summary(number, head, after=None):
-    started = kilo_check_start(head)
-    if started is None:
-        return None
-    # The summary is one comment that Kilo edits, so only an edit since the check on the head began covers the head.
-    comments = kilo_summaries(all_pages(f'{REPOSITORY}/issues/{number}/comments'))
-    summaries = [
-        comment
-        for comment in comments
-        if comment['updated_at'] >= started and (after is None or comment['updated_at'] > after)
-    ]
-    return str(max(summaries, key=lambda comment: comment['updated_at'])['id']) if summaries else None
-
-
-def wait_for_kilo(number, head, after=None, polls=30, interval=60, sleep=time.sleep):
-    summary = poll(lambda: kilo_summary(number, head, after), polls, interval, sleep)
-    return f'kilo: {summary or "none"}'
-
-
 def is_utc_time(text):
     try:
         datetime.strptime(text, TIME_FORMAT)
@@ -141,11 +102,10 @@ def waiter(arguments):
     command, number, *values = arguments
     if command == 'coderabbit' and len(values) == 2 and is_utc_time(values[0]) and re.fullmatch(COMMIT, values[1]):
         return lambda: wait_for_coderabbit(number, *values)
-    if command in ('kilo', 'ci') and len(values) in (1, 2) and re.fullmatch(COMMIT, values[0]):
+    if command == 'ci' and len(values) in (1, 2) and re.fullmatch(COMMIT, values[0]):
         if len(values) == 2 and not is_utc_time(values[1]):
             return None
-        wait = wait_for_kilo if command == 'kilo' else wait_for_ci
-        return lambda: wait(number, *values)
+        return lambda: wait_for_ci(number, *values)
     return None
 
 
