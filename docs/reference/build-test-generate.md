@@ -337,7 +337,6 @@ error line after that, so act on the line that starts with the result's name or
   `verdict: <review id> <STATE>`, `verdict: finished without a review`,
   `verdict: rate limited`, or `verdict: none`.
 
-`make pr-wait-kilo` waits for Kilo, which no longer reviews this repository.
 Kodus has no wait target, and
 [merge preparation](../../.agents/skills/prepare-branch-merge/SKILL.md#kodus)
 polls its check instead.
