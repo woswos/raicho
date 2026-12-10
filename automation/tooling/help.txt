@@ -66,8 +66,8 @@ GNU Make. Add VERBOSE=1 for each tool's normal output.
                       Keeps deployment data.
   make pr-status PR=N Merge readiness of pull request N: head, ahead and
                       behind, checks, unresolved threads, and the latest
-                      CodeRabbit and Kilo verdicts. Read-only. Needs gh and
-                      python3 on the host.
+                      CodeRabbit verdict. Read-only. Needs gh and python3 on
+                      the host.
   make pr-wait-ci PR=N HEAD_SHA=C [AFTER=T]
                       Poll once a minute, up to 90 times, until the latest
                       Repository checks and Pull request guards runs on the

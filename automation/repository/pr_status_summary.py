@@ -3,9 +3,6 @@
 import re
 
 CODERABBIT = 'coderabbitai[bot]'
-KILO = 'kilo-code-bot[bot]'
-KILO_MARKER = '<!-- kilo-review -->'
-KILO_HISTORY_MARKER = '<!-- kilo-review-history -->'
 PASSED = {'SUCCESS', 'NEUTRAL'}
 SKIPPED = {'SKIPPED'}
 
@@ -83,35 +80,6 @@ def coderabbit_line(reviews, head):
     return f'CodeRabbit: {latest["state"]} on {latest["commit_id"][:7]}, {place}, {latest["submitted_at"]}'
 
 
-def kilo_summaries(comments):
-    return [
-        comment
-        for comment in comments
-        if login(comment) == KILO and (comment.get('body') or '').startswith(KILO_MARKER)
-    ]
-
-
-def kilo_line(comments, pushed_at):
-    summaries = kilo_summaries(comments)
-    if not summaries:
-        return 'Kilo: no summary'
-    latest = max(summaries, key=lambda comment: comment['updated_at'])
-    # Kilo keeps older summaries below the current one, so their status lines describe earlier commits.
-    current = re.split(f'^{re.escape(KILO_HISTORY_MARKER)}', latest['body'], maxsplit=1, flags=re.MULTILINE)[0]
-    match = re.search(r'^\*\*Status:\*\*\s*([^\n]+)', current, re.MULTILINE)
-    if re.search(r'^\*\*This review did not finish\.\*\*', current, re.MULTILINE):
-        status = 'review did not finish'
-    elif match:
-        status = match[1].replace('**', '').strip()
-    else:
-        status = 'no status line'
-    if pushed_at is None:
-        coverage = 'head push time unknown'
-    else:
-        coverage = 'covers the head' if latest['updated_at'] >= pushed_at else 'older than the head push'
-    return f'Kilo: {status}, {coverage}'
-
-
 def summarize(data):
     pull = data['pull']
     head = pull['headRefOid']
@@ -135,5 +103,4 @@ def summarize(data):
         author = (first.get('author') or {}).get('login', 'unknown')
         lines.append(f'  {location} {author} {first.get("url", "")} {thread["id"]}'.rstrip())
     lines.append(coderabbit_line(data['reviews'], head))
-    lines.append(kilo_line(data['comments'], data['pushed_at']))
     return lines
