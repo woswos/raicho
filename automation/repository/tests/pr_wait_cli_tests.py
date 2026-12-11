@@ -11,7 +11,6 @@ from automation.testing.docker_mock import DockerMock, Response
 
 HEAD = 'f449bb407ea88c1c203855e6fe6bbf4597e092d0'
 SINCE = '2026-11-30T10:00:00Z'
-CHECK_RUNS = f'{REPOSITORY}/commits/{HEAD}/check-runs?per_page=100'
 
 
 class CommandLineTests(unittest.TestCase):
@@ -58,46 +57,6 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(result.stdout, 'verdict: 11 APPROVED\n')
         self.assert_read_only(gh)
 
-    def test_prints_one_kilo_line(self):
-        comments = [
-            {
-                'id': 21,
-                'body': '<!-- kilo-review -->\nsummary',
-                'created_at': '2026-11-30T09:00:00Z',
-                'updated_at': '2026-11-30T09:05:00Z',
-                'user': {'login': 'kilo-code-bot[bot]'},
-            }
-        ]
-        gh = DockerMock(
-            self.state,
-            (
-                Response(
-                    (CHECK_RUNS,),
-                    output=json.dumps(
-                        [
-                            {
-                                'check_runs': [
-                                    {
-                                        'status': 'completed',
-                                        'head_sha': HEAD,
-                                        'started_at': '2026-11-29T00:00:00Z',
-                                        'app': {'slug': 'kilo-code-bot'},
-                                    }
-                                ]
-                            }
-                        ]
-                    ),
-                ),
-                Response((f'{REPOSITORY}/issues/33/comments',), output=json.dumps([comments])),
-            ),
-            status=1,
-            name='gh',
-        )
-        result = self.run_wait(gh, 'kilo', '33', HEAD)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout, 'kilo: 21\n')
-        self.assert_read_only(gh)
-
     def test_prints_one_ci_line(self):
         runs = [
             {
@@ -141,11 +100,12 @@ class CommandLineTests(unittest.TestCase):
         self.assert_read_only(gh)
 
     def test_gh_failure_fails_with_its_message(self):
-        gh = DockerMock(self.state, (Response((CHECK_RUNS,), status=1, error='No commit found'),), name='gh')
-        result = self.run_wait(gh, 'kilo', '33', HEAD)
+        reviews = f'{REPOSITORY}/pulls/33/reviews'
+        gh = DockerMock(self.state, (Response((reviews,), status=1, error='Not Found'),), name='gh')
+        result = self.run_wait(gh, 'coderabbit', '33', SINCE, HEAD)
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, '')
-        self.assertIn(f'FAIL: gh api {CHECK_RUNS} failed: No commit found', result.stderr)
+        self.assertIn(f'FAIL: gh api {reviews} failed: Not Found', result.stderr)
 
     def test_rejects_malformed_input_before_any_gh_call(self):
         gh = DockerMock(self.state, name='gh')
@@ -161,15 +121,14 @@ class CommandLineTests(unittest.TestCase):
             (('coderabbit', '33', SINCE), 'make pr-wait-coderabbit'),
             (('coderabbit', '33', SINCE, HEAD[:7]), 'make pr-wait-coderabbit'),
             (('coderabbit', '33', SINCE, HEAD.upper()), 'make pr-wait-coderabbit'),
-            (('kilo', '33', HEAD, HEAD), 'make pr-wait-kilo'),
-            (('kilo', '33', HEAD, '2026-11-30 10:00'), 'make pr-wait-kilo'),
-            (('kilo', '33', HEAD[:7]), 'make pr-wait-kilo PR=33 HEAD_SHA='),
-            (('kilo', '33', HEAD.upper()), 'make pr-wait-kilo'),
-            (('kilo', '', HEAD), 'make pr-wait-kilo'),
             (('review', '33', SINCE), 'make pr-wait-coderabbit'),
-            (('kilo', '33'), 'make pr-wait-kilo'),
             (('ci', '33', HEAD[:7]), 'make pr-wait-ci PR=33 HEAD_SHA='),
             (('ci', '33', HEAD, 'yesterday'), 'make pr-wait-ci'),
+            (('ci', '33', HEAD, HEAD), 'make pr-wait-ci'),
+            (('ci', '33', HEAD, '2026-11-30 10:00'), 'make pr-wait-ci'),
+            (('ci', '33', HEAD.upper()), 'make pr-wait-ci'),
+            (('ci', '', HEAD), 'make pr-wait-ci'),
+            (('ci', '33'), 'make pr-wait-ci'),
         ):
             with self.subTest(arguments=arguments):
                 result = self.run_wait(gh, *arguments)

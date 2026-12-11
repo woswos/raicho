@@ -301,9 +301,7 @@ and `python3`. Every call is a read-only query.
 - **Reviewers.** CodeRabbit's verdict and the commit it covers. That is the
   latest `APPROVED` or `CHANGES_REQUESTED` review of any commit. When it is
   missing or covers another commit, a `COMMENTED` review of the head with a
-  body takes its place when one exists. A Kilo line follows it. Kilo no longer
-  reviews this repository, so ignore that line, as the
-  [review bots decision](../decisions/20261208-review-bots.md) says.
+  body takes its place when one exists.
 
 Two more read-only host targets, run through `automation/repository/pr_wait.py`,
 wait for CI and CodeRabbit. They need the same `gh` and `python3`, and
@@ -337,7 +335,6 @@ error line after that, so act on the line that starts with the result's name or
   `verdict: <review id> <STATE>`, `verdict: finished without a review`,
   `verdict: rate limited`, or `verdict: none`.
 
-`make pr-wait-kilo` waits for Kilo, which no longer reviews this repository.
 Kodus has no wait target, and
 [merge preparation](../../.agents/skills/prepare-branch-merge/SKILL.md#kodus)
 polls its check instead.
