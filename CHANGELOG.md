@@ -7,6 +7,12 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.13.1] - 2026-12-13
+
+### Changed
+
+- The CodeRabbit wait moved from `pr_wait.py` into `pr_wait_coderabbit.py`, so `pr_wait.py` holds only the command line. Behavior is unchanged. (#95)
+
 ## [0.13.0] - 2026-12-13
 
 ### Changed
