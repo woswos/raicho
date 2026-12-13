@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-from automation.repository import pr_wait
+from automation.repository import pr_wait_coderabbit
 from automation.repository.pr_status import REPOSITORY
 
 SINCE = '2026-11-30T10:00:00Z'
@@ -67,12 +67,12 @@ class Timeline:
 
 class CodeRabbitTests(unittest.TestCase):
     def wait(self, timeline, **bounds):
-        with mock.patch.object(pr_wait, 'all_pages', timeline.pages):
-            return pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=timeline.sleep, **bounds)
+        with mock.patch.object(pr_wait_coderabbit, 'all_pages', timeline.pages):
+            return pr_wait_coderabbit.wait_for_coderabbit('33', SINCE, HEAD, sleep=timeline.sleep, **bounds)
 
     def wait_on(self, pages):
-        with mock.patch.object(pr_wait, 'all_pages', pages):
-            return pr_wait.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
+        with mock.patch.object(pr_wait_coderabbit, 'all_pages', pages):
+            return pr_wait_coderabbit.wait_for_coderabbit('33', SINCE, HEAD, sleep=lambda seconds: None)
 
     def test_a_decided_review_ends_the_wait_at_once(self):
         timeline = Timeline({'reviews': [review(11, 'APPROVED', '2026-11-30T10:05:00Z')]})
