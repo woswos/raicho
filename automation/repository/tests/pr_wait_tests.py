@@ -21,13 +21,13 @@ def review(identifier, state, submitted_at, author=CODERABBIT, commit=HEAD, body
     }
 
 
-def comment(identifier, body, created_at, updated_at=None, author=CODERABBIT):
+def comment(identifier, body, created_at, updated_at=None):
     return {
         'id': identifier,
         'body': body,
         'created_at': created_at,
         'updated_at': updated_at or created_at,
-        'user': {'login': author},
+        'user': {'login': CODERABBIT},
     }
 
 
