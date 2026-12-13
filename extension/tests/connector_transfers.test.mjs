@@ -4,7 +4,7 @@ import { DRAIN_POLLS, connectorFixture, drainPoll, drained, generation, ping, un
 
 const request = (requestId, operation) => ({
   type: 'request',
-  protocol_version: 3,
+  protocol_version: 4,
   generation,
   request_id: requestId,
   operation,
@@ -80,7 +80,7 @@ test('a message reply that is cancelled or fails to send closes its body transfe
     notices: [],
   });
   await socket.receiveSealed(request(4, read));
-  await socket.receiveSealed({ type: 'cancel', protocol_version: 3, generation, request_id: 4 });
+  await socket.receiveSealed({ type: 'cancel', protocol_version: 4, generation, request_id: 4 });
   fixture.requests[0].resolve(message('B'.repeat(22)));
   await until(() => fixture.requests.length > 1, 'the cancelled transfer was never closed');
   assert.deepEqual(fixture.requests[1].operation, { name: 'close_transfer', transfer: 'B'.repeat(22) });

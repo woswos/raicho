@@ -89,7 +89,7 @@ single-letter parameters, so the generated Rust differs from typify's output.
 
 ## Envelopes and direction
 
-Every envelope carries `type` and `protocol_version: 3`. Additional members and
+Every envelope carries `type` and `protocol_version: 4`. Additional members and
 unknown message types are rejected. The handshake accepts an empty capability
 list only. Heartbeat is mandatory connection control, not an advertised mail feature.
 
@@ -107,8 +107,8 @@ list only. Heartbeat is mandatory connection control, not an advertised mail fea
 
 A request names one operation: `list_accounts`, `list_mailboxes` with an account
 handle, `list_messages` with a mailbox handle, `continue_list` and `close_list`
-with a cursor, `read_message` with a message handle and the `plain` body kind, or
-`read_transfer` with a transfer handle and the offset it expects and
+with a cursor, `read_message` with a message handle and the `plain` or `html` body
+kind, or `read_transfer` with a transfer handle and the offset it expects and
 `close_transfer` with a transfer handle. A reply carries one result: accounts with
 their identities, mailboxes, or message summaries, the last two with an optional
 cursor for the next page, `closed`, a message, a chunk, or an enumerated mail
@@ -319,9 +319,11 @@ answers `failed` instead of issuing handles.
 `listAttachments`. A headers-only message answers the `partial` notice, and a
 message above `maximum_raw_message_bytes` the `too_large` notice, both without a
 body read. A message Thunderbird cannot decrypt answers `decryption_failed`. The
-body is the first inline `text/plain` part, or the first `text/html` part through
-`convertToPlainText`, cut before the first code point past
-`maximum_body_part_bytes` with the `body_truncated` notice. The HTML state is
+`plain` body is the first inline `text/plain` part, or the first `text/html` part
+through `convertToPlainText`, cut before the first code point past
+`maximum_body_part_bytes` with the `body_truncated` notice. The `html` body is the
+first inline `text/html` part as it is, with no cut. A part past that limit leaves
+the reply without a body, so only the plain text can be read. The HTML state is
 `none`, `available`, or `oversized` past that limit. Recipients, then attachments,
 fill the reply up to the page byte budget and set their truncation flags.
 Attachment handles end with their message, folder, or account. A live handle

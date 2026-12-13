@@ -1,71 +1,71 @@
 {
   "server_key": "576859f066a9591fc73a3b4c960f746947d5f9c0a3599da9e86c5ef7a5807a53",
-  "transcript": "raicho-connector-authentication\n3\n1111111111111111111111111111111122222222222222222222222222222222\n3333333333333333333333333333333344444444444444444444444444444444\nthunderbird\n153.5.0\n0.1.0\n0",
+  "transcript": "raicho-connector-authentication\n4\n1111111111111111111111111111111122222222222222222222222222222222\n3333333333333333333333333333333344444444444444444444444444444444\nthunderbird\n153.5.0\n0.1.0\n0",
   "generation": "0123456789abcdef0123456789abcdef",
-  "session_key": "f3077ddb296e105d8af5c39f416b5b52b287475ff6eb443c34b22362cb7174a3",
+  "session_key": "7125bdbff105f3bb9669cb913cb94d8fc530e021540ea1026f59244f29912154",
   "frames": [
     {
       "sender": "server",
       "counter": 0,
       "message": {
         "type": "ping",
-        "protocol_version": 3,
+        "protocol_version": 4,
         "generation": "0123456789abcdef0123456789abcdef",
         "sequence": 1,
-        "mac": "13d508e66e4dcb832f2619b861bff51995e1a8e9b05e37f439e07629ecd5fcbf"
+        "mac": "503f340baa5a0b535b0b81f3fb1551182258d69ee6d591e6dd1ab7b46eaf4267"
       },
-      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":3,\"sequence\":1,\"type\":\"ping\"}",
-      "mac": "13d508e66e4dcb832f2619b861bff51995e1a8e9b05e37f439e07629ecd5fcbf"
+      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":4,\"sequence\":1,\"type\":\"ping\"}",
+      "mac": "503f340baa5a0b535b0b81f3fb1551182258d69ee6d591e6dd1ab7b46eaf4267"
     },
     {
       "sender": "client",
       "counter": 0,
       "message": {
         "type": "pong",
-        "protocol_version": 3,
+        "protocol_version": 4,
         "generation": "0123456789abcdef0123456789abcdef",
         "sequence": 1,
-        "mac": "808ea3dc025930de7f91bdf672403dfe5430b23df276fb8c3e25d284f0af5272"
+        "mac": "fcaaa91882cd05f0196a284448d0164f9206cf54e371d8b8a19b87ab6c78868e"
       },
-      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":3,\"sequence\":1,\"type\":\"pong\"}",
-      "mac": "808ea3dc025930de7f91bdf672403dfe5430b23df276fb8c3e25d284f0af5272"
+      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":4,\"sequence\":1,\"type\":\"pong\"}",
+      "mac": "fcaaa91882cd05f0196a284448d0164f9206cf54e371d8b8a19b87ab6c78868e"
     },
     {
       "sender": "server",
       "counter": 1,
       "message": {
         "type": "error",
-        "protocol_version": 3,
+        "protocol_version": 4,
         "generation": "0123456789abcdef0123456789abcdef",
         "code": "session_replaced",
-        "mac": "6ba250ffb6d9a7dcb3fcce995bd53c27aba40ced0e08154b486894e64caae9a2"
+        "mac": "3ef0ec534e40eff7d2dc2934560d432635a9ee9d33197716885d828c8405c265"
       },
-      "canonical": "{\"code\":\"session_replaced\",\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":3,\"type\":\"error\"}",
-      "mac": "6ba250ffb6d9a7dcb3fcce995bd53c27aba40ced0e08154b486894e64caae9a2"
+      "canonical": "{\"code\":\"session_replaced\",\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":4,\"type\":\"error\"}",
+      "mac": "3ef0ec534e40eff7d2dc2934560d432635a9ee9d33197716885d828c8405c265"
     },
     {
       "sender": "server",
       "counter": 2,
       "message": {
         "type": "request",
-        "protocol_version": 3,
+        "protocol_version": 4,
         "generation": "0123456789abcdef0123456789abcdef",
         "request_id": 1,
         "operation": {
           "name": "list_messages",
           "mailbox": "AAAAAAAAAAAAAAAAAAAAAA"
         },
-        "mac": "5c3fe1fa6a30149ff1e90523b2fafedcae9c899c2a36ec4ac496065599010168"
+        "mac": "be243e1c82783f31b91498dfbb689db776eea2ec7f382387c3ff91d77c699cec"
       },
-      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"operation\":{\"mailbox\":\"AAAAAAAAAAAAAAAAAAAAAA\",\"name\":\"list_messages\"},\"protocol_version\":3,\"request_id\":1,\"type\":\"request\"}",
-      "mac": "5c3fe1fa6a30149ff1e90523b2fafedcae9c899c2a36ec4ac496065599010168"
+      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"operation\":{\"mailbox\":\"AAAAAAAAAAAAAAAAAAAAAA\",\"name\":\"list_messages\"},\"protocol_version\":4,\"request_id\":1,\"type\":\"request\"}",
+      "mac": "be243e1c82783f31b91498dfbb689db776eea2ec7f382387c3ff91d77c699cec"
     },
     {
       "sender": "client",
       "counter": 1,
       "message": {
         "type": "reply",
-        "protocol_version": 3,
+        "protocol_version": 4,
         "generation": "0123456789abcdef0123456789abcdef",
         "request_id": 1,
         "result": {
@@ -83,23 +83,23 @@
           ],
           "cursor": "CCCCCCCCCCCCCCCCCCCCCC"
         },
-        "mac": "7f90d9559d476da64b08b606ed3aa48d11787c5c9f471332ab95f97a7e77dda8"
+        "mac": "afdcab70f8fd43f7c542ed36b5ed069995290b3d8f50bd3a2af1464b2bb2d1cd"
       },
-      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":3,\"request_id\":1,\"result\":{\"cursor\":\"CCCCCCCCCCCCCCCCCCCCCC\",\"kind\":\"messages\",\"messages\":[{\"author\":\"Zoë <zoe@raicho.test>\",\"date\":\"2026-11-03T08:00:00Z\",\"flagged\":true,\"id\":\"BBBBBBBBBBBBBBBBBBBBBB\",\"read\":false,\"recipients\":\"\",\"subject\":\"Grüße   雷 🐦 \\\"quoted\\\" \\\\ slash / \"}]},\"type\":\"reply\"}",
-      "mac": "7f90d9559d476da64b08b606ed3aa48d11787c5c9f471332ab95f97a7e77dda8"
+      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":4,\"request_id\":1,\"result\":{\"cursor\":\"CCCCCCCCCCCCCCCCCCCCCC\",\"kind\":\"messages\",\"messages\":[{\"author\":\"Zoë <zoe@raicho.test>\",\"date\":\"2026-11-03T08:00:00Z\",\"flagged\":true,\"id\":\"BBBBBBBBBBBBBBBBBBBBBB\",\"read\":false,\"recipients\":\"\",\"subject\":\"Grüße   雷 🐦 \\\"quoted\\\" \\\\ slash / \"}]},\"type\":\"reply\"}",
+      "mac": "afdcab70f8fd43f7c542ed36b5ed069995290b3d8f50bd3a2af1464b2bb2d1cd"
     },
     {
       "sender": "server",
       "counter": 3,
       "message": {
         "type": "cancel",
-        "protocol_version": 3,
+        "protocol_version": 4,
         "generation": "0123456789abcdef0123456789abcdef",
         "request_id": 1,
-        "mac": "b516428e5073caa81954daae75b7f77ac69601f874857115adf1b3de4f0996eb"
+        "mac": "2b2db4b3f67ca710e5c880a862a81fe2bf1f8401c18629f74a7f84fd138a8c7f"
       },
-      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":3,\"request_id\":1,\"type\":\"cancel\"}",
-      "mac": "b516428e5073caa81954daae75b7f77ac69601f874857115adf1b3de4f0996eb"
+      "canonical": "{\"generation\":\"0123456789abcdef0123456789abcdef\",\"protocol_version\":4,\"request_id\":1,\"type\":\"cancel\"}",
+      "mac": "2b2db4b3f67ca710e5c880a862a81fe2bf1f8401c18629f74a7f84fd138a8c7f"
     }
   ],
   "canonical": [

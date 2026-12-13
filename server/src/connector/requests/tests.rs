@@ -87,7 +87,7 @@ async fn a_late_reply_keeps_the_session_when_the_outbox_has_no_room_for_its_clos
     }
     let late: Reply = serde_json::from_value(json!({
         "type": "reply",
-        "protocol_version": 3,
+        "protocol_version": 4,
         "generation": generation.as_str(),
         "request_id": 1,
         "mac": "0".repeat(64),

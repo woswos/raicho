@@ -43,7 +43,7 @@ var schema12 = {
   required: ['type', 'protocol_version', 'server_nonce'],
   properties: {
     type: { type: 'string', enum: ['challenge'] },
-    protocol_version: { type: 'integer', enum: [3] },
+    protocol_version: { type: 'integer', enum: [4] },
     server_nonce: { $ref: '#/definitions/Nonce' },
   },
 };
@@ -127,7 +127,7 @@ function validate11(data, { instancePath = '', parentData, parentDataProperty, r
                 ];
                 return false;
               }
-              if (!(data1 === 3)) {
+              if (!(data1 === 4)) {
                 validate11.errors = [
                   {
                     instancePath: instancePath + '/protocol_version',
@@ -227,7 +227,7 @@ var schema14 = {
   ],
   properties: {
     type: { type: 'string', enum: ['authenticate'] },
-    protocol_version: { type: 'integer', enum: [3] },
+    protocol_version: { type: 'integer', enum: [4] },
     backend_kind: { type: 'string', minLength: 1, maxLength: 32, pattern: '^[a-z][a-z0-9_]*$' },
     backend_version: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[ -~]+$' },
     connector_version: { type: 'string', minLength: 1, maxLength: 64, pattern: '^[ -~]+$' },
@@ -330,7 +330,7 @@ function validate13(data, { instancePath = '', parentData, parentDataProperty, r
                 ];
                 return false;
               }
-              if (!(data1 === 3)) {
+              if (!(data1 === 4)) {
                 validate13.errors = [
                   {
                     instancePath: instancePath + '/protocol_version',
@@ -737,7 +737,7 @@ var schema18 = {
   required: ['type', 'protocol_version', 'generation', 'capabilities', 'server_signature'],
   properties: {
     type: { type: 'string', enum: ['welcome'] },
-    protocol_version: { type: 'integer', enum: [3] },
+    protocol_version: { type: 'integer', enum: [4] },
     generation: { $ref: '#/definitions/Generation' },
     capabilities: { $ref: '#/definitions/Capabilities' },
     server_signature: { $ref: '#/definitions/Signature' },
@@ -829,7 +829,7 @@ function validate15(data, { instancePath = '', parentData, parentDataProperty, r
                 ];
                 return false;
               }
-              if (!(data1 === 3)) {
+              if (!(data1 === 4)) {
                 validate15.errors = [
                   {
                     instancePath: instancePath + '/protocol_version',
@@ -1062,7 +1062,7 @@ var schema22 = {
   required: ['type', 'protocol_version', 'generation', 'sequence', 'mac'],
   properties: {
     type: { type: 'string', enum: ['ping'] },
-    protocol_version: { type: 'integer', enum: [3] },
+    protocol_version: { type: 'integer', enum: [4] },
     generation: { $ref: '#/definitions/Generation' },
     sequence: { type: 'integer', minimum: 1, maximum: 2147483647 },
     mac: { $ref: '#/definitions/Signature' },
@@ -1153,7 +1153,7 @@ function validate17(data, { instancePath = '', parentData, parentDataProperty, r
                 ];
                 return false;
               }
-              if (!(data1 === 3)) {
+              if (!(data1 === 4)) {
                 validate17.errors = [
                   {
                     instancePath: instancePath + '/protocol_version',
@@ -1350,7 +1350,7 @@ var schema25 = {
   required: ['type', 'protocol_version', 'generation', 'sequence', 'mac'],
   properties: {
     type: { type: 'string', enum: ['pong'] },
-    protocol_version: { type: 'integer', enum: [3] },
+    protocol_version: { type: 'integer', enum: [4] },
     generation: { $ref: '#/definitions/Generation' },
     sequence: { type: 'integer', minimum: 1, maximum: 2147483647 },
     mac: { $ref: '#/definitions/Signature' },
@@ -1441,7 +1441,7 @@ function validate19(data, { instancePath = '', parentData, parentDataProperty, r
                 ];
                 return false;
               }
-              if (!(data1 === 3)) {
+              if (!(data1 === 4)) {
                 validate19.errors = [
                   {
                     instancePath: instancePath + '/protocol_version',
@@ -1638,7 +1638,7 @@ var schema28 = {
   required: ['type', 'protocol_version', 'code'],
   properties: {
     type: { type: 'string', enum: ['error'] },
-    protocol_version: { type: 'integer', enum: [3] },
+    protocol_version: { type: 'integer', enum: [4] },
     generation: { $ref: '#/definitions/Generation' },
     code: {
       type: 'string',
@@ -1740,7 +1740,7 @@ function validate21(data, { instancePath = '', parentData, parentDataProperty, r
                 ];
                 return false;
               }
-              if (!(data1 === 3)) {
+              if (!(data1 === 4)) {
                 validate21.errors = [
                   {
                     instancePath: instancePath + '/protocol_version',
@@ -1931,7 +1931,7 @@ var schema31 = {
   required: ['type', 'protocol_version', 'generation', 'request_id', 'operation', 'mac'],
   properties: {
     type: { type: 'string', enum: ['request'] },
-    protocol_version: { type: 'integer', enum: [3] },
+    protocol_version: { type: 'integer', enum: [4] },
     generation: { $ref: '#/definitions/Generation' },
     request_id: { $ref: '#/definitions/RequestId' },
     operation: { $ref: '#/definitions/Operation' },
@@ -2495,7 +2495,7 @@ var schema44 = {
     body: { $ref: '#/definitions/BodyKind' },
   },
 };
-var schema46 = { type: 'string', enum: ['plain'] };
+var schema46 = { type: 'string', enum: ['plain', 'html'] };
 function validate33(data, { instancePath = '', parentData, parentDataProperty, rootData = data } = {}) {
   let vErrors = null;
   let errors = 0;
@@ -2630,7 +2630,7 @@ function validate33(data, { instancePath = '', parentData, parentDataProperty, r
                   ];
                   return false;
                 }
-                if (!(data2 === 'plain')) {
+                if (!(data2 === 'plain' || data2 === 'html')) {
                   validate33.errors = [
                     {
                       instancePath: instancePath + '/body',
@@ -3291,7 +3291,7 @@ function validate23(data, { instancePath = '', parentData, parentDataProperty, r
                 ];
                 return false;
               }
-              if (!(data1 === 3)) {
+              if (!(data1 === 4)) {
                 validate23.errors = [
                   {
                     instancePath: instancePath + '/protocol_version',
@@ -3508,7 +3508,7 @@ var schema52 = {
   required: ['type', 'protocol_version', 'generation', 'request_id', 'mac'],
   properties: {
     type: { type: 'string', enum: ['cancel'] },
-    protocol_version: { type: 'integer', enum: [3] },
+    protocol_version: { type: 'integer', enum: [4] },
     generation: { $ref: '#/definitions/Generation' },
     request_id: { $ref: '#/definitions/RequestId' },
     mac: { $ref: '#/definitions/Signature' },
@@ -3599,7 +3599,7 @@ function validate41(data, { instancePath = '', parentData, parentDataProperty, r
                 ];
                 return false;
               }
-              if (!(data1 === 3)) {
+              if (!(data1 === 4)) {
                 validate41.errors = [
                   {
                     instancePath: instancePath + '/protocol_version',
@@ -3797,7 +3797,7 @@ var schema56 = {
   required: ['type', 'protocol_version', 'generation', 'request_id', 'result', 'mac'],
   properties: {
     type: { type: 'string', enum: ['reply'] },
-    protocol_version: { type: 'integer', enum: [3] },
+    protocol_version: { type: 'integer', enum: [4] },
     generation: { $ref: '#/definitions/Generation' },
     request_id: { $ref: '#/definitions/RequestId' },
     result: { $ref: '#/definitions/Outcome' },
@@ -6791,7 +6791,7 @@ function validate43(data, { instancePath = '', parentData, parentDataProperty, r
                 ];
                 return false;
               }
-              if (!(data1 === 3)) {
+              if (!(data1 === 4)) {
                 validate43.errors = [
                   {
                     instancePath: instancePath + '/protocol_version',

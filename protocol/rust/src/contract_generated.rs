@@ -413,7 +413,7 @@ impl ::std::str::FromStr for AuthenticateProtocolVersion {
 impl ::std::convert::TryFrom<i64> for AuthenticateProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![3_i64].contains(&value) {
+        if ![4_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -468,11 +468,14 @@ impl ::std::convert::TryFrom<::std::string::String> for AuthenticateType {
 pub enum BodyKind {
     #[serde(rename = "plain")]
     Plain,
+    #[serde(rename = "html")]
+    Html,
 }
 impl ::std::fmt::Display for BodyKind {
     fn fmt(&self, formatter: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
         match *self {
             Self::Plain => formatter.write_str("plain"),
+            Self::Html => formatter.write_str("html"),
         }
     }
 }
@@ -481,6 +484,7 @@ impl ::std::str::FromStr for BodyKind {
     fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
         match value {
             "plain" => Ok(Self::Plain),
+            "html" => Ok(Self::Html),
             _ => Err("invalid value".into()),
         }
     }
@@ -535,7 +539,7 @@ impl ::std::str::FromStr for CancelProtocolVersion {
 impl ::std::convert::TryFrom<i64> for CancelProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![3_i64].contains(&value) {
+        if ![4_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -641,7 +645,7 @@ impl ::std::str::FromStr for ChallengeProtocolVersion {
 impl ::std::convert::TryFrom<i64> for ChallengeProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![3_i64].contains(&value) {
+        if ![4_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -2463,7 +2467,7 @@ impl ::std::str::FromStr for PingProtocolVersion {
 impl ::std::convert::TryFrom<i64> for PingProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![3_i64].contains(&value) {
+        if ![4_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -2551,7 +2555,7 @@ impl ::std::str::FromStr for PongProtocolVersion {
 impl ::std::convert::TryFrom<i64> for PongProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![3_i64].contains(&value) {
+        if ![4_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -2707,7 +2711,7 @@ impl ::std::str::FromStr for ProtocolErrorProtocolVersion {
 impl ::std::convert::TryFrom<i64> for ProtocolErrorProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![3_i64].contains(&value) {
+        if ![4_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -2880,7 +2884,7 @@ impl ::std::str::FromStr for ReplyProtocolVersion {
 impl ::std::convert::TryFrom<i64> for ReplyProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![3_i64].contains(&value) {
+        if ![4_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -3000,7 +3004,7 @@ impl ::std::str::FromStr for RequestProtocolVersion {
 impl ::std::convert::TryFrom<i64> for RequestProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![3_i64].contains(&value) {
+        if ![4_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))
@@ -3151,7 +3155,7 @@ impl ::std::str::FromStr for WelcomeProtocolVersion {
 impl ::std::convert::TryFrom<i64> for WelcomeProtocolVersion {
     type Error = self::error::ConversionError;
     fn try_from(value: i64) -> ::std::result::Result<Self, self::error::ConversionError> {
-        if ![3_i64].contains(&value) {
+        if ![4_i64].contains(&value) {
             Err("invalid value".into())
         } else {
             Ok(Self(value))

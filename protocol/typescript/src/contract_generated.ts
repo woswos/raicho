@@ -13,7 +13,7 @@ export type RequestId = number;
 export type Operation =
   ListAccounts | ListMailboxes | ListMessages | ContinueList | CloseList | ReadMessage | ReadTransfer | CloseTransfer;
 export type Handle = string;
-export type BodyKind = 'plain';
+export type BodyKind = 'plain' | 'html';
 export type Outcome =
   AccountsResult | MailboxesResult | MessagesResult | ClosedResult | MessageResult | ChunkResult | FailedResult;
 export type MailboxRole = 'inbox' | 'drafts' | 'sent' | 'trash' | 'archive' | 'junk' | 'templates' | 'outbox';
@@ -23,12 +23,12 @@ export type MailError =
 
 export interface Challenge {
   type: 'challenge';
-  protocol_version: 3;
+  protocol_version: 4;
   server_nonce: Nonce;
 }
 export interface Authenticate {
   type: 'authenticate';
-  protocol_version: 3;
+  protocol_version: 4;
   backend_kind: string;
   backend_version: string;
   connector_version: string;
@@ -38,28 +38,28 @@ export interface Authenticate {
 }
 export interface Welcome {
   type: 'welcome';
-  protocol_version: 3;
+  protocol_version: 4;
   generation: Generation;
   capabilities: Capabilities;
   server_signature: Signature;
 }
 export interface Ping {
   type: 'ping';
-  protocol_version: 3;
+  protocol_version: 4;
   generation: Generation;
   sequence: number;
   mac: Signature;
 }
 export interface Pong {
   type: 'pong';
-  protocol_version: 3;
+  protocol_version: 4;
   generation: Generation;
   sequence: number;
   mac: Signature;
 }
 export interface ProtocolError {
   type: 'error';
-  protocol_version: 3;
+  protocol_version: 4;
   generation?: Generation;
   code:
     | 'authentication_failed'
@@ -75,7 +75,7 @@ export interface ProtocolError {
 }
 export interface Request {
   type: 'request';
-  protocol_version: 3;
+  protocol_version: 4;
   generation: Generation;
   request_id: RequestId;
   operation: Operation;
@@ -116,14 +116,14 @@ export interface CloseTransfer {
 }
 export interface Cancel {
   type: 'cancel';
-  protocol_version: 3;
+  protocol_version: 4;
   generation: Generation;
   request_id: RequestId;
   mac: Signature;
 }
 export interface Reply {
   type: 'reply';
-  protocol_version: 3;
+  protocol_version: 4;
   generation: Generation;
   request_id: RequestId;
   result: Outcome;

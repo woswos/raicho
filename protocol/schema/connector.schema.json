@@ -68,7 +68,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [3]
+          "enum": [4]
         },
         "server_nonce": {
           "$ref": "#/definitions/Nonce"
@@ -95,7 +95,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [3]
+          "enum": [4]
         },
         "backend_kind": {
           "type": "string",
@@ -137,7 +137,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [3]
+          "enum": [4]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -161,7 +161,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [3]
+          "enum": [4]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -187,7 +187,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [3]
+          "enum": [4]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -213,7 +213,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [3]
+          "enum": [4]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -259,7 +259,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [3]
+          "enum": [4]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -286,7 +286,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [3]
+          "enum": [4]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -310,7 +310,7 @@
         },
         "protocol_version": {
           "type": "integer",
-          "enum": [3]
+          "enum": [4]
         },
         "generation": {
           "$ref": "#/definitions/Generation"
@@ -440,7 +440,7 @@
     },
     "BodyKind": {
       "type": "string",
-      "enum": ["plain"]
+      "enum": ["plain", "html"]
     },
     "ReadTransfer": {
       "type": "object",
