@@ -70,6 +70,10 @@ class DependabotCoverageTests(unittest.TestCase):
     def test_every_configured_ecosystem_names_the_files_it_edits(self):
         self.assertEqual(set(self.updates), set(ECOSYSTEM_FILES))
 
+    def test_every_ecosystem_has_one_entry(self):
+        ecosystems = [entry['package-ecosystem'] for entry in self.configuration['updates']]
+        self.assertEqual(sorted(ecosystems), sorted(self.updates))
+
     def test_every_lockfile_and_workflow_directory_has_its_ecosystem(self):
         lockfiles = [path for path in tracked_files() if ecosystem_of_lockfile(path)]
         self.assertTrue(lockfiles)
@@ -119,7 +123,7 @@ class DependabotCoverageTests(unittest.TestCase):
             with self.subTest(ecosystem=ecosystem):
                 self.assertEqual(entry.get('multi-ecosystem-group'), 'dependencies')
                 self.assertEqual(entry.get('patterns'), ['*'])
-                self.assertGreaterEqual(entry['cooldown']['default-days'], 7)
+                self.assertEqual(entry['cooldown'], {'default-days': 7})
                 self.assertEqual(entry['groups'], security_only)
                 self.assertEqual([key for key in GROUP_OWNED_KEYS if key in entry], [])
 
@@ -130,6 +134,12 @@ class DependabotCoverageTests(unittest.TestCase):
         for name in ignored:
             with self.subTest(dependency=name):
                 self.assertIn(name, listed)
+
+    def test_typescript_takes_only_patch_updates(self):
+        rules = [rule for rule in self.updates['npm'].get('ignore', []) if rule['dependency-name'] == 'typescript']
+        ignored_types = ['version-update:semver-major', 'version-update:semver-minor']
+        self.assertEqual([sorted(rule.get('update-types', [])) for rule in rules], [ignored_types])
+        self.assertEqual([sorted(rule) for rule in rules], [['dependency-name', 'update-types']])
 
     def test_the_guard_names_an_existing_decision_record(self):
         self.assertTrue((REPOSITORY_ROOT / DECISION_RECORD).is_file())
