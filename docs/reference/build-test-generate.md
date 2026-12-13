@@ -303,12 +303,13 @@ and `python3`. Every call is a read-only query.
   missing or covers another commit, a `COMMENTED` review of the head with a
   body takes its place when one exists.
 
-Two more read-only host targets, run through `automation/repository/pr_wait.py`,
-wait for CI and CodeRabbit. They need the same `gh` and `python3`, and
+Two more read-only host targets, run through the command line in
+`automation/repository/pr_wait.py`, wait for CI and CodeRabbit. They need the same `gh` and `python3`, and
 poll once a minute. Each prints exactly one result line on stdout. On an error
 it prints a `FAIL:` line on stderr and exits nonzero, and Make adds its own
 error line after that, so act on the line that starts with the result's name or
-`FAIL:` rather than on the last line. The CI wait lives in `pr_wait_ci.py`.
+`FAIL:` rather than on the last line. The CodeRabbit wait lives in `pr_wait_coderabbit.py` and the CI wait in
+`pr_wait_ci.py`.
 
 - **CI.** `make pr-wait-ci PR=<number> HEAD_SHA=<full commit hash>` polls at
   most 90 times until the latest `Repository checks` and `Pull request guards`
