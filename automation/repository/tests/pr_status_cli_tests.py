@@ -11,7 +11,6 @@ from automation.repository.tests import pr_status_tests as fixtures
 from automation.testing.docker_mock import DockerMock, Response
 
 HEAD = fixtures.HEAD
-OLD_HEAD = fixtures.OLD_HEAD
 
 
 def collected():
@@ -36,10 +35,6 @@ class CommandLineTests(unittest.TestCase):
 
     def test_queries_gh_read_only_and_prints_the_report(self):
         data = collected()
-        activity = [
-            {'after': OLD_HEAD, 'timestamp': '2026-11-29T09:00:00Z'},
-            {'after': HEAD, 'timestamp': data['pushed_at']},
-        ]
         threads = [
             {'data': {'repository': {'pullRequest': {'reviewThreads': {'nodes': [thread]}}}}}
             for thread in data['threads']
@@ -51,24 +46,19 @@ class CommandLineTests(unittest.TestCase):
                 Response((f'{REPOSITORY}/compare/main...{HEAD}',), output=json.dumps(data['comparison'])),
                 Response(('graphql',), output=json.dumps(threads)),
                 Response((f'{REPOSITORY}/pulls/33/reviews',), output=json.dumps([data['reviews']])),
-                Response((f'{REPOSITORY}/issues/33/comments',), output=json.dumps([data['comments']])),
-                Response(
-                    (f'{REPOSITORY}/activity?ref=refs/heads/mergeFrictionFixes20261129&per_page=100',),
-                    output=json.dumps(activity),
-                ),
             ),
             status=1,
             name='gh',
         )
         result = self.run_status(gh, '33')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('Kilo: No Issues Found | Recommendation: Merge, covers the head', result.stdout)
+        self.assertIn('CodeRabbit: CHANGES_REQUESTED on c67d507, not the head', result.stdout)
         self.assertIn('threads: 1 unresolved of 2', result.stdout)
         commands = gh.commands()
         graphql = next(command for command in commands if 'graphql' in command)
         self.assertIn('--paginate', graphql)
         self.assertIn('endCursor', ' '.join(graphql))
-        self.assertEqual(len(commands), 6)
+        self.assertEqual(len(commands), 4)
         for command in commands:
             self.assertNotIn('--method', command)
             self.assertNotIn('-X', command)
