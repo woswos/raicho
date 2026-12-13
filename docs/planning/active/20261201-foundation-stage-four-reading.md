@@ -613,6 +613,16 @@ stage 4 is itself a stage of the foundation plan.
   - **Stale message.** The loaded list still holds a moved message's old
     handle, so the pane asks the reader to choose its mailbox again to reload
     the list before reopening it.
+- 2026-12-13 slice 3 split: slice 3 ships as four stacked pull requests,
+  because a protocol bump rewrites every shared fixture and both authentication
+  vectors, and the slice as one change measures about 2,350 counted lines. The
+  first part carries protocol version 4 with the `html` body kind, its
+  fixtures and bindings, and the adapter's HTML read. The second adds the
+  sanitizer module with its malicious corpus. The third adds the server's HTML
+  read, the document route, and its headers. The fourth adds the sandboxed
+  frame in the reading pane, the focus ring fix from the 2026-12-07
+  inspection, the browsing fixture's HTML message, the documentation, and the
+  quality gate, and checks this slice off.
 - The foundation plan's [stage 6 identity note](20261017-thunderbird-first-foundation.md#notes)
   records that identity handles survive deletion of the identity. Nothing in
   stage 4 reads identity handles.
