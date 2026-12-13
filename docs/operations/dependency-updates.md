@@ -96,9 +96,9 @@ tooling lock, the GitHub Actions pins, and the Dockerfile base images.
   this.
 - **Coverage test.** `automation/repository/tests/dependabot_coverage_tests.py`
   fails when a digest-pinned Dockerfile directory or a lockfile is missing
-  from `dependabot.yml`, when an entry leaves the `dependencies` group, loses
-  its cooldown or its `security` group, or sets a key that belongs to the
-  group, when an ignored dependency is missing from the manual
+  from `dependabot.yml`, when an entry leaves the `dependencies` group, changes
+  or loses its cooldown, loses its `security` group, or sets a key that belongs
+  to the group, when an ignored dependency is missing from the manual
   pins below, when the `typescript` rule stops ignoring minor or major
   updates, or when a file Dependabot edits, including any `requirements*.txt`,
   would lose the guard exemption.
