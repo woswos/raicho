@@ -7,6 +7,16 @@ adds its entries as a file in `changelog/`, and a release moves
 them here, as [versioning](docs/reference/versioning.md#changelog-files)
 describes.
 
+## [0.13.0] - 2026-12-13
+
+### Changed
+
+- The Dependabot coverage test fails when the `typescript` rule in `dependabot.yml` stops ignoring minor or major updates, and when an entry's cooldown is anything other than `default-days: 7`. (#93)
+
+### Removed
+
+- `make pr-wait-kilo` and the Kilo line of `make pr-status` are gone, because Kilo no longer reviews this repository. `make pr-status` no longer reads the pull request's top-level comments or the branch activity. (#94)
+
 ## [0.12.11] - 2026-12-09
 
 ### Changed
