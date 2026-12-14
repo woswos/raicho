@@ -40,7 +40,7 @@ impl Connection {
     }
 
     pub(crate) async fn reply(&mut self, request: &Value, result: Value) {
-        let reply = json!({"type":"reply","protocol_version":3,"generation":self.generation,
+        let reply = json!({"type":"reply","protocol_version":4,"generation":self.generation,
             "request_id":request["request_id"],"result":result});
         self.socket
             .send(Message::Text(self.channel.seal(&reply).into()))

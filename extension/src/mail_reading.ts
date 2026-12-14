@@ -1,5 +1,6 @@
 import type {
   Attachment,
+  BodyKind,
   MailError,
   MessageResult,
   Notice,
@@ -73,6 +74,11 @@ export function createMessageReader(api: MailApi, handles: HandleRegistry, trans
     return limited(html.content).truncated ? 'oversized' : 'available';
   }
 
+  // The HTML kind transfers the markup itself, and an oversized part has no body.
+  function htmlText(parts: InlineTextPart[], state: MessageResult['html']): string | undefined {
+    return state === 'available' ? parts.find((part) => part.contentType === 'text/html')?.content : undefined;
+  }
+
   // Recipients, then attachments, fill the reply until the next one would pass the budget.
   function fill(result: MessageResult, header: MessageHeader, target: HandleTarget, attachments: MessageAttachment[]) {
     let used = encodedSize(result);
@@ -117,7 +123,7 @@ export function createMessageReader(api: MailApi, handles: HandleRegistry, trans
     }
   }
 
-  async function read(handle: string, target: HandleTarget, slot: BodySlot): Promise<Outcome> {
+  async function read(handle: string, kind: BodyKind, target: HandleTarget, slot: BodySlot): Promise<Outcome> {
     const id = Number(target.key);
     const current = () => slot.live() && handles.resolve(handle, 'message') !== undefined;
     let header: MessageHeader;
@@ -138,7 +144,8 @@ export function createMessageReader(api: MailApi, handles: HandleRegistry, trans
       else if (typeof outcome === 'string') return failure(outcome);
       else found = outcome;
     }
-    const text = await plainText(found.parts);
+    const html = htmlState(found.parts);
+    const text = kind === 'html' ? htmlText(found.parts, html) : await plainText(found.parts);
     // A move, deletion, or reset during the read makes its result describe a stale handle.
     if (!current()) return failure('stale_handle');
     const result: MessageResult = {
@@ -149,7 +156,7 @@ export function createMessageReader(api: MailApi, handles: HandleRegistry, trans
       cc: [],
       recipients_truncated: false,
       date: mailDate(header.date),
-      html: htmlState(found.parts),
+      html,
       attachments: [],
       attachments_truncated: false,
       notices,
@@ -163,13 +170,13 @@ export function createMessageReader(api: MailApi, handles: HandleRegistry, trans
     return result;
   }
 
-  return async function readMessage(handle: string): Promise<Outcome> {
+  return async function readMessage(handle: string, kind: BodyKind): Promise<Outcome> {
     const target = handles.resolve(handle, 'message');
     if (!target) return failure('stale_handle');
     const slot = transfers.reserve();
     if (!slot) return failure('busy');
     try {
-      return await read(handle, target, slot);
+      return await read(handle, kind, target, slot);
     } finally {
       slot.settle();
     }

@@ -125,8 +125,8 @@ async function opened(messages, clock = { now: 0 }) {
   return { api, adapter, handles: summaries.map((summary) => summary.id) };
 }
 
-async function read(adapter, handle) {
-  return execute(adapter, { name: 'read_message', message: handle, body: 'plain' });
+async function read(adapter, handle, kind = 'plain') {
+  return execute(adapter, { name: 'read_message', message: handle, body: kind });
 }
 
 async function body(adapter, result) {
@@ -220,6 +220,53 @@ test('a plain body over the part limit is cut at a code point with a notice, and
   assert.equal(result.html, 'oversized');
   assert.equal(result.body.size, limit - 1);
   assert.equal(await body(adapter, result), 'a'.repeat(limit - 1));
+});
+
+test('the html kind transfers the first HTML part unconverted, and plain keeps its own text', async () => {
+  const { adapter, handles, api } = await opened([
+    message(1, {
+      parts: [
+        { contentType: 'text/plain', content: 'First plain' },
+        { contentType: 'text/html', content: '<p>First <b>html</b> ä</p>' },
+        { contentType: 'text/html', content: '<p>Second html</p>' },
+      ],
+    }),
+    message(2, { parts: [{ contentType: 'text/html', content: '<p>Only html</p>' }] }),
+  ]);
+  const converted = [];
+  api.messengerUtilities.convertToPlainText = async (html) => {
+    converted.push(html);
+    return html;
+  };
+  const both = await read(adapter, handles[0], 'html');
+  assert.equal(both.html, 'available');
+  assert.deepEqual(both.notices, []);
+  assert.equal(await body(adapter, both), '<p>First <b>html</b> ä</p>');
+  assert.deepEqual(converted, []);
+  assert.equal(await body(adapter, await read(adapter, handles[0])), 'First plain');
+  assert.equal(await body(adapter, await read(adapter, handles[1], 'html')), '<p>Only html</p>');
+});
+
+test('the html kind answers headers without a body when the message has no HTML part', async () => {
+  const { adapter, handles } = await opened([message(1)]);
+  const result = await read(adapter, handles[0], 'html');
+  assert.deepEqual(
+    [result.kind, result.subject, result.html, result.body, result.notices],
+    ['message', 'Quarterly notes', 'none', undefined, []],
+  );
+});
+
+test('an HTML part above the limit is oversized with no body and no truncation notice, and one at the limit is read', async () => {
+  const limit = LIMITS.maximum_body_part_bytes;
+  const { adapter, handles } = await opened([
+    message(1, { parts: [{ contentType: 'text/html', content: `<p>${'b'.repeat(limit)}</p>` }] }),
+    message(2, { parts: [{ contentType: 'text/html', content: `<p>${'ä'.repeat((limit - 8) / 2)}b</p>` }] }),
+  ]);
+  const oversized = await read(adapter, handles[0], 'html');
+  assert.deepEqual([oversized.html, oversized.body, oversized.notices], ['oversized', undefined, []]);
+  const exact = await read(adapter, handles[1], 'html');
+  assert.equal(exact.html, 'available');
+  assert.equal(exact.body.size, limit);
 });
 
 test('messages above the raw limit and partial messages are not read', async () => {

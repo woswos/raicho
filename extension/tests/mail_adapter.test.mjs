@@ -115,7 +115,7 @@ function folder(path, specialUse) {
 function frame(result) {
   const raw = JSON.stringify({
     type: 'reply',
-    protocol_version: 3,
+    protocol_version: 4,
     generation: 'b'.repeat(32),
     request_id: 2147483647,
     result,

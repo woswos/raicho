@@ -266,7 +266,7 @@ export function createMailAdapter(api: MailApi, now: () => number = () => perfor
             return { kind: 'closed' };
           case 'read_message':
             transfers.expire();
-            return await readMessage(operation.message);
+            return await readMessage(operation.message, operation.body);
           case 'read_transfer':
             return transfers.read(operation.transfer, operation.offset);
           case 'close_transfer':

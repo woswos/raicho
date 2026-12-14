@@ -1,6 +1,6 @@
 // Generated from protocol/limits.json.
 export const LIMITS = {
-  protocol_version: 3,
+  protocol_version: 4,
   authentication_deadline_ms: 5000,
   maximum_authentication_bytes: 4096,
   maximum_control_bytes: 65536,
