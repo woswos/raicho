@@ -223,7 +223,7 @@ test('a plain body over the part limit is cut at a code point with a notice, and
 });
 
 test('the html kind transfers the first HTML part unconverted, and plain keeps its own text', async () => {
-  const { adapter, handles } = await opened([
+  const { adapter, handles, api } = await opened([
     message(1, {
       parts: [
         { contentType: 'text/plain', content: 'First plain' },
@@ -233,10 +233,16 @@ test('the html kind transfers the first HTML part unconverted, and plain keeps i
     }),
     message(2, { parts: [{ contentType: 'text/html', content: '<p>Only html</p>' }] }),
   ]);
+  const converted = [];
+  api.messengerUtilities.convertToPlainText = async (html) => {
+    converted.push(html);
+    return html;
+  };
   const both = await read(adapter, handles[0], 'html');
   assert.equal(both.html, 'available');
   assert.deepEqual(both.notices, []);
   assert.equal(await body(adapter, both), '<p>First <b>html</b> ä</p>');
+  assert.deepEqual(converted, []);
   assert.equal(await body(adapter, await read(adapter, handles[0])), 'First plain');
   assert.equal(await body(adapter, await read(adapter, handles[1], 'html')), '<p>Only html</p>');
 });

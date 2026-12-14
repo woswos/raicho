@@ -74,7 +74,7 @@ export function createMessageReader(api: MailApi, handles: HandleRegistry, trans
     return limited(html.content).truncated ? 'oversized' : 'available';
   }
 
-  // The HTML kind transfers the markup itself, and an oversized part has no body, so the view falls back to plain text.
+  // The HTML kind transfers the markup itself, and an oversized part has no body.
   function htmlText(parts: InlineTextPart[], state: MessageResult['html']): string | undefined {
     return state === 'available' ? parts.find((part) => part.contentType === 'text/html')?.content : undefined;
   }
