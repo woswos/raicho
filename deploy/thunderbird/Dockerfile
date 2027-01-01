@@ -1,4 +1,4 @@
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS extension
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS extension
 
 WORKDIR /build
 COPY package.json package-lock.json .npmrc ./
@@ -8,7 +8,7 @@ COPY extension/ extension/
 COPY protocol/typescript/ protocol/typescript/
 RUN node extension/build.mjs --output-directory /artifact
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS download
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS download
 
 RUN rm /etc/apt/sources.list.d/debian.sources && \
     printf '%s\n' \
@@ -36,7 +36,7 @@ RUN curl --fail --location --retry 3 \
     mkdir /opt/novnc && tar -xzf /tmp/novnc.tar.gz --strip-components=1 -C /opt/novnc && \
     rm /tmp/novnc.tar.gz
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 COPY --from=download /etc/apt/sources.list /etc/apt/sources.list
 RUN rm /etc/apt/sources.list.d/debian.sources && \

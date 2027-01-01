@@ -1,4 +1,4 @@
-FROM node:24.23.0-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS web
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS web
 WORKDIR /source
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci
@@ -27,7 +27,7 @@ ARG RAICHO_COMMIT=unknown
 RUN touch server/src/lib.rs server/src/main.rs protocol/rust/src/lib.rs && \
     RAICHO_COMMIT="$RAICHO_COMMIT" cargo build --release --locked --package raicho-server
 
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 RUN rm /etc/apt/sources.list.d/debian.sources && \
     printf '%s\n' \
       'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20261018T000000Z/ bookworm main' \
